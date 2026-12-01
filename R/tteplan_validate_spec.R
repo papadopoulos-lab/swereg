@@ -118,14 +118,73 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
       call. = FALSE
     )
   }
-
-  errors <- character(0)
-  warnings <- character(0)
-  n_checked <- 0L
   skel_cols <- names(skeleton)
 
-  # --- Global inclusion criteria ---
-  # `tteplan_read_spec()` cannot run this check, because it reads no data.
+  # Every check returns its errors, its soft warnings and its count of
+  # checked entries. The order of the parts is the order of the report.
+  parts <- c(
+    list(
+      .tte_validate_global_rules(spec, skel_cols),
+      .tte_validate_confounders(spec, skeleton, skel_cols)
+    ),
+    lapply(
+      spec$enrollments,
+      .tte_validate_enrollment,
+      skeleton = skeleton,
+      skel_cols = skel_cols
+    ),
+    list(.tte_validate_subgroups(spec, skel_cols))
+  )
+  errors <- as.character(unlist(lapply(parts, `[[`, "errors")))
+  warnings <- as.character(unlist(lapply(parts, `[[`, "warnings")))
+  n_checked <- 0L
+  for (pt in parts) {
+    n_checked <- n_checked + pt$n
+  }
+  .tte_validate_report(errors, warnings)
+
+  # --- Prevalent-user guard ---
+  # It runs after the error gate, so every column it reads exists in the
+  # skeleton. [tteplan_read_spec()] cannot run this check, because it reads
+  # no data.
+  .tte_warn_prevalent_user(spec, skeleton, skeleton_batch)
+
+  message(
+    "Spec validation passed: ",
+    n_checked,
+    " entries checked against ",
+    length(skel_cols),
+    " columns"
+  )
+  return(invisible(TRUE))
+}
+
+#' One part of the result of [tteplan_validate_spec()]
+#'
+#' @param errors,warnings Character vectors, the hard and the soft issues.
+#' @param n Integer(1), the number of entries checked.
+#' @return A list with `errors`, `warnings` and `n`.
+#' @noRd
+.tte_validate_part <- function(
+  errors = character(0),
+  warnings = character(0),
+  n = 0L
+) {
+  return(list(errors = errors, warnings = warnings, n = n))
+}
+
+#' Check the global rules and the outcomes against the skeleton columns
+#'
+#' The global inclusion criteria, the exclusion criteria and the outcomes.
+#' `tteplan_read_spec()` cannot run this check, because it reads no data.
+#'
+#' @param spec Parsed study specification.
+#' @param skel_cols Character vector, the skeleton columns.
+#' @return A part, from `.tte_validate_part()`.
+#' @noRd
+.tte_validate_global_rules <- function(spec, skel_cols) {
+  errors <- character(0)
+  n_checked <- 0L
   global_inclusion <- spec[["inclusion_criteria"]][["criteria"]] %||% list()
   for (i in seq_along(global_inclusion)) {
     ic <- global_inclusion[[i]]
@@ -146,7 +205,6 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
     }
   }
 
-  # --- Exclusion criteria ---
   for (i in seq_along(spec$exclusion_criteria)) {
     ec <- spec$exclusion_criteria[[i]]
     vars <- ec$implementation$source_variable
@@ -166,7 +224,6 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
     }
   }
 
-  # --- Outcomes ---
   for (i in seq_along(spec$outcomes)) {
     out <- spec$outcomes[[i]]
     vars <- out$implementation$variable
@@ -185,293 +242,386 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
       )
     }
   }
+  return(.tte_validate_part(errors, n = n_checked))
+}
 
-  # --- Confounders ---
-  for (i in seq_along(spec$confounders)) {
-    conf <- spec$confounders[[i]]
-    impl <- conf$implementation
+#' Check the confounders against the skeleton
+#'
+#' @param spec Parsed study specification.
+#' @param skeleton The skeleton batch.
+#' @param skel_cols Character vector, the skeleton columns.
+#' @return A part, from `.tte_validate_part()`.
+#' @noRd
+.tte_validate_confounders <- function(spec, skeleton, skel_cols) {
+  parts <- lapply(
+    spec$confounders,
+    .tte_validate_confounder,
+    skeleton = skeleton,
+    skel_cols = skel_cols
+  )
+  return(.tte_validate_part(
+    as.character(unlist(lapply(parts, `[[`, "errors"))),
+    as.character(unlist(lapply(parts, `[[`, "warnings"))),
+    length(parts)
+  ))
+}
 
-    if (isTRUE(impl$computed)) {
-      # Computed: check source_variable exists, skip variable (created later)
+#' Check one confounder against the skeleton
+#'
+#' A computed confounder needs its `source_variable` columns. Its `variable`
+#' is created later, in s1. Any other confounder needs its `variable`
+#' column, and its declared categories are compared with the data.
+#'
+#' @param conf One entry of `spec$confounders`.
+#' @param skeleton The skeleton batch.
+#' @param skel_cols Character vector, the skeleton columns.
+#' @return A part, from `.tte_validate_part()`.
+#' @noRd
+.tte_validate_confounder <- function(conf, skeleton, skel_cols) {
+  errors <- character(0)
+  warnings <- character(0)
+  impl <- conf$implementation
+
+  if (isTRUE(impl$computed)) {
+    missing <- impl$source_variable[!impl$source_variable %in% skel_cols]
+    if (length(missing) > 0) {
+      errors <- c(
+        errors,
+        paste0(
+          "confounders '",
+          conf$name,
+          "': source_variable '",
+          paste(missing, collapse = "', '"),
+          "' not found in skeleton"
+        )
+      )
+    }
+  } else if (!impl$variable %in% skel_cols) {
+    errors <- c(
+      errors,
+      paste0(
+        "confounders '",
+        conf$name,
+        "': variable '",
+        impl$variable,
+        "' not found in skeleton"
+      )
+    )
+  } else if (!is.null(conf$categories)) {
+    # Category check (soft: categories may be absent in small batches)
+    data_values <- unique(stats::na.omit(skeleton[[impl$variable]]))
+    spec_values <- unlist(conf$categories)
+    in_data_not_spec <- setdiff(data_values, spec_values)
+    in_spec_not_data <- setdiff(spec_values, data_values)
+    if (length(in_data_not_spec) > 0) {
+      errors <- c(
+        errors,
+        paste0(
+          "confounders '",
+          conf$name,
+          "': values in data but not spec: ",
+          paste(in_data_not_spec, collapse = ", ")
+        )
+      )
+    }
+    if (length(in_spec_not_data) > 0) {
+      warnings <- c(
+        warnings,
+        paste0(
+          "confounders '",
+          conf$name,
+          "': values in spec but not data (may be absent in this batch): ",
+          paste(in_spec_not_data, collapse = ", ")
+        )
+      )
+    }
+  }
+  return(.tte_validate_part(errors, warnings, 1L))
+}
+
+#' Check one enrollment against the skeleton
+#'
+#' The treatment column and its two values, the observation column, and the
+#' columns of the additional inclusion and exclusion rules.
+#'
+#' @param enr One entry of `spec$enrollments`.
+#' @param skeleton The skeleton batch.
+#' @param skel_cols Character vector, the skeleton columns.
+#' @return A part, from `.tte_validate_part()`.
+#' @noRd
+.tte_validate_enrollment <- function(enr, skeleton, skel_cols) {
+  parts <- list(
+    .tte_validate_treatment(enr, skeleton, skel_cols),
+    .tte_validate_observed(enr, skeleton, skel_cols),
+    .tte_validate_additional_inclusion(enr, skel_cols),
+    .tte_validate_additional_exclusion(enr, skel_cols)
+  )
+  return(.tte_validate_part(
+    as.character(unlist(lapply(parts, `[[`, "errors"))),
+    n = sum(vapply(parts, function(pt) pt$n, integer(1)))
+  ))
+}
+
+#' Check the treatment column of one enrollment
+#'
+#' @inheritParams .tte_validate_enrollment
+#' @return A part, from `.tte_validate_part()`.
+#' @noRd
+.tte_validate_treatment <- function(enr, skeleton, skel_cols) {
+  errors <- character(0)
+  tx_impl <- enr$treatment$implementation
+  if (!tx_impl$variable %in% skel_cols) {
+    errors <- c(
+      errors,
+      paste0(
+        "enrollments '",
+        enr$name %||% enr$id,
+        "': treatment variable '",
+        tx_impl$variable,
+        "' not found in skeleton"
+      )
+    )
+    return(.tte_validate_part(errors, n = 1L))
+  }
+  # Check intervention_value and comparator_value are present in data
+  data_values <- unique(skeleton[[tx_impl$variable]])
+  if (!tx_impl$intervention_value %in% data_values) {
+    errors <- c(
+      errors,
+      paste0(
+        "enrollments '",
+        enr$name %||% enr$id,
+        "': intervention_value '",
+        tx_impl$intervention_value,
+        "' not found in column '",
+        tx_impl$variable,
+        "'"
+      )
+    )
+  }
+  if (!tx_impl$comparator_value %in% data_values) {
+    errors <- c(
+      errors,
+      paste0(
+        "enrollments '",
+        enr$name %||% enr$id,
+        "': comparator_value '",
+        tx_impl$comparator_value,
+        "' not found in column '",
+        tx_impl$variable,
+        "'"
+      )
+    )
+  }
+  return(.tte_validate_part(errors, n = 1L))
+}
+
+#' Check the observation column of one enrollment
+#'
+#' The parser cannot run this check, because it reads no data. A sentinel
+#' names no column, so there is nothing to check.
+#'
+#' @inheritParams .tte_validate_enrollment
+#' @return A part, from `.tte_validate_part()`.
+#' @noRd
+.tte_validate_observed <- function(enr, skeleton, skel_cols) {
+  obs_col <- .tte_observed_column(enr$observed_var)
+  if (is.null(obs_col)) {
+    return(.tte_validate_part())
+  }
+  errors <- character(0)
+  if (!obs_col %in% skel_cols) {
+    errors <- paste0(
+      "enrollments '",
+      enr$name %||% enr$id,
+      "': observed_var column '",
+      obs_col,
+      "' not found in skeleton"
+    )
+  } else if (!is.logical(skeleton[[obs_col]])) {
+    errors <- paste0(
+      "enrollments '",
+      enr$name %||% enr$id,
+      "': observed_var column '",
+      obs_col,
+      "' must be logical, and it is ",
+      class(skeleton[[obs_col]])[1]
+    )
+  }
+  return(.tte_validate_part(errors, n = 1L))
+}
+
+#' Check the additional inclusion columns of one enrollment
+#'
+#' Every rule type that compiles to an eligibility column names its columns
+#' in `source_variable`, so all three take the same check. `age_range` names
+#' one column in `variable`. `isoyear_range` names none and reads `isoyear`.
+#'
+#' @inheritParams .tte_validate_enrollment
+#' @return A part, from `.tte_validate_part()`.
+#' @noRd
+.tte_validate_additional_inclusion <- function(enr, skel_cols) {
+  errors <- character(0)
+  n_checked <- 0L
+  for (ae in enr$additional_inclusion) {
+    if (isTRUE(.tte_entry_type(ae) %in% .TTE_INCLUSION_RULE_TYPES)) {
+      vars <- ae$implementation$source_variable
       n_checked <- n_checked + 1L
-      missing <- impl$source_variable[!impl$source_variable %in% skel_cols]
+      missing <- vars[!vars %in% skel_cols]
       if (length(missing) > 0) {
         errors <- c(
           errors,
           paste0(
-            "confounders '",
-            conf$name,
-            "': source_variable '",
+            "enrollments '",
+            enr$name %||% enr$id,
+            "': additional_inclusion source_variable '",
             paste(missing, collapse = "', '"),
             "' not found in skeleton"
           )
         )
       }
-    } else {
-      # Non-computed: check variable exists
+    } else if (identical(.tte_entry_type(ae), "isoyear_range")) {
+      # The entry names no column. skeleton_eligible_isoyears() reads
+      # `isoyear`.
       n_checked <- n_checked + 1L
-      if (!impl$variable %in% skel_cols) {
+      if (!"isoyear" %in% skel_cols) {
         errors <- c(
           errors,
           paste0(
-            "confounders '",
-            conf$name,
-            "': variable '",
-            impl$variable,
+            "enrollments '",
+            enr$name %||% enr$id,
+            "': additional_inclusion isoyear_range needs the column ",
+            "'isoyear', which is not in the skeleton"
+          )
+        )
+      }
+    } else if (!is.null(ae$implementation$variable)) {
+      n_checked <- n_checked + 1L
+      if (!ae$implementation$variable %in% skel_cols) {
+        errors <- c(
+          errors,
+          paste0(
+            "enrollments '",
+            enr$name %||% enr$id,
+            "': additional_inclusion variable '",
+            ae$implementation$variable,
             "' not found in skeleton"
           )
         )
-      } else if (!is.null(conf$categories)) {
-        # Category check (soft: categories may be absent in small batches)
-        data_values <- unique(stats::na.omit(skeleton[[impl$variable]]))
-        spec_values <- unlist(conf$categories)
-        in_data_not_spec <- setdiff(data_values, spec_values)
-        in_spec_not_data <- setdiff(spec_values, data_values)
-        if (length(in_data_not_spec) > 0) {
-          errors <- c(
-            errors,
-            paste0(
-              "confounders '",
-              conf$name,
-              "': values in data but not spec: ",
-              paste(in_data_not_spec, collapse = ", ")
-            )
-          )
-        }
-        if (length(in_spec_not_data) > 0) {
-          warnings <- c(
-            warnings,
-            paste0(
-              "confounders '",
-              conf$name,
-              "': values in spec but not data (may be absent in this batch): ",
-              paste(in_spec_not_data, collapse = ", ")
-            )
-          )
-        }
       }
     }
   }
+  return(.tte_validate_part(errors, n = n_checked))
+}
 
-  # --- Enrollments ---
-  for (i in seq_along(spec$enrollments)) {
-    enr <- spec$enrollments[[i]]
-    tx_impl <- enr$treatment$implementation
-
-    # Treatment variable
+#' Check the additional exclusion columns of one enrollment
+#'
+#' `source_variable` holds one column or several, so the check is
+#' vectorised, as the global exclusion_criteria check is. A scalar test would
+#' stop on a multi-source washout with "the condition has length > 1", and
+#' the prevalent-user guard reads exactly those washouts.
+#'
+#' @inheritParams .tte_validate_enrollment
+#' @return A part, from `.tte_validate_part()`.
+#' @noRd
+.tte_validate_additional_exclusion <- function(enr, skel_cols) {
+  errors <- character(0)
+  n_checked <- 0L
+  for (ae in enr$additional_exclusion) {
+    vars <- ae$implementation$source_variable
     n_checked <- n_checked + 1L
-    if (!tx_impl$variable %in% skel_cols) {
+    missing <- vars[!vars %in% skel_cols]
+    if (length(missing) > 0) {
       errors <- c(
         errors,
         paste0(
           "enrollments '",
           enr$name %||% enr$id,
-          "': treatment variable '",
-          tx_impl$variable,
+          "': additional_exclusion source_variable '",
+          paste(missing, collapse = "', '"),
           "' not found in skeleton"
         )
       )
-    } else {
-      # Check intervention_value and comparator_value are present in data
-      data_values <- unique(skeleton[[tx_impl$variable]])
-      if (!tx_impl$intervention_value %in% data_values) {
-        errors <- c(
-          errors,
-          paste0(
-            "enrollments '",
-            enr$name %||% enr$id,
-            "': intervention_value '",
-            tx_impl$intervention_value,
-            "' not found in column '",
-            tx_impl$variable,
-            "'"
-          )
-        )
-      }
-      if (!tx_impl$comparator_value %in% data_values) {
-        errors <- c(
-          errors,
-          paste0(
-            "enrollments '",
-            enr$name %||% enr$id,
-            "': comparator_value '",
-            tx_impl$comparator_value,
-            "' not found in column '",
-            tx_impl$variable,
-            "'"
-          )
-        )
-      }
-    }
-
-    # Observation column. The parser cannot run this check, because it reads
-    # no data. A sentinel names no column, so there is nothing to check.
-    obs_col <- .tte_observed_column(enr$observed_var)
-    if (!is.null(obs_col)) {
-      n_checked <- n_checked + 1L
-      if (!obs_col %in% skel_cols) {
-        errors <- c(
-          errors,
-          paste0(
-            "enrollments '",
-            enr$name %||% enr$id,
-            "': observed_var column '",
-            obs_col,
-            "' not found in skeleton"
-          )
-        )
-      } else if (!is.logical(skeleton[[obs_col]])) {
-        errors <- c(
-          errors,
-          paste0(
-            "enrollments '",
-            enr$name %||% enr$id,
-            "': observed_var column '",
-            obs_col,
-            "' must be logical, and it is ",
-            class(skeleton[[obs_col]])[1]
-          )
-        )
-      }
-    }
-
-    # Additional inclusion variables. Every rule type that compiles to an
-    # eligibility column names its columns in `source_variable`, so all three
-    # take the same check. `age_range` names one column in `variable`.
-    # `isoyear_range` names none and reads `isoyear`.
-    if (!is.null(enr$additional_inclusion)) {
-      for (ae in enr$additional_inclusion) {
-        if (isTRUE(.tte_entry_type(ae) %in% .TTE_INCLUSION_RULE_TYPES)) {
-          vars <- ae$implementation$source_variable
-          n_checked <- n_checked + 1L
-          missing <- vars[!vars %in% skel_cols]
-          if (length(missing) > 0) {
-            errors <- c(
-              errors,
-              paste0(
-                "enrollments '",
-                enr$name %||% enr$id,
-                "': additional_inclusion source_variable '",
-                paste(missing, collapse = "', '"),
-                "' not found in skeleton"
-              )
-            )
-          }
-        } else if (identical(.tte_entry_type(ae), "isoyear_range")) {
-          # The entry names no column. skeleton_eligible_isoyears() reads
-          # `isoyear`.
-          n_checked <- n_checked + 1L
-          if (!"isoyear" %in% skel_cols) {
-            errors <- c(
-              errors,
-              paste0(
-                "enrollments '",
-                enr$name %||% enr$id,
-                "': additional_inclusion isoyear_range needs the column ",
-                "'isoyear', which is not in the skeleton"
-              )
-            )
-          }
-        } else if (!is.null(ae$implementation$variable)) {
-          n_checked <- n_checked + 1L
-          if (!ae$implementation$variable %in% skel_cols) {
-            errors <- c(
-              errors,
-              paste0(
-                "enrollments '",
-                enr$name %||% enr$id,
-                "': additional_inclusion variable '",
-                ae$implementation$variable,
-                "' not found in skeleton"
-              )
-            )
-          }
-        }
-      }
-    }
-
-    # Additional exclusion variables. `source_variable` holds one column or
-    # several, so the check is vectorised, as the global exclusion_criteria
-    # check above is. A scalar test would stop on a multi-source washout with
-    # "the condition has length > 1", and the prevalent-user guard below
-    # reads exactly those washouts.
-    if (!is.null(enr$additional_exclusion)) {
-      for (ae in enr$additional_exclusion) {
-        vars <- ae$implementation$source_variable
-        n_checked <- n_checked + 1L
-        missing <- vars[!vars %in% skel_cols]
-        if (length(missing) > 0) {
-          errors <- c(
-            errors,
-            paste0(
-              "enrollments '",
-              enr$name %||% enr$id,
-              "': additional_exclusion source_variable '",
-              paste(missing, collapse = "', '"),
-              "' not found in skeleton"
-            )
-          )
-        }
-      }
     }
   }
+  return(.tte_validate_part(errors, n = n_checked))
+}
 
-  # --- Subgroups: each must be a confounder, and its column must exist in the
-  # skeleton or be derived by s1. The within-stratum validity of the marginal
-  # weights requires the subgroup to be in the PS / IPCW models (i.e. among
-  # the confounders). A computed confounder has no skeleton column: s1
-  # derives its `rd_no_<source>_<window>` column, so the subgroup check
-  # accepts that derived name.
-  if (!is.null(spec$subgroups)) {
-    confounder_vars <- vapply(
-      spec$confounders %||% list(),
-      function(cf) cf$implementation$variable %||% NA_character_,
-      character(1)
-    )
-    computed_vars <- vapply(
-      spec$confounders %||% list(),
-      function(cf) {
-        if (!isTRUE(cf$implementation$computed)) {
-          return(NA_character_)
-        }
-        return(cf$implementation$variable %||% NA_character_)
-      },
-      character(1)
-    )
-    computed_vars <- computed_vars[!is.na(computed_vars)]
-    for (i in seq_along(spec$subgroups)) {
-      sv <- spec$subgroups[[i]]$implementation$variable
-      if (!sv %in% skel_cols && !sv %in% computed_vars) {
-        errors <- c(
-          errors,
-          paste0(
-            "subgroups[",
-            i,
-            "] variable '",
-            sv,
-            "' not found in skeleton columns, and no computed confounder ",
-            "derives it"
-          )
-        )
+#' Check the subgroups of a spec
+#'
+#' Each subgroup MUST be a confounder, and its column MUST be in the
+#' skeleton or be derived by s1. The marginal weights are valid within a
+#' stratum only when the subgroup is in the PS and IPCW models, that is,
+#' among the confounders. A computed confounder has no skeleton column: s1
+#' derives its `rd_no_<source>_<window>` column, so the check accepts that
+#' derived name.
+#'
+#' @param spec Parsed study specification.
+#' @param skel_cols Character vector, the skeleton columns.
+#' @return A part, from `.tte_validate_part()`. It counts no entry.
+#' @noRd
+.tte_validate_subgroups <- function(spec, skel_cols) {
+  errors <- character(0)
+  if (is.null(spec$subgroups)) {
+    return(.tte_validate_part())
+  }
+  confounder_vars <- vapply(
+    spec$confounders %||% list(),
+    function(cf) cf$implementation$variable %||% NA_character_,
+    character(1)
+  )
+  computed_vars <- vapply(
+    spec$confounders %||% list(),
+    function(cf) {
+      if (!isTRUE(cf$implementation$computed)) {
+        return(NA_character_)
       }
-      if (!sv %in% confounder_vars) {
-        errors <- c(
-          errors,
-          paste0(
-            "subgroups[",
-            i,
-            "] variable '",
-            sv,
-            "' must also be a confounder (effect-modifier weights are only ",
-            "valid within strata when the subgroup is in the PS/IPCW models)"
-          )
+      return(cf$implementation$variable %||% NA_character_)
+    },
+    character(1)
+  )
+  computed_vars <- computed_vars[!is.na(computed_vars)]
+  for (i in seq_along(spec$subgroups)) {
+    sv <- spec$subgroups[[i]]$implementation$variable
+    if (!sv %in% skel_cols && !sv %in% computed_vars) {
+      errors <- c(
+        errors,
+        paste0(
+          "subgroups[",
+          i,
+          "] variable '",
+          sv,
+          "' not found in skeleton columns, and no computed confounder ",
+          "derives it"
         )
-      }
+      )
+    }
+    if (!sv %in% confounder_vars) {
+      errors <- c(
+        errors,
+        paste0(
+          "subgroups[",
+          i,
+          "] variable '",
+          sv,
+          "' must also be a confounder (effect-modifier weights are only ",
+          "valid within strata when the subgroup is in the PS/IPCW models)"
+        )
+      )
     }
   }
+  return(.tte_validate_part(errors))
+}
 
-  # --- Report results ---
-  # Warnings are soft issues (e.g. category absent in this batch)
+#' Report the issues of [tteplan_validate_spec()]
+#'
+#' Soft issues, such as a category absent from this batch, warn. Hard
+#' issues, such as missing variables that will break the pipeline, stop.
+#'
+#' @param errors,warnings Character vectors, the hard and the soft issues.
+#' @return `NULL`, invisibly, when there is no hard issue.
+#' @noRd
+.tte_validate_report <- function(errors, warnings) {
   if (length(warnings) > 0) {
     warning(
       "Spec validation: ",
@@ -481,8 +631,6 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
       call. = FALSE
     )
   }
-
-  # Errors are hard failures (missing variables that will break the pipeline)
   if (length(errors) > 0) {
     stop(
       "Spec validation failed: ",
@@ -492,21 +640,7 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
       call. = FALSE
     )
   }
-
-  # --- Prevalent-user guard ---
-  # It runs after the error gate, so every column it reads exists in the
-  # skeleton. [tteplan_read_spec()] cannot run this check, because it reads
-  # no data.
-  .tte_warn_prevalent_user(spec, skeleton, skeleton_batch)
-
-  message(
-    "Spec validation passed: ",
-    n_checked,
-    " entries checked against ",
-    length(skel_cols),
-    " columns"
-  )
-  return(invisible(TRUE))
+  return(invisible(NULL))
 }
 
 

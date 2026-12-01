@@ -18,15 +18,14 @@ jobs:
       # The shared workflow takes the distro of the P3M URL from the codename of the runner.
       cran-snapshot: "2026-07-23"
 
-      # 70 is the exact measured ceiling in R/ today. Three expressions sit
-      # at 70 against lintr's default of 15: TTEPlan$s3_analyze in
-      # R/r6_tteplan_pipeline.R, .tte_read_spec in R/tteplan_read_spec.R and
-      # tteplan_validate_spec in R/tteplan_validate_spec.R. 112 expressions
-      # in all exceed that default, as dev/cc36_check.R reports them. Do not
-      # round this number up. The gate permits today's worst case and fails on
-      # any increase. An expression MUST NOT grow past 70.
+      # 69 is the exact measured ceiling in R/ today. The worst expression is
+      # .render_combined_forest_plot in R/forest_render.R, at 69 against
+      # lintr's default of 15. 109 expressions in all exceed that default, as
+      # dev/cc36_check.R reports them. Do not round this number up. The gate
+      # permits today's worst case and fails on any increase. An expression
+      # MUST NOT grow past 69.
       #
       # This number cannot detect its own staleness. The gate checks every
       # lint-allowlist entry for staleness. It has no such check here, so
-      # re-measure the ceiling whenever one of those 112 expressions changes.
-      max-cyclocomp: 70
+      # re-measure the ceiling whenever one of those 109 expressions changes.
+      max-cyclocomp: 69

@@ -169,6 +169,10 @@ test_that("images match on inventory, dimensions and renderer input", {
   # s2 rewrites every analysis file, so it drops the stored results.
   "TTEPlan$public_methods$s2_generate_analysis_files_and_ipcw_pp" = "producer",
   "TTEPlan$public_methods$s3_analyze" = "producer",
+  ".s3_clear_scope" = "producer",
+  ".s3_run_enrollment_loop" = "producer",
+  ".s3_run_ett_loop" = "producer",
+  ".s3_store_ett_result" = "producer",
   # s3's parent merge: it applies the horizon decisions to the list s3 just
   # stored, and names the withheld estimands on stdout.
   ".s3_apply_horizon_rule" = "producer",
@@ -277,6 +281,9 @@ test_that("images match on inventory, dimensions and renderer input", {
     "self$enrollment_counts[[eid]] <- qs2_read(counts_path)"
   ),
   `TTEPlan$public_methods$s3_analyze` = c(
+    ".s3_horizon_report(self$results_ett, ett_todo$ett_id)"
+  ),
+  `.s3_clear_scope` = c(
     "if (is.null(self$results_enrollment)) {",
     "self$results_enrollment <- list()",
     "if (is.null(self$results_ett)) {",
@@ -284,11 +291,15 @@ test_that("images match on inventory, dimensions and renderer input", {
     "self$results_enrollment <- list()",
     "self$results_ett <- list()",
     "self$results_enrollment[[eid]] <- NULL",
-    "self$results_ett[[eid]] <- NULL",
+    "self$results_ett[[eid]] <- NULL"
+  ),
+  `.s3_run_enrollment_loop` = c(
     "self$results_enrollment[[enr_todo[i]]] <- enr_results[[i]]",
     "self$results_enrollment[[enr_todo[i]]][[\"swereg_version_s3\"]] <- s3_version",
     "self$results_enrollment[[enr_todo[i]]][[\"s1_run_id\"]] <- self$s1_run_id",
-    "self$results_enrollment[[enr_todo[i]]][[\"s2_run_id\"]] <- enr_s2_run[[enr_todo[i]]]",
+    "self$results_enrollment[[enr_todo[i]]][[\"s2_run_id\"]] <- enr_s2_run[[enr_todo[i]]]"
+  ),
+  `.s3_store_ett_result` = c(
     "if (is.null(self$results_ett[[eid]])) {",
     "self$results_ett[[eid]] <- list(enrollment_id = ett_todo$enrollment_id[m$ett_i],",
     "s2_prev <- if (\"swereg_version_s2\" %in% names(self$results_ett[[eid]])) {",
@@ -297,9 +308,10 @@ test_that("images match on inventory, dimensions and renderer input", {
     "self$results_ett[[eid]]$swereg_version_s2 <- do.call(.s2_version_union,",
     "self$results_ett[[eid]][[\"swereg_version_s3\"]] <- s3_version",
     "self$results_ett[[eid]][[\"s1_run_id\"]] <- self$s1_run_id",
-    "self$results_ett[[eid]][[\"s2_run_id\"]] <- .tte_s2_run_of(ett_todo)[m$ett_i]",
-    "self$results_ett <- .s3_apply_horizon_rule(self$results_ett,",
-    ".s3_horizon_report(self$results_ett, ett_todo$ett_id)"
+    "self$results_ett[[eid]][[\"s2_run_id\"]] <- .tte_s2_run_of(ett_todo)[m$ett_i]"
+  ),
+  `.s3_run_ett_loop` = c(
+    "self$results_ett <- .s3_apply_horizon_rule(self$results_ett,"
   ),
   `.s3_apply_horizon_rule` = c(
     "function (results_ett, ett_ids, ett = NULL)",

@@ -321,7 +321,23 @@ test_that("$s3_analyze() reads no plan$feasibility", {
     TTEPlan$public_methods$s3_analyze,
     swereg:::.tte_s3_output_dir,
     swereg:::.tte_s3_enrollment_item,
-    swereg:::.tte_s3_resolve_ett
+    swereg:::.tte_s3_resolve_ett,
+    swereg:::.s3_target_enrollment_ids,
+    swereg:::.s3_clear_scope,
+    swereg:::.s3_enrollment_items,
+    swereg:::.s3_item,
+    swereg:::.s3_ett_items,
+    swereg:::.s3_items_of_ett,
+    swereg:::.s3_call,
+    swereg:::.s3_horizon_calls,
+    swereg:::.s3_estimate_calls,
+    swereg:::.s3_subgroup_calls,
+    swereg:::.s3_run_enrollment_loop,
+    swereg:::.s3_run_ett_loop,
+    swereg:::.s3_store_ett_result,
+    swereg:::.s3_irr_health,
+    swereg:::.s3_warn_stale_s2,
+    swereg:::.s3_report_estimate_health
   )
   for (fn in fns) {
     txt <- deparse(body(utils::removeSource(fn)))

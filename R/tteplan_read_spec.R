@@ -222,17 +222,66 @@ tteplan_read_spec <- function(spec_path) {
 #' @return The parsed specification, as from [tteplan_read_spec()].
 #' @noRd
 .tte_read_spec <- function(spec_path) {
+  spec <- .tte_spec_load_yaml(spec_path)
+
+  # The key gate. It reads the specification as written. swereg writes derived
+  # keys back into the specification below (`window_weeks`,
+  # `source_variable_combined`, `variable_combined`, and the two-field
+  # `observed_var`), and the schema names none of them. The schema describes
+  # the input, so the gate MUST run before any normalisation.
+  .tte_spec_check_keys(spec, spec_path)
+
+  spec <- .tte_spec_check_required(spec)
+  spec <- .tte_check_horizon_rule(spec)
+
+  # Normalize the global inclusion criteria. `inclusion_criteria` is a fixed
+  # container, so a strict-key validator can name every legal path inside it.
+  spec <- .tte_normalize_global_inclusion(spec)
+  spec <- .tte_spec_normalize_exclusions(spec)
+  spec <- .tte_spec_normalize_outcomes(spec)
+  spec <- .tte_spec_normalize_enrollments(spec)
+  spec <- .tte_spec_normalize_confounders(spec)
+  spec <- .tte_spec_normalize_subgroups(spec)
+
+  # The rare_condition_rule reads the variable names derived above, so it is
+  # checked after the confounders.
+  spec <- .tte_check_sparse_rule(spec)
+  spec <- .tte_spec_check_last(spec)
+  .tte_spec_warn_open_questions(spec)
+
+  return(spec)
+}
+
+#' Stop with a message built from pieces
+#'
+#' The pieces go to [stop()] one by one, so a piece of length two reads as it
+#' did when the reader called [stop()] directly.
+#'
+#' @param parts List, the pieces that name the entry.
+#' @param ... The rest of the message.
+#' @return Does not return.
+#' @noRd
+.tte_spec_stop <- function(parts, ...) {
+  return(do.call(stop, c(parts, list(...), list(call. = FALSE))))
+}
+
+#' Read a spec file as UTF-8 and parse its YAML
+#'
+#' The function reads the spec as raw bytes and decodes them as UTF-8,
+#' whatever the session locale. Under a non-UTF-8 locale, such as
+#' `LC_CTYPE=C` in a cron run, `yaml::read_yaml()` truncates the YAML at the
+#' first non-ASCII byte. The v008 spec lost statin arms 16-18 of an
+#' 18-enrollment grid that way, at an em dash in a comment. Only a readLines
+#' warning showed it. `readBin()` bypasses `readLines()`, and `validUTF8()`
+#' then stops on a file that is not UTF-8.
+#'
+#' @param spec_path Path to the YAML specification file.
+#' @return The parsed specification, as written.
+#' @noRd
+.tte_spec_load_yaml <- function(spec_path) {
   if (!file.exists(spec_path)) {
     stop("Spec file not found: ", spec_path, call. = FALSE)
   }
-
-  # Read the spec as raw bytes and decode as UTF-8 explicitly, independent of
-  # the session locale. yaml::read_yaml() -> readLines() under a non-UTF-8
-  # locale (e.g. LC_CTYPE=C in headless/cron runs) silently truncates the YAML
-  # at the first non-ASCII byte: the v008 spec lost statin arms 16-18 (a
-  # 15/18-enrollment grid) at an em-dash in a comment, with only a readLines
-  # warning. readBin bypasses readLines; validUTF8() then fails loudly on a
-  # genuinely non-UTF-8 file instead of silently mis-decoding it.
   fsize <- file.info(spec_path)$size
   if (is.na(fsize)) {
     stop(
@@ -257,16 +306,15 @@ tteplan_read_spec <- function(spec_path) {
     )
   }
   Encoding(spec_txt) <- "UTF-8"
-  spec <- yaml::yaml.load(spec_txt)
+  return(yaml::yaml.load(spec_txt))
+}
 
-  # The key gate. It reads the specification as written. swereg writes derived
-  # keys back into the specification below (`window_weeks`,
-  # `source_variable_combined`, `variable_combined`, and the two-field
-  # `observed_var`), and the schema names none of them. The schema describes
-  # the input, so the gate MUST run before any normalisation.
-  .tte_spec_check_keys(spec, spec_path)
-
-  # Validate required sections
+#' Check the required sections and the project prefix of a spec
+#'
+#' @param spec The parsed specification.
+#' @return `spec`, with `period_width` as an integer.
+#' @noRd
+.tte_spec_check_required <- function(spec) {
   required_sections <- c(
     "study",
     "enrollments",
@@ -299,63 +347,63 @@ tteplan_read_spec <- function(spec_path) {
   if (is.null(spec$study$implementation$project_prefix)) {
     stop("study$implementation$project_prefix is required", call. = FALSE)
   }
+  return(spec)
+}
 
-  spec <- .tte_check_horizon_rule(spec)
+#' Validate and convert the global exclusion criteria of a spec
+#'
+#' @param spec The parsed specification.
+#' @return `spec`, with each source variable normalised and each window in
+#'   weeks.
+#' @noRd
+.tte_spec_normalize_exclusions <- function(spec) {
+  for (i in seq_along(spec$exclusion_criteria)) {
+    ec <- spec$exclusion_criteria[[i]]
+    parts <- list("exclusion_criteria[", i, "] '", ec$name, "'")
 
-  # Normalize the global inclusion criteria. `inclusion_criteria` is a fixed
-  # container, so a strict-key validator can name every legal path inside it.
-  spec <- .tte_normalize_global_inclusion(spec)
-
-  # Validate and convert exclusion_criteria
-  if (!is.null(spec$exclusion_criteria)) {
-    for (i in seq_along(spec$exclusion_criteria)) {
-      ec <- spec$exclusion_criteria[[i]]
-
-      if (is.null(ec$implementation$source_variable)) {
-        stop(
-          "exclusion_criteria[",
-          i,
-          "] '",
-          ec$name,
-          "' is missing implementation$source_variable",
-          call. = FALSE
-        )
-      }
-
-      .tte_check_washout_type(
-        ec$implementation,
-        paste0("exclusion_criteria[", i, "] '", ec$name, "'")
-      )
-
-      # Normalize source_variable (may be a YAML list for multi-source)
-      spec$exclusion_criteria[[i]]$implementation <-
-        .normalize_source_variable(spec$exclusion_criteria[[i]]$implementation)
-
-      if (
-        identical(
-          ec$implementation$window,
-          "lifetime_before_and_after_baseline"
-        )
-      ) {
-        # Person-level: no window_weeks conversion needed
-      } else {
-        if (is.null(ec$implementation$window)) {
-          stop(
-            "exclusion_criteria[",
-            i,
-            "] '",
-            ec$name,
-            "' is missing implementation$window",
-            call. = FALSE
-          )
-        }
-        spec$exclusion_criteria[[i]]$implementation$window_weeks <-
-          .convert_window(ec$implementation$window)
-      }
+    if (is.null(ec$implementation$source_variable)) {
+      .tte_spec_stop(parts, " is missing implementation$source_variable")
     }
-  }
 
-  # Validate and normalize outcomes
+    .tte_check_washout_type(ec$implementation, do.call(paste0, parts))
+
+    spec$exclusion_criteria[[i]]$implementation <- .tte_spec_exclusion_impl(
+      ec$implementation,
+      parts
+    )
+  }
+  return(spec)
+}
+
+#' Normalise the implementation of one exclusion entry
+#'
+#' The source variable MAY be a YAML list for a multi-source entry. A
+#' person-level window, `lifetime_before_and_after_baseline`, needs no
+#' conversion. Every other window becomes `window_weeks`.
+#'
+#' @param impl The `implementation` list of the entry, as written.
+#' @param parts List, the pieces that name the entry in an error.
+#' @return The normalised implementation list.
+#' @noRd
+.tte_spec_exclusion_impl <- function(impl, parts) {
+  out <- .normalize_source_variable(impl)
+  if (identical(impl$window, "lifetime_before_and_after_baseline")) {
+    return(out)
+  }
+  if (is.null(impl$window)) {
+    .tte_spec_stop(parts, " is missing implementation$window")
+  }
+  out$window_weeks <- .convert_window(impl$window)
+  return(out)
+}
+
+#' Validate and normalise the outcomes of a spec
+#'
+#' @param spec The parsed specification.
+#' @return `spec`, with each outcome variable a character vector and its
+#'   combined name.
+#' @noRd
+.tte_spec_normalize_outcomes <- function(spec) {
   for (i in seq_along(spec$outcomes)) {
     if (is.null(spec$outcomes[[i]]$implementation$variable)) {
       stop(
@@ -376,333 +424,334 @@ tteplan_read_spec <- function(spec_path) {
     spec$outcomes[[i]]$implementation$variable_combined <-
       paste(spec$outcomes[[i]]$implementation$variable, collapse = "__")
   }
+  return(spec)
+}
 
+#' Validate and normalise the enrollments of a spec
+#'
+#' @param spec The parsed specification.
+#' @return `spec`, with each enrollment normalised.
+#' @noRd
+.tte_spec_normalize_enrollments <- function(spec) {
   # The eligibility column names the global inclusion criteria generate. A
   # per-enrollment `has_event` entry that generates one of these collides with
   # it: both write the same column, and the enrollment's eligibility cascade
   # then lists that column twice.
   global_inclusion_cols <- .tte_global_inclusion_col_names(spec)
 
-  # Validate enrollments. Every later message and lookup reads the id, so a
-  # missing id, or an id that is not one value, stops here first.
+  # Every later message and lookup reads the id, so a missing id, or an id
+  # that is not one value, stops here first.
   id_value_rows <- .tte_check_spec_enrollment_id_values(spec)
   if (length(id_value_rows) > 0L) {
     stop(.tte_enrollment_id_message(id_value_rows), call. = FALSE)
   }
   for (i in seq_along(spec$enrollments)) {
-    enr <- spec$enrollments[[i]]
+    spec <- .tte_spec_normalize_enrollment(spec, i, global_inclusion_cols)
+  }
+  return(spec)
+}
 
-    # The observation contract. Every enrollment MUST state how observation is
-    # encoded. There is no exemption for an older spec. A spec that cannot say
-    # who was under observation carries the immortal-time defect silently. It
-    # looks exactly like one that can.
-    if (is.null(enr$observed_var)) {
-      stop(
-        "enrollments[",
-        i,
-        "] '",
-        enr$name %||% enr$id,
-        "' is missing 'observed_var'. Every enrollment MUST state how ",
-        "observation is encoded: `observed_var: {column: <name>}` for a real ",
-        "logical column, or `observed_var: {sentinel: row_presence}` for a ",
-        "trimmed skeleton. Copy the spec to a new version and add the key ",
-        "to every enrollment. Never edit a released spec version.",
-        call. = FALSE
-      )
-    }
-    spec$enrollments[[i]]$observed_var <- .tte_observed_var(
-      enr$observed_var,
-      paste0("enrollments[", i, "]$observed_var")
+#' Validate and normalise one enrollment of a spec
+#'
+#' Every check reads the enrollment as written, and every result goes into
+#' `spec`.
+#'
+#' @param spec The parsed specification.
+#' @param i Integer(1), the enrollment.
+#' @param global_inclusion_cols Character vector, the eligibility columns of
+#'   the global inclusion criteria.
+#' @return `spec`, with enrollment `i` normalised.
+#' @noRd
+.tte_spec_normalize_enrollment <- function(spec, i, global_inclusion_cols) {
+  enr <- spec$enrollments[[i]]
+  who <- list("enrollments[", i, "] '", enr$name %||% enr$id, "'")
+
+  # The observation contract. Every enrollment MUST state how observation is
+  # encoded. There is no exemption for an older spec. A spec that cannot say
+  # who was under observation carries the immortal-time defect silently. It
+  # looks exactly like one that can.
+  if (is.null(enr$observed_var)) {
+    .tte_spec_stop(
+      who,
+      " is missing 'observed_var'. Every enrollment MUST state how ",
+      "observation is encoded: `observed_var: {column: <name>}` for a real ",
+      "logical column, or `observed_var: {sentinel: row_presence}` for a ",
+      "trimmed skeleton. Copy the spec to a new version and add the key ",
+      "to every enrollment. Never edit a released spec version."
     )
-    spec$enrollments[[i]]$intervention_tolerance_weeks <- .tte_tolerance_weeks(
-      enr$intervention_tolerance_weeks,
-      paste0("enrollments[", i, "]$intervention_tolerance_weeks")
+  }
+  spec$enrollments[[i]]$observed_var <- .tte_observed_var(
+    enr$observed_var,
+    paste0("enrollments[", i, "]$observed_var")
+  )
+  spec$enrollments[[i]]$intervention_tolerance_weeks <- .tte_tolerance_weeks(
+    enr$intervention_tolerance_weeks,
+    paste0("enrollments[", i, "]$intervention_tolerance_weeks")
+  )
+  spec$enrollments[[i]]$comparator_tolerance_weeks <- .tte_tolerance_weeks(
+    enr$comparator_tolerance_weeks,
+    paste0("enrollments[", i, "]$comparator_tolerance_weeks")
+  )
+  .tte_spec_check_treatment(enr, who)
+
+  for (j in seq_along(enr$additional_exclusion)) {
+    ae <- enr$additional_exclusion[[j]]
+    parts <- c(who, list(" additional_exclusion[", j, "] '", ae$name, "'"))
+    if (is.null(ae$implementation$source_variable)) {
+      .tte_spec_stop(parts, " is missing implementation$source_variable")
+    }
+    .tte_check_washout_type(ae$implementation, do.call(paste0, parts))
+    spec$enrollments[[i]]$additional_exclusion[[j]]$implementation <-
+      .tte_spec_exclusion_impl(ae$implementation, parts)
+  }
+
+  if (!is.null(enr$additional_inclusion)) {
+    spec$enrollments[[i]]$additional_inclusion <-
+      .tte_spec_normalize_additional_inclusion(
+        enr,
+        who,
+        spec[["inclusion_criteria"]][["isoyears"]],
+        global_inclusion_cols
+      )
+  }
+  return(spec)
+}
+
+#' Check the treatment implementation of one enrollment
+#'
+#' @param enr One enrollment, as written.
+#' @param who List, the pieces that name the enrollment in an error.
+#' @return `NULL`, invisibly. It stops on the first missing key.
+#' @noRd
+.tte_spec_check_treatment <- function(enr, who) {
+  # `[[` is exact; `$` would partial-match a longer key. The comparator draw
+  # needs a seed to be reproducible.
+  tx_impl <- enr$treatment$implementation
+  if (is.null(tx_impl$variable)) {
+    .tte_spec_stop(who, " is missing treatment$implementation$variable")
+  }
+  for (key in c("comparator_to_intervention_ratio", "seed")) {
+    if (is.null(tx_impl[[key]])) {
+      .tte_spec_stop(who, " is missing treatment$implementation$", key)
+    }
+  }
+  return(invisible(NULL))
+}
+
+#' Normalise the additional inclusion entries of one enrollment
+#'
+#' The entries that name a source variable are normalised. `age_range` and
+#' `isoyear_range` name none, so they need neither the combined name nor the
+#' window conversion.
+#'
+#' @param enr One enrollment, as written.
+#' @param who List, the pieces that name the enrollment in an error.
+#' @param global_isoyears The global `inclusion_criteria$isoyears`.
+#' @param global_inclusion_cols Character vector, the eligibility columns of
+#'   the global inclusion criteria.
+#' @return The `additional_inclusion` list, normalised.
+#' @noRd
+.tte_spec_normalize_additional_inclusion <- function(
+  enr,
+  who,
+  global_isoyears,
+  global_inclusion_cols
+) {
+  out <- enr$additional_inclusion
+  n_isoyear_range <- 0L
+  n_age_range <- 0L
+  for (j in seq_along(enr$additional_inclusion)) {
+    ai <- enr$additional_inclusion[[j]]
+    entry <- list(
+      " additional_inclusion[",
+      j,
+      "] '",
+      ai$name %||% "unnamed",
+      "'"
     )
-    spec$enrollments[[i]]$comparator_tolerance_weeks <- .tte_tolerance_weeks(
-      enr$comparator_tolerance_weeks,
-      paste0("enrollments[", i, "]$comparator_tolerance_weeks")
+    label <- do.call(paste0, c(who, entry))
+    at <- c(list("enrollment '", enr$id, "'"), entry)
+    ai_type <- .tte_inclusion_entry_type(
+      ai,
+      label,
+      .TTE_INCLUSION_OUTER_TYPES
     )
-
-    if (is.null(enr$treatment$implementation$variable)) {
-      stop(
-        "enrollments[",
-        i,
-        "] '",
-        enr$name %||% enr$id,
-        "' is missing treatment$implementation$variable",
-        call. = FALSE
+    if (identical(ai_type, "age_range")) {
+      # Every age_range writes the one column `eligible_age`, so a second
+      # entry would overwrite the first and the first would never apply.
+      n_age_range <- n_age_range + 1L
+      if (n_age_range > 1L) {
+        .tte_spec_stop(
+          at,
+          " is the second age_range entry of this enrollment. An ",
+          "enrollment takes one age_range. Merge the entries into one."
+        )
+      }
+      next
+    }
+    if (identical(ai_type, "isoyear_range")) {
+      n_isoyear_range <- n_isoyear_range + 1L
+      .tte_check_isoyear_range(
+        ai,
+        do.call(paste0, at),
+        n_isoyear_range,
+        global_isoyears
       )
+      next
     }
-    # `[[` is exact; `$` would partial-match a longer key.
-    tx_impl <- enr$treatment$implementation
-    if (is.null(tx_impl[["comparator_to_intervention_ratio"]])) {
-      stop(
-        "enrollments[",
-        i,
-        "] '",
-        enr$name %||% enr$id,
-        "' is missing treatment$implementation$comparator_to_intervention_ratio",
-        call. = FALSE
-      )
-    }
-    # The comparator draw needs a seed to be reproducible.
-    if (is.null(tx_impl[["seed"]])) {
-      stop(
-        "enrollments[",
-        i,
-        "] '",
-        enr$name %||% enr$id,
-        "' is missing treatment$implementation$seed",
-        call. = FALSE
-      )
-    }
-
-    # Validate and convert additional_exclusion entries
-    if (!is.null(enr$additional_exclusion)) {
-      for (j in seq_along(enr$additional_exclusion)) {
-        ae <- enr$additional_exclusion[[j]]
-        if (is.null(ae$implementation$source_variable)) {
-          stop(
-            "enrollments[",
-            i,
-            "] '",
-            enr$name %||% enr$id,
-            "' additional_exclusion[",
-            j,
-            "] '",
-            ae$name,
-            "' is missing implementation$source_variable",
-            call. = FALSE
-          )
-        }
-
-        .tte_check_washout_type(
-          ae$implementation,
-          paste0(
-            "enrollments[",
-            i,
-            "] '",
-            enr$name %||% enr$id,
-            "' additional_exclusion[",
-            j,
-            "] '",
-            ae$name,
-            "'"
-          )
-        )
-
-        # Normalize source_variable (may be a YAML list for multi-source)
-        spec$enrollments[[i]]$additional_exclusion[[
-          j
-        ]]$implementation <-
-          .normalize_source_variable(ae$implementation)
-
-        if (
-          identical(
-            ae$implementation$window,
-            "lifetime_before_and_after_baseline"
-          )
-        ) {
-          # Person-level: no window_weeks conversion needed
-        } else {
-          if (is.null(ae$implementation$window)) {
-            stop(
-              "enrollments[",
-              i,
-              "] '",
-              enr$name %||% enr$id,
-              "' additional_exclusion[",
-              j,
-              "] '",
-              ae$name,
-              "' is missing implementation$window",
-              call. = FALSE
-            )
-          }
-          spec$enrollments[[i]]$additional_exclusion[[
-            j
-          ]]$implementation$window_weeks <-
-            .convert_window(ae$implementation$window)
-        }
-      }
-    }
-
-    # Normalize the additional_inclusion entries that name a source variable.
-    # `age_range` and `isoyear_range` name none, so they need neither the
-    # combined name nor the window conversion.
-    if (!is.null(enr$additional_inclusion)) {
-      n_isoyear_range <- 0L
-      n_age_range <- 0L
-      for (j in seq_along(enr$additional_inclusion)) {
-        ai <- enr$additional_inclusion[[j]]
-        label <- paste0(
-          "enrollments[",
-          i,
-          "] '",
-          enr$name %||% enr$id,
-          "' additional_inclusion[",
-          j,
-          "] '",
-          ai$name %||% "unnamed",
-          "'"
-        )
-        ai_type <- .tte_inclusion_entry_type(
-          ai,
-          label,
-          .TTE_INCLUSION_OUTER_TYPES
-        )
-        if (identical(ai_type, "age_range")) {
-          # Every age_range writes the one column `eligible_age`, so a second
-          # entry would overwrite the first and the first would never apply.
-          n_age_range <- n_age_range + 1L
-          if (n_age_range > 1L) {
-            stop(
-              "enrollment '",
-              enr$id,
-              "' additional_inclusion[",
-              j,
-              "] '",
-              ai$name %||% "unnamed",
-              "' is the second age_range entry of this enrollment. An ",
-              "enrollment takes one age_range. Merge the entries into one.",
-              call. = FALSE
-            )
-          }
-          next
-        }
-        if (identical(ai_type, "isoyear_range")) {
-          n_isoyear_range <- n_isoyear_range + 1L
-          .tte_check_isoyear_range(
-            ai,
-            paste0(
-              "enrollment '",
-              enr$id,
-              "' additional_inclusion[",
-              j,
-              "] '",
-              ai$name %||% "unnamed",
-              "'"
-            ),
-            n_isoyear_range,
-            spec[["inclusion_criteria"]][["isoyears"]]
-          )
-          next
-        }
-        impl <- .tte_normalize_inclusion_impl(ai$implementation, label)
-        spec$enrollments[[i]]$additional_inclusion[[j]]$implementation <- impl
-
-        ai_col <- .tte_eligible_col_name(ai_type, impl)
-        if (ai_col %in% global_inclusion_cols) {
-          stop(
-            label,
-            " generates the eligibility column '",
-            ai_col,
-            "', which a global inclusion criterion already generates. A ",
-            "global criterion already applies to every enrollment. Delete ",
-            "the enrollment's copy, or give it a different window.",
-            call. = FALSE
-          )
-        }
-      }
-    }
+    impl <- .tte_normalize_inclusion_impl(ai$implementation, label)
+    out[[j]]$implementation <- impl
+    .tte_spec_check_inclusion_collision(
+      label,
+      .tte_eligible_col_name(ai_type, impl),
+      global_inclusion_cols
+    )
   }
+  return(out)
+}
 
-  # Convert confounder windows and validate computed confounders
-  if (!is.null(spec$confounders)) {
-    for (i in seq_along(spec$confounders)) {
-      conf <- spec$confounders[[i]]
-      if (!is.null(conf$implementation$window)) {
-        spec$confounders[[i]]$implementation$window_weeks <-
-          .convert_window(conf$implementation$window)
-      }
-      if (isTRUE(conf$implementation$computed)) {
-        if (is.null(conf$implementation$source_variable)) {
-          stop(
-            "confounders[",
-            i,
-            "] '",
-            conf$name,
-            "' is computed but missing implementation$source_variable",
-            call. = FALSE
-          )
-        }
-        if (is.null(conf$implementation$window)) {
-          stop(
-            "confounders[",
-            i,
-            "] '",
-            conf$name,
-            "' is computed but missing implementation$window",
-            call. = FALSE
-          )
-        }
-
-        # Normalize source_variable (may be a YAML list for multi-source)
-        spec$confounders[[i]]$implementation <-
-          .normalize_source_variable(spec$confounders[[i]]$implementation)
-
-        # Auto-derive variable name from source_variable_combined + window
-        spec$confounders[[i]]$implementation$variable <- paste0(
-          "rd_no_",
-          spec$confounders[[i]]$implementation$source_variable_combined,
-          "_",
-          .window_label(spec$confounders[[i]]$implementation$window_weeks)
-        )
-      }
-    }
-  }
-
-  # Normalize subgroups (optional): categorical effect modifiers, each with an
-  # implementation$variable that must also be a confounder (checked in
-  # tteplan_validate_spec against the skeleton + confounder list).
-  if (!is.null(spec$subgroups)) {
-    for (i in seq_along(spec$subgroups)) {
-      if (is.null(spec$subgroups[[i]]$implementation$variable)) {
-        stop(
-          "subgroups[",
-          i,
-          "] (",
-          spec$subgroups[[i]]$name %||% "unnamed",
-          ") is missing implementation$variable",
-          call. = FALSE
-        )
-      }
-      spec$subgroups[[i]]$implementation$variable <-
-        as.character(spec$subgroups[[i]]$implementation$variable)
-    }
-  }
-
-  # The rare_condition_rule reads the variable names derived above, so it is
-  # checked after the confounders.
-  spec <- .tte_check_sparse_rule(spec)
-
-  # An exclusion on an outcome variable that reads the weeks after time zero
-  # selects on the follow-up outcome. This check, the family check, the
-  # exemption check, the feasibility horizon check, the only_enrollments
-  # check and the enrollment id check below run last, in this order, and `tteplan_check_spec()` relies
-  # on that order.
-  outcome_selecting <- .tte_outcome_selecting_exclusions(spec)
-  if (length(outcome_selecting) > 0L) {
-    stop(.tte_outcome_selecting_message(outcome_selecting), call. = FALSE)
-  }
-  family_found <- .tte_enrollment_family_problems(spec)
-  if (length(family_found) > 0L) {
-    stop(.tte_enrollment_family_message(family_found), call. = FALSE)
-  }
-  exempt_found <- .tte_enrollment_exempt_problems(spec)
-  if (length(exempt_found) > 0L) {
-    stop(.tte_enrollment_exempt_message(exempt_found), call. = FALSE)
-  }
-  feasibility_found <- .tte_feasibility_follow_up_problems(spec)
-  if (length(feasibility_found) > 0L) {
+#' Stop when an enrollment's inclusion entry repeats a global column
+#'
+#' @param label Character(1), the entry as the error names it.
+#' @param ai_col Character(1), the eligibility column of the entry.
+#' @param global_inclusion_cols Character vector, the eligibility columns of
+#'   the global inclusion criteria.
+#' @return `NULL`, invisibly.
+#' @noRd
+.tte_spec_check_inclusion_collision <- function(
+  label,
+  ai_col,
+  global_inclusion_cols
+) {
+  if (ai_col %in% global_inclusion_cols) {
     stop(
-      .tte_feasibility_follow_up_message(feasibility_found),
+      label,
+      " generates the eligibility column '",
+      ai_col,
+      "', which a global inclusion criterion already generates. A ",
+      "global criterion already applies to every enrollment. Delete ",
+      "the enrollment's copy, or give it a different window.",
       call. = FALSE
     )
   }
-  only_found <- .tte_follow_up_only_enrollments_problems(spec)
-  if (length(only_found) > 0L) {
-    stop(.tte_only_enrollments_message(only_found), call. = FALSE)
+  return(invisible(NULL))
+}
+
+#' Convert the confounder windows and validate the computed confounders
+#'
+#' @param spec The parsed specification.
+#' @return `spec`, with each window in weeks, and the derived variable name of
+#'   each computed confounder.
+#' @noRd
+.tte_spec_normalize_confounders <- function(spec) {
+  for (i in seq_along(spec$confounders)) {
+    conf <- spec$confounders[[i]]
+    if (!is.null(conf$implementation$window)) {
+      spec$confounders[[i]]$implementation$window_weeks <-
+        .convert_window(conf$implementation$window)
+    }
+    if (!isTRUE(conf$implementation$computed)) {
+      next
+    }
+    if (is.null(conf$implementation$source_variable)) {
+      stop(
+        "confounders[",
+        i,
+        "] '",
+        conf$name,
+        "' is computed but missing implementation$source_variable",
+        call. = FALSE
+      )
+    }
+    if (is.null(conf$implementation$window)) {
+      stop(
+        "confounders[",
+        i,
+        "] '",
+        conf$name,
+        "' is computed but missing implementation$window",
+        call. = FALSE
+      )
+    }
+
+    # Normalize source_variable (may be a YAML list for multi-source)
+    spec$confounders[[i]]$implementation <-
+      .normalize_source_variable(spec$confounders[[i]]$implementation)
+
+    # Auto-derive variable name from source_variable_combined + window
+    spec$confounders[[i]]$implementation$variable <- paste0(
+      "rd_no_",
+      spec$confounders[[i]]$implementation$source_variable_combined,
+      "_",
+      .window_label(spec$confounders[[i]]$implementation$window_weeks)
+    )
+  }
+  return(spec)
+}
+
+#' Validate and normalise the subgroups of a spec
+#'
+#' Subgroups are optional categorical effect modifiers. Each has an
+#' `implementation$variable` that MUST also be a confounder, which
+#' [tteplan_validate_spec()] checks against the skeleton and the confounder
+#' list.
+#'
+#' @param spec The parsed specification.
+#' @return `spec`, with each subgroup variable a character vector.
+#' @noRd
+.tte_spec_normalize_subgroups <- function(spec) {
+  for (i in seq_along(spec$subgroups)) {
+    if (is.null(spec$subgroups[[i]]$implementation$variable)) {
+      stop(
+        "subgroups[",
+        i,
+        "] (",
+        spec$subgroups[[i]]$name %||% "unnamed",
+        ") is missing implementation$variable",
+        call. = FALSE
+      )
+    }
+    spec$subgroups[[i]]$implementation$variable <-
+      as.character(spec$subgroups[[i]]$implementation$variable)
+  }
+  return(spec)
+}
+
+#' The checks that run last on a spec, in their fixed order
+#'
+#' An exclusion on an outcome variable that reads the weeks after time zero
+#' selects on the follow-up outcome. `tteplan_check_spec()` relies on the
+#' order of the checks, which run last:
+#'
+#' 1. the outcome-selecting exclusion check
+#' 2. the family check
+#' 3. the exemption check
+#' 4. the feasibility horizon check
+#' 5. the only_enrollments check
+#' 6. the enrollment id check
+#'
+#' @param spec The parsed specification.
+#' @return `spec`, with `feasibility_follow_up_weeks` as an integer.
+#' @noRd
+.tte_spec_check_last <- function(spec) {
+  checks <- list(
+    list(.tte_outcome_selecting_exclusions, .tte_outcome_selecting_message),
+    list(.tte_enrollment_family_problems, .tte_enrollment_family_message),
+    list(.tte_enrollment_exempt_problems, .tte_enrollment_exempt_message),
+    list(
+      .tte_feasibility_follow_up_problems,
+      .tte_feasibility_follow_up_message
+    ),
+    list(
+      .tte_follow_up_only_enrollments_problems,
+      .tte_only_enrollments_message
+    )
+  )
+  for (ck in checks) {
+    found <- ck[[1L]](spec)
+    if (length(found) > 0L) {
+      stop(ck[[2L]](found), call. = FALSE)
+    }
   }
   if (!is.null(spec[["feasibility_follow_up_weeks"]])) {
     spec[["feasibility_follow_up_weeks"]] <- as.integer(
@@ -715,28 +764,35 @@ tteplan_read_spec <- function(spec_path) {
   if (length(id_rows) > 0L) {
     stop(.tte_enrollment_id_message(id_rows), call. = FALSE)
   }
-
-  # Warn about open questions
-  if (!is.null(spec$open_questions)) {
-    open <- Filter(
-      function(q) is.null(q$status) || q$status == "open",
-      spec$open_questions
-    )
-    if (length(open) > 0) {
-      warning(
-        length(open),
-        " open question(s) in spec:\n",
-        paste0(
-          "  - ",
-          vapply(open, function(q) q$question, character(1)),
-          collapse = "\n"
-        ),
-        call. = FALSE
-      )
-    }
-  }
-
   return(spec)
+}
+
+#' Warn about the open questions of a spec
+#'
+#' @param spec The parsed specification.
+#' @return `NULL`, invisibly.
+#' @noRd
+.tte_spec_warn_open_questions <- function(spec) {
+  if (is.null(spec$open_questions)) {
+    return(invisible(NULL))
+  }
+  open <- Filter(
+    function(q) is.null(q$status) || q$status == "open",
+    spec$open_questions
+  )
+  if (length(open) > 0) {
+    warning(
+      length(open),
+      " open question(s) in spec:\n",
+      paste0(
+        "  - ",
+        vapply(open, function(q) q$question, character(1)),
+        collapse = "\n"
+      ),
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
 }
 
 

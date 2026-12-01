@@ -128,6 +128,7 @@ Collate:
     'r6_tteplan_feasibility_coverage.R'
     'r6_tteplan_feasibility_overview.R'
     'r6_tteplan_pipeline.R'
+    'r6_tteplan_pipeline_s3.R'
     'r6_tteplan_print.R'
     'r6_tteplan_results.R'
     'r6_tteplan_slurm.R'

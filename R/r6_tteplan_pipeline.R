@@ -888,34 +888,11 @@ TTEPlan$set(
     # verbatim to .batch_run, that would have oversubscribed every worker.
     n_threads <- .threads_per_worker(n_workers)
 
-    # Resolve enrollment IDs
-    all_enrollment_ids <- unique(ett$enrollment_id)
-    if (!is.null(enrollment_ids)) {
-      bad <- setdiff(enrollment_ids, all_enrollment_ids)
-      if (length(bad) > 0L) {
-        stop(
-          "Unknown enrollment_ids: ",
-          paste(bad, collapse = ", "),
-          call. = FALSE
-        )
-      }
-      all_enrollment_ids <- enrollment_ids
-    }
-    # When ett_ids is given, auto-narrow enrollments to only those needed
-    if (!is.null(ett_ids)) {
-      bad_ett <- setdiff(ett_ids, ett$ett_id)
-      if (length(bad_ett) > 0L) {
-        stop(
-          "Unknown ett_ids: ",
-          paste(bad_ett, collapse = ", "),
-          call. = FALSE
-        )
-      }
-      ett_enrollment_ids <- unique(
-        ett$enrollment_id[ett$ett_id %in% ett_ids]
-      )
-      all_enrollment_ids <- intersect(all_enrollment_ids, ett_enrollment_ids)
-    }
+    all_enrollment_ids <- .s3_target_enrollment_ids(
+      ett,
+      enrollment_ids,
+      ett_ids
+    )
     # The enrollment loop reads the analysis file of any ETT of a targeted
     # enrollment, so every one of them MUST carry the current s2 stamp.
     .tte_assert_s2_current(
@@ -923,243 +900,28 @@ TTEPlan$set(
       "s3_analyze()",
       ett$ett_id[ett$enrollment_id %in% all_enrollment_ids]
     )
-
-    if (is.null(self$results_enrollment)) {
-      self$results_enrollment <- list()
-    }
-    if (is.null(self$results_ett)) {
-      self$results_ett <- list()
-    }
-
-    # Recompute everything in the targeted scope on every call: drop any
-    # previously stored results for it, so the stores are pure output
-    # containers, never a skip cache (Phase 5': the TTE stages hold no
-    # staleness opinion; see PROJECT.md).
-    if (is.null(enrollment_ids) && is.null(ett_ids)) {
-      self$results_enrollment <- list()
-      self$results_ett <- list()
-    } else {
-      for (eid in all_enrollment_ids) {
-        self$results_enrollment[[eid]] <- NULL
-      }
-      # Drop exactly the ETTs that will be recomputed below (== ett_subset):
-      # the ETTs under the targeted enrollments, further narrowed by ett_ids
-      # if given. Using the raw `ett_ids` here would clear an ETT whose
-      # enrollment is outside `all_enrollment_ids` -- dropped but never
-      # recomputed, silently losing that result.
-      drop_ett_ids <- ett$ett_id[ett$enrollment_id %in% all_enrollment_ids]
-      if (!is.null(ett_ids)) {
-        drop_ett_ids <- intersect(drop_ett_ids, ett_ids)
-      }
-      for (eid in drop_ett_ids) {
-        self$results_ett[[eid]] <- NULL
-      }
-    }
+    .s3_clear_scope(self, ett, all_enrollment_ids, enrollment_ids, ett_ids)
 
     # --- Enrollment loop: baseline characteristics (subprocess-isolated) ---
     # Every targeted enrollment is recomputed (the scope was cleared above).
     enr_todo <- all_enrollment_ids
-
-    # --- Build all work items for both loops ---
-    # Enrollment items
-    enr_items <- list()
-    # The s2 run id of the ETT whose analysis file each enrollment item reads.
-    enr_s2_run <- character(0)
-    if (length(enr_todo) > 0L) {
-      enr_items <- lapply(enr_todo, function(eid) {
-        r <- .tte_s3_enrollment_item(self, eid, output_dir, n_threads)
-        enr_s2_run[[eid]] <<- r$s2_run
-        return(r$item)
-      })
-      # Name the items by enrollment id so .batch_run uses those as stable ids:
-      # a worker failure then reports the actual enrollment, not "item 1".
-      names(enr_items) <- enr_todo
-    }
+    enr <- .s3_enrollment_items(self, enr_todo, output_dir, n_threads)
+    enr_items <- enr$items
 
     # ETT items
-    ett_subset <- ett[ett$enrollment_id %in% all_enrollment_ids]
+    ett_todo <- ett[ett$enrollment_id %in% all_enrollment_ids]
     if (!is.null(ett_ids)) {
-      ett_subset <- ett_subset[ett_subset$ett_id %in% ett_ids]
+      ett_todo <- ett_todo[ett_todo$ett_id %in% ett_ids]
     }
-    ett_todo <- ett_subset
     n_ett <- nrow(ett_todo)
-
-    # The study's confidence level, resolved ONCE and carried on every item.
-    # It is a study property, not a per-figure one: s3 computes the interval
-    # long before any figure exists.
-    rd_conf_level <- .s3_conf_level(self$spec)
-
-    # One s3 work item. It names every formal `.s3_ett_worker()` takes,
-    # including the optional ones: an optional argument silently absent is the
-    # arm_labels bug's shape, and .batch_run rejects it. The worker matches
-    # every argument by name, so the order of the elements below carries no
-    # meaning. `r` is the resolution of one ETT from `.tte_s3_resolve_ett()`,
-    # which gives the ETT id, its follow-up and the rule.
-    s3_item <- function(path, r, method, weight_col, subgroup_var = NULL) {
-      return(list(
-        analysis_path = path,
-        ett_id = r$ett_id,
-        n_threads = n_threads,
-        method = method,
-        weight_col = weight_col,
-        subgroup_var = subgroup_var,
-        conf_level = rd_conf_level,
-        horizon_rule = r$rule,
-        follow_up = r$follow_up
-      ))
-    }
-
-    all_items <- list()
-    item_map <- list()
-    if (n_ett > 0L) {
-      for (i in seq_len(n_ett)) {
-        # The analysis file, weight, follow-up and rule of each estimand.
-        # `$s3_feasibility()` resolves them through the same helper.
-        r <- .tte_s3_resolve_ett(
-          ett_todo,
-          i,
-          output_dir,
-          horizon_rule,
-          self$spec
-        )
-        est_s3 <- r$estimands
-        sg_vars <- if (
-          "subgroup_vars" %in%
-            names(ett_todo) &&
-            !is.null(ett_todo$subgroup_vars[[i]])
-        ) {
-          ett_todo$subgroup_vars[[i]]
-        } else {
-          character(0)
-        }
-
-        # A feasibility-horizon ETT: the horizon record of each estimand, and
-        # no other item. The item also computes the per-level records of
-        # every subgroup variable, because a part-year ETT MAY take its
-        # per-level decisions from this ETT.
-        if (.tte_ett_horizon_only(ett_todo, i)) {
-          for (est in names(est_s3)) {
-            all_items[[length(all_items) + 1L]] <- s3_item(
-              est_s3[[est]]$path,
-              r,
-              "horizon",
-              est_s3[[est]]$weight,
-              if (length(sg_vars) > 0L) as.character(unlist(sg_vars))
-            )
-            item_map[[length(item_map) + 1L]] <- list(
-              ett_i = i,
-              slot = paste0("horizon_", est)
-            )
-          }
-          next
-        }
-
-        # The summary and the unweighted rates. This call carries no estimand
-        # and it reads the analysis file of the first estimand the constant
-        # names.
-        all_items[[length(all_items) + 1L]] <- s3_item(
-          est_s3[[1L]]$path,
-          r,
-          "summary_and_rates",
-          ""
-        )
-        item_map[[length(item_map) + 1L]] <- list(
-          ett_i = i,
-          slot = "summary_and_rates"
-        )
-
-        # The ratio and rate calls, one estimand at a time.
-        for (est in est_s3) {
-          for (cl in est$ratio_calls) {
-            all_items[[length(all_items) + 1L]] <- s3_item(
-              est$path,
-              r,
-              cl$method,
-              cl$weight_col
-            )
-            item_map[[length(item_map) + 1L]] <- list(ett_i = i, slot = cl$slot)
-          }
-        }
-
-        # The absolute scale, for EVERY ETT and with nothing to switch it
-        # off. Four calls per ETT, one per `rd_calls` entry: each estimand on
-        # its truncated and on its untruncated weight. With the summary and
-        # the six ratio and rate calls, an ETT takes 11 items before its
-        # subgroup items.
-        #
-        # It used to be computed in the export path, behind a figure option.
-        # A production script that did not set the option drew every figure
-        # without it, with no error and no warning. A quantity a figure can
-        # switch off is a quantity a script can forget to ask for. So this
-        # stage computes it. The export path only formats it.
-        for (est in est_s3) {
-          for (cl in est$rd_calls) {
-            all_items[[length(all_items) + 1L]] <- s3_item(
-              est$path,
-              r,
-              "risk_difference",
-              cl$weight_col
-            )
-            item_map[[length(item_map) + 1L]] <- list(
-              ett_i = i,
-              slot = cl$slot
-            )
-          }
-        }
-
-        # Effect modification: for each subgroup variable, stratified IRRs
-        # (irr_by_subgroup) and the interaction test (effect_modification_test)
-        # for every member of `.TTE_ESTIMANDS`, each on its own analysis file
-        # and baseline weight. Old grids without subgroup_vars contribute
-        # nothing.
-        for (sv in sg_vars) {
-          for (est in est_s3) {
-            all_items[[length(all_items) + 1L]] <- s3_item(
-              est$path,
-              r,
-              "irr_by_subgroup",
-              est$weight,
-              sv
-            )
-            item_map[[length(item_map) + 1L]] <- list(
-              ett_i = i,
-              slot = "subgroup"
-            )
-            all_items[[length(all_items) + 1L]] <- s3_item(
-              est$path,
-              r,
-              "effect_modification_test",
-              est$weight,
-              sv
-            )
-            item_map[[length(item_map) + 1L]] <- list(
-              ett_i = i,
-              slot = "emtest"
-            )
-          }
-        }
-      }
-      # Stable ids: one per (ETT, analysis call), so a worker failure names
-      # the exact analysis ("e01_f32_104w_45__irr__analysis_weight_pp"), not
-      # "item 371". Unique by construction: weight_col separates the PP IRRs
-      # from each other and from ITT; subgroup_var separates the stratified
-      # calls. .batch_run stops on any collision rather than papering over it.
-      names(all_items) <- vapply(
-        all_items,
-        function(it) {
-          return(paste(
-            c(
-              it$ett_id,
-              it$method,
-              if (nzchar(it$weight_col)) it$weight_col,
-              it$subgroup_var
-            ),
-            collapse = "__"
-          ))
-        },
-        character(1)
-      )
-    }
+    built <- .s3_ett_items(
+      ett_todo,
+      output_dir,
+      horizon_rule,
+      self$spec,
+      n_threads
+    )
+    all_items <- built$items
 
     # Total steps across both loops
     total_steps <- length(enr_items) + length(all_items)
@@ -1182,167 +944,28 @@ TTEPlan$set(
     # The version that runs s3 is stamped on every result this call stores.
     # The s2 version comes back from each worker, read off the analysis file.
     s3_version <- as.character(utils::packageVersion("swereg"))
-    s2_versions <- character(0)
-
-    # --- Enrollment loop ---
-    if (length(enr_items) > 0L) {
-      # Both s3 loops go through the ONE generic runner. The generic worker
-      # do.call()s the target with EVERY named formal, which is what makes
-      # the arm_labels class-of-bug (an optional formal silently dropped by a
-      # hand-written dispatch script) structurally impossible here.
-      enr_results <- .batch_run(
-        target = .batch_target("swereg", ".s3_enrollment_worker"),
-        items = enr_items,
-        n_workers = n_workers,
-        dev_path = swereg_dev_path,
-        p = p
-      )
-
-      for (i in seq_along(enr_todo)) {
-        self$results_enrollment[[enr_todo[i]]] <- enr_results[[i]]
-        # A NULL return stores nothing, so it takes no stamp either.
-        if (is.null(enr_results[[i]])) {
-          next
-        }
-        self$results_enrollment[[enr_todo[i]]][[
-          "swereg_version_s3"
-        ]] <- s3_version
-        self$results_enrollment[[enr_todo[i]]][["s1_run_id"]] <- self$s1_run_id
-        self$results_enrollment[[enr_todo[i]]][["s2_run_id"]] <-
-          enr_s2_run[[enr_todo[i]]]
-        s2_versions <- c(
-          s2_versions,
-          enr_results[[i]][["swereg_version_s2"]] %||% NA_character_
-        )
-      }
-      rm(enr_results)
-    }
-
-    # Estimate health, read off the worker returns of THIS call. Both signals
-    # were invisible during a run. The `warning()` inside `.tte_fit_irr()`
-    # fires in a worker subprocess. The pool keeps that subprocess's output
-    # only when the item fails, so a warning from a successful fit reaches
-    # nobody. An NA ratio reached the operator only as an empty cell in a
-    # sheet opened days later. In one 30-batch run 1,232 of 1,710 stored
-    # ratios were NA and nothing said so. The Slurm log now names both.
-    irr_id <- character(0)
-    irr_na <- logical(0)
-    irr_warn <- logical(0)
-
-    # --- ETT loop ---
-    if (length(all_items) > 0L) {
-      all_results <- .batch_run(
-        target = .batch_target("swereg", ".s3_ett_worker"),
-        items = all_items,
-        n_workers = n_workers,
-        dev_path = swereg_dev_path,
-        p = p
-      )
-
-      # Assemble per-ETT results from the flat list
-      for (j in seq_along(all_results)) {
-        m <- item_map[[j]]
-        eid <- ett_todo$ett_id[m$ett_i]
-        if (is.null(self$results_ett[[eid]])) {
-          self$results_ett[[eid]] <- list(
-            enrollment_id = ett_todo$enrollment_id[m$ett_i],
-            description = ett_todo$description[m$ett_i],
-            computed_at = Sys.time()
-          )
-        }
-        # The s2 stamp of each worker is merged, not overwritten. The PP and
-        # ITT analysis files of one ETT can come from different s2 versions.
-        s2_prev <- if (
-          "swereg_version_s2" %in% names(self$results_ett[[eid]])
-        ) {
-          list(self$results_ett[[eid]][["swereg_version_s2"]])
-        } else {
-          list()
-        }
-        for (k in names(all_results[[j]])) {
-          self$results_ett[[eid]][[k]] <- all_results[[j]][[k]]
-        }
-        if (!is.null(all_results[[j]])) {
-          self$results_ett[[eid]]$swereg_version_s2 <- do.call(
-            .s2_version_union,
-            c(s2_prev, list(all_results[[j]][["swereg_version_s2"]]))
-          )
-        }
-        self$results_ett[[eid]][["swereg_version_s3"]] <- s3_version
-        self$results_ett[[eid]][["s1_run_id"]] <- self$s1_run_id
-        self$results_ett[[eid]][["s2_run_id"]] <-
-          .tte_s2_run_of(ett_todo)[m$ett_i]
-        s2_versions <- c(
-          s2_versions,
-          all_results[[j]][["swereg_version_s2"]] %||% NA_character_
-        )
-        for (slot in grep("^irr_", names(all_results[[j]]), value = TRUE)) {
-          v <- all_results[[j]][[slot]]
-          if (!data.table::is.data.table(v) || !"IRR" %in% names(v)) {
-            next
-          }
-          is_na <- is.na(v$IRR)
-          w <- if ("warn" %in% names(v)) {
-            as.logical(v$warn)
-          } else {
-            rep(FALSE, nrow(v))
-          }
-          irr_id <- c(irr_id, rep(eid, nrow(v)))
-          irr_na <- c(irr_na, is_na)
-          irr_warn <- c(irr_warn, !is.na(w) & w & !is_na)
-        }
-      }
-      rm(all_results)
-      # The horizon decisions, after every worker return is stored. It stops
-      # when an ETT of this run has no decision for an estimand. A part-year
-      # ETT reads the decision of its source ETT in the grid.
-      self$results_ett <- .s3_apply_horizon_rule(
-        self$results_ett,
-        ett_todo$ett_id,
-        self$ett
-      )
-    }
-
-    # s3 calls the methods of the serialised analysis enrollment, which keep
-    # the bindings of the version that ran s2. A result is then computed by
-    # that version's estimators, whatever version runs s3.
-    stale_s2 <- is.na(s2_versions) | s2_versions != s3_version
-    if (any(stale_s2)) {
-      seen <- unique(s2_versions[stale_s2])
-      warning(
-        "s3 ran swereg ",
-        s3_version,
-        " on analysis files that s2 wrote with swereg ",
-        paste(ifelse(is.na(seen), "unknown", seen), collapse = ", "),
-        ". Those results use the s2 version's estimator methods. ",
-        "Rerun s2 to compute them with ",
-        s3_version,
-        ".",
-        call. = FALSE
-      )
-    }
-
-    n_irr <- length(irr_id)
-    if (any(irr_na)) {
-      cat(sprintf(
-        "s3: %d of %d ETT estimates are NA (no events in one arm): %s\n",
-        sum(irr_na),
-        n_irr,
-        paste(sort(unique(irr_id[irr_na])), collapse = ", ")
-      ))
-    } else {
-      cat(sprintf("s3: all %d ETT estimates are finite.\n", n_irr))
-    }
-    if (any(irr_warn)) {
-      cat(sprintf(
-        "s3: %d of %d ETT fits raised a warning: %s\n",
-        sum(irr_warn),
-        n_irr,
-        paste(sort(unique(irr_id[irr_warn])), collapse = ", ")
-      ))
-    } else {
-      cat("s3: no ETT fit raised a warning.\n")
-    }
+    s2_versions <- .s3_run_enrollment_loop(
+      self,
+      enr_todo,
+      enr_items,
+      enr$s2_run,
+      s3_version,
+      n_workers,
+      swereg_dev_path,
+      p
+    )
+    health <- .s3_run_ett_loop(
+      self,
+      ett_todo,
+      all_items,
+      built$map,
+      s3_version,
+      n_workers,
+      swereg_dev_path,
+      p
+    )
+    .s3_warn_stale_s2(c(s2_versions, health$s2_versions), s3_version)
+    .s3_report_estimate_health(health)
     .s3_horizon_report(self$results_ett, ett_todo$ett_id)
 
     return(invisible(self))
