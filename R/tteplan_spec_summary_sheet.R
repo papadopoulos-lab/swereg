@@ -218,42 +218,26 @@
   }
 
   cl <- .build_code_lookup(plan, colorize = FALSE)
-  fmt_var <- cl$fmt_var
+  # The rows accumulate in `acc`, in two columns: a = label, b = value.
+  acc <- .spec_sheet_acc(cl$lookup)
+  .spec_sheet_legend(acc)
+  .spec_sheet_study(acc, spec, plan)
+  .spec_sheet_follow_up(acc, spec)
+  .spec_sheet_global_inclusion(acc, spec)
+  .spec_sheet_global_exclusion(acc, spec)
+  .spec_sheet_confounders(acc, spec, plan)
+  .spec_sheet_rules(acc, spec, plan)
+  .spec_sheet_outcomes(acc, spec)
+  .spec_sheet_enrollments(acc, spec)
+  return(.spec_sheet_write(wb, sht, acc$rows))
+}
 
-  # -- styles (matching console ANSI colours) --------------------------------
-  # -- code lookup helpers ---------------------------------------------------
-  code_lookup <- cl$lookup
-  .resolve_combined <- function(var) {
-    if (is.null(code_lookup)) {
-      return(NULL)
-    }
-    parts <- strsplit(var, "__", fixed = TRUE)[[1]]
-    if (length(parts) <= 1L) {
-      return(NULL)
-    }
-    infos <- vapply(
-      parts,
-      function(p) {
-        return(code_lookup[[p]] %||% p)
-      },
-      character(1)
-    )
-    return(paste(infos, collapse = " + "))
-  }
-  resolve_one <- function(v) {
-    if (is.null(code_lookup)) {
-      return(list(var = v, codes = NA_character_))
-    }
-    info <- code_lookup[[v]]
-    if (is.null(info)) {
-      combined <- .resolve_combined(v)
-      if (!is.null(combined)) {
-        return(list(var = v, codes = combined))
-      }
-      return(list(var = v, codes = NA_character_))
-    }
-    return(list(var = v, codes = info))
-  }
+#' The cell styles of the Study Specification sheet, by role.
+#'
+#' @return A named list of `openxlsx` styles. The names drop the `st_`
+#'   prefix.
+#' @noRd
+.spec_sheet_styles <- function() {
   # -- styles (matching console ANSI colours) --------------------------------
   st_header <- openxlsx::createStyle(textDecoration = "bold", fontSize = 13)
   st_item <- openxlsx::createStyle(textDecoration = "bold", indent = 1)
@@ -314,252 +298,347 @@
     indent = 7,
     fontColour = "#8B0000"
   )
+  return(list(
+    header = st_header,
+    item = st_item,
+    sub_item = st_sub_item,
+    label = st_label,
+    sub_label = st_sub_label,
+    cyan = st_cyan,
+    magenta = st_magenta,
+    green = st_green,
+    yellow = st_yellow,
+    codes = st_codes,
+    incl_item = st_incl_item,
+    incl_sub_item = st_incl_sub_item,
+    incl_label = st_incl_label,
+    incl_sub_label = st_incl_sub_label,
+    excl_item = st_excl_item,
+    excl_sub_item = st_excl_sub_item,
+    excl_label = st_excl_label,
+    excl_sub_label = st_excl_sub_label,
+    sub_sub_item = st_sub_sub_item,
+    sub_sub_label = st_sub_sub_label,
+    incl_sub_sub_item = st_incl_sub_sub_item,
+    incl_sub_sub_label = st_incl_sub_sub_label,
+    excl_sub_sub_item = st_excl_sub_sub_item,
+    excl_sub_sub_label = st_excl_sub_sub_label
+  ))
+}
 
-  # -- accumulator (2 columns: a=label, b=value) ----------------------------
-  rows <- list()
-  r <- 0L
+#' A new row accumulator for the Study Specification sheet.
+#'
+#' @param code_lookup The `lookup` element of `.build_code_lookup()`.
+#' @return An environment: `rows`, the row count `r`, `code_lookup` and
+#'   the styles `st`.
+#' @noRd
+.spec_sheet_acc <- function(code_lookup) {
+  acc <- new.env(parent = emptyenv())
+  acc$rows <- list()
+  acc$r <- 0L
+  acc$code_lookup <- code_lookup
+  acc$st <- .spec_sheet_styles()
+  return(acc)
+}
 
-  # tint: NULL (default), "incl" (green), "excl" (red)
-  # sub_sub overrides sub. sub_sub = TRUE → indent 7. sub = TRUE → indent 5.
-  # Neither → indent 3.
-  pick_sa <- function(sub, tint, sub_sub = FALSE) {
-    if (sub_sub) {
-      if (identical(tint, "incl")) {
-        return(st_incl_sub_sub_label)
-      } else if (identical(tint, "excl")) {
-        return(st_excl_sub_sub_label)
-      } else {
-        return(st_sub_sub_label)
-      }
-    } else if (identical(tint, "incl")) {
-      if (sub) return(st_incl_sub_label) else return(st_incl_label)
-    } else if (identical(tint, "excl")) {
-      if (sub) return(st_excl_sub_label) else return(st_excl_label)
-    } else {
-      if (sub) return(st_sub_label) else return(st_label)
-    }
-  }
+#' Append one row, `list(a, b, sa, sb)`, to the accumulator.
+#'
+#' @param acc The accumulator from `.spec_sheet_acc()`.
+#' @param a,b The cell values of columns A and B.
+#' @param sa,sb The styles of the two cells, or NULL.
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_push <- function(acc, a, b, sa, sb) {
+  acc$r <- acc$r + 1L
+  acc$rows[[acc$r]] <- list(a = a, b = b, sa = sa, sb = sb)
+  return(invisible(NULL))
+}
 
-  add_header <- function(text) {
-    r <<- r + 1L
-    return(
-      rows[[r]] <<- list(a = text, b = NA_character_, sa = st_header, sb = NULL)
-    )
+#' The codes of a combined variable `a__b`, joined with ` + `, or NULL.
+#' @noRd
+.spec_sheet_resolve_combined <- function(code_lookup, var) {
+  if (is.null(code_lookup)) {
+    return(NULL)
   }
-  add_item <- function(text, tint = NULL) {
-    sa <- if (identical(tint, "incl")) {
-      st_incl_item
-    } else if (identical(tint, "excl")) {
-      st_excl_item
-    } else {
-      st_item
-    }
-    r <<- r + 1L
-    return(rows[[r]] <<- list(a = text, b = NA_character_, sa = sa, sb = NULL))
+  parts <- strsplit(var, "__", fixed = TRUE)[[1]]
+  if (length(parts) <= 1L) {
+    return(NULL)
   }
-  add_sub_item <- function(text, tint = NULL) {
-    sa <- if (identical(tint, "incl")) {
-      st_incl_sub_item
-    } else if (identical(tint, "excl")) {
-      st_excl_sub_item
-    } else {
-      st_sub_item
-    }
-    r <<- r + 1L
-    return(rows[[r]] <<- list(a = text, b = NA_character_, sa = sa, sb = NULL))
-  }
-  # Bold criterion-name row one indent deeper than add_sub_item. Optionally
-  # carries an inline value in column B (used for "Age range: 54 - 60" style
-  # rows where the criterion has no further child key-value pairs).
-  add_sub_sub_item <- function(text, value = NA_character_, tint = NULL) {
-    sa <- if (identical(tint, "incl")) {
-      st_incl_sub_sub_item
-    } else if (identical(tint, "excl")) {
-      st_excl_sub_sub_item
-    } else {
-      st_sub_sub_item
-    }
-    r <<- r + 1L
-    return(rows[[r]] <<- list(a = text, b = value, sa = sa, sb = NULL))
-  }
-  add_blank <- function() {
-    r <<- r + 1L
-    return(rows[[r]] <<- list(a = "", b = NA_character_, sa = NULL, sb = NULL))
-  }
-  add_kv <- function(label, value, sub = FALSE, sub_sub = FALSE, tint = NULL) {
-    r <<- r + 1L
-    return(
-      rows[[r]] <<- list(
-        a = label,
-        b = value,
-        sa = pick_sa(sub, tint, sub_sub),
-        sb = NULL
-      )
-    )
-  }
-  add_yellow <- function(
-    label,
-    value,
-    sub = FALSE,
-    sub_sub = FALSE,
-    tint = NULL
-  ) {
-    r <<- r + 1L
-    return(
-      rows[[r]] <<- list(
-        a = label,
-        b = value,
-        sa = pick_sa(sub, tint, sub_sub),
-        sb = st_yellow
-      )
-    )
-  }
-  add_var <- function(label, var, sub = FALSE, sub_sub = FALSE, tint = NULL) {
-    # First row gets the label
-    p1 <- resolve_one(var[1])
-    has_codes <- !is.na(p1$codes)
-    r <<- r + 1L
-    rows[[r]] <<- list(
-      a = label,
-      b = p1$var,
-      sa = pick_sa(sub, tint, sub_sub),
-      sb = if (has_codes) st_cyan else st_green
-    )
-    if (has_codes) {
-      r <<- r + 1L
-      rows[[r]] <<- list(
-        a = NA_character_,
-        b = paste0("\u21b3 ", p1$codes),
-        sa = NULL,
-        sb = st_codes
-      )
-    }
-    # Remaining vars on their own rows
-    if (length(var) > 1L) {
-      for (v in var[-1L]) {
-        pv <- resolve_one(v)
-        hc <- !is.na(pv$codes)
-        r <<- r + 1L
-        rows[[r]] <<- list(
-          a = NA_character_,
-          b = pv$var,
-          sa = NULL,
-          sb = if (hc) st_cyan else st_green
-        )
-        if (hc) {
-          r <<- r + 1L
-          rows[[r]] <<- list(
-            a = NA_character_,
-            b = paste0("\u21b3 ", pv$codes),
-            sa = NULL,
-            sb = st_codes
-          )
-        }
-      }
-      return(invisible(NULL))
-    }
-  }
-  add_derived_var <- function(
-    label,
-    derived,
-    source_var,
-    sub = FALSE,
-    sub_sub = FALSE,
-    tint = NULL
-  ) {
-    # First source var with "derived <- var" on the label row
-    p1 <- resolve_one(source_var[1])
-    has_codes <- !is.na(p1$codes)
-    r <<- r + 1L
-    rows[[r]] <<- list(
-      a = label,
-      b = paste0(derived, " <- ", p1$var),
-      sa = pick_sa(sub, tint, sub_sub),
-      sb = if (has_codes) st_cyan else st_green
-    )
-    if (has_codes) {
-      r <<- r + 1L
-      rows[[r]] <<- list(
-        a = NA_character_,
-        b = paste0("\u21b3 ", p1$codes),
-        sa = NULL,
-        sb = st_codes
-      )
-    }
-    # Remaining source vars on their own rows
-    if (length(source_var) > 1L) {
-      for (v in source_var[-1L]) {
-        pv <- resolve_one(v)
-        hc <- !is.na(pv$codes)
-        r <<- r + 1L
-        rows[[r]] <<- list(
-          a = NA_character_,
-          b = pv$var,
-          sa = NULL,
-          sb = if (hc) st_cyan else st_green
-        )
-        if (hc) {
-          r <<- r + 1L
-          rows[[r]] <<- list(
-            a = NA_character_,
-            b = paste0("\u21b3 ", pv$codes),
-            sa = NULL,
-            sb = st_codes
-          )
-        }
-      }
-      return(invisible(NULL))
-    }
-  }
+  infos <- vapply(
+    parts,
+    function(p) {
+      return(code_lookup[[p]] %||% p)
+    },
+    character(1)
+  )
+  return(paste(infos, collapse = " + "))
+}
 
-  # -- Colour legend --------------------------------------------------------
-  add_row <- function(a, b, sa, sb) {
-    r <<- r + 1L
-    return(rows[[r]] <<- list(a = a, b = b, sa = sa, sb = sb))
+#' One variable and its code annotation, or `NA` when it has none.
+#' @noRd
+.spec_sheet_resolve_one <- function(code_lookup, v) {
+  if (is.null(code_lookup)) {
+    return(list(var = v, codes = NA_character_))
   }
-  add_header("Colour legend")
-  add_row("Variable name (resolved)", "e.g. osd_f64", NULL, st_cyan)
-  add_row(
+  info <- code_lookup[[v]]
+  if (is.null(info)) {
+    combined <- .spec_sheet_resolve_combined(code_lookup, v)
+    if (!is.null(combined)) {
+      return(list(var = v, codes = combined))
+    }
+    return(list(var = v, codes = NA_character_))
+  }
+  return(list(var = v, codes = info))
+}
+
+#' The column A style of a label row.
+#'
+#' tint: NULL (default), "incl" (green), "excl" (red)
+#' sub_sub overrides sub. sub_sub = TRUE → indent 7. sub = TRUE → indent 5.
+#' Neither → indent 3.
+#' @noRd
+.spec_sheet_pick_sa <- function(st, sub, tint, sub_sub = FALSE) {
+  if (sub_sub) {
+    if (identical(tint, "incl")) {
+      return(st$incl_sub_sub_label)
+    } else if (identical(tint, "excl")) {
+      return(st$excl_sub_sub_label)
+    } else {
+      return(st$sub_sub_label)
+    }
+  } else if (identical(tint, "incl")) {
+    if (sub) return(st$incl_sub_label) else return(st$incl_label)
+  } else if (identical(tint, "excl")) {
+    if (sub) return(st$excl_sub_label) else return(st$excl_label)
+  } else {
+    if (sub) return(st$sub_label) else return(st$label)
+  }
+}
+
+#' The style that matches a tint: `incl`, `excl`, or neither.
+#' @noRd
+.spec_sheet_tinted <- function(tint, incl, excl, plain) {
+  if (identical(tint, "incl")) {
+    return(incl)
+  } else if (identical(tint, "excl")) {
+    return(excl)
+  }
+  return(plain)
+}
+
+#' Add a header row.
+#' @noRd
+.spec_sheet_add_header <- function(acc, text) {
+  return(.spec_sheet_push(acc, text, NA_character_, acc$st$header, NULL))
+}
+
+#' Add a bold item row.
+#' @noRd
+.spec_sheet_add_item <- function(acc, text, tint = NULL) {
+  sa <- .spec_sheet_tinted(tint, acc$st$incl_item, acc$st$excl_item, acc$st$item)
+  return(.spec_sheet_push(acc, text, NA_character_, sa, NULL))
+}
+
+#' Add a bold sub-item row.
+#' @noRd
+.spec_sheet_add_sub_item <- function(acc, text, tint = NULL) {
+  sa <- .spec_sheet_tinted(
+    tint,
+    acc$st$incl_sub_item,
+    acc$st$excl_sub_item,
+    acc$st$sub_item
+  )
+  return(.spec_sheet_push(acc, text, NA_character_, sa, NULL))
+}
+
+#' Add a bold criterion-name row, one indent deeper than a sub-item.
+#'
+#' It MAY carry an inline value in column B, as in "Age range: 54 - 60",
+#' where the criterion has no child key-value rows.
+#' @noRd
+.spec_sheet_add_sub_sub_item <- function(
+  acc,
+  text,
+  value = NA_character_,
+  tint = NULL
+) {
+  sa <- .spec_sheet_tinted(
+    tint,
+    acc$st$incl_sub_sub_item,
+    acc$st$excl_sub_sub_item,
+    acc$st$sub_sub_item
+  )
+  return(.spec_sheet_push(acc, text, value, sa, NULL))
+}
+
+#' Add a blank row.
+#' @noRd
+.spec_sheet_add_blank <- function(acc) {
+  return(.spec_sheet_push(acc, "", NA_character_, NULL, NULL))
+}
+
+#' Add a label and value row.
+#' @noRd
+.spec_sheet_add_kv <- function(
+  acc,
+  label,
+  value,
+  sub = FALSE,
+  sub_sub = FALSE,
+  tint = NULL
+) {
+  sa <- .spec_sheet_pick_sa(acc$st, sub, tint, sub_sub)
+  return(.spec_sheet_push(acc, label, value, sa, NULL))
+}
+
+#' Add a label and value row with the value in yellow.
+#' @noRd
+.spec_sheet_add_yellow <- function(
+  acc,
+  label,
+  value,
+  sub = FALSE,
+  sub_sub = FALSE,
+  tint = NULL
+) {
+  sa <- .spec_sheet_pick_sa(acc$st, sub, tint, sub_sub)
+  return(.spec_sheet_push(acc, label, value, sa, acc$st$yellow))
+}
+
+#' Add one variable row, and its code annotation row when it has one.
+#'
+#' @param p The list from `.spec_sheet_resolve_one()`.
+#' @noRd
+.spec_sheet_add_resolved <- function(acc, a, b, p, sa) {
+  has_codes <- !is.na(p$codes)
+  .spec_sheet_push(acc, a, b, sa, if (has_codes) acc$st$cyan else acc$st$green)
+  if (has_codes) {
+    .spec_sheet_push(
+      acc,
+      NA_character_,
+      paste0("\u21b3 ", p$codes),
+      NULL,
+      acc$st$codes
+    )
+  }
+  return(invisible(NULL))
+}
+
+#' Add the rows of every variable after the first, each on its own row.
+#' @noRd
+.spec_sheet_add_rest <- function(acc, var) {
+  if (length(var) > 1L) {
+    for (v in var[-1L]) {
+      pv <- .spec_sheet_resolve_one(acc$code_lookup, v)
+      .spec_sheet_add_resolved(acc, NA_character_, pv$var, pv, NULL)
+    }
+  }
+  return(invisible(NULL))
+}
+
+#' Add the rows of one or more variables. The first row carries the label.
+#' @noRd
+.spec_sheet_add_var <- function(
+  acc,
+  label,
+  var,
+  sub = FALSE,
+  sub_sub = FALSE,
+  tint = NULL
+) {
+  p1 <- .spec_sheet_resolve_one(acc$code_lookup, var[1])
+  sa <- .spec_sheet_pick_sa(acc$st, sub, tint, sub_sub)
+  .spec_sheet_add_resolved(acc, label, p1$var, p1, sa)
+  return(.spec_sheet_add_rest(acc, var))
+}
+
+#' Add the rows of a derived variable. The first row reads
+#' `derived <- source`, and carries the label.
+#' @noRd
+.spec_sheet_add_derived_var <- function(
+  acc,
+  label,
+  derived,
+  source_var,
+  sub = FALSE,
+  sub_sub = FALSE,
+  tint = NULL
+) {
+  p1 <- .spec_sheet_resolve_one(acc$code_lookup, source_var[1])
+  sa <- .spec_sheet_pick_sa(acc$st, sub, tint, sub_sub)
+  .spec_sheet_add_resolved(acc, label, paste0(derived, " <- ", p1$var), p1, sa)
+  return(.spec_sheet_add_rest(acc, source_var))
+}
+
+#' Add one row as given.
+#' @noRd
+.spec_sheet_add_row <- function(acc, a, b, sa, sb) {
+  return(.spec_sheet_push(acc, a, b, sa, sb))
+}
+
+#' The Colour legend section.
+#'
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_legend <- function(acc) {
+  .spec_sheet_add_header(acc, "Colour legend")
+  .spec_sheet_add_row(acc, "Variable name (resolved)", "e.g. osd_f64", NULL, acc$st$cyan)
+  .spec_sheet_add_row(
+    acc,
     "Code annotation",
     paste0("\u21b3 F64 (swereg::add_diagnoses)"),
     NULL,
-    st_codes
+    acc$st$codes
   )
-  add_row(
+  .spec_sheet_add_row(
+    acc,
     "Variable name (unresolved)",
     "e.g. rd_age_continuous",
     NULL,
-    st_green
+    acc$st$green
   )
-  add_row("Categories / arm values", "e.g. drug_a", NULL, st_yellow)
-  add_row("Inclusion criterion", NA_character_, st_incl_item, NULL)
-  add_row("Exclusion criterion", NA_character_, st_excl_item, NULL)
-  add_blank()
+  .spec_sheet_add_row(acc, "Categories / arm values", "e.g. drug_a", NULL, acc$st$yellow)
+  .spec_sheet_add_row(acc, "Inclusion criterion", NA_character_, acc$st$incl_item, NULL)
+  .spec_sheet_add_row(acc, "Exclusion criterion", NA_character_, acc$st$excl_item, NULL)
+  .spec_sheet_add_blank(acc)
+  return(invisible(NULL))
+}
 
-  # -- Study ----------------------------------------------------------------
-  add_header("Study")
-  add_kv("Title:", spec$study$title)
-  add_kv("PI:", spec$study$principal_investigator)
+#' The Study section.
+#'
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_study <- function(acc, spec, plan) {
+  .spec_sheet_add_header(acc, "Study")
+  .spec_sheet_add_kv(acc, "Title:", spec$study$title)
+  .spec_sheet_add_kv(acc, "PI:", spec$study$principal_investigator)
   if (!is.null(spec$study$design)) {
-    add_kv("Design:", spec$study$design)
+    .spec_sheet_add_kv(acc, "Design:", spec$study$design)
   }
   impl <- spec$study$implementation
   if (!is.null(impl$version)) {
-    add_kv("Version:", impl$version)
+    .spec_sheet_add_kv(acc, "Version:", impl$version)
   }
   if (!is.null(plan$global_max_isoyearweek)) {
-    add_kv("Admin censoring:", plan$global_max_isoyearweek)
+    .spec_sheet_add_kv(acc, "Admin censoring:", plan$global_max_isoyearweek)
   }
-  add_blank()
+  .spec_sheet_add_blank(acc)
+  return(invisible(NULL))
+}
 
-  # -- Follow-up ------------------------------------------------------------
-  add_header("Follow-up")
+#' The Follow-up section.
+#'
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_follow_up <- function(acc, spec) {
+  .spec_sheet_add_header(acc, "Follow-up")
   invisible(lapply(
-    .spec_sheet_follow_up_rows(spec, st_label, st_sub_label),
-    function(rw) add_row(rw$a, rw$b, rw$sa, rw$sb)
+    .spec_sheet_follow_up_rows(spec, acc$st$label, acc$st$sub_label),
+    function(rw) .spec_sheet_add_row(acc, rw$a, rw$b, rw$sa, rw$sb)
   ))
   # The three censoring models of `s6_ipcw_pp()`, in the order it fits them.
-  add_kv(
+  .spec_sheet_add_kv(
+    acc,
     "Per-protocol censoring weights:",
     paste(
       "Three models in each arm.",
@@ -569,47 +648,68 @@
       "including those that deviate at time zero and have no follow-up."
     )
   )
-  add_blank()
+  .spec_sheet_add_blank(acc)
+  return(invisible(NULL))
+}
 
-  # -- Inclusion criteria ---------------------------------------------------
+#' The global Inclusion criteria section.
+#'
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_global_inclusion <- function(acc, spec) {
   # The `criteria` container applies to every enrollment, so it renders once
   # here and never inside the enrollment loop below. Same three rows as an
   # exclusion criterion: name, variable, window.
-  add_header("Inclusion criteria (global)")
+  .spec_sheet_add_header(acc, "Inclusion criteria (global)")
   iso <- spec$inclusion_criteria$isoyears
-  add_kv("Isoyears:", paste0(iso[1], " - ", iso[2]), tint = "incl")
+  .spec_sheet_add_kv(acc, "Isoyears:", paste0(iso[1], " - ", iso[2]), tint = "incl")
   for (ic in spec[["inclusion_criteria"]][["criteria"]] %||% list()) {
-    add_item(ic$name, tint = "incl")
-    add_var(
+    .spec_sheet_add_item(acc, ic$name, tint = "incl")
+    .spec_sheet_add_var(
+      acc,
       "Variable:",
       ic$implementation$source_variable_combined %||%
         ic$implementation$source_variable,
       tint = "incl"
     )
-    add_kv(
+    .spec_sheet_add_kv(
+      acc,
       "Window:",
       .tte_inclusion_window_human(ic$implementation),
       tint = "incl"
     )
   }
-  add_blank()
+  .spec_sheet_add_blank(acc)
+  return(invisible(NULL))
+}
 
-  # -- Exclusion criteria ---------------------------------------------------
-  add_header("Exclusion criteria (global)")
+#' The global Exclusion criteria section.
+#'
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_global_exclusion <- function(acc, spec) {
+  .spec_sheet_add_header(acc, "Exclusion criteria (global)")
   for (ec in spec$exclusion_criteria) {
-    add_item(ec$name, tint = "excl")
-    add_var(
+    .spec_sheet_add_item(acc, ec$name, tint = "excl")
+    .spec_sheet_add_var(
+      acc,
       "Variable:",
       ec$implementation$source_variable_combined %||%
         ec$implementation$source_variable,
       tint = "excl"
     )
-    add_kv("Window:", .format_window_human(ec$implementation), tint = "excl")
+    .spec_sheet_add_kv(acc, "Window:", .format_window_human(ec$implementation), tint = "excl")
   }
-  add_blank()
+  .spec_sheet_add_blank(acc)
+  return(invisible(NULL))
+}
 
-  # -- Confounders ----------------------------------------------------------
-  add_header("Confounders")
+#' The Confounders section.
+#'
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_confounders <- function(acc, spec, plan) {
+  .spec_sheet_add_header(acc, "Confounders")
   # standing_methods.calendar_time is the first confounder entry. The outcome
   # model adjusts for calendar time through a term in the trial
   # (`enrollment_period_id`, from `.tte_time_term()`). The denominators of the
@@ -619,8 +719,9 @@
   # text.
   sm_ct <- spec$standing_methods$calendar_time
   if (!is.null(sm_ct) && identical(sm_ct$handling, "auto-adjusted")) {
-    add_item("Calendar time at trial registration")
-    add_kv(
+    .spec_sheet_add_item(acc, "Calendar time at trial registration")
+    .spec_sheet_add_kv(
+      acc,
       "Handling:",
       sm_ct$note %||%
         paste(
@@ -638,7 +739,7 @@
     cimpl <- conf$implementation
     # The spec reader accepts a confounder without a `name`. Such a row shows
     # its variable, so the sheet never gets an empty item.
-    add_item(paste0(
+    .spec_sheet_add_item(acc, paste0(
       conf$name %||% cimpl$variable,
       if (isTRUE(cimpl$variable %in% sparse_excluded)) {
         " (excluded by the rare-condition rule)"
@@ -647,49 +748,69 @@
     if (isTRUE(cimpl$computed)) {
       sv_display <- cimpl$source_variable_combined %||% cimpl$source_variable
       derived <- cimpl$variable %||% sv_display
-      add_derived_var("Variable:", derived, sv_display)
-      add_kv("Window:", .format_window_human(cimpl))
+      .spec_sheet_add_derived_var(acc, "Variable:", derived, sv_display)
+      .spec_sheet_add_kv(acc, "Window:", .format_window_human(cimpl))
     } else {
-      add_var("Variable:", cimpl$variable)
+      .spec_sheet_add_var(acc, "Variable:", cimpl$variable)
     }
     if (!is.null(conf$categories)) {
-      add_yellow("Categories:", paste(conf$categories, collapse = ", "))
+      .spec_sheet_add_yellow(acc, "Categories:", paste(conf$categories, collapse = ", "))
     }
   }
-  add_blank()
+  .spec_sheet_add_blank(acc)
+  return(invisible(NULL))
+}
 
+#' The Rare-condition rule and the Minimum-events rule sections.
+#'
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_rules <- function(acc, spec, plan) {
   # -- Rare-condition rule --------------------------------------------------
   # The rule, the excluded conditions and the final adjustment set, from the
   # frozen decision. A spec without a rare_condition_rule adds no row.
   invisible(lapply(
-    .tte_sparse_spec_rows(plan, st_header, st_label),
-    function(rw) add_row(rw$a, rw$b, rw$sa, rw$sb)
+    .tte_sparse_spec_rows(plan, acc$st$header, acc$st$label),
+    function(rw) .spec_sheet_add_row(acc, rw$a, rw$b, rw$sa, rw$sb)
   ))
 
   # -- Minimum-events rule --------------------------------------------------
   invisible(lapply(
-    .spec_sheet_rule_rows(spec, st_header, st_label),
-    function(rw) add_row(rw$a, rw$b, rw$sa, rw$sb)
+    .spec_sheet_rule_rows(spec, acc$st$header, acc$st$label),
+    function(rw) .spec_sheet_add_row(acc, rw$a, rw$b, rw$sa, rw$sb)
   ))
+  return(invisible(NULL))
+}
 
-  # -- Outcomes -------------------------------------------------------------
-  add_header("Outcomes")
+#' The Outcomes section.
+#'
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_outcomes <- function(acc, spec) {
+  .spec_sheet_add_header(acc, "Outcomes")
   for (out in spec$outcomes) {
-    add_item(out$name)
-    add_var("Variable:", out$implementation$variable)
+    .spec_sheet_add_item(acc, out$name)
+    .spec_sheet_add_var(acc, "Variable:", out$implementation$variable)
   }
-  add_blank()
+  .spec_sheet_add_blank(acc)
+  return(invisible(NULL))
+}
 
-  # -- Enrollments ----------------------------------------------------------
-  add_header("Enrollments")
+#' The Enrollments section.
+#'
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_enrollments <- function(acc, spec) {
+  .spec_sheet_add_header(acc, "Enrollments")
   for (enr in spec$enrollments) {
-    add_item(paste0(enr$id, ": ", enr$name))
+    .spec_sheet_add_item(acc, paste0(enr$id, ": ", enr$name))
 
     # Treatment
-    add_sub_item("Treatment:")
+    .spec_sheet_add_sub_item(acc, "Treatment:")
     tx <- enr$treatment
-    add_var("Variable:", tx$implementation$variable, sub = TRUE)
-    add_yellow(
+    .spec_sheet_add_var(acc, "Variable:", tx$implementation$variable, sub = TRUE)
+    .spec_sheet_add_yellow(
+      acc,
       "Intervention:",
       paste0(
         tx$arms$intervention,
@@ -698,12 +819,14 @@
       ),
       sub = TRUE
     )
-    add_yellow(
+    .spec_sheet_add_yellow(
+      acc,
       "Comparator:",
       paste0(tx$arms$comparator, " <- ", tx$implementation$comparator_value),
       sub = TRUE
     )
-    add_kv(
+    .spec_sheet_add_kv(
+      acc,
       "Comparator-to-intervention ratio:",
       paste0(tx$implementation$comparator_to_intervention_ratio, ":1"),
       sub = TRUE
@@ -715,59 +838,27 @@
     # "Additional inclusion:" header. Child key-value rows (Variable, Rule,
     # Window) drop another indent further so the tree reads cleanly.
     if (!is.null(enr$additional_inclusion)) {
-      add_sub_item("Additional inclusion:", tint = "incl")
+      .spec_sheet_add_sub_item(acc, "Additional inclusion:", tint = "incl")
       for (ai in enr$additional_inclusion) {
-        ai_type <- .tte_entry_type(ai)
-        rule <- .tte_washout_prose(ai$implementation)
-        if (identical(ai_type, "age_range")) {
-          add_sub_sub_item(
-            "Age range:",
-            paste0(ai$min, " - ", ai$max),
-            tint = "incl"
-          )
-        } else if (identical(ai_type, "isoyear_range")) {
-          add_sub_sub_item(
-            "Isoyears:",
-            paste0(ai$min, " - ", ai$max),
-            tint = "incl"
-          )
-        } else if (isTRUE(ai_type %in% .TTE_INCLUSION_RULE_TYPES)) {
-          add_sub_sub_item(ai$name %||% rule, tint = "incl")
-          add_var(
-            "Variable:",
-            ai$implementation$source_variable_combined %||%
-              ai$implementation$source_variable,
-            sub_sub = TRUE,
-            tint = "incl"
-          )
-          if (!is.null(rule)) {
-            add_kv("Rule:", rule, sub_sub = TRUE, tint = "incl")
-          }
-          add_kv(
-            "Window:",
-            .format_window_human(ai$implementation),
-            sub_sub = TRUE,
-            tint = "incl"
-          )
-        } else {
-          add_sub_sub_item(ai$name, tint = "incl")
-        }
+        .spec_sheet_additional_inclusion(acc, ai)
       }
     }
 
     # Additional exclusion (same indent rule as additional_inclusion)
     if (!is.null(enr$additional_exclusion)) {
-      add_sub_item("Additional exclusion:", tint = "excl")
+      .spec_sheet_add_sub_item(acc, "Additional exclusion:", tint = "excl")
       for (ae in enr$additional_exclusion) {
-        add_sub_sub_item(ae$name, tint = "excl")
-        add_var(
+        .spec_sheet_add_sub_sub_item(acc, ae$name, tint = "excl")
+        .spec_sheet_add_var(
+          acc,
           "Variable:",
           ae$implementation$source_variable_combined %||%
             ae$implementation$source_variable,
           sub_sub = TRUE,
           tint = "excl"
         )
-        add_kv(
+        .spec_sheet_add_kv(
+          acc,
           "Window:",
           .format_window_human(ae$implementation),
           sub_sub = TRUE,
@@ -776,8 +867,63 @@
       }
     }
   }
+  return(invisible(NULL))
+}
 
-  # -- write to sheet -------------------------------------------------------
+#' The rows of one additional inclusion criterion of an enrollment.
+#'
+#' @param ai One entry of `additional_inclusion`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.spec_sheet_additional_inclusion <- function(acc, ai) {
+  ai_type <- .tte_entry_type(ai)
+  rule <- .tte_washout_prose(ai$implementation)
+  if (identical(ai_type, "age_range")) {
+    .spec_sheet_add_sub_sub_item(
+      acc,
+      "Age range:",
+      paste0(ai$min, " - ", ai$max),
+      tint = "incl"
+    )
+  } else if (identical(ai_type, "isoyear_range")) {
+    .spec_sheet_add_sub_sub_item(
+      acc,
+      "Isoyears:",
+      paste0(ai$min, " - ", ai$max),
+      tint = "incl"
+    )
+  } else if (isTRUE(ai_type %in% .TTE_INCLUSION_RULE_TYPES)) {
+    .spec_sheet_add_sub_sub_item(acc, ai$name %||% rule, tint = "incl")
+    .spec_sheet_add_var(
+      acc,
+      "Variable:",
+      ai$implementation$source_variable_combined %||%
+        ai$implementation$source_variable,
+      sub_sub = TRUE,
+      tint = "incl"
+    )
+    if (!is.null(rule)) {
+      .spec_sheet_add_kv(acc, "Rule:", rule, sub_sub = TRUE, tint = "incl")
+    }
+    .spec_sheet_add_kv(
+      acc,
+      "Window:",
+      .format_window_human(ai$implementation),
+      sub_sub = TRUE,
+      tint = "incl"
+    )
+  } else {
+    .spec_sheet_add_sub_sub_item(acc, ai$name, tint = "incl")
+  }
+  return(invisible(NULL))
+}
+
+#' Write the rows to the sheet, style each cell, and set the column widths.
+#'
+#' @param rows The `rows` of the accumulator.
+#' @return The value of `openxlsx::setColWidths()`.
+#' @noRd
+.spec_sheet_write <- function(wb, sht, rows) {
   col_a <- vapply(rows, function(x) x$a %||% NA_character_, character(1))
   col_b <- vapply(rows, function(x) x$b %||% NA_character_, character(1))
   dt <- data.table::data.table(` ` = col_a, `  ` = col_b)
@@ -792,6 +938,7 @@
   }
   return(openxlsx::setColWidths(wb, sht, cols = 1:2, widths = c(35, 70)))
 }
+
 
 
 #' The Follow-up rows of the Study Specification sheet
