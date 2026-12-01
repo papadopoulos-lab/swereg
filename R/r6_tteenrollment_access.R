@@ -1,0 +1,192 @@
+# TTEEnrollment members that show the object and return its data: print,
+# check_version, extract, summary and table1. The class itself is in
+# r6_tteenrollment.R.
+
+#' @include r6_tteenrollment.R
+#' @description Print the TTEEnrollment object.
+#' @param ... Ignored.
+TTEEnrollment$set(
+  "public",
+  "print",
+  function(...) {
+    cat("<TTEEnrollment>\n")
+    cat("  Stage:", self$enrollment_stage, "\n")
+    cat("  Data level:", self$data_level, "\n")
+    cat("  Design:", self$design$id_var, "~", self$design$treatment_var, "\n")
+    cat("  Outcomes:", paste(self$design$outcome_vars, collapse = ", "), "\n")
+    cat(
+      "  Data:",
+      format(nrow(self$data), big.mark = ","),
+      "rows x",
+      ncol(self$data),
+      "cols\n"
+    )
+    if (length(self$steps_completed) > 0) {
+      cat("  Steps:", paste(self$steps_completed, collapse = " -> "), "\n")
+    }
+    if (!is.null(self$active_outcome)) {
+      cat("  Active outcome:", self$active_outcome, "\n")
+    }
+    if (length(self$weight_cols) > 0) {
+      cat("  Weights:", paste(self$weight_cols, collapse = ", "), "\n")
+    }
+    return(invisible(self))
+  }
+)
+
+#' @description Check this object's schema version against the current
+#' class version. It stops when the object carries an older schema.
+#' @details `.TTE_ENROLLMENT_SCHEMA_VERSION` is `8L`. It rises when a
+#' stored field changes meaning, or when a reader needs a new field.
+#' Schema 4 stores the fill summary in `fill_summary` and the
+#' propensity-model diagnostics in `ps_fit`. Schema 5 names the panel
+#' column `enrollment_period_id`. Schema 6 names the calendar period of
+#' each row `period_id`. Schema 7 carries the rare-condition rule. In
+#' schema 8, an outcome excludes a candidate person-trial only when it
+#' falls inside the enrollment period.
+#' [qs2_read()] refuses every enrollment below schema 8 before this check
+#' runs. The check refuses the same objects.
+#' @return `invisible(TRUE)` when the versions match. It stops otherwise.
+TTEEnrollment$set(
+  "public",
+  "check_version",
+  function() {
+    current <- .TTE_ENROLLMENT_SCHEMA_VERSION
+    saved <- private$.schema_version %||% 0L
+    if (saved < current) {
+      stop(
+        class(self)[1],
+        " on disk has schema version ",
+        saved,
+        " but this swereg requires version ",
+        current,
+        ".\n",
+        "An earlier swereg wrote this object, and this release does not read ",
+        "its schema. Schema 4 stores the fill summary in `fill_summary` and ",
+        "the propensity-model diagnostics in `ps_fit`, and this release ",
+        "reads both. Re-run s1 to rebuild it.",
+        call. = FALSE
+      )
+    }
+    return(invisible(TRUE))
+  }
+)
+
+#' @description Extract the data.table from the trial object.
+#' @return A data.table with the processed trial data.
+TTEEnrollment$set(
+  "public",
+  "extract",
+  function() {
+    return(self$data)
+  }
+)
+
+#' @description Summarize trial data statistics.
+#' @param pretty Logical, default FALSE. If TRUE, prints formatted output.
+#' @return If `pretty = FALSE`, a list with summary stats. If TRUE, prints
+#'   formatted output and invisibly returns the list.
+TTEEnrollment$set(
+  "public",
+  "summary",
+  function(pretty = FALSE) {
+    design <- self$design
+    data <- self$data
+
+    n_rows <- nrow(data)
+
+    person_weeks <- if ("person_weeks" %in% names(data)) {
+      sum(data$person_weeks, na.rm = TRUE)
+    } else {
+      NA_real_
+    }
+
+    n_trials <- data.table::uniqueN(data[[design$id_var]])
+
+    n_individuals <- data.table::uniqueN(data[[design$person_id_var]])
+
+    n_events <- if ("event" %in% names(data)) {
+      sum(data$event, na.rm = TRUE)
+    } else {
+      NA_integer_
+    }
+
+    size_mb <- as.numeric(utils::object.size(data)) / 1e6
+
+    result <- list(
+      n_rows = n_rows,
+      person_weeks = person_weeks,
+      n_trials = n_trials,
+      n_individuals = n_individuals,
+      n_events = n_events,
+      size_mb = size_mb
+    )
+
+    if (pretty) {
+      parts <- c(
+        paste(format(n_rows, big.mark = ","), "rows")
+      )
+      if (!is.na(person_weeks)) {
+        parts <- c(
+          parts,
+          paste(format(person_weeks, big.mark = ","), "person-weeks")
+        )
+      }
+      parts <- c(parts, paste(format(n_trials, big.mark = ","), "trials"))
+      parts <- c(
+        parts,
+        paste(format(n_individuals, big.mark = ","), "individuals")
+      )
+      if (!is.na(n_events)) {
+        parts <- c(parts, paste(format(n_events, big.mark = ","), "events"))
+      }
+      parts <- c(parts, paste(round(size_mb, 1), "MB"))
+      cat(paste(parts, collapse = ", "), "\n")
+      return(invisible(result))
+    } else {
+      return(result)
+    }
+  }
+)
+
+#' @description Generate baseline characteristics table.
+#'
+#' Returns a long-format `data.table` with one row per categorical level
+#' plus three rows per continuous variable: mean (SD), median (Q1, Q3) and
+#' range (min, max). See `.swereg_table1()` for the layout. The result has
+#' S3 class `c("swereg_table1", "data.table", "data.frame")`.
+#'
+#' A weighted median is the first distinct value at which the cumulative
+#' normalised weight reaches 0.5, after the values are sorted. Where that
+#' cumulative weight equals 0.5, the median is the mean of that value and
+#' the next distinct value. Q1 and Q3 use 0.25 and 0.75. An unweighted
+#' panel uses equal weights, which gives `stats::median()` and `type = 2`
+#' of `stats::quantile()`. The range reads the rows with a positive
+#' weight.
+#'
+#' @param ipw_col Character or NULL. If specified, the table is
+#'   weighted by `ipw_col`.
+#' @param arm_labels Optional named character vector
+#'   `c(comparator = "...", intervention = "...")` used as column headers in
+#'   place of the raw treatment values.
+#' @param include_smd Logical, whether to emit an SMD column
+#'   (default `TRUE`).
+#' @param show_missing One of `"when_present"` (default: emit a Missing
+#'   row only for variables with any missingness), `"always"` (emit a
+#'   Missing row for every variable, even when zero), or `"none"`
+#'   (suppress Missing rows entirely).
+#' @return A `data.table` with class `swereg_table1`.
+TTEEnrollment$set(
+  "public",
+  "table1",
+  function(
+    ipw_col = NULL,
+    arm_labels = NULL,
+    include_smd = TRUE,
+    show_missing = c("when_present", "always", "none")
+  ) {
+    return(
+      .tte_est_table1(self, ipw_col, arm_labels, include_smd, show_missing)
+    )
+  }
+)

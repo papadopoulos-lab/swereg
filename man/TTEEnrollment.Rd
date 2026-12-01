@@ -8,7 +8,8 @@ Holds the enrollment data, design specification, and workflow state. Methods
 modify in-place and return \code{invisible(self)} for \code{$}-chaining.
 R6 reference semantics mean \verb{trial$data[, := ...]} modifies the data.table
 in-place without copy-on-write overhead.
-
+}
+\details{
 The \code{data_level} property controls which methods are available:
 \itemize{
 \item \code{"person_week"}: Data has one row per person per time unit. Pass \code{ratio}
@@ -20,17 +21,6 @@ person-trial interval. Methods
 
 Enrollment (the comparator draw + panel expansion) transitions data from "person_week"
 to "trial" level and is triggered by passing \code{ratio} to the constructor.
-
-\code{.TTE_ENROLLMENT_SCHEMA_VERSION} is \code{8L}. It rises when a
-stored field changes meaning, or when a reader needs a new field.
-Schema 4 stores the fill summary in \code{fill_summary} and the
-propensity-model diagnostics in \code{ps_fit}. Schema 5 names the panel
-column \code{enrollment_period_id}. Schema 6 names the calendar period of
-each row \code{period_id}. Schema 7 carries the rare-condition rule. In
-schema 8, an outcome excludes a candidate person-trial only when it
-falls inside the enrollment period.
-\code{\link[=qs2_read]{qs2_read()}} refuses every enrollment below schema 8 before this check
-runs. The check refuses the same objects.
 }
 \section{Baseline treatment}{
 
@@ -254,6 +244,11 @@ or \code{"enrolled"} otherwise.}
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-TTEEnrollment-print}{\code{TTEEnrollment$print()}}
+    \item \href{#method-TTEEnrollment-check_version}{\code{TTEEnrollment$check_version()}}
+    \item \href{#method-TTEEnrollment-extract}{\code{TTEEnrollment$extract()}}
+    \item \href{#method-TTEEnrollment-summary}{\code{TTEEnrollment$summary()}}
+    \item \href{#method-TTEEnrollment-table1}{\code{TTEEnrollment$table1()}}
     \item \href{#method-TTEEnrollment-rates}{\code{TTEEnrollment$rates()}}
     \item \href{#method-TTEEnrollment-irr}{\code{TTEEnrollment$irr()}}
     \item \href{#method-TTEEnrollment-heterogeneity_test}{\code{TTEEnrollment$heterogeneity_test()}}
@@ -261,21 +256,151 @@ or \code{"enrolled"} otherwise.}
     \item \href{#method-TTEEnrollment-irr_by_subgroup}{\code{TTEEnrollment$irr_by_subgroup()}}
     \item \href{#method-TTEEnrollment-survival_curve}{\code{TTEEnrollment$survival_curve()}}
     \item \href{#method-TTEEnrollment-risk_difference}{\code{TTEEnrollment$risk_difference()}}
+    \item \href{#method-TTEEnrollment-initialize}{\code{TTEEnrollment$new()}}
+    \item \href{#method-TTEEnrollment-s4_prepare_for_analysis}{\code{TTEEnrollment$s4_prepare_for_analysis()}}
     \item \href{#method-TTEEnrollment-s1_impute_confounders}{\code{TTEEnrollment$s1_impute_confounders()}}
     \item \href{#method-TTEEnrollment-s2_ipw}{\code{TTEEnrollment$s2_ipw()}}
     \item \href{#method-TTEEnrollment-s3_truncate_weights}{\code{TTEEnrollment$s3_truncate_weights()}}
     \item \href{#method-TTEEnrollment-weight_summary}{\code{TTEEnrollment$weight_summary()}}
-    \item \href{#method-TTEEnrollment-initialize}{\code{TTEEnrollment$new()}}
-    \item \href{#method-TTEEnrollment-print}{\code{TTEEnrollment$print()}}
-    \item \href{#method-TTEEnrollment-check_version}{\code{TTEEnrollment$check_version()}}
-    \item \href{#method-TTEEnrollment-s4_prepare_for_analysis}{\code{TTEEnrollment$s4_prepare_for_analysis()}}
-    \item \href{#method-TTEEnrollment-extract}{\code{TTEEnrollment$extract()}}
-    \item \href{#method-TTEEnrollment-summary}{\code{TTEEnrollment$summary()}}
-    \item \href{#method-TTEEnrollment-table1}{\code{TTEEnrollment$table1()}}
     \item \href{#method-TTEEnrollment-s1b_fill_followup_confounders}{\code{TTEEnrollment$s1b_fill_followup_confounders()}}
     \item \href{#method-TTEEnrollment-clone}{\code{TTEEnrollment$clone()}}
   }
 }
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TTEEnrollment-print"></a>}}
+\if{latex}{\out{\hypertarget{method-TTEEnrollment-print}{}}}
+\subsection{\code{TTEEnrollment$print()}}{
+  Print the TTEEnrollment object.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TTEEnrollment$print(...)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{...}}{Ignored.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TTEEnrollment-check_version"></a>}}
+\if{latex}{\out{\hypertarget{method-TTEEnrollment-check_version}{}}}
+\subsection{\code{TTEEnrollment$check_version()}}{
+  Check this object's schema version against the current
+class version. It stops when the object carries an older schema.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TTEEnrollment$check_version()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    \code{.TTE_ENROLLMENT_SCHEMA_VERSION} is \code{8L}. It rises when a
+stored field changes meaning, or when a reader needs a new field.
+Schema 4 stores the fill summary in \code{fill_summary} and the
+propensity-model diagnostics in \code{ps_fit}. Schema 5 names the panel
+column \code{enrollment_period_id}. Schema 6 names the calendar period of
+each row \code{period_id}. Schema 7 carries the rare-condition rule. In
+schema 8, an outcome excludes a candidate person-trial only when it
+falls inside the enrollment period.
+\code{\link[=qs2_read]{qs2_read()}} refuses every enrollment below schema 8 before this check
+runs. The check refuses the same objects.
+  }
+  \subsection{Returns}{
+    \code{invisible(TRUE)} when the versions match. It stops otherwise.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TTEEnrollment-extract"></a>}}
+\if{latex}{\out{\hypertarget{method-TTEEnrollment-extract}{}}}
+\subsection{\code{TTEEnrollment$extract()}}{
+  Extract the data.table from the trial object.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TTEEnrollment$extract()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A data.table with the processed trial data.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TTEEnrollment-summary"></a>}}
+\if{latex}{\out{\hypertarget{method-TTEEnrollment-summary}{}}}
+\subsection{\code{TTEEnrollment$summary()}}{
+  Summarize trial data statistics.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TTEEnrollment$summary(pretty = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{pretty}}{Logical, default FALSE. If TRUE, prints formatted output.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    If \code{pretty = FALSE}, a list with summary stats. If TRUE, prints
+formatted output and invisibly returns the list.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TTEEnrollment-table1"></a>}}
+\if{latex}{\out{\hypertarget{method-TTEEnrollment-table1}{}}}
+\subsection{\code{TTEEnrollment$table1()}}{
+  Generate baseline characteristics table.
+
+Returns a long-format \code{data.table} with one row per categorical level
+plus three rows per continuous variable: mean (SD), median (Q1, Q3) and
+range (min, max). See \code{.swereg_table1()} for the layout. The result has
+S3 class \code{c("swereg_table1", "data.table", "data.frame")}.
+
+A weighted median is the first distinct value at which the cumulative
+normalised weight reaches 0.5, after the values are sorted. Where that
+cumulative weight equals 0.5, the median is the mean of that value and
+the next distinct value. Q1 and Q3 use 0.25 and 0.75. An unweighted
+panel uses equal weights, which gives \code{stats::median()} and \code{type = 2}
+of \code{stats::quantile()}. The range reads the rows with a positive
+weight.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TTEEnrollment$table1(
+  ipw_col = NULL,
+  arm_labels = NULL,
+  include_smd = TRUE,
+  show_missing = c("when_present", "always", "none")
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{ipw_col}}{Character or NULL. If specified, the table is
+weighted by \code{ipw_col}.}
+      \item{\code{arm_labels}}{Optional named character vector
+\code{c(comparator = "...", intervention = "...")} used as column headers in
+place of the raw treatment values.}
+      \item{\code{include_smd}}{Logical, whether to emit an SMD column
+(default \code{TRUE}).}
+      \item{\code{show_missing}}{One of \code{"when_present"} (default: emit a Missing
+row only for variables with any missingness), \code{"always"} (emit a
+Missing row for every variable, even when zero), or \code{"none"}
+(suppress Missing rows entirely).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A \code{data.table} with class \code{swereg_table1}.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-TTEEnrollment-rates"></a>}}
 \if{latex}{\out{\hypertarget{method-TTEEnrollment-rates}{}}}
@@ -648,6 +773,136 @@ attribute (\code{n_boot} rows by one column per stop time), alongside
 }
 
 \if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TTEEnrollment-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-TTEEnrollment-initialize}{}}}
+\subsection{\code{TTEEnrollment$new()}}{
+  Create a new TTEEnrollment object.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TTEEnrollment$new(
+  data,
+  design,
+  data_level = NULL,
+  steps_completed = character(),
+  active_outcome = NULL,
+  weight_cols = character(),
+  ratio = NULL,
+  seed = NULL,
+  extra_cols = NULL,
+  enrolled_ids = NULL,
+  own_data = FALSE
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{data}}{A data.table containing the trial data. A copy is made
+automatically to avoid modifying the caller's data.}
+      \item{\code{design}}{A \link{TTEDesign} object specifying column mappings.}
+      \item{\code{data_level}}{Character or NULL. If NULL (default), auto-detects based on
+which identifier column exists in data. "person_week" for pre-panel data
+(requires person_id_var), "trial" for post-panel data (requires id_var).}
+      \item{\code{steps_completed}}{Character vector of completed workflow steps.}
+      \item{\code{active_outcome}}{Character or NULL, the current outcome for IPCW-PP analysis.}
+      \item{\code{weight_cols}}{Character vector of weight column names created.}
+      \item{\code{ratio}}{Numeric or NULL. If provided, automatically enrolls participants
+(sampling comparison group and creating trial panels). Only valid for
+person_week data. The Baseline treatment section of TTEEnrollment
+states the rule that decides the arm of each candidate person-trial.}
+      \item{\code{seed}}{Integer or NULL. Random seed for enrollment reproducibility.}
+      \item{\code{extra_cols}}{Character vector or NULL. Extra columns to include in
+trial panels during enrollment.}
+      \item{\code{enrolled_ids}}{data.table or NULL. Pre-drawn enrollment IDs from
+the two-pass pipeline. When provided, enrollment skips the comparator
+draw and uses these IDs directly. It MUST carry the trial of each
+person-trial in \code{enrollment_period_id}.}
+      \item{\code{own_data}}{Logical. If TRUE, takes ownership of the data.table
+without copying it. Use only when the caller will not reuse the data.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TTEEnrollment-s4_prepare_for_analysis"></a>}}
+\if{latex}{\out{\hypertarget{method-TTEEnrollment-s4_prepare_for_analysis}{}}}
+\subsection{\code{TTEEnrollment$s4_prepare_for_analysis()}}{
+  Step 4: Prepare the outcome/analysis dataset for one estimand.
+For \code{estimand = "pp"} (default) this calls \verb{$s5_prepare_outcome()} then
+\verb{$s6_ipcw_pp()}. For \code{estimand = "itt"} it calls \verb{$s5_prepare_outcome()}
+in ITT mode, which never censors at treatment switching. ITT follow-up
+stops at the first absent week after time zero, as PP follow-up does.
+An outcome at or after that week is never counted, under either
+estimand.
+ITT skips IPCW,
+because baseline IPW alone is the valid ITT weight. This is the
+recommended way to prepare an enrollment for analysis.
+
+The censoring row stays in \code{self$data}, and it carries only the exposure
+before its boundary. \code{s5_prepare_outcome()} clips that row at the exact
+censoring week, and sets \code{person_weeks} to the clipped width. The
+deviated regime therefore contributes no person-time and no outcome, so
+the row cannot attribute a post-deviation outcome to the baseline
+treatment. The row keeps every valid week it holds.
+
+Per-protocol follow-up stops at the start of the first discordant week
+beyond tolerance, as it stops at the first absent week. That week is
+not adherent follow-up, so an outcome in it or later does not count.
+On a tie the other boundary labels the stop. An outcome in the week
+before the deviation counts, and the row is not censored. A gap or a
+record end at the same week is loss. A planned end at the same week is
+complete follow-up.
+
+The per-protocol censoring weight \code{ipcw_pp} is the product of three
+factors. By default each is fitted in each arm.
+\itemize{
+\item \code{ipcw_pp_loss} comes from a loss model fitted on the rows
+without an outcome. Loss is observed after the outcome of a row.
+\item \code{ipcw_pp_deviation} comes from a deviation model fitted on the
+rows without an outcome that were not lost. A person who is not
+observed cannot be seen to deviate.
+\item \code{ipcw_pp_time_zero} comes from a logistic model of a deviation
+at time zero on the confounders at the recruiting week. It is fitted
+on every person-trial in \verb{$time_zero_deviation}, including those
+that keep no row.
+}
+The columns \code{censor_loss} and \code{censor_deviation} mark the rows that each
+row-level cause censors.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TTEEnrollment$s4_prepare_for_analysis(
+  outcome,
+  follow_up = NULL,
+  estimand = c("pp", "itt"),
+  estimate_ipcw_pp_separately_by_treatment = TRUE,
+  estimate_ipcw_pp_with_gam = TRUE,
+  censoring_var = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{outcome}}{Character scalar. Must be one of \code{design$outcome_vars}.}
+      \item{\code{follow_up}}{Optional integer. Overrides \code{design$follow_up_time}.}
+      \item{\code{estimand}}{Character, \code{"pp"} (per-protocol, default) or \code{"itt"}
+(intention-to-treat). ITT keeps follow-up through treatment switching,
+and it censors at the first absent week after time zero. It uses
+baseline IPW only (no IPCW); analyse it with
+\verb{$irr(weight_col = "ipw_trunc")}.}
+      \item{\code{estimate_ipcw_pp_separately_by_treatment}}{Logical, default TRUE.}
+      \item{\code{estimate_ipcw_pp_with_gam}}{Logical, default TRUE.}
+      \item{\code{censoring_var}}{\code{NULL} or \code{"censor_this_period"}. Any other value
+stops. The per-protocol weights fit one model per cause, and they read
+\code{censor_loss} and \code{censor_deviation}, which \code{s5_prepare_outcome()}
+writes.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-TTEEnrollment-s1_impute_confounders"></a>}}
 \if{latex}{\out{\hypertarget{method-TTEEnrollment-s1_impute_confounders}{}}}
 \subsection{\code{TTEEnrollment$s1_impute_confounders()}}{
@@ -739,259 +994,6 @@ nothing. The method prints a message when the count is above zero.
     \if{html}{\out{<div class="r">}}
     \preformatted{TTEEnrollment$weight_summary()}
     \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-initialize"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-initialize}{}}}
-\subsection{\code{TTEEnrollment$new()}}{
-  Create a new TTEEnrollment object.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$new(
-  data,
-  design,
-  data_level = NULL,
-  steps_completed = character(),
-  active_outcome = NULL,
-  weight_cols = character(),
-  ratio = NULL,
-  seed = NULL,
-  extra_cols = NULL,
-  enrolled_ids = NULL,
-  own_data = FALSE
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{data}}{A data.table containing the trial data. A copy is made
-automatically to avoid modifying the caller's data.}
-      \item{\code{design}}{A \link{TTEDesign} object specifying column mappings.}
-      \item{\code{data_level}}{Character or NULL. If NULL (default), auto-detects based on
-which identifier column exists in data. "person_week" for pre-panel data
-(requires person_id_var), "trial" for post-panel data (requires id_var).}
-      \item{\code{steps_completed}}{Character vector of completed workflow steps.}
-      \item{\code{active_outcome}}{Character or NULL, the current outcome for IPCW-PP analysis.}
-      \item{\code{weight_cols}}{Character vector of weight column names created.}
-      \item{\code{ratio}}{Numeric or NULL. If provided, automatically enrolls participants
-(sampling comparison group and creating trial panels). Only valid for
-person_week data. The Baseline treatment section of TTEEnrollment
-states the rule that decides the arm of each candidate person-trial.}
-      \item{\code{seed}}{Integer or NULL. Random seed for enrollment reproducibility.}
-      \item{\code{extra_cols}}{Character vector or NULL. Extra columns to include in
-trial panels during enrollment.}
-      \item{\code{enrolled_ids}}{data.table or NULL. Pre-drawn enrollment IDs from
-the two-pass pipeline. When provided, enrollment skips the comparator
-draw and uses these IDs directly. It MUST carry the trial of each
-person-trial in \code{enrollment_period_id}.}
-      \item{\code{own_data}}{Logical. If TRUE, takes ownership of the data.table
-without copying it. Use only when the caller will not reuse the data.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-print"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-print}{}}}
-\subsection{\code{TTEEnrollment$print()}}{
-  Print the TTEEnrollment object.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$print(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{Ignored.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-check_version"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-check_version}{}}}
-\subsection{\code{TTEEnrollment$check_version()}}{
-  Check this object's schema version against the current
-class version. It stops when the object carries an older schema.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$check_version()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{invisible(TRUE)} when the versions match. It stops otherwise.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-s4_prepare_for_analysis"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-s4_prepare_for_analysis}{}}}
-\subsection{\code{TTEEnrollment$s4_prepare_for_analysis()}}{
-  Step 4: Prepare the outcome/analysis dataset for one estimand.
-For \code{estimand = "pp"} (default) this calls \verb{$s5_prepare_outcome()} then
-\verb{$s6_ipcw_pp()}. For \code{estimand = "itt"} it calls \verb{$s5_prepare_outcome()}
-in ITT mode, which never censors at treatment switching. ITT follow-up
-stops at the first absent week after time zero, as PP follow-up does.
-An outcome at or after that week is never counted, under either
-estimand.
-ITT skips IPCW,
-because baseline IPW alone is the valid ITT weight. This is the
-recommended way to prepare an enrollment for analysis.
-
-The censoring row stays in \code{self$data}, and it carries only the exposure
-before its boundary. \code{s5_prepare_outcome()} clips that row at the exact
-censoring week, and sets \code{person_weeks} to the clipped width. The
-deviated regime therefore contributes no person-time and no outcome, so
-the row cannot attribute a post-deviation outcome to the baseline
-treatment. The row keeps every valid week it holds.
-
-Per-protocol follow-up stops at the start of the first discordant week
-beyond tolerance, as it stops at the first absent week. That week is
-not adherent follow-up, so an outcome in it or later does not count.
-On a tie the other boundary labels the stop. An outcome in the week
-before the deviation counts, and the row is not censored. A gap or a
-record end at the same week is loss. A planned end at the same week is
-complete follow-up.
-
-The per-protocol censoring weight \code{ipcw_pp} is the product of three
-factors. By default each is fitted in each arm.
-\itemize{
-\item \code{ipcw_pp_loss} comes from a loss model fitted on the rows
-without an outcome. Loss is observed after the outcome of a row.
-\item \code{ipcw_pp_deviation} comes from a deviation model fitted on the
-rows without an outcome that were not lost. A person who is not
-observed cannot be seen to deviate.
-\item \code{ipcw_pp_time_zero} comes from a logistic model of a deviation
-at time zero on the confounders at the recruiting week. It is fitted
-on every person-trial in \verb{$time_zero_deviation}, including those
-that keep no row.
-}
-The columns \code{censor_loss} and \code{censor_deviation} mark the rows that each
-row-level cause censors.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$s4_prepare_for_analysis(
-  outcome,
-  follow_up = NULL,
-  estimand = c("pp", "itt"),
-  estimate_ipcw_pp_separately_by_treatment = TRUE,
-  estimate_ipcw_pp_with_gam = TRUE,
-  censoring_var = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{outcome}}{Character scalar. Must be one of \code{design$outcome_vars}.}
-      \item{\code{follow_up}}{Optional integer. Overrides \code{design$follow_up_time}.}
-      \item{\code{estimand}}{Character, \code{"pp"} (per-protocol, default) or \code{"itt"}
-(intention-to-treat). ITT keeps follow-up through treatment switching,
-and it censors at the first absent week after time zero. It uses
-baseline IPW only (no IPCW); analyse it with
-\verb{$irr(weight_col = "ipw_trunc")}.}
-      \item{\code{estimate_ipcw_pp_separately_by_treatment}}{Logical, default TRUE.}
-      \item{\code{estimate_ipcw_pp_with_gam}}{Logical, default TRUE.}
-      \item{\code{censoring_var}}{\code{NULL} or \code{"censor_this_period"}. Any other value
-stops. The per-protocol weights fit one model per cause, and they read
-\code{censor_loss} and \code{censor_deviation}, which \code{s5_prepare_outcome()}
-writes.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-extract"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-extract}{}}}
-\subsection{\code{TTEEnrollment$extract()}}{
-  Extract the data.table from the trial object.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$extract()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A data.table with the processed trial data.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-summary"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-summary}{}}}
-\subsection{\code{TTEEnrollment$summary()}}{
-  Summarize trial data statistics.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$summary(pretty = FALSE)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{pretty}}{Logical, default FALSE. If TRUE, prints formatted output.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    If \code{pretty = FALSE}, a list with summary stats. If TRUE, prints
-formatted output and invisibly returns the list.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-table1"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-table1}{}}}
-\subsection{\code{TTEEnrollment$table1()}}{
-  Generate baseline characteristics table.
-
-Returns a long-format \code{data.table} with one row per categorical level
-plus three rows per continuous variable: mean (SD), median (Q1, Q3) and
-range (min, max). See \code{.swereg_table1()} for the layout. The result has
-S3 class \code{c("swereg_table1", "data.table", "data.frame")}.
-
-A weighted median is the first distinct value at which the cumulative
-normalised weight reaches 0.5, after the values are sorted. Where that
-cumulative weight equals 0.5, the median is the mean of that value and
-the next distinct value. Q1 and Q3 use 0.25 and 0.75. An unweighted
-panel uses equal weights, which gives \code{stats::median()} and \code{type = 2}
-of \code{stats::quantile()}. The range reads the rows with a positive
-weight.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$table1(
-  ipw_col = NULL,
-  arm_labels = NULL,
-  include_smd = TRUE,
-  show_missing = c("when_present", "always", "none")
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{ipw_col}}{Character or NULL. If specified, the table is
-weighted by \code{ipw_col}.}
-      \item{\code{arm_labels}}{Optional named character vector
-\code{c(comparator = "...", intervention = "...")} used as column headers in
-place of the raw treatment values.}
-      \item{\code{include_smd}}{Logical, whether to emit an SMD column
-(default \code{TRUE}).}
-      \item{\code{show_missing}}{One of \code{"when_present"} (default: emit a Missing
-row only for variables with any missingness), \code{"always"} (emit a
-Missing row for every variable, even when zero), or \code{"none"}
-(suppress Missing rows entirely).}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A \code{data.table} with class \code{swereg_table1}.
   }
 }
 

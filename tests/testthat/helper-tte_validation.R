@@ -24,7 +24,10 @@ val_n_replicates <- function(scenario) {
 # The weight column of each estimand, primary (truncated at the 1st and 99th
 # percentiles) and untruncated.
 .VAL_WEIGHTS <- list(
-  pp = c(truncated = "analysis_weight_pp_trunc", untruncated = "analysis_weight_pp"),
+  pp = c(
+    truncated = "analysis_weight_pp_trunc",
+    untruncated = "analysis_weight_pp"
+  ),
   itt = c(truncated = "ipw_trunc", untruncated = "ipw")
 )
 
@@ -33,6 +36,10 @@ val_n_replicates <- function(scenario) {
 .VAL_ESTIMATOR_FILES <- c(
   "R/tte_boundaries.R",
   "R/r6_tteenrollment.R",
+  "R/r6_tteenrollment_init.R",
+  "R/r6_tteenrollment_access.R",
+  "R/r6_tteenrollment_enroll.R",
+  "R/r6_tteenrollment_outcome.R",
   "R/r6_tteenrollment_weighting.R",
   "R/tte_ipcw_helpers.R",
   "R/tte_estimation.R",
@@ -118,7 +125,11 @@ val_prepare <- function(d, scenario, estimand, path = c("panel", "enroll")) {
     trial <- val_enroll_weekly(d, scenario)
     outcome <- "died"
   } else {
-    long <- if (identical(scenario, "s4")) scen_long_s4(d) else tte_build_long(d)
+    long <- if (identical(scenario, "s4")) {
+      scen_long_s4(d)
+    } else {
+      tte_build_long(d)
+    }
     trial <- TTEEnrollment$new(long, val_design(scenario, long))
     outcome <- "event"
   }
@@ -267,7 +278,12 @@ val_cores <- function(max = 2L) {
 # stops the whole run with its error message.
 val_map <- function(R, FUN, cores) {
   res <- if (cores > 1L) {
-    parallel::mclapply(seq_len(R), FUN, mc.cores = cores, mc.preschedule = FALSE)
+    parallel::mclapply(
+      seq_len(R),
+      FUN,
+      mc.cores = cores,
+      mc.preschedule = FALSE
+    )
   } else {
     lapply(seq_len(R), FUN)
   }
