@@ -315,10 +315,142 @@
   keep_mult = FALSE,
   tstart_var = "tstart"
 ) {
-  . <- arm <- pt <- interval <- num <- den <- NULL # nolint
-  first_interval <- N <- NULL # nolint
-  person <- n_persons <- NULL # nolint
+  .tte_rd_check_columns(
+    data,
+    person_id_var,
+    id_var,
+    treatment_var,
+    time_var,
+    weight_col
+  )
+  w <- data[[weight_col]]
+  ev <- data[["event"]]
+  .tte_rd_check_values(w, ev, weight_col)
+  n_boot <- .tte_rd_check_n_boot(n_boot)
+  .tte_rd_check_conf_level(conf_level)
+  tv <- .tte_rd_treatment(data[[treatment_var]], treatment_var)
+  pts <- .tte_rd_person_trials(data, person_id_var, id_var)
 
+  interval_vals <- sort(unique(data[[time_var]]))
+  n_interval <- length(interval_vals)
+  interval_code <- match(data[[time_var]], interval_vals)
+  tstart <- .tte_interval_start(data, tstart_var, time_var, interval_vals)
+  span <- .tte_span_index(tstart, data[[time_var]], interval_vals)
+
+  mats <- .tte_rd_arm_matrices(
+    tv,
+    w,
+    ev,
+    pts$pt_code,
+    pts$n_pt,
+    interval_code,
+    n_interval,
+    span
+  )
+  m_int <- mats$intervention
+  m_cmp <- mats$comparator
+  est <- .tte_rd_estimate(
+    m_int,
+    m_cmp,
+    pts$pt_person,
+    pts$n_pt,
+    n_interval,
+    n_boot,
+    keep_mult
+  )
+  bounds <- .tte_rd_bounds(est$boot, conf_level, m_int, m_cmp, n_interval)
+
+  # The head count of people at risk in each arm at each stop time, the
+  # count `$survival_curve()` and `$get_curves()` report.
+  spans <- .tte_span_risk_sets(
+    arm = tv,
+    person = pts$person_raw,
+    weight = w,
+    event = ev,
+    tstart = tstart,
+    tstop = data[[time_var]],
+    times = interval_vals
+  )
+  n_at_risk_cmp <- .tte_rd_persons_at_risk(spans, FALSE)
+  n_at_risk_int <- .tte_rd_persons_at_risk(spans, TRUE)
+
+  # The benefit-or-harm decision, made ONCE, beside `rd`, from the same
+  # numbers. Every formatter reads `nnt_direction` and none re-derives it.
+  nnt_fields <- .tte_nnt_from_rd(est$rd)
+
+  # The interval, from the ONE site that maps a risk-difference interval onto
+  # the reciprocal scale. Storing it here is what stops a figure from inverting
+  # `rd_lo` and `rd_hi` on its own. `.tte_nntb()` returns `NA` on a stop
+  # time whose interval does not strictly exclude the null, which is the
+  # same test `interval_status` reports as "spans null".
+  nnt_bounds <- .tte_nntb(est$rd, bounds$rd_lo, bounds$rd_hi)
+
+  counts <- .tte_rd_first_events(ev, tv, pts$person_raw, interval_code)
+
+  # The head count a numbers-at-risk row reports. Three different numbers live
+  # in one arm-by-interval cell of this panel, and only the third belongs here:
+  #
+  #   .N                     rows       = person-trials in the interval
+  #   sum(w)                 at_risk    = the weighted risk set, the hazard
+  #                                       denominator
+  #   uniqueN(person)        persons    = the head count
+  #
+  # It is the same count `$survival_curve()` returns as `n_persons_at_risk`,
+  # because both call `.tte_span_risk_sets()`. Survival is a weighted
+  # probability, so no head count can be derived from it. Only the panel holds
+  # the identifiers. A woman is at risk at every time her rows span, so a row
+  # that opens before the time and closes after it counts her there.
+  out <- data.table::data.table(
+    interval = interval_vals,
+    surv_comparator = est$surv_cmp,
+    surv_intervention = est$surv_int,
+    rd = est$rd,
+    rd_lo = bounds$rd_lo,
+    rd_hi = bounds$rd_hi,
+    interval_status = bounds$interval_status,
+    nnt = nnt_fields$nnt,
+    nnt_lo = nnt_bounds$nntb_lo,
+    nnt_hi = nnt_bounds$nntb_hi,
+    nnt_direction = nnt_fields$nnt_direction,
+    n_persons_with_event_comparator = .tte_rd_cum_persons(
+      counts,
+      FALSE,
+      n_interval
+    ),
+    n_persons_with_event_intervention = .tte_rd_cum_persons(
+      counts,
+      TRUE,
+      n_interval
+    ),
+    n_persons_at_risk_comparator = n_at_risk_cmp,
+    n_persons_at_risk_intervention = n_at_risk_int
+  )
+  data.table::setnames(out, "interval", time_var)
+
+  data.table::setattr(out, "rd_boot", est$boot)
+  data.table::setattr(out, "conf_level", conf_level)
+  data.table::setattr(out, "n_boot", n_boot)
+  data.table::setattr(out, "swereg_type", "risk_difference")
+  if (!is.null(est$mult_store)) {
+    data.table::setattr(out, "mult_intervention", est$mult_store$intervention)
+    data.table::setattr(out, "mult_comparator", est$mult_store$comparator)
+  }
+  return(out)
+}
+
+#' Stop when a column `.tte_rd_curve()` reads is absent
+#'
+#' @inheritParams .tte_rd_curve
+#' @return `NULL`, invisibly. It stops on the first absent column.
+#' @noRd
+.tte_rd_check_columns <- function(
+  data,
+  person_id_var,
+  id_var,
+  treatment_var,
+  time_var,
+  weight_col
+) {
   needed <- c(person_id_var, id_var, treatment_var, time_var, weight_col)
   missing_cols <- setdiff(needed, names(data))
   if (length(missing_cols)) {
@@ -334,8 +466,17 @@
       call. = FALSE
     )
   }
+  return(invisible(NULL))
+}
 
-  w <- data[[weight_col]]
+#' Stop when the weight or the event column of `.tte_rd_curve()` is invalid
+#'
+#' @param w Numeric, the weight column.
+#' @param ev The `event` column.
+#' @param weight_col Character, the name of the weight column.
+#' @return `NULL`, invisibly.
+#' @noRd
+.tte_rd_check_values <- function(w, ev, weight_col) {
   if (!is.numeric(w) || anyNA(w) || any(!is.finite(w)) || any(w < 0)) {
     stop(
       "weight_col '",
@@ -344,24 +485,46 @@
       call. = FALSE
     )
   }
-  ev <- data[["event"]]
   if (anyNA(ev) || !all(ev %in% c(0L, 1L))) {
     stop("'event' must be a non-missing 0/1 indicator", call. = FALSE)
   }
+  return(invisible(NULL))
+}
+
+#' Is a setting anything other than one non-missing number?
+#'
+#' @param x The setting.
+#' @return Logical(1). It tests the length, then the type, then `NA`, and
+#'   stops at the first test that holds.
+#' @noRd
+.tte_rd_not_one_number <- function(x) {
+  return(length(x) != 1L || !is.numeric(x) || is.na(x))
+}
+
+#' Check the replicate count of `.tte_rd_curve()`
+#'
+#' @inheritParams .tte_rd_curve
+#' @return `n_boot` as an integer.
+#' @noRd
+.tte_rd_check_n_boot <- function(n_boot) {
   if (
-    length(n_boot) != 1L ||
-      !is.numeric(n_boot) ||
-      is.na(n_boot) ||
+    .tte_rd_not_one_number(n_boot) ||
       n_boot < 1 ||
       n_boot != as.integer(n_boot)
   ) {
     stop("n_boot must be a positive integer", call. = FALSE)
   }
-  n_boot <- as.integer(n_boot)
+  return(as.integer(n_boot))
+}
+
+#' Check the confidence level of `.tte_rd_curve()`
+#'
+#' @inheritParams .tte_rd_curve
+#' @return `NULL`, invisibly.
+#' @noRd
+.tte_rd_check_conf_level <- function(conf_level) {
   if (
-    length(conf_level) != 1L ||
-      !is.numeric(conf_level) ||
-      is.na(conf_level) ||
+    .tte_rd_not_one_number(conf_level) ||
       conf_level <= 0 ||
       conf_level >= 1
   ) {
@@ -370,8 +533,17 @@
       call. = FALSE
     )
   }
+  return(invisible(NULL))
+}
 
-  tv <- data[[treatment_var]]
+#' The arm of each row, as a logical vector
+#'
+#' @param tv The treatment column, logical or 0/1.
+#' @param treatment_var Character, the name of the treatment column.
+#' @return A logical vector. It stops when a value is missing, when a value is
+#'   not 0/1, or when one arm is absent.
+#' @noRd
+.tte_rd_treatment <- function(tv, treatment_var) {
   if (anyNA(tv)) {
     stop(
       "treatment_var '",
@@ -396,7 +568,18 @@
   if (!any(tv) || !any(!tv)) {
     stop("both arms must be present in '", treatment_var, "'", call. = FALSE)
   }
+  return(tv)
+}
 
+#' The person-trial codes and the person of each person-trial
+#'
+#' @inheritParams .tte_rd_curve
+#' @return A list with `pt_code` (the person-trial code of each row), `n_pt`,
+#'   `person_raw` (the person label of each row, as character) and
+#'   `pt_person` (the person of each person-trial, as a factor). It stops when
+#'   one person-trial maps to more than one person.
+#' @noRd
+.tte_rd_person_trials <- function(data, person_id_var, id_var) {
   # The person-trial is the matrix row; the person is the resampling unit.
   pt_f <- factor(data[[id_var]])
   pt_code <- as.integer(pt_f)
@@ -421,12 +604,38 @@
       call. = FALSE
     )
   }
+  return(list(
+    pt_code = pt_code,
+    n_pt = n_pt,
+    person_raw = person_raw,
+    pt_person = pt_person
+  ))
+}
 
-  interval_vals <- sort(unique(data[[time_var]]))
-  n_interval <- length(interval_vals)
-  interval_code <- match(data[[time_var]], interval_vals)
-  tstart <- .tte_interval_start(data, tstart_var, time_var, interval_vals)
-  span <- .tte_span_index(tstart, data[[time_var]], interval_vals)
+#' The event and risk-set matrices of each arm
+#'
+#' @param tv Logical, the arm of each row.
+#' @param w Numeric, the weight of each row.
+#' @param ev The event indicator of each row.
+#' @param pt_code Integer, the person-trial code of each row.
+#' @param n_pt Integer, the count of person-trials.
+#' @param interval_code Integer, the stop-time code of each row.
+#' @param n_interval Integer, the count of stop times.
+#' @param span The row spans from `.tte_span_index()`.
+#' @return A list with `intervention` and `comparator`. Each holds the `num`
+#'   and `den` matrices, `n_pt` rows by `n_interval` columns.
+#' @noRd
+.tte_rd_arm_matrices <- function(
+  tv,
+  w,
+  ev,
+  pt_code,
+  n_pt,
+  interval_code,
+  n_interval,
+  span
+) {
+  . <- arm <- pt <- interval <- num <- den <- NULL # nolint
 
   # Aggregate ONCE. Both sums are additive over persons, so a person-level
   # resample only needs these totals, never the panel rows again.
@@ -465,7 +674,29 @@
   }
   m_int <- arm_mats(TRUE)
   m_cmp <- arm_mats(FALSE)
+  return(list(intervention = m_int, comparator = m_cmp))
+}
 
+#' The point estimate and the bootstrap replicates of the risk difference
+#'
+#' @param m_int,m_cmp The `num` and `den` matrix pair of each arm.
+#' @param pt_person Factor, the person of each person-trial.
+#' @param n_pt Integer, the count of person-trials.
+#' @param n_interval Integer, the count of stop times.
+#' @inheritParams .tte_rd_curve
+#' @return A list with `surv_int`, `surv_cmp`, `rd`, `boot` (the
+#'   `n_boot x n_interval` replicate matrix) and `mult_store` (`NULL` unless
+#'   `keep_mult` is TRUE).
+#' @noRd
+.tte_rd_estimate <- function(
+  m_int,
+  m_cmp,
+  pt_person,
+  n_pt,
+  n_interval,
+  n_boot,
+  keep_mult
+) {
   mult_store <- if (isTRUE(keep_mult)) {
     list(
       intervention = matrix(0L, nrow = n_boot, ncol = n_pt),
@@ -509,7 +740,24 @@
     s_int <- arm_surv(mult, m_int, "intervention", rep_index)
     boot[rep_index, ] <- rd_of(s_cmp, s_int)
   }
+  return(list(
+    surv_int = surv_int,
+    surv_cmp = surv_cmp,
+    rd = rd,
+    boot = boot,
+    mult_store = mult_store
+  ))
+}
 
+#' The percentile bounds and the interval status of each stop time
+#'
+#' @param boot The `n_boot x n_interval` replicate matrix.
+#' @param m_int,m_cmp The `num` and `den` matrix pair of each arm.
+#' @param n_interval Integer, the count of stop times.
+#' @inheritParams .tte_rd_curve
+#' @return A list with `rd_lo`, `rd_hi` and `interval_status`.
+#' @noRd
+.tte_rd_bounds <- function(boot, conf_level, m_int, m_cmp, n_interval) {
   alpha <- (1 - conf_level) / 2
   rd_lo <- apply(
     boot,
@@ -558,35 +806,31 @@
   interval_status <- rep("ok", n_interval)
   interval_status[!.tte_excludes_null(rd_lo, rd_hi)] <- "spans null"
   interval_status[zero_event_arm] <- "zero-event arm"
+  return(list(rd_lo = rd_lo, rd_hi = rd_hi, interval_status = interval_status))
+}
 
-  # The head count of people at risk in each arm at each stop time, the
-  # count `$survival_curve()` and `$get_curves()` report.
-  spans <- .tte_span_risk_sets(
-    arm = tv,
-    person = person_raw,
-    weight = w,
-    event = ev,
-    tstart = tstart,
-    tstop = data[[time_var]],
-    times = interval_vals
-  )
-  persons_at_risk <- function(which_arm) {
-    return(spans[arm == which_arm]$n_persons_at_risk)
-  }
-  n_at_risk_cmp <- persons_at_risk(FALSE)
-  n_at_risk_int <- persons_at_risk(TRUE)
+#' The head count of people at risk in one arm at each stop time
+#'
+#' @param spans The table from `.tte_span_risk_sets()`.
+#' @param which_arm Logical(1), the arm.
+#' @return An integer vector, one element per stop time.
+#' @noRd
+.tte_rd_persons_at_risk <- function(spans, which_arm) {
+  arm <- NULL # nolint
+  return(spans[arm == which_arm]$n_persons_at_risk)
+}
 
-  # The benefit-or-harm decision, made ONCE, beside `rd`, from the same
-  # numbers. Every formatter reads `nnt_direction` and none re-derives it.
-  nnt_fields <- .tte_nnt_from_rd(rd)
-
-  # The interval, from the ONE site that maps a risk-difference interval onto
-  # the reciprocal scale. Storing it here is what stops a figure from inverting
-  # `rd_lo` and `rd_hi` on its own. `.tte_nntb()` returns `NA` on a stop
-  # time whose interval does not strictly exclude the null, which is the
-  # same test `interval_status` reports as "spans null".
-  nnt_bounds <- .tte_nntb(rd, rd_lo, rd_hi)
-
+#' The first stop time of an event of each person in each arm
+#'
+#' @param ev The event indicator of each row.
+#' @param tv Logical, the arm of each row.
+#' @param person_raw Character, the person label of each row.
+#' @param interval_code Integer, the stop-time code of each row.
+#' @return A data.table with `arm`, `first_interval` and `N`, or `NULL` when
+#'   no row holds an event.
+#' @noRd
+.tte_rd_first_events <- function(ev, tv, person_raw, interval_code) {
+  . <- arm <- interval <- first_interval <- NULL # nolint
   # Distinct PEOPLE, cumulative through the stop time -- not rows and
   # not person-trials. One woman can carry the event in two of her sequential
   # trials; she is one person who had the outcome, counted once.
@@ -604,58 +848,26 @@
     # evaluates `min()` once on the empty table to type the result, which warns.
     NULL
   }
-  cum_persons <- function(which_arm) {
-    n <- integer(n_interval)
-    if (!is.null(counts)) {
-      sub <- counts[arm == which_arm]
-      if (nrow(sub)) {
-        n[sub$first_interval] <- sub$N
-      }
+  return(counts)
+}
+
+#' The cumulative count of people with an event in one arm
+#'
+#' @param counts The table from `.tte_rd_first_events()`, or `NULL`.
+#' @param which_arm Logical(1), the arm.
+#' @param n_interval Integer, the count of stop times.
+#' @return An integer vector, one element per stop time.
+#' @noRd
+.tte_rd_cum_persons <- function(counts, which_arm, n_interval) {
+  arm <- NULL # nolint
+  n <- integer(n_interval)
+  if (!is.null(counts)) {
+    sub <- counts[arm == which_arm]
+    if (nrow(sub)) {
+      n[sub$first_interval] <- sub$N
     }
-    return(cumsum(n))
   }
-
-  # The head count a numbers-at-risk row reports. Three different numbers live
-  # in one arm-by-interval cell of this panel, and only the third belongs here:
-  #
-  #   .N                     rows       = person-trials in the interval
-  #   sum(w)                 at_risk    = the weighted risk set, the hazard
-  #                                       denominator
-  #   uniqueN(person)        persons    = the head count
-  #
-  # It is the same count `$survival_curve()` returns as `n_persons_at_risk`,
-  # because both call `.tte_span_risk_sets()`. Survival is a weighted
-  # probability, so no head count can be derived from it. Only the panel holds
-  # the identifiers. A woman is at risk at every time her rows span, so a row
-  # that opens before the time and closes after it counts her there.
-  out <- data.table::data.table(
-    interval = interval_vals,
-    surv_comparator = surv_cmp,
-    surv_intervention = surv_int,
-    rd = rd,
-    rd_lo = rd_lo,
-    rd_hi = rd_hi,
-    interval_status = interval_status,
-    nnt = nnt_fields$nnt,
-    nnt_lo = nnt_bounds$nntb_lo,
-    nnt_hi = nnt_bounds$nntb_hi,
-    nnt_direction = nnt_fields$nnt_direction,
-    n_persons_with_event_comparator = cum_persons(FALSE),
-    n_persons_with_event_intervention = cum_persons(TRUE),
-    n_persons_at_risk_comparator = n_at_risk_cmp,
-    n_persons_at_risk_intervention = n_at_risk_int
-  )
-  data.table::setnames(out, "interval", time_var)
-
-  data.table::setattr(out, "rd_boot", boot)
-  data.table::setattr(out, "conf_level", conf_level)
-  data.table::setattr(out, "n_boot", n_boot)
-  data.table::setattr(out, "swereg_type", "risk_difference")
-  if (!is.null(mult_store)) {
-    data.table::setattr(out, "mult_intervention", mult_store$intervention)
-    data.table::setattr(out, "mult_comparator", mult_store$comparator)
-  }
-  return(out)
+  return(cumsum(n))
 }
 
 #' Number needed to treat for benefit, from a signed risk difference
