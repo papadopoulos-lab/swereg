@@ -1010,144 +1010,15 @@
   observed_criteria = character()
 ) {
   spec <- plan$spec
-
-  # The enrollment that `enrollment_id` names, or NULL. Two blocks below read
-  # it: the age window, and the enrollment's own exclusion rules.
-  find_enrollment <- function() {
-    for (e in (spec$enrollments %||% list())) {
-      if (isTRUE(e$id == enrollment_id)) {
-        return(e)
-      }
-    }
-    return(NULL)
-  }
-
-  # Second-line suffixes for the fixed criteria. `eligible_isoyears` and
-  # `eligible_age` take their window from the spec's inclusion config.
-  isoyear_range <- NA_character_
-  if (!is.null(spec) && !is.null(spec$inclusion_criteria$isoyears)) {
-    iy <- spec$inclusion_criteria$isoyears
-    if (length(iy) == 2L) {
-      isoyear_range <- sprintf("%s - %s", iy[[1]], iy[[2]])
-    }
-  }
-  age_range <- NA_character_
-  if (!is.null(spec)) {
-    enr <- find_enrollment()
-    if (!is.null(enr) && !is.null(enr$additional_inclusion)) {
-      for (ai in enr$additional_inclusion) {
-        if (
-          identical(ai$type, "age_range") &&
-            !is.null(ai$min) &&
-            !is.null(ai$max)
-        ) {
-          age_range <- sprintf("%s - %s years", ai$min, ai$max)
-          break
-        }
-      }
-    }
-  }
-
-  fmt_line <- function(name, window_line) {
-    if (is.na(window_line) || !nzchar(window_line)) {
-      return(name)
-    }
-    return(paste0(name, "\\n(", window_line, ")"))
-  }
-
-  # The two time-zero exclusions come from `.tte_qualify_candidates()` and
-  # never from the spec, so they sit above the `spec = NULL` return. Phase 5
-  # reuses both strings verbatim.
-  #
-  # Each label states what the step drops:
-  #   * `eligible_valid_treatment` drops a candidate person-trial with no week
-  #     that holds either arm value. A week outside both arms is a valid value,
-  #     so the label does not call it invalid.
-  #   * `landmark_observed` drops a candidate with no observed row at time
-  #     zero. On a trimmed skeleton that is death, emigration or end of data.
-  #     No censoring is involved.
-  #   * `landmark_event_free` drops a candidate with an outcome in a week of
-  #     its enrollment period. An outcome before the enrollment period drops
-  #     it only through an eligibility criterion, which carries its own label.
-  #     An outcome in the time-zero week is a follow-up event.
-  # The last three steps are counts, not exclusions. Their labels exist so
-  # that `step_label` never repeats a raw step name.
-  labels <- c(
-    before_exclusions = "Before exclusions",
-    eligible_isoyears = fmt_line("Outside of study years", isoyear_range),
-    eligible_valid_treatment = "No week in either treatment arm",
-    eligible_age = fmt_line("Outside of age range", age_range),
-    landmark_observed = "Not under observation at time zero",
-    landmark_event_free = "Event in the enrollment period",
-    landmark_candidates = "Candidate person-trials, before the time-zero checks",
-    enrolled_after_comparator_draw = "Enrolled after the comparator draw",
-    analysis_dataset_itt = "Analysis dataset (intention-to-treat)",
-    analysis_dataset = "Analysis dataset (per-protocol)"
-  )
-  # The step-2 rows of the rare-condition rule, from the frozen decision. Each
-  # names its condition and the rule.
-  labels <- c(labels, .tte_sparse_consort_labels(plan))
+  labels <- .criterion_fixed_labels(plan, spec, enrollment_id)
   if (is.null(spec)) {
     return(labels)
   }
 
-  # Collect spec criterion specs in pipeline order.
-  ec_specs <- list()
-  if (!is.null(spec$exclusion_criteria)) {
-    for (ec in spec$exclusion_criteria) {
-      ec_specs <- c(ec_specs, list(ec))
-    }
-  }
-  enr <- find_enrollment()
-  if (!is.null(enr) && !is.null(enr$additional_exclusion)) {
-    for (ec in enr$additional_exclusion) {
-      ec_specs <- c(ec_specs, list(ec))
-    }
-  }
-
-  # Normalise a string by dropping a common numeric-prefix marker ('c'
-  # right before the first underscore, e.g. osdc_ -> osd_).
-  normalise <- function(s) {
-    s <- gsub("(^|_)([a-z]+)c_", "\\1\\2_", s)
-    return(s)
-  }
-
-  incl_labels <- .tte_inclusion_labels(spec, enr, fmt_line)
-
-  spec_cores <- list()
-  for (ec in ec_specs) {
-    impl <- ec$implementation
-    if (is.null(impl)) {
-      next
-    }
-    sv <- impl$source_variable_combined %||%
-      {
-        sv0 <- impl$source_variable
-        if (is.list(sv0)) {
-          sv0 <- unlist(sv0)
-        }
-        if (length(sv0) > 1L) paste(sv0, collapse = "__") else sv0
-      }
-    if (is.null(sv) || !nzchar(sv)) {
-      next
-    }
-    window_line <- .format_window_label(
-      window = impl$window,
-      window_weeks = impl$window_weeks
-    )
-    spec_cores[[length(spec_cores) + 1L]] <- list(
-      sv = sv,
-      sv_norm = normalise(sv),
-      # Only a washout rule has a failure voice. Any other name stays as written.
-      name = if (is.null(.tte_washout_prose(impl))) {
-        ec$name %||% sv
-      } else {
-        .tte_failure_name(ec$name) %||%
-          .tte_washout_prose(impl, voice = "failure")
-      },
-      window_line = window_line
-    )
-  }
+  enr <- .criterion_find_enrollment(spec, enrollment_id)
+  ec_specs <- .criterion_exclusion_specs(spec, enr)
+  incl_labels <- .tte_inclusion_labels(spec, enr, .criterion_fmt_line)
+  spec_cores <- .criterion_spec_cores(ec_specs)
 
   for (crit in unique(observed_criteria)) {
     if (crit %in% names(labels)) {
@@ -1159,52 +1030,318 @@
       labels[crit] <- incl_labels[[crit]]
       next
     }
-    prefix <- NULL
-    for (p in c("eligible_no_", "eligible_only_")) {
-      if (startsWith(crit, p)) {
-        prefix <- p
-        break
-      }
-    }
-    if (is.null(prefix)) {
-      next
-    }
-
-    crit_stripped <- sub(paste0("^", prefix), "", crit)
-    crit_stripped <- sub("_[0-9]+wk$", "", crit_stripped)
-    crit_stripped <- sub("_everbefore$", "", crit_stripped)
-    crit_stripped <- sub(
-      "_lifetime_before_and_after_baseline$",
-      "",
-      crit_stripped
-    )
-    crit_stripped <- sub("_lifetime_before_baseline$", "", crit_stripped)
-    crit_norm <- normalise(crit_stripped)
-
-    matched <- NULL
-    for (s in spec_cores) {
-      if (
-        identical(crit_norm, s$sv_norm) ||
-          identical(crit_stripped, s$sv)
-      ) {
-        matched <- s
-        break
-      }
-    }
-    if (is.null(matched)) {
-      for (s in spec_cores) {
-        if (grepl(s$sv_norm, crit_norm, fixed = TRUE)) {
-          matched <- s
-          break
-        }
-      }
-    }
+    matched <- .criterion_match_core(crit, spec_cores)
     if (!is.null(matched)) {
-      labels[crit] <- fmt_line(matched$name, matched$window_line)
+      labels[crit] <- .criterion_fmt_line(matched$name, matched$window_line)
     }
   }
 
   return(labels)
+}
+
+
+#' The enrollment that `enrollment_id` names, or `NULL`
+#'
+#' Two parts of `.build_criterion_label_lookup()` read it: the age window, and
+#' the enrollment's own exclusion rules.
+#'
+#' @param spec The parsed specification list.
+#' @param enrollment_id The enrollment identifier.
+#' @return The enrollment entry, or `NULL`.
+#' @noRd
+.criterion_find_enrollment <- function(spec, enrollment_id) {
+  for (e in (spec$enrollments %||% list())) {
+    if (isTRUE(e$id == enrollment_id)) {
+      return(e)
+    }
+  }
+  return(NULL)
+}
+
+
+#' A CONSORT label with its window as a second line
+#'
+#' @param name The label text.
+#' @param window_line The window text, or `NA` or `""` for none.
+#' @return `name`, or `name` and the window in brackets after a `\\n`.
+#' @noRd
+.criterion_fmt_line <- function(name, window_line) {
+  if (is.na(window_line) || !nzchar(window_line)) {
+    return(name)
+  }
+  return(paste0(name, "\\n(", window_line, ")"))
+}
+
+
+#' The study-year window of the global inclusion config
+#'
+#' @param spec The parsed specification list, or `NULL`.
+#' @return `"<min> - <max>"`, or `NA_character_`.
+#' @noRd
+.criterion_isoyear_window <- function(spec) {
+  if (!is.null(spec) && !is.null(spec$inclusion_criteria$isoyears)) {
+    iy <- spec$inclusion_criteria$isoyears
+    if (length(iy) == 2L) {
+      return(sprintf("%s - %s", iy[[1]], iy[[2]]))
+    }
+  }
+  return(NA_character_)
+}
+
+
+#' The age window of the enrollment's first complete `age_range` rule
+#'
+#' @param spec The parsed specification list, or `NULL`.
+#' @param enrollment_id The enrollment identifier.
+#' @return `"<min> - <max> years"`, or `NA_character_`.
+#' @noRd
+.criterion_age_window <- function(spec, enrollment_id) {
+  if (is.null(spec)) {
+    return(NA_character_)
+  }
+  enr <- .criterion_find_enrollment(spec, enrollment_id)
+  if (is.null(enr) || is.null(enr$additional_inclusion)) {
+    return(NA_character_)
+  }
+  for (ai in enr$additional_inclusion) {
+    if (.criterion_is_age_range(ai)) {
+      return(sprintf("%s - %s years", ai$min, ai$max))
+    }
+  }
+  return(NA_character_)
+}
+
+
+#' Whether an inclusion rule is an `age_range` rule with both bounds
+#' @noRd
+.criterion_is_age_range <- function(ai) {
+  return(
+    identical(ai$type, "age_range") &&
+      !is.null(ai$min) &&
+      !is.null(ai$max)
+  )
+}
+
+
+#' The labels that need no observed criterion
+#'
+#' `eligible_isoyears` and `eligible_age` take their window from the spec's
+#' inclusion config. The other fixed steps take a constant label.
+#'
+#' The two time-zero exclusions come from `.tte_qualify_candidates()` and
+#' never from the spec, so `.build_criterion_label_lookup()` returns them
+#' when the spec is `NULL`. Phase 5 reuses both strings verbatim.
+#'
+#' Each label states what the step drops:
+#'   * `eligible_valid_treatment` drops a candidate person-trial with no week
+#'     that holds either arm value. A week outside both arms is a valid value,
+#'     so the label does not call it invalid.
+#'   * `landmark_observed` drops a candidate with no observed row at time
+#'     zero. On a trimmed skeleton that is death, emigration or end of data.
+#'     No censoring is involved.
+#'   * `landmark_event_free` drops a candidate with an outcome in a week of
+#'     its enrollment period. An outcome before the enrollment period drops
+#'     it only through an eligibility criterion, which carries its own label.
+#'     An outcome in the time-zero week is a follow-up event.
+#' The last three steps are counts, not exclusions. Their labels exist so
+#' that `step_label` never repeats a raw step name.
+#'
+#' The step-2 rows of the rare-condition rule come last, from the frozen
+#' decision. Each names its condition and the rule.
+#'
+#' @param plan The plan, or a list with `spec`.
+#' @param spec The parsed specification list, or `NULL`.
+#' @param enrollment_id The enrollment identifier.
+#' @return A named character vector.
+#' @noRd
+.criterion_fixed_labels <- function(plan, spec, enrollment_id) {
+  isoyear_range <- .criterion_isoyear_window(spec)
+  age_range <- .criterion_age_window(spec, enrollment_id)
+  labels <- c(
+    before_exclusions = "Before exclusions",
+    eligible_isoyears = .criterion_fmt_line(
+      "Outside of study years",
+      isoyear_range
+    ),
+    eligible_valid_treatment = "No week in either treatment arm",
+    eligible_age = .criterion_fmt_line("Outside of age range", age_range),
+    landmark_observed = "Not under observation at time zero",
+    landmark_event_free = "Event in the enrollment period",
+    landmark_candidates = "Candidate person-trials, before the time-zero checks",
+    enrolled_after_comparator_draw = "Enrolled after the comparator draw",
+    analysis_dataset_itt = "Analysis dataset (intention-to-treat)",
+    analysis_dataset = "Analysis dataset (per-protocol)"
+  )
+  return(c(labels, .tte_sparse_consort_labels(plan)))
+}
+
+
+#' The exclusion rules of the spec and the enrollment, in pipeline order
+#'
+#' @param spec The parsed specification list.
+#' @param enr The enrollment entry, or `NULL`.
+#' @return A list of criterion entries: `exclusion_criteria`, then the
+#'   enrollment's `additional_exclusion`.
+#' @noRd
+.criterion_exclusion_specs <- function(spec, enr) {
+  ec_specs <- list()
+  if (!is.null(spec$exclusion_criteria)) {
+    for (ec in spec$exclusion_criteria) {
+      ec_specs <- c(ec_specs, list(ec))
+    }
+  }
+  if (!is.null(enr) && !is.null(enr$additional_exclusion)) {
+    for (ec in enr$additional_exclusion) {
+      ec_specs <- c(ec_specs, list(ec))
+    }
+  }
+  return(ec_specs)
+}
+
+
+#' Drop a common numeric-prefix marker from a variable name
+#'
+#' Drops the `c` right before the first underscore, for example `osdc_` to
+#' `osd_`.
+#'
+#' @param s A character vector.
+#' @return `s` without the marker.
+#' @noRd
+.criterion_normalise <- function(s) {
+  s <- gsub("(^|_)([a-z]+)c_", "\\1\\2_", s)
+  return(s)
+}
+
+
+#' The source variable of one exclusion rule, as one string
+#'
+#' @param impl The `implementation` block of the rule.
+#' @return `source_variable_combined`, or the source variables joined by
+#'   `__`, or `NULL`.
+#' @noRd
+.criterion_source_variable <- function(impl) {
+  sv <- impl$source_variable_combined %||%
+    {
+      sv0 <- impl$source_variable
+      if (is.list(sv0)) {
+        sv0 <- unlist(sv0)
+      }
+      if (length(sv0) > 1L) paste(sv0, collapse = "__") else sv0
+    }
+  return(sv)
+}
+
+
+#' The core of each exclusion rule that the label match compares
+#'
+#' A rule with no `implementation` or no source variable gives no core.
+#'
+#' @param ec_specs The list of `.criterion_exclusion_specs()`.
+#' @return A list of cores, each a list with `sv`, `sv_norm`, `name` and
+#'   `window_line`.
+#' @noRd
+.criterion_spec_cores <- function(ec_specs) {
+  spec_cores <- list()
+  for (ec in ec_specs) {
+    impl <- ec$implementation
+    if (is.null(impl)) {
+      next
+    }
+    sv <- .criterion_source_variable(impl)
+    if (is.null(sv) || !nzchar(sv)) {
+      next
+    }
+    window_line <- .format_window_label(
+      window = impl$window,
+      window_weeks = impl$window_weeks
+    )
+    spec_cores[[length(spec_cores) + 1L]] <- list(
+      sv = sv,
+      sv_norm = .criterion_normalise(sv),
+      # Only a washout rule has a failure voice. Any other name stays as written.
+      name = if (is.null(.tte_washout_prose(impl))) {
+        ec$name %||% sv
+      } else {
+        .tte_failure_name(ec$name) %||%
+          .tte_washout_prose(impl, voice = "failure")
+      },
+      window_line = window_line
+    )
+  }
+  return(spec_cores)
+}
+
+
+#' The variable part of a criterion column
+#'
+#' The part between the prefix and the window suffix. The prefix is
+#' `eligible_no_` or `eligible_only_`.
+#'
+#' @param crit The criterion column name.
+#' @return The variable part, or `NULL` for any other prefix.
+#' @noRd
+.criterion_column_core <- function(crit) {
+  prefix <- NULL
+  for (p in c("eligible_no_", "eligible_only_")) {
+    if (startsWith(crit, p)) {
+      prefix <- p
+      break
+    }
+  }
+  if (is.null(prefix)) {
+    return(NULL)
+  }
+  crit_stripped <- sub(paste0("^", prefix), "", crit)
+  crit_stripped <- sub("_[0-9]+wk$", "", crit_stripped)
+  crit_stripped <- sub("_everbefore$", "", crit_stripped)
+  crit_stripped <- sub(
+    "_lifetime_before_and_after_baseline$",
+    "",
+    crit_stripped
+  )
+  crit_stripped <- sub("_lifetime_before_baseline$", "", crit_stripped)
+  return(crit_stripped)
+}
+
+
+#' The exclusion rule a criterion column belongs to
+#'
+#' An exact match on the variable part wins. Otherwise the first core whose
+#' normalised source variable occurs inside the normalised variable part.
+#'
+#' @param crit The criterion column name.
+#' @param spec_cores The list of `.criterion_spec_cores()`.
+#' @return The matched core, or `NULL`.
+#' @noRd
+.criterion_match_core <- function(crit, spec_cores) {
+  crit_stripped <- .criterion_column_core(crit)
+  if (is.null(crit_stripped)) {
+    return(NULL)
+  }
+  crit_norm <- .criterion_normalise(crit_stripped)
+  for (s in spec_cores) {
+    if (.criterion_core_is_exact(s, crit_stripped, crit_norm)) {
+      return(s)
+    }
+  }
+  for (s in spec_cores) {
+    if (grepl(s$sv_norm, crit_norm, fixed = TRUE)) {
+      return(s)
+    }
+  }
+  return(NULL)
+}
+
+
+#' Whether a core matches the variable part of a column exactly
+#'
+#' The normalised forms are equal, or the forms as written are equal.
+#' @noRd
+.criterion_core_is_exact <- function(s, crit_stripped, crit_norm) {
+  return(
+    identical(crit_norm, s$sv_norm) ||
+      identical(crit_stripped, s$sv)
+  )
 }
 
 

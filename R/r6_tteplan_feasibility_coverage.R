@@ -868,193 +868,18 @@
 #'   and `note`, all character.
 #' @noRd
 .tte_coverage_ett <- function(plan, coverage, records) {
-  enrollment_period_id <- enrollment_id <- step_order <- section <- NULL
-  rows <- list()
-  row <- function(...) {
-    rows[[length(rows) + 1L]] <<- data.table::data.table(...)
-    return(invisible(NULL))
-  }
-  # Eligibility: the persons each criterion removed, after the criteria
-  # above it. The global rows count persons across trials.
-  att <- plan$get_attrition()
-  if (nrow(att) > 0L) {
-    glob <- att[is.na(enrollment_period_id)]
-    for (eid in unique(glob$enrollment_id)) {
-      g <- glob[enrollment_id == eid][order(step_order)]
-      if (nrow(g) < 2L) {
-        next
-      }
-      for (k in 2:nrow(g)) {
-        removed <- g$n_persons[k - 1L] - g$n_persons[k]
-        row(
-          enrollment_id = eid,
-          ett_id = "",
-          section = "Eligibility",
-          name = g$step_name[k],
-          variable = "",
-          level = "",
-          intervention = .coverage_count(
-            g$n_arm_intervention[k - 1L] - g$n_arm_intervention[k]
-          ),
-          comparator = .coverage_count(
-            g$n_arm_comparator[k - 1L] - g$n_arm_comparator[k]
-          ),
-          persons = .coverage_count(removed),
-          flag = if (isTRUE(removed == 0)) {
-            .COVERAGE_FLAGS[["removes_nobody"]]
-          } else {
-            ""
-          },
-          note = "Removed by this criterion, after the criteria above it"
-        )
-      }
-    }
-  }
-  # Confounders at baseline, per arm. A declared category that no baseline
-  # row holds counts 0.
-  conf_name <- list()
-  conf_cats <- list()
-  for (cf in plan$spec$confounders) {
-    v <- as.character(cf$implementation[["variable"]] %||% NA_character_)[1L]
-    if (!is.na(v)) {
-      conf_name[[v]] <- cf$name
-      conf_cats[[v]] <- as.character(unlist(cf$categories))
-    }
-  }
+  enrollment_id <- section <- NULL
+  # The sections in the order the table shows them. Each helper returns a
+  # list of one-row data.tables.
+  rows <- .coverage_ett_eligibility(plan$get_attrition())
+  conf <- .coverage_ett_confounder_meta(plan$spec)
   dec <- plan$sparse_decision
-  for (eid in names(coverage)) {
-    cov <- coverage[[eid]]
-    if (!data.table::is.data.table(cov) || nrow(cov) == 0L) {
-      next
-    }
-    for (v in unique(cov$variable)) {
-      cats <- conf_cats[[v]]
-      if (length(cats) > 0L) {
-        miss <- setdiff(cats, cov$level[cov$variable == v])
-        if (length(miss) > 0L) {
-          cov <- data.table::rbindlist(list(
-            cov,
-            data.table::data.table(
-              variable = v,
-              level = miss,
-              n_intervention = 0,
-              n_comparator = 0
-            )
-          ))
-        }
-      }
-    }
-    for (i in seq_len(nrow(cov))) {
-      v <- cov$variable[i]
-      ni <- cov$n_intervention[i]
-      nc <- cov$n_comparator[i]
-      excluded <- data.table::is.data.table(dec) &&
-        v %in% dec$variable &&
-        identical(dec$decision[match(v, dec$variable)], "excluded")
-      flag <- if (excluded || cov$level[i] == "(non-missing)") {
-        ""
-      } else if (min(ni, nc) == 0) {
-        .COVERAGE_FLAGS[["arm_absent"]]
-      } else if (min(ni, nc) < 5) {
-        .COVERAGE_FLAGS[["arm_rare"]]
-      } else {
-        ""
-      }
-      row(
-        enrollment_id = eid,
-        ett_id = "",
-        section = "Confounder at baseline",
-        name = as.character(conf_name[[v]] %||% v),
-        variable = v,
-        level = cov$level[i],
-        intervention = .coverage_count(ni),
-        comparator = .coverage_count(nc),
-        persons = "",
-        flag = flag,
-        note = if (excluded) {
-          "The rare-condition rule made it an exclusion, so every baseline row is FALSE"
-        } else {
-          "Person-trials at baseline, before imputation"
-        }
-      )
-    }
-  }
-  # Rare-condition candidates: the s1b baseline counts of every enrollment.
-  # A candidate the rule excluded has left the confounder set, so the
-  # baseline rows above cannot show it.
-  sc <- plan$sparse_counts
-  if (data.table::is.data.table(sc) && nrow(sc) > 0L) {
-    for (eid in unique(sc$enrollment_id)) {
-      for (v in unique(sc$variable[sc$enrollment_id == eid])) {
-        ni <- sc$n_persons[
-          sc$enrollment_id == eid & sc$variable == v & sc$arm == "intervention"
-        ]
-        nc <- sc$n_persons[
-          sc$enrollment_id == eid & sc$variable == v & sc$arm == "comparator"
-        ]
-        if (length(ni) != 1L || length(nc) != 1L) {
-          next
-        }
-        excluded <- data.table::is.data.table(dec) &&
-          v %in% dec$variable &&
-          identical(dec$decision[match(v, dec$variable)], "excluded")
-        row(
-          enrollment_id = eid,
-          ett_id = "",
-          section = "Rare-condition candidate",
-          name = as.character(conf_name[[v]] %||% v),
-          variable = v,
-          level = "TRUE",
-          intervention = .coverage_count(ni),
-          comparator = .coverage_count(nc),
-          persons = "",
-          flag = if (min(ni, nc) == 0) {
-            .COVERAGE_FLAGS[["arm_absent"]]
-          } else if (min(ni, nc) < 5) {
-            .COVERAGE_FLAGS[["arm_rare"]]
-          } else {
-            ""
-          },
-          note = paste0(
-            "Persons at baseline before the comparator draw (s1b). Rule: ",
-            if (excluded) "excluded in every comparison" else "adjusted for"
-          )
-        )
-      }
-    }
-  }
-  # Outcomes: the minimum-events verdict at the horizon of each ETT.
-  ett <- plan$ett
-  for (eid_ett in names(records)) {
-    rec <- records[[eid_ett]]
-    j <- match(eid_ett, ett$ett_id)
-    if (is.na(j) || !is.list(rec)) {
-      next
-    }
-    cut <- rec$max_passing_cut
-    row(
-      enrollment_id = as.character(ett$enrollment_id[j]),
-      ett_id = eid_ett,
-      section = "Outcome",
-      name = as.character(ett$outcome_name[j] %||% ett$outcome_var[j]),
-      variable = as.character(ett$outcome_var[j]),
-      level = paste0(ett$follow_up[j], " weeks"),
-      intervention = "",
-      comparator = "",
-      persons = "",
-      flag = if (length(cut) == 1L && is.na(cut)) {
-        .COVERAGE_FLAGS[["no_cut"]]
-      } else {
-        ""
-      },
-      note = paste0(
-        "Largest passing cut: ",
-        if (length(cut) == 1L && !is.na(cut)) format(cut) else "none",
-        "; ",
-        rec$status %||% ""
-      )
-    )
-  }
+  rows <- c(
+    rows,
+    .coverage_ett_confounders(coverage, conf, dec),
+    .coverage_ett_rare(plan$sparse_counts, conf$name, dec),
+    .coverage_ett_outcomes(plan$ett, records)
+  )
   if (length(rows) == 0L) {
     return(NULL)
   }
@@ -1067,6 +892,289 @@
   )
   out <- out[order(enrollment_id, match(section, section_order))]
   return(out)
+}
+
+
+#' One row of the Coverage (ETT) table
+#' @noRd
+.coverage_ett_row <- function(...) {
+  return(list(data.table::data.table(...)))
+}
+
+
+#' The flag of a count per arm: 0 in an arm, fewer than 5, or none
+#' @noRd
+.coverage_arm_flag <- function(ni, nc) {
+  if (min(ni, nc) == 0) {
+    return(.COVERAGE_FLAGS[["arm_absent"]])
+  }
+  if (min(ni, nc) < 5) {
+    return(.COVERAGE_FLAGS[["arm_rare"]])
+  }
+  return("")
+}
+
+
+#' Whether the rare-condition rule made a variable an exclusion
+#' @noRd
+.coverage_rule_excluded <- function(dec, v) {
+  return(
+    data.table::is.data.table(dec) &&
+      v %in% dec$variable &&
+      identical(dec$decision[match(v, dec$variable)], "excluded")
+  )
+}
+
+
+#' The Eligibility rows of the Coverage (ETT) table
+#'
+#' The persons each criterion removed, after the criteria above it. The
+#' global rows count persons across trials.
+#'
+#' @param att The attrition table of `plan$get_attrition()`.
+#' @return A list of one-row data.tables.
+#' @noRd
+.coverage_ett_eligibility <- function(att) {
+  enrollment_period_id <- enrollment_id <- step_order <- NULL
+  rows <- list()
+  if (nrow(att) == 0L) {
+    return(rows)
+  }
+  glob <- att[is.na(enrollment_period_id)]
+  for (eid in unique(glob$enrollment_id)) {
+    g <- glob[enrollment_id == eid][order(step_order)]
+    if (nrow(g) < 2L) {
+      next
+    }
+    for (k in 2:nrow(g)) {
+      removed <- g$n_persons[k - 1L] - g$n_persons[k]
+      rows <- c(rows, .coverage_ett_row(
+        enrollment_id = eid,
+        ett_id = "",
+        section = "Eligibility",
+        name = g$step_name[k],
+        variable = "",
+        level = "",
+        intervention = .coverage_count(
+          g$n_arm_intervention[k - 1L] - g$n_arm_intervention[k]
+        ),
+        comparator = .coverage_count(
+          g$n_arm_comparator[k - 1L] - g$n_arm_comparator[k]
+        ),
+        persons = .coverage_count(removed),
+        flag = if (isTRUE(removed == 0)) {
+          .COVERAGE_FLAGS[["removes_nobody"]]
+        } else {
+          ""
+        },
+        note = "Removed by this criterion, after the criteria above it"
+      ))
+    }
+  }
+  return(rows)
+}
+
+
+#' The name and the declared categories of each confounder variable
+#'
+#' @param spec The parsed specification list.
+#' @return A list with `name` and `cats`, each a list by variable.
+#' @noRd
+.coverage_ett_confounder_meta <- function(spec) {
+  conf_name <- list()
+  conf_cats <- list()
+  for (cf in spec$confounders) {
+    v <- as.character(cf$implementation[["variable"]] %||% NA_character_)[1L]
+    if (!is.na(v)) {
+      conf_name[[v]] <- cf$name
+      conf_cats[[v]] <- as.character(unlist(cf$categories))
+    }
+  }
+  return(list(name = conf_name, cats = conf_cats))
+}
+
+
+#' Add a 0 row for each declared category that no baseline row holds
+#'
+#' @param cov The baseline counts of one enrollment.
+#' @param conf_cats The declared categories, a list by variable.
+#' @return `cov` with the added rows.
+#' @noRd
+.coverage_ett_fill_categories <- function(cov, conf_cats) {
+  for (v in unique(cov$variable)) {
+    cats <- conf_cats[[v]]
+    if (length(cats) == 0L) {
+      next
+    }
+    miss <- setdiff(cats, cov$level[cov$variable == v])
+    if (length(miss) > 0L) {
+      cov <- data.table::rbindlist(list(
+        cov,
+        data.table::data.table(
+          variable = v,
+          level = miss,
+          n_intervention = 0,
+          n_comparator = 0
+        )
+      ))
+    }
+  }
+  return(cov)
+}
+
+
+#' The Confounder at baseline rows of the Coverage (ETT) table
+#'
+#' The person-trials per arm at baseline. A declared category that no
+#' baseline row holds counts 0.
+#'
+#' @param coverage A named list by enrollment id of the tables of
+#'   `.tte_confounder_coverage()`.
+#' @param conf The list of `.coverage_ett_confounder_meta()`.
+#' @param dec The frozen decision of the rare-condition rule, or `NULL`.
+#' @return A list of one-row data.tables.
+#' @noRd
+.coverage_ett_confounders <- function(coverage, conf, dec) {
+  rows <- list()
+  for (eid in names(coverage)) {
+    cov <- coverage[[eid]]
+    if (!data.table::is.data.table(cov) || nrow(cov) == 0L) {
+      next
+    }
+    cov <- .coverage_ett_fill_categories(cov, conf$cats)
+    for (i in seq_len(nrow(cov))) {
+      rows <- c(rows, .coverage_ett_confounder_row(eid, cov, i, conf$name, dec))
+    }
+  }
+  return(rows)
+}
+
+
+#' One Confounder at baseline row: row `i` of the baseline counts `cov`
+#' @noRd
+.coverage_ett_confounder_row <- function(eid, cov, i, conf_name, dec) {
+  v <- cov$variable[i]
+  ni <- cov$n_intervention[i]
+  nc <- cov$n_comparator[i]
+  excluded <- .coverage_rule_excluded(dec, v)
+  flag <- if (excluded || cov$level[i] == "(non-missing)") {
+    ""
+  } else {
+    .coverage_arm_flag(ni, nc)
+  }
+  return(.coverage_ett_row(
+    enrollment_id = eid,
+    ett_id = "",
+    section = "Confounder at baseline",
+    name = as.character(conf_name[[v]] %||% v),
+    variable = v,
+    level = cov$level[i],
+    intervention = .coverage_count(ni),
+    comparator = .coverage_count(nc),
+    persons = "",
+    flag = flag,
+    note = if (excluded) {
+      "The rare-condition rule made it an exclusion, so every baseline row is FALSE"
+    } else {
+      "Person-trials at baseline, before imputation"
+    }
+  ))
+}
+
+
+#' The Rare-condition candidate rows of the Coverage (ETT) table
+#'
+#' The s1b baseline counts of every enrollment. A candidate the rule excluded
+#' has left the confounder set, so the baseline rows cannot show it.
+#'
+#' @param sc The table `plan$sparse_counts`, or `NULL`.
+#' @param conf_name The confounder names, a list by variable.
+#' @param dec The frozen decision of the rare-condition rule, or `NULL`.
+#' @return A list of one-row data.tables.
+#' @noRd
+.coverage_ett_rare <- function(sc, conf_name, dec) {
+  rows <- list()
+  if (!data.table::is.data.table(sc) || nrow(sc) == 0L) {
+    return(rows)
+  }
+  for (eid in unique(sc$enrollment_id)) {
+    for (v in unique(sc$variable[sc$enrollment_id == eid])) {
+      rows <- c(rows, .coverage_ett_rare_row(sc, eid, v, conf_name, dec))
+    }
+  }
+  return(rows)
+}
+
+
+#' One Rare-condition candidate row, or none
+#'
+#' A candidate with other than one count per arm gives no row.
+#' @noRd
+.coverage_ett_rare_row <- function(sc, eid, v, conf_name, dec) {
+  hit <- sc$enrollment_id == eid & sc$variable == v
+  ni <- sc$n_persons[hit & sc$arm == "intervention"]
+  nc <- sc$n_persons[hit & sc$arm == "comparator"]
+  if (length(ni) != 1L || length(nc) != 1L) {
+    return(list())
+  }
+  excluded <- .coverage_rule_excluded(dec, v)
+  return(.coverage_ett_row(
+    enrollment_id = eid,
+    ett_id = "",
+    section = "Rare-condition candidate",
+    name = as.character(conf_name[[v]] %||% v),
+    variable = v,
+    level = "TRUE",
+    intervention = .coverage_count(ni),
+    comparator = .coverage_count(nc),
+    persons = "",
+    flag = .coverage_arm_flag(ni, nc),
+    note = paste0(
+      "Persons at baseline before the comparator draw (s1b). Rule: ",
+      if (excluded) "excluded in every comparison" else "adjusted for"
+    )
+  ))
+}
+
+
+#' The Outcome rows of the Coverage (ETT) table
+#'
+#' The minimum-events verdict at the horizon of each ETT.
+#'
+#' @param ett The ETT table `plan$ett`.
+#' @param records A list keyed by ETT id: the per-protocol horizon records.
+#' @return A list of one-row data.tables.
+#' @noRd
+.coverage_ett_outcomes <- function(ett, records) {
+  rows <- list()
+  for (eid_ett in names(records)) {
+    rec <- records[[eid_ett]]
+    j <- match(eid_ett, ett$ett_id)
+    if (is.na(j) || !is.list(rec)) {
+      next
+    }
+    cut <- rec$max_passing_cut
+    no_cut <- length(cut) == 1L && is.na(cut)
+    rows <- c(rows, .coverage_ett_row(
+      enrollment_id = as.character(ett$enrollment_id[j]),
+      ett_id = eid_ett,
+      section = "Outcome",
+      name = as.character(ett$outcome_name[j] %||% ett$outcome_var[j]),
+      variable = as.character(ett$outcome_var[j]),
+      level = paste0(ett$follow_up[j], " weeks"),
+      intervention = "",
+      comparator = "",
+      persons = "",
+      flag = if (no_cut) .COVERAGE_FLAGS[["no_cut"]] else "",
+      note = paste0(
+        "Largest passing cut: ",
+        if (length(cut) == 1L && !is.na(cut)) format(cut) else "none",
+        "; ",
+        rec$status %||% ""
+      )
+    ))
+  }
+  return(rows)
 }
 
 
