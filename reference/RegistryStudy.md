@@ -301,6 +301,36 @@ Other skeleton_pipeline:
 
 ### Public methods
 
+- [`RegistryStudy$set_ids()`](#method-RegistryStudy-set_ids)
+
+- [`RegistryStudy$set_batches()`](#method-RegistryStudy-set_batches)
+
+- [`RegistryStudy$set_matched_sets()`](#method-RegistryStudy-set_matched_sets)
+
+- [`RegistryStudy$register_framework()`](#method-RegistryStudy-register_framework)
+
+- [`RegistryStudy$register_trim()`](#method-RegistryStudy-register_trim)
+
+- [`RegistryStudy$register_randvars()`](#method-RegistryStudy-register_randvars)
+
+- [`RegistryStudy$code_registry_fingerprints()`](#method-RegistryStudy-code_registry_fingerprints)
+
+- [`RegistryStudy$randvars_hashes()`](#method-RegistryStudy-randvars_hashes)
+
+- [`RegistryStudy$pipeline_identity()`](#method-RegistryStudy-pipeline_identity)
+
+- [`RegistryStudy$register_codes()`](#method-RegistryStudy-register_codes)
+
+- [`RegistryStudy$register_derived_codes()`](#method-RegistryStudy-register_derived_codes)
+
+- [`RegistryStudy$apply_codes_to_skeleton()`](#method-RegistryStudy-apply_codes_to_skeleton)
+
+- [`RegistryStudy$new()`](#method-RegistryStudy-initialize)
+
+- [`RegistryStudy$check_version()`](#method-RegistryStudy-check_version)
+
+- [`RegistryStudy$adopt_runtime_state_from()`](#method-RegistryStudy-adopt_runtime_state_from)
+
 - [`RegistryStudy$save_rawbatch()`](#method-RegistryStudy-save_rawbatch)
 
 - [`RegistryStudy$load_rawbatch()`](#method-RegistryStudy-load_rawbatch)
@@ -325,36 +355,6 @@ Other skeleton_pipeline:
 
 - [`RegistryStudy$print()`](#method-RegistryStudy-print)
 
-- [`RegistryStudy$new()`](#method-RegistryStudy-initialize)
-
-- [`RegistryStudy$check_version()`](#method-RegistryStudy-check_version)
-
-- [`RegistryStudy$register_framework()`](#method-RegistryStudy-register_framework)
-
-- [`RegistryStudy$register_trim()`](#method-RegistryStudy-register_trim)
-
-- [`RegistryStudy$register_randvars()`](#method-RegistryStudy-register_randvars)
-
-- [`RegistryStudy$code_registry_fingerprints()`](#method-RegistryStudy-code_registry_fingerprints)
-
-- [`RegistryStudy$randvars_hashes()`](#method-RegistryStudy-randvars_hashes)
-
-- [`RegistryStudy$pipeline_identity()`](#method-RegistryStudy-pipeline_identity)
-
-- [`RegistryStudy$adopt_runtime_state_from()`](#method-RegistryStudy-adopt_runtime_state_from)
-
-- [`RegistryStudy$register_codes()`](#method-RegistryStudy-register_codes)
-
-- [`RegistryStudy$register_derived_codes()`](#method-RegistryStudy-register_derived_codes)
-
-- [`RegistryStudy$apply_codes_to_skeleton()`](#method-RegistryStudy-apply_codes_to_skeleton)
-
-- [`RegistryStudy$set_ids()`](#method-RegistryStudy-set_ids)
-
-- [`RegistryStudy$set_batches()`](#method-RegistryStudy-set_batches)
-
-- [`RegistryStudy$set_matched_sets()`](#method-RegistryStudy-set_matched_sets)
-
 - [`RegistryStudy$load_skeleton_meta()`](#method-RegistryStudy-load_skeleton_meta)
 
 - [`RegistryStudy$skeleton_meta_path()`](#method-RegistryStudy-skeleton_meta_path)
@@ -366,6 +366,613 @@ Other skeleton_pipeline:
 - [`RegistryStudy$process_skeletons()`](#method-RegistryStudy-process_skeletons)
 
 - [`RegistryStudy$clone()`](#method-RegistryStudy-clone)
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$set_ids()`
+
+Set IDs and split into batches. The guard of `$set_batches()` applies.
+
+#### Usage
+
+    RegistryStudy$set_ids(ids)
+
+#### Arguments
+
+- `ids`:
+
+  Vector of person IDs.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$set_batches()`
+
+Set the batch composition directly, one ID vector per batch, in the
+given order. Use it to keep a matched set in one batch, which
+`$set_ids()` cannot do because it shuffles the IDs.
+
+An ID MAY be in more than one batch. `$save_rawbatch()` then writes
+every row of that ID into each batch that holds it. The population and
+summary counts sum over the batches, so they count a person in two
+batches twice. A TTE reads one copy of the person, from the first batch
+that holds the ID. See
+[`vignette("tte-matched-sets")`](https://papadopoulos-lab.github.io/swereg/articles/tte-matched-sets.md).
+
+The method stops when rawbatch or skeleton files are on disk and the new
+composition differs from the recorded one. A study with no recorded
+composition, for example a fresh study, compares with the composition of
+the study in its meta file, `registrystudy.qs2`. It stops when that file
+is absent or holds no composition. With no rawbatch or skeleton file on
+disk, the method records the new composition and continues.
+
+#### Usage
+
+    RegistryStudy$set_batches(batches)
+
+#### Arguments
+
+- `batches`:
+
+  A non-empty list of non-empty vectors of person IDs. An ID MUST NOT
+  repeat within one batch. The batches get the names `"1"` to `"n"`, as
+  `$set_ids()` gives them. The method does not shuffle the IDs.
+
+#### Returns
+
+`invisible(self)`.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$set_matched_sets()`
+
+Set the batch composition from a roster of matched sets. Each set stays
+whole in one batch. Each membership gets its own skeleton ID and its own
+copy of the person's rawbatch rows.
+
+The method packs the sets into batches in order of first appearance of
+`set_id`, `sets_per_batch` sets per batch. The batches hold the
+`skeleton_id` values of their roster rows, as `$set_batches()` would set
+them. The guard of `$set_batches()` applies, and the roster is part of
+the recorded composition. So a changed roster stops while rawbatch or
+skeleton files are on disk.
+
+`$save_rawbatch()` then writes each rawbatch row of a person once for
+each `skeleton_id` that person has in the batch. The copy carries that
+`skeleton_id` in the ID column, and its other columns do not change.
+`$save_rawbatch()` also writes the roster rows of each batch as the
+rawbatch group `"roster"`, with the person ID and the `skeleton_id`
+unchanged. Every phase function reads them as `batch_data[["roster"]]`.
+
+A TTE built on the study reads one copy of each person: the first by
+(batch, `skeleton_id`) among the skeleton files it reads. s0 stops when
+two copies of a person differ in a column the spec reads. See
+[`vignette("tte-matched-sets")`](https://papadopoulos-lab.github.io/swereg/articles/tte-matched-sets.md).
+
+A roster where every `skeleton_id` equals the person ID gives the same
+rawbatch files as `$set_batches()` on the same IDs, plus the `"roster"`
+files, when the person ID has the class of `skeleton_id`. Otherwise the
+ID column takes the class of `skeleton_id`, as with any other roster.
+
+#### Usage
+
+    RegistryStudy$set_matched_sets(roster, sets_per_batch)
+
+#### Arguments
+
+- `roster`:
+
+  A data.table with one row per membership and the columns `id_col` (the
+  person ID in the rawbatch data), `set_id`, `role` (character) and
+  `skeleton_id`. One `skeleton_id` MUST map to one person ID. A
+  `skeleton_id` MUST NOT repeat within one batch, and MAY repeat across
+  batches. Other columns go into the `"roster"` files unchanged.
+
+- `sets_per_batch`:
+
+  A positive whole number. The number of sets in each batch. The last
+  batch MAY hold fewer.
+
+#### Returns
+
+`invisible(self)`.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$register_framework()`
+
+Register the framework function (phase 1). Called once per batch at the
+start of `$process_skeletons()`, with signature
+`function(batch_data, config)`, returns a fresh `data.table` containing
+the base time grid + censoring. Everything downstream builds on this
+output. A change to the function body or formals triggers a full rebuild
+of every batch on the next `$process_skeletons()` run.
+
+#### Usage
+
+    RegistryStudy$register_framework(fn)
+
+#### Arguments
+
+- `fn`:
+
+  A function of signature `(batch_data, config)` returning a
+  `data.table`.
+
+#### Returns
+
+`invisible(self)`.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$register_trim()`
+
+Register the trim function (phase 1b). A study may register at most one.
+It runs immediately after the framework and before the code registry, so
+every code entry sees the row set the trim leaves behind.
+
+`$register_trim()` stops on a second call, naming the trim already
+registered. `$register_framework()` overwrites in the same situation.
+The two differ deliberately. A study has one framework by construction.
+A second `$register_trim()` call is a script that means to delete rows
+in two places.
+
+This is the one declared place in the pipeline that MAY delete skeleton
+rows. Phase 3 MUST NOT: its rewind drops columns and cannot restore
+rows.
+
+`fn` runs exactly once per rebuild, on a fresh base. It never sees data
+it already trimmed, so it MAY delete a fixed count or a fraction. An
+edit to a randvars step or to a code entry rebuilds nothing and
+therefore re-runs no trim.
+
+A change to `body(fn)` or `formals(fn)` rebuilds the base skeleton of
+every batch. So does adding a trim to a study that had none, and so does
+removing one.
+
+#### Usage
+
+    RegistryStudy$register_trim(fn)
+
+#### Arguments
+
+- `fn`:
+
+  A function of signature `(skeleton, batch_data, config)` returning a
+  `data.table`. `$process_skeletons()` rebinds the skeleton data to what
+  it returns, and stops when it returns anything else.
+
+#### Returns
+
+`invisible(self)`.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$register_randvars()`
+
+Register one phase-3 "random variables" step. Phase 3 is an ordered
+sequence of user-supplied functions; each call to `$register_randvars()`
+appends one step to the end of the sequence. Registration order is
+execution order at `$process_skeletons()` time.
+
+Signature of `fn`: `function(skeleton, batch_data, config)`. It mutates
+`skeleton` in place and must ONLY ADD columns (never modifying or
+deleting existing ones – the drop-and-replay tracking depends on this
+invariant).
+
+Phase 3 runs after phase 2, so `fn` MAY read a code registry column.
+
+An edit to `fn`'s body, under the same `name`, changes the step's hash.
+It replays this step and every step after it. A change to the framework
+function, or to any code registry entry, replays the whole sequence:
+`$randvars_hashes()` folds both into every step's hash.
+
+`fn` MUST NOT change the row count. `Skeleton$sync_randvars()` compares
+the row count before and after every replayed step. It stops the run
+when the count moves, and it names the step. Register a row filter with
+`$register_trim()` instead. The trim runs on a fresh base, before the
+code registry, so every later phase sees the rows it leaves.
+
+Nothing checks the add-only contract. Rewind drops the columns a step
+recorded. It cannot restore a column the step overwrote.
+
+#### Usage
+
+    RegistryStudy$register_randvars(name, fn)
+
+#### Arguments
+
+- `name`:
+
+  Character scalar. The user-facing step name. Used as the key in
+  `Skeleton$randvars_state` and in the divergence-point comparison.
+
+- `fn`:
+
+  A function of signature `(skeleton, batch_data, config)`.
+
+#### Returns
+
+`invisible(self)`.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$code_registry_fingerprints()`
+
+Return the xxhash64 fingerprint of every entry in `self$code_registry`,
+in registry order.
+
+Primary entries: fingerprint depends on
+`(codes, groups, fn_args, combine_as)` and on the hash of the entry's
+`fn`. Two primary entries produce the same fingerprint, and are
+therefore treated as "the same entry" across runs, only when all five
+agree. An edit to a registered code function's body re-applies that
+entry. `label` is NOT included: it is presentation, and editing it
+replays nothing.
+
+Derived entries: fingerprint depends on `(codes, from, as)` PLUS the
+fingerprints of every upstream primary entry whose output prefix is
+referenced in `from`. This cascades invalidation when an upstream
+primary's `fn_args` / `groups` / `codes` change, without requiring the
+user to touch the derived entry. Computed in a two-pass walk: primary
+fingerprints first, then derived fingerprints using the already-computed
+upstream fingerprints.
+
+Used by `Skeleton$sync_with_registry()` for incremental per-entry
+add/drop.
+
+#### Usage
+
+    RegistryStudy$code_registry_fingerprints()
+
+#### Returns
+
+Character vector of fingerprints.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$randvars_hashes()`
+
+Return one hash per registered phase-3 step, named by step name and in
+registration order.
+
+Each step's hash folds in four inputs. They are the step function's own
+body and formals, the framework function's hash, the trim function's
+identity, and the code registry fingerprint set. Every step takes the
+same framework, trim and code registry components. So a change to any of
+the three diverges at step 1, and `Skeleton$sync_randvars()` replays the
+whole sequence.
+
+The framework component is `NA_character_` when no framework function is
+registered. The trim component is `"__swereg_no_trim__"` when no trim
+function is registered.
+
+Two inputs are NOT covered. A change to either one replays nothing:
+
+- Whatever a registered function calls or reads. Each hash covers that
+  function's own body and formals. It does not follow a call into a
+  helper, and it does not read a variable the function captured from its
+  environment.
+
+- The rawbatch data. Nothing hashes raw content, so new raw data alone
+  replays nothing.
+
+`$pipeline_identity()` and `$process_skeletons()` both call this.
+`$process_skeletons()` passes the result to `Skeleton$sync_randvars()`,
+which stores each step's hash in `Skeleton$randvars_state` and compares
+it on the next run.
+
+#### Usage
+
+    RegistryStudy$randvars_hashes()
+
+#### Returns
+
+Named character vector of xxhash64 digests, parallel to
+`self$randvars_fns`. `character(0)` when no step is registered.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$pipeline_identity()`
+
+This study's current pipeline identity: the five components that decide
+what a freshly-built skeleton looks like, each normalized so that two
+representations of the same pipeline compare equal.
+
+The components are `framework`, `trim`, `phase_order`, `randvars` and
+`codes`. `codes` is a SORTED SET of code-entry fingerprints, because
+`Skeleton$sync_with_registry()` applies entries by set difference: a
+re-applied entry moves to the end of the stored registry while naming an
+unchanged pipeline. The other four stay ordered, because for those the
+order is semantic.
+
+`identical(sk$pipeline_identity(), study$pipeline_identity())` is
+necessary for a synced skeleton. It is not sufficient. Unequal
+components mean the skeleton is definitely stale. Equal ones mean only
+that nothing changed among those five inputs.
+
+Two inputs sit outside the identity: the rawbatch data, and whatever a
+registered function calls or reads from its environment. A change to
+either one leaves the identity equal over a stale skeleton.
+`$randvars_hashes()` says why.
+
+`.PHASE_ORDER` is a package constant, so it never discriminates between
+two studies. It discriminates on the SKELETON side, where an old
+skeleton reads `NULL`.
+
+#### Usage
+
+    RegistryStudy$pipeline_identity()
+
+#### Returns
+
+A named list with elements `framework`, `trim`, `phase_order`,
+`randvars` and `codes`.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$register_codes()`
+
+Register code definitions for the code registry.
+
+Each call declares codes, the function to apply them, which batch data
+groups to use, and optional prefixing/combining. Appends to
+`self$code_registry`.
+
+#### Usage
+
+    RegistryStudy$register_codes(
+      codes,
+      fn,
+      groups,
+      fn_args = list(),
+      combine_as = NULL,
+      label = NULL
+    )
+
+#### Arguments
+
+- `codes`:
+
+  Named list of code vectors (e.g. ICD-10, ATC, operation codes).
+
+- `fn`:
+
+  Function to call (e.g. `add_diagnoses`, `add_rx`).
+
+- `groups`:
+
+  Named list mapping prefixes to group names. Unnamed elements get no
+  prefix. Each element is a character vector of group names to rbindlist
+  before calling `fn`.
+
+- `fn_args`:
+
+  Named list of extra arguments to pass to `fn` (e.g.
+  `list(source = "atc")`).
+
+- `combine_as`:
+
+  Character or NULL. If non-NULL, also run `fn` on all groups combined,
+  using this as the prefix.
+
+- `label`:
+
+  Character. Human-readable label for describe_codes() output. Defaults
+  to deparse(substitute(fn)). Presentation only: it is NOT part of the
+  entry's fingerprint, so editing it replays nothing.
+
+  The call STOPS on either of two conflicts. It stops when `groups`
+  names a group that is not in the study's `group_names`, because
+  `$load_rawbatch()` reads one file per name there. It stops when the
+  entry would generate a column an already-registered entry generates,
+  because `$drop_code_entry()` removes exactly the columns an entry
+  declares.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$register_derived_codes()`
+
+Register a derived code entry: one that doesn't read rawbatch data, but
+instead ORs together already-existing skeleton columns from earlier
+primary entries.
+
+For each name `<nm>` in `codes`, a new column `<as>_<nm>` is written as
+`Reduce("|", list(get("<from[1]>_<nm>"), ...))`. The `codes` list
+pattern values are ignored at apply time but DO participate in the
+fingerprint, so editing the code list triggers replay. The fingerprint
+also folds in the fingerprints of every upstream primary entry whose
+output prefix appears in `from`, so upstream behavior edits (e.g.
+`cod_type` on an `add_cods` primary) cascade into derived replay
+automatically.
+
+The derived entry runs in registration order during phase-2 sync, so any
+primary registrations whose output columns it references MUST be
+registered BEFORE this call.
+
+#### Usage
+
+    RegistryStudy$register_derived_codes(codes, from, as)
+
+#### Arguments
+
+- `codes`:
+
+  Named list. Keys name the output columns' suffixes; the pattern values
+  are ignored at apply time.
+
+- `from`:
+
+  Character vector of source prefixes (e.g.
+  `c("os", "dorsu", "dorsm")`).
+
+- `as`:
+
+  Character scalar: the output column prefix.
+
+  The call STOPS when the entry would generate a column an
+  already-registered entry generates. Every entry owns its output
+  columns alone.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$apply_codes_to_skeleton()`
+
+Apply all registered codes to a skeleton data.table. Thin loop over
+`self$code_registry` that delegates per-entry work to the file-level
+`.apply_code_entry_impl()` helper. Kept for backwards-compatible "apply
+everything at once" callers; the incremental code-registry sync inside
+the Skeleton R6 class calls `.apply_code_entry_impl()` directly on one
+entry at a time.
+
+The method reserves the column slots the whole registry needs, then
+applies each entry. It writes the result back to `skeleton` where the
+caller passed a variable. Where the caller passed an expression there is
+no binding to write to, so **use the return value**.
+
+#### Usage
+
+    RegistryStudy$apply_codes_to_skeleton(skeleton, batch_data)
+
+#### Arguments
+
+- `skeleton`:
+
+  data.table. The person-week skeleton to write to.
+
+- `batch_data`:
+
+  Named list of data.tables from load_rawbatch().
+
+#### Returns
+
+The skeleton, invisibly. It is the same object the caller passed while
+that object had a free column slot for every new column, and a new
+object otherwise.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$new()`
+
+Create a new RegistryStudy object.
+
+#### Usage
+
+    RegistryStudy$new(
+      data_rawbatch_dir,
+      group_names = c("lmed", "inpatient", "outpatient", "cancer", "dors", "other"),
+      data_skeleton_dir = data_rawbatch_dir,
+      data_meta_dir = data_rawbatch_dir,
+      data_raw_dir = NULL,
+      data_summaries_dir = NULL,
+      batch_size = 1000L,
+      seed = 4L,
+      id_col = "lopnr",
+      population_by_specs = list()
+    )
+
+#### Arguments
+
+- `data_rawbatch_dir`:
+
+  Character vector of candidate paths for rawbatch files. The first
+  existing path is used; a single non-existing path is created
+  automatically.
+
+- `group_names`:
+
+  Character vector of rawbatch group names.
+
+- `data_skeleton_dir`:
+
+  Character vector of candidate paths for skeleton output. Defaults to
+  same candidates as `data_rawbatch_dir`.
+
+- `data_meta_dir`:
+
+  Character vector of candidate paths for the metadata directory holding
+  `registrystudy.qs2`. Defaults to same candidates as
+  `data_rawbatch_dir` (backward compatible). Pass an explicit value –
+  e.g. the parent of rawbatch – to keep the singleton control file out
+  of the per-batch data directory.
+
+- `data_raw_dir`:
+
+  Character vector of candidate paths for raw registry files (optional).
+  NULL if raw data paths are managed externally.
+
+- `data_summaries_dir`:
+
+  Optional character vector of candidate paths for the audit-track
+  summaries directory (typically inside the project git repo, e.g.
+  `dev/summaries/`). When NULL (default), `$compute_summary()` still
+  writes `summary.qs2` and `status.txt` to the skeleton directory but
+  skips the git-tracked TSV.
+
+- `batch_size`:
+
+  Integer. Number of IDs per batch. Default: 1000L.
+
+- `seed`:
+
+  Integer. Shuffle seed.
+
+- `id_col`:
+
+  Character. Person ID column name.
+
+- `population_by_specs`:
+
+  Optional list of character vectors. Each element declares one `by`
+  aggregation pre-computed during `$process_skeletons()` and stored in
+  each batch's meta sidecar for fast `$population(by)` access. Example:
+  `list(c("rd_age_continuous"), c("rd_age_continuous", "ri_is_amab"))`.
+  Default: empty list.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$check_version()`
+
+Check if this object's schema version matches the current class version.
+Errors if the object was saved with an older schema.
+
+#### Usage
+
+    RegistryStudy$check_version()
+
+#### Returns
+
+`invisible(TRUE)` if versions match. Errors otherwise with an actionable
+migration message.
+
+------------------------------------------------------------------------
+
+### `RegistryStudy$adopt_runtime_state_from()`
+
+Copy runtime state (IDs, batch list, saved groups) from another
+`RegistryStudy` into this one, WITHOUT touching config fields
+(group_names, code_registry, directory candidates, framework/randvars
+registration, schema version, etc.).
+
+Use case: in `run_generic_create_datasets_v2.R`, the generator script
+constructs a fresh study every run with the current in-memory config,
+then on re-runs calls
+`$adopt_runtime_state_from(qs2_read(self$meta_file))` to pick up batch
+ids and saved-group state without silently adopting a stale code
+registry or group name list.
+
+#### Usage
+
+    RegistryStudy$adopt_runtime_state_from(other)
+
+#### Arguments
+
+- `other`:
+
+  Another `RegistryStudy` to copy runtime state from.
+
+#### Returns
+
+`invisible(self)`.
 
 ------------------------------------------------------------------------
 
@@ -620,613 +1227,6 @@ Print method for RegistryStudy.
 - `...`:
 
   Ignored.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$new()`
-
-Create a new RegistryStudy object.
-
-#### Usage
-
-    RegistryStudy$new(
-      data_rawbatch_dir,
-      group_names = c("lmed", "inpatient", "outpatient", "cancer", "dors", "other"),
-      data_skeleton_dir = data_rawbatch_dir,
-      data_meta_dir = data_rawbatch_dir,
-      data_raw_dir = NULL,
-      data_summaries_dir = NULL,
-      batch_size = 1000L,
-      seed = 4L,
-      id_col = "lopnr",
-      population_by_specs = list()
-    )
-
-#### Arguments
-
-- `data_rawbatch_dir`:
-
-  Character vector of candidate paths for rawbatch files. The first
-  existing path is used; a single non-existing path is created
-  automatically.
-
-- `group_names`:
-
-  Character vector of rawbatch group names.
-
-- `data_skeleton_dir`:
-
-  Character vector of candidate paths for skeleton output. Defaults to
-  same candidates as `data_rawbatch_dir`.
-
-- `data_meta_dir`:
-
-  Character vector of candidate paths for the metadata directory holding
-  `registrystudy.qs2`. Defaults to same candidates as
-  `data_rawbatch_dir` (backward compatible). Pass an explicit value –
-  e.g. the parent of rawbatch – to keep the singleton control file out
-  of the per-batch data directory.
-
-- `data_raw_dir`:
-
-  Character vector of candidate paths for raw registry files (optional).
-  NULL if raw data paths are managed externally.
-
-- `data_summaries_dir`:
-
-  Optional character vector of candidate paths for the audit-track
-  summaries directory (typically inside the project git repo, e.g.
-  `dev/summaries/`). When NULL (default), `$compute_summary()` still
-  writes `summary.qs2` and `status.txt` to the skeleton directory but
-  skips the git-tracked TSV.
-
-- `batch_size`:
-
-  Integer. Number of IDs per batch. Default: 1000L.
-
-- `seed`:
-
-  Integer. Shuffle seed.
-
-- `id_col`:
-
-  Character. Person ID column name.
-
-- `population_by_specs`:
-
-  Optional list of character vectors. Each element declares one `by`
-  aggregation pre-computed during `$process_skeletons()` and stored in
-  each batch's meta sidecar for fast `$population(by)` access. Example:
-  `list(c("rd_age_continuous"), c("rd_age_continuous", "ri_is_amab"))`.
-  Default: empty list.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$check_version()`
-
-Check if this object's schema version matches the current class version.
-Errors if the object was saved with an older schema.
-
-#### Usage
-
-    RegistryStudy$check_version()
-
-#### Returns
-
-`invisible(TRUE)` if versions match. Errors otherwise with an actionable
-migration message.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$register_framework()`
-
-Register the framework function (phase 1). Called once per batch at the
-start of `$process_skeletons()`, with signature
-`function(batch_data, config)`, returns a fresh `data.table` containing
-the base time grid + censoring. Everything downstream builds on this
-output. A change to the function body or formals triggers a full rebuild
-of every batch on the next `$process_skeletons()` run.
-
-#### Usage
-
-    RegistryStudy$register_framework(fn)
-
-#### Arguments
-
-- `fn`:
-
-  A function of signature `(batch_data, config)` returning a
-  `data.table`.
-
-#### Returns
-
-`invisible(self)`.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$register_trim()`
-
-Register the trim function (phase 1b). A study may register at most one.
-It runs immediately after the framework and before the code registry, so
-every code entry sees the row set the trim leaves behind.
-
-`$register_trim()` stops on a second call, naming the trim already
-registered. `$register_framework()` overwrites in the same situation.
-The two differ deliberately. A study has one framework by construction.
-A second `$register_trim()` call is a script that means to delete rows
-in two places.
-
-This is the one declared place in the pipeline that MAY delete skeleton
-rows. Phase 3 MUST NOT: its rewind drops columns and cannot restore
-rows.
-
-`fn` runs exactly once per rebuild, on a fresh base. It never sees data
-it already trimmed, so it MAY delete a fixed count or a fraction. An
-edit to a randvars step or to a code entry rebuilds nothing and
-therefore re-runs no trim.
-
-A change to `body(fn)` or `formals(fn)` rebuilds the base skeleton of
-every batch. So does adding a trim to a study that had none, and so does
-removing one.
-
-#### Usage
-
-    RegistryStudy$register_trim(fn)
-
-#### Arguments
-
-- `fn`:
-
-  A function of signature `(skeleton, batch_data, config)` returning a
-  `data.table`. `$process_skeletons()` rebinds the skeleton data to what
-  it returns, and stops when it returns anything else.
-
-#### Returns
-
-`invisible(self)`.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$register_randvars()`
-
-Register one phase-3 "random variables" step. Phase 3 is an ordered
-sequence of user-supplied functions; each call to `$register_randvars()`
-appends one step to the end of the sequence. Registration order is
-execution order at `$process_skeletons()` time.
-
-Signature of `fn`: `function(skeleton, batch_data, config)`. It mutates
-`skeleton` in place and must ONLY ADD columns (never modifying or
-deleting existing ones – the drop-and-replay tracking depends on this
-invariant).
-
-Phase 3 runs after phase 2, so `fn` MAY read a code registry column.
-
-An edit to `fn`'s body, under the same `name`, changes the step's hash.
-It replays this step and every step after it. A change to the framework
-function, or to any code registry entry, replays the whole sequence:
-`$randvars_hashes()` folds both into every step's hash.
-
-`fn` MUST NOT change the row count. `Skeleton$sync_randvars()` compares
-the row count before and after every replayed step. It stops the run
-when the count moves, and it names the step. Register a row filter with
-`$register_trim()` instead. The trim runs on a fresh base, before the
-code registry, so every later phase sees the rows it leaves.
-
-Nothing checks the add-only contract. Rewind drops the columns a step
-recorded. It cannot restore a column the step overwrote.
-
-#### Usage
-
-    RegistryStudy$register_randvars(name, fn)
-
-#### Arguments
-
-- `name`:
-
-  Character scalar. The user-facing step name. Used as the key in
-  `Skeleton$randvars_state` and in the divergence-point comparison.
-
-- `fn`:
-
-  A function of signature `(skeleton, batch_data, config)`.
-
-#### Returns
-
-`invisible(self)`.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$code_registry_fingerprints()`
-
-Return the xxhash64 fingerprint of every entry in `self$code_registry`,
-in registry order.
-
-Primary entries: fingerprint depends on
-`(codes, groups, fn_args, combine_as)` and on the hash of the entry's
-`fn`. Two primary entries produce the same fingerprint, and are
-therefore treated as "the same entry" across runs, only when all five
-agree. An edit to a registered code function's body re-applies that
-entry. `label` is NOT included: it is presentation, and editing it
-replays nothing.
-
-Derived entries: fingerprint depends on `(codes, from, as)` PLUS the
-fingerprints of every upstream primary entry whose output prefix is
-referenced in `from`. This cascades invalidation when an upstream
-primary's `fn_args` / `groups` / `codes` change, without requiring the
-user to touch the derived entry. Computed in a two-pass walk: primary
-fingerprints first, then derived fingerprints using the already-computed
-upstream fingerprints.
-
-Used by `Skeleton$sync_with_registry()` for incremental per-entry
-add/drop.
-
-#### Usage
-
-    RegistryStudy$code_registry_fingerprints()
-
-#### Returns
-
-Character vector of fingerprints.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$randvars_hashes()`
-
-Return one hash per registered phase-3 step, named by step name and in
-registration order.
-
-Each step's hash folds in four inputs. They are the step function's own
-body and formals, the framework function's hash, the trim function's
-identity, and the code registry fingerprint set. Every step takes the
-same framework, trim and code registry components. So a change to any of
-the three diverges at step 1, and `Skeleton$sync_randvars()` replays the
-whole sequence.
-
-The framework component is `NA_character_` when no framework function is
-registered. The trim component is `"__swereg_no_trim__"` when no trim
-function is registered.
-
-Two inputs are NOT covered. A change to either one replays nothing:
-
-- Whatever a registered function calls or reads. Each hash covers that
-  function's own body and formals. It does not follow a call into a
-  helper, and it does not read a variable the function captured from its
-  environment.
-
-- The rawbatch data. Nothing hashes raw content, so new raw data alone
-  replays nothing.
-
-`$pipeline_identity()` and `$process_skeletons()` both call this.
-`$process_skeletons()` passes the result to `Skeleton$sync_randvars()`,
-which stores each step's hash in `Skeleton$randvars_state` and compares
-it on the next run.
-
-#### Usage
-
-    RegistryStudy$randvars_hashes()
-
-#### Returns
-
-Named character vector of xxhash64 digests, parallel to
-`self$randvars_fns`. `character(0)` when no step is registered.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$pipeline_identity()`
-
-This study's current pipeline identity: the five components that decide
-what a freshly-built skeleton looks like, each normalized so that two
-representations of the same pipeline compare equal.
-
-The components are `framework`, `trim`, `phase_order`, `randvars` and
-`codes`. `codes` is a SORTED SET of code-entry fingerprints, because
-`Skeleton$sync_with_registry()` applies entries by set difference: a
-re-applied entry moves to the end of the stored registry while naming an
-unchanged pipeline. The other four stay ordered, because for those the
-order is semantic.
-
-`identical(sk$pipeline_identity(), study$pipeline_identity())` is
-necessary for a synced skeleton. It is not sufficient. Unequal
-components mean the skeleton is definitely stale. Equal ones mean only
-that nothing changed among those five inputs.
-
-Two inputs sit outside the identity: the rawbatch data, and whatever a
-registered function calls or reads from its environment. A change to
-either one leaves the identity equal over a stale skeleton.
-`$randvars_hashes()` says why.
-
-`.PHASE_ORDER` is a package constant, so it never discriminates between
-two studies. It discriminates on the SKELETON side, where an old
-skeleton reads `NULL`.
-
-#### Usage
-
-    RegistryStudy$pipeline_identity()
-
-#### Returns
-
-A named list with elements `framework`, `trim`, `phase_order`,
-`randvars` and `codes`.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$adopt_runtime_state_from()`
-
-Copy runtime state (IDs, batch list, saved groups) from another
-`RegistryStudy` into this one, WITHOUT touching config fields
-(group_names, code_registry, directory candidates, framework/randvars
-registration, schema version, etc.).
-
-Use case: in `run_generic_create_datasets_v2.R`, the generator script
-constructs a fresh study every run with the current in-memory config,
-then on re-runs calls
-`$adopt_runtime_state_from(qs2_read(self$meta_file))` to pick up batch
-ids and saved-group state without silently adopting a stale code
-registry or group name list.
-
-#### Usage
-
-    RegistryStudy$adopt_runtime_state_from(other)
-
-#### Arguments
-
-- `other`:
-
-  Another `RegistryStudy` to copy runtime state from.
-
-#### Returns
-
-`invisible(self)`.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$register_codes()`
-
-Register code definitions for the code registry.
-
-Each call declares codes, the function to apply them, which batch data
-groups to use, and optional prefixing/combining. Appends to
-`self$code_registry`.
-
-#### Usage
-
-    RegistryStudy$register_codes(
-      codes,
-      fn,
-      groups,
-      fn_args = list(),
-      combine_as = NULL,
-      label = NULL
-    )
-
-#### Arguments
-
-- `codes`:
-
-  Named list of code vectors (e.g. ICD-10, ATC, operation codes).
-
-- `fn`:
-
-  Function to call (e.g. `add_diagnoses`, `add_rx`).
-
-- `groups`:
-
-  Named list mapping prefixes to group names. Unnamed elements get no
-  prefix. Each element is a character vector of group names to rbindlist
-  before calling `fn`.
-
-- `fn_args`:
-
-  Named list of extra arguments to pass to `fn` (e.g.
-  `list(source = "atc")`).
-
-- `combine_as`:
-
-  Character or NULL. If non-NULL, also run `fn` on all groups combined,
-  using this as the prefix.
-
-- `label`:
-
-  Character. Human-readable label for describe_codes() output. Defaults
-  to deparse(substitute(fn)). Presentation only: it is NOT part of the
-  entry's fingerprint, so editing it replays nothing.
-
-  The call STOPS on either of two conflicts. It stops when `groups`
-  names a group that is not in the study's `group_names`, because
-  `$load_rawbatch()` reads one file per name there. It stops when the
-  entry would generate a column an already-registered entry generates,
-  because `$drop_code_entry()` removes exactly the columns an entry
-  declares.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$register_derived_codes()`
-
-Register a derived code entry: one that doesn't read rawbatch data, but
-instead ORs together already-existing skeleton columns from earlier
-primary entries.
-
-For each name `<nm>` in `codes`, a new column `<as>_<nm>` is written as
-`Reduce("|", list(get("<from[1]>_<nm>"), ...))`. The `codes` list
-pattern values are ignored at apply time but DO participate in the
-fingerprint, so editing the code list triggers replay. The fingerprint
-also folds in the fingerprints of every upstream primary entry whose
-output prefix appears in `from`, so upstream behavior edits (e.g.
-`cod_type` on an `add_cods` primary) cascade into derived replay
-automatically.
-
-The derived entry runs in registration order during phase-2 sync, so any
-primary registrations whose output columns it references MUST be
-registered BEFORE this call.
-
-#### Usage
-
-    RegistryStudy$register_derived_codes(codes, from, as)
-
-#### Arguments
-
-- `codes`:
-
-  Named list. Keys name the output columns' suffixes; the pattern values
-  are ignored at apply time.
-
-- `from`:
-
-  Character vector of source prefixes (e.g.
-  `c("os", "dorsu", "dorsm")`).
-
-- `as`:
-
-  Character scalar: the output column prefix.
-
-  The call STOPS when the entry would generate a column an
-  already-registered entry generates. Every entry owns its output
-  columns alone.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$apply_codes_to_skeleton()`
-
-Apply all registered codes to a skeleton data.table. Thin loop over
-`self$code_registry` that delegates per-entry work to the file-level
-`.apply_code_entry_impl()` helper. Kept for backwards-compatible "apply
-everything at once" callers; the incremental code-registry sync inside
-the Skeleton R6 class calls `.apply_code_entry_impl()` directly on one
-entry at a time.
-
-The method reserves the column slots the whole registry needs, then
-applies each entry. It writes the result back to `skeleton` where the
-caller passed a variable. Where the caller passed an expression there is
-no binding to write to, so **use the return value**.
-
-#### Usage
-
-    RegistryStudy$apply_codes_to_skeleton(skeleton, batch_data)
-
-#### Arguments
-
-- `skeleton`:
-
-  data.table. The person-week skeleton to write to.
-
-- `batch_data`:
-
-  Named list of data.tables from load_rawbatch().
-
-#### Returns
-
-The skeleton, invisibly. It is the same object the caller passed while
-that object had a free column slot for every new column, and a new
-object otherwise.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$set_ids()`
-
-Set IDs and split into batches. The guard of `$set_batches()` applies.
-
-#### Usage
-
-    RegistryStudy$set_ids(ids)
-
-#### Arguments
-
-- `ids`:
-
-  Vector of person IDs.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$set_batches()`
-
-Set the batch composition directly, one ID vector per batch, in the
-given order. Use it to keep a matched set in one batch, which
-`$set_ids()` cannot do because it shuffles the IDs.
-
-An ID MAY be in more than one batch. `$save_rawbatch()` then writes
-every row of that ID into each batch that holds it. The population and
-summary counts sum over the batches, so they count a person in two
-batches twice. A TTE reads one copy of the person, from the first batch
-that holds the ID. See
-[`vignette("tte-matched-sets")`](https://papadopoulos-lab.github.io/swereg/articles/tte-matched-sets.md).
-
-The method stops when rawbatch or skeleton files are on disk and the new
-composition differs from the recorded one. A study with no recorded
-composition, for example a fresh study, compares with the composition of
-the study in its meta file, `registrystudy.qs2`. It stops when that file
-is absent or holds no composition. With no rawbatch or skeleton file on
-disk, the method records the new composition and continues.
-
-#### Usage
-
-    RegistryStudy$set_batches(batches)
-
-#### Arguments
-
-- `batches`:
-
-  A non-empty list of non-empty vectors of person IDs. An ID MUST NOT
-  repeat within one batch. The batches get the names `"1"` to `"n"`, as
-  `$set_ids()` gives them. The method does not shuffle the IDs.
-
-#### Returns
-
-`invisible(self)`.
-
-------------------------------------------------------------------------
-
-### `RegistryStudy$set_matched_sets()`
-
-Set the batch composition from a roster of matched sets. Each set stays
-whole in one batch. Each membership gets its own skeleton ID and its own
-copy of the person's rawbatch rows.
-
-The method packs the sets into batches in order of first appearance of
-`set_id`, `sets_per_batch` sets per batch. The batches hold the
-`skeleton_id` values of their roster rows, as `$set_batches()` would set
-them. The guard of `$set_batches()` applies, and the roster is part of
-the recorded composition. So a changed roster stops while rawbatch or
-skeleton files are on disk.
-
-`$save_rawbatch()` then writes each rawbatch row of a person once for
-each `skeleton_id` that person has in the batch. The copy carries that
-`skeleton_id` in the ID column, and its other columns do not change.
-`$save_rawbatch()` also writes the roster rows of each batch as the
-rawbatch group `"roster"`, with the person ID and the `skeleton_id`
-unchanged. Every phase function reads them as `batch_data[["roster"]]`.
-
-A TTE built on the study reads one copy of each person: the first by
-(batch, `skeleton_id`) among the skeleton files it reads. s0 stops when
-two copies of a person differ in a column the spec reads. See
-[`vignette("tte-matched-sets")`](https://papadopoulos-lab.github.io/swereg/articles/tte-matched-sets.md).
-
-A roster where every `skeleton_id` equals the person ID gives the same
-rawbatch files as `$set_batches()` on the same IDs, plus the `"roster"`
-files, when the person ID has the class of `skeleton_id`. Otherwise the
-ID column takes the class of `skeleton_id`, as with any other roster.
-
-#### Usage
-
-    RegistryStudy$set_matched_sets(roster, sets_per_batch)
-
-#### Arguments
-
-- `roster`:
-
-  A data.table with one row per membership and the columns `id_col` (the
-  person ID in the rawbatch data), `set_id`, `role` (character) and
-  `skeleton_id`. One `skeleton_id` MUST map to one person ID. A
-  `skeleton_id` MUST NOT repeat within one batch, and MAY repeat across
-  batches. Other columns go into the `"roster"` files unchanged.
-
-- `sets_per_batch`:
-
-  A positive whole number. The number of sets in each batch. The last
-  batch MAY hold fewer.
-
-#### Returns
-
-`invisible(self)`.
 
 ------------------------------------------------------------------------
 

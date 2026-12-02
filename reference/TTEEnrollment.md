@@ -5,6 +5,8 @@ Methods modify in-place and return `invisible(self)` for `$`-chaining.
 R6 reference semantics mean `trial$data[, := ...]` modifies the
 data.table in-place without copy-on-write overhead.
 
+## Details
+
 The `data_level` property controls which methods are available:
 
 - `"person_week"`: Data has one row per person per time unit. Pass
@@ -18,17 +20,6 @@ The `data_level` property controls which methods are available:
 Enrollment (the comparator draw + panel expansion) transitions data from
 "person_week" to "trial" level and is triggered by passing `ratio` to
 the constructor.
-
-`.TTE_ENROLLMENT_SCHEMA_VERSION` is `8L`. It rises when a stored field
-changes meaning, or when a reader needs a new field. Schema 4 stores the
-fill summary in `fill_summary` and the propensity-model diagnostics in
-`ps_fit`. Schema 5 names the panel column `enrollment_period_id`. Schema
-6 names the calendar period of each row `period_id`. Schema 7 carries
-the rare-condition rule. In schema 8, an outcome excludes a candidate
-person-trial only when it falls inside the enrollment period.
-[`qs2_read()`](https://papadopoulos-lab.github.io/swereg/reference/qs2_read.md)
-refuses every enrollment below schema 8 before this check runs. The
-check refuses the same objects.
 
 ## Baseline treatment
 
@@ -295,6 +286,16 @@ Other tte_classes:
 
 ### Public methods
 
+- [`TTEEnrollment$print()`](#method-TTEEnrollment-print)
+
+- [`TTEEnrollment$check_version()`](#method-TTEEnrollment-check_version)
+
+- [`TTEEnrollment$extract()`](#method-TTEEnrollment-extract)
+
+- [`TTEEnrollment$summary()`](#method-TTEEnrollment-summary)
+
+- [`TTEEnrollment$table1()`](#method-TTEEnrollment-table1)
+
 - [`TTEEnrollment$rates()`](#method-TTEEnrollment-rates)
 
 - [`TTEEnrollment$irr()`](#method-TTEEnrollment-irr)
@@ -309,6 +310,10 @@ Other tte_classes:
 
 - [`TTEEnrollment$risk_difference()`](#method-TTEEnrollment-risk_difference)
 
+- [`TTEEnrollment$new()`](#method-TTEEnrollment-initialize)
+
+- [`TTEEnrollment$s4_prepare_for_analysis()`](#method-TTEEnrollment-s4_prepare_for_analysis)
+
 - [`TTEEnrollment$s1_impute_confounders()`](#method-TTEEnrollment-s1_impute_confounders)
 
 - [`TTEEnrollment$s2_ipw()`](#method-TTEEnrollment-s2_ipw)
@@ -317,23 +322,144 @@ Other tte_classes:
 
 - [`TTEEnrollment$weight_summary()`](#method-TTEEnrollment-weight_summary)
 
-- [`TTEEnrollment$new()`](#method-TTEEnrollment-initialize)
-
-- [`TTEEnrollment$print()`](#method-TTEEnrollment-print)
-
-- [`TTEEnrollment$check_version()`](#method-TTEEnrollment-check_version)
-
-- [`TTEEnrollment$s4_prepare_for_analysis()`](#method-TTEEnrollment-s4_prepare_for_analysis)
-
-- [`TTEEnrollment$extract()`](#method-TTEEnrollment-extract)
-
-- [`TTEEnrollment$summary()`](#method-TTEEnrollment-summary)
-
-- [`TTEEnrollment$table1()`](#method-TTEEnrollment-table1)
-
 - [`TTEEnrollment$s1b_fill_followup_confounders()`](#method-TTEEnrollment-s1b_fill_followup_confounders)
 
 - [`TTEEnrollment$clone()`](#method-TTEEnrollment-clone)
+
+------------------------------------------------------------------------
+
+### `TTEEnrollment$print()`
+
+Print the TTEEnrollment object.
+
+#### Usage
+
+    TTEEnrollment$print(...)
+
+#### Arguments
+
+- `...`:
+
+  Ignored.
+
+------------------------------------------------------------------------
+
+### `TTEEnrollment$check_version()`
+
+Check this object's schema version against the current class version. It
+stops when the object carries an older schema.
+
+#### Usage
+
+    TTEEnrollment$check_version()
+
+#### Details
+
+`.TTE_ENROLLMENT_SCHEMA_VERSION` is `8L`. It rises when a stored field
+changes meaning, or when a reader needs a new field. Schema 4 stores the
+fill summary in `fill_summary` and the propensity-model diagnostics in
+`ps_fit`. Schema 5 names the panel column `enrollment_period_id`. Schema
+6 names the calendar period of each row `period_id`. Schema 7 carries
+the rare-condition rule. In schema 8, an outcome excludes a candidate
+person-trial only when it falls inside the enrollment period.
+[`qs2_read()`](https://papadopoulos-lab.github.io/swereg/reference/qs2_read.md)
+refuses every enrollment below schema 8 before this check runs. The
+check refuses the same objects.
+
+#### Returns
+
+`invisible(TRUE)` when the versions match. It stops otherwise.
+
+------------------------------------------------------------------------
+
+### `TTEEnrollment$extract()`
+
+Extract the data.table from the trial object.
+
+#### Usage
+
+    TTEEnrollment$extract()
+
+#### Returns
+
+A data.table with the processed trial data.
+
+------------------------------------------------------------------------
+
+### `TTEEnrollment$summary()`
+
+Summarize trial data statistics.
+
+#### Usage
+
+    TTEEnrollment$summary(pretty = FALSE)
+
+#### Arguments
+
+- `pretty`:
+
+  Logical, default FALSE. If TRUE, prints formatted output.
+
+#### Returns
+
+If `pretty = FALSE`, a list with summary stats. If TRUE, prints
+formatted output and invisibly returns the list.
+
+------------------------------------------------------------------------
+
+### `TTEEnrollment$table1()`
+
+Generate baseline characteristics table.
+
+Returns a long-format `data.table` with one row per categorical level
+plus three rows per continuous variable: mean (SD), median (Q1, Q3) and
+range (min, max). See `.swereg_table1()` for the layout. The result has
+S3 class `c("swereg_table1", "data.table", "data.frame")`.
+
+A weighted median is the first distinct value at which the cumulative
+normalised weight reaches 0.5, after the values are sorted. Where that
+cumulative weight equals 0.5, the median is the mean of that value and
+the next distinct value. Q1 and Q3 use 0.25 and 0.75. An unweighted
+panel uses equal weights, which gives
+[`stats::median()`](https://rdrr.io/r/stats/median.html) and `type = 2`
+of [`stats::quantile()`](https://rdrr.io/r/stats/quantile.html). The
+range reads the rows with a positive weight.
+
+#### Usage
+
+    TTEEnrollment$table1(
+      ipw_col = NULL,
+      arm_labels = NULL,
+      include_smd = TRUE,
+      show_missing = c("when_present", "always", "none")
+    )
+
+#### Arguments
+
+- `ipw_col`:
+
+  Character or NULL. If specified, the table is weighted by `ipw_col`.
+
+- `arm_labels`:
+
+  Optional named character vector
+  `c(comparator = "...", intervention = "...")` used as column headers
+  in place of the raw treatment values.
+
+- `include_smd`:
+
+  Logical, whether to emit an SMD column (default `TRUE`).
+
+- `show_missing`:
+
+  One of `"when_present"` (default: emit a Missing row only for
+  variables with any missingness), `"always"` (emit a Missing row for
+  every variable, even when zero), or `"none"` (suppress Missing rows
+  entirely).
+
+#### Returns
+
+A `data.table` with class `swereg_table1`.
 
 ------------------------------------------------------------------------
 
@@ -741,6 +867,178 @@ alongside `conf_level` and `n_boot`.
 
 ------------------------------------------------------------------------
 
+### `TTEEnrollment$new()`
+
+Create a new TTEEnrollment object.
+
+#### Usage
+
+    TTEEnrollment$new(
+      data,
+      design,
+      data_level = NULL,
+      steps_completed = character(),
+      active_outcome = NULL,
+      weight_cols = character(),
+      ratio = NULL,
+      seed = NULL,
+      extra_cols = NULL,
+      enrolled_ids = NULL,
+      own_data = FALSE
+    )
+
+#### Arguments
+
+- `data`:
+
+  A data.table containing the trial data. A copy is made automatically
+  to avoid modifying the caller's data.
+
+- `design`:
+
+  A
+  [TTEDesign](https://papadopoulos-lab.github.io/swereg/reference/TTEDesign.md)
+  object specifying column mappings.
+
+- `data_level`:
+
+  Character or NULL. If NULL (default), auto-detects based on which
+  identifier column exists in data. "person_week" for pre-panel data
+  (requires person_id_var), "trial" for post-panel data (requires
+  id_var).
+
+- `steps_completed`:
+
+  Character vector of completed workflow steps.
+
+- `active_outcome`:
+
+  Character or NULL, the current outcome for IPCW-PP analysis.
+
+- `weight_cols`:
+
+  Character vector of weight column names created.
+
+- `ratio`:
+
+  Numeric or NULL. If provided, automatically enrolls participants
+  (sampling comparison group and creating trial panels). Only valid for
+  person_week data. The Baseline treatment section of TTEEnrollment
+  states the rule that decides the arm of each candidate person-trial.
+
+- `seed`:
+
+  Integer or NULL. Random seed for enrollment reproducibility.
+
+- `extra_cols`:
+
+  Character vector or NULL. Extra columns to include in trial panels
+  during enrollment.
+
+- `enrolled_ids`:
+
+  data.table or NULL. Pre-drawn enrollment IDs from the two-pass
+  pipeline. When provided, enrollment skips the comparator draw and uses
+  these IDs directly. It MUST carry the trial of each person-trial in
+  `enrollment_period_id`.
+
+- `own_data`:
+
+  Logical. If TRUE, takes ownership of the data.table without copying
+  it. Use only when the caller will not reuse the data.
+
+------------------------------------------------------------------------
+
+### `TTEEnrollment$s4_prepare_for_analysis()`
+
+Step 4: Prepare the outcome/analysis dataset for one estimand. For
+`estimand = "pp"` (default) this calls `$s5_prepare_outcome()` then
+`$s6_ipcw_pp()`. For `estimand = "itt"` it calls `$s5_prepare_outcome()`
+in ITT mode, which never censors at treatment switching. ITT follow-up
+stops at the first absent week after time zero, as PP follow-up does. An
+outcome at or after that week is never counted, under either estimand.
+ITT skips IPCW, because baseline IPW alone is the valid ITT weight. This
+is the recommended way to prepare an enrollment for analysis.
+
+The censoring row stays in `self$data`, and it carries only the exposure
+before its boundary. `s5_prepare_outcome()` clips that row at the exact
+censoring week, and sets `person_weeks` to the clipped width. The
+deviated regime therefore contributes no person-time and no outcome, so
+the row cannot attribute a post-deviation outcome to the baseline
+treatment. The row keeps every valid week it holds.
+
+Per-protocol follow-up stops at the start of the first discordant week
+beyond tolerance, as it stops at the first absent week. That week is not
+adherent follow-up, so an outcome in it or later does not count. On a
+tie the other boundary labels the stop. An outcome in the week before
+the deviation counts, and the row is not censored. A gap or a record end
+at the same week is loss. A planned end at the same week is complete
+follow-up.
+
+The per-protocol censoring weight `ipcw_pp` is the product of three
+factors. By default each is fitted in each arm.
+
+- `ipcw_pp_loss` comes from a loss model fitted on the rows without an
+  outcome. Loss is observed after the outcome of a row.
+
+- `ipcw_pp_deviation` comes from a deviation model fitted on the rows
+  without an outcome that were not lost. A person who is not observed
+  cannot be seen to deviate.
+
+- `ipcw_pp_time_zero` comes from a logistic model of a deviation at time
+  zero on the confounders at the recruiting week. It is fitted on every
+  person-trial in `$time_zero_deviation`, including those that keep no
+  row.
+
+The columns `censor_loss` and `censor_deviation` mark the rows that each
+row-level cause censors.
+
+#### Usage
+
+    TTEEnrollment$s4_prepare_for_analysis(
+      outcome,
+      follow_up = NULL,
+      estimand = c("pp", "itt"),
+      estimate_ipcw_pp_separately_by_treatment = TRUE,
+      estimate_ipcw_pp_with_gam = TRUE,
+      censoring_var = NULL
+    )
+
+#### Arguments
+
+- `outcome`:
+
+  Character scalar. Must be one of `design$outcome_vars`.
+
+- `follow_up`:
+
+  Optional integer. Overrides `design$follow_up_time`.
+
+- `estimand`:
+
+  Character, `"pp"` (per-protocol, default) or `"itt"`
+  (intention-to-treat). ITT keeps follow-up through treatment switching,
+  and it censors at the first absent week after time zero. It uses
+  baseline IPW only (no IPCW); analyse it with
+  `$irr(weight_col = "ipw_trunc")`.
+
+- `estimate_ipcw_pp_separately_by_treatment`:
+
+  Logical, default TRUE.
+
+- `estimate_ipcw_pp_with_gam`:
+
+  Logical, default TRUE.
+
+- `censoring_var`:
+
+  `NULL` or `"censor_this_period"`. Any other value stops. The
+  per-protocol weights fit one model per cause, and they read
+  `censor_loss` and `censor_deviation`, which `s5_prepare_outcome()`
+  writes.
+
+------------------------------------------------------------------------
+
 ### `TTEEnrollment$s1_impute_confounders()`
 
 Step 1: Impute missing confounders by sampling from observed values.
@@ -835,300 +1133,6 @@ Print weight distribution diagnostics.
 #### Usage
 
     TTEEnrollment$weight_summary()
-
-------------------------------------------------------------------------
-
-### `TTEEnrollment$new()`
-
-Create a new TTEEnrollment object.
-
-#### Usage
-
-    TTEEnrollment$new(
-      data,
-      design,
-      data_level = NULL,
-      steps_completed = character(),
-      active_outcome = NULL,
-      weight_cols = character(),
-      ratio = NULL,
-      seed = NULL,
-      extra_cols = NULL,
-      enrolled_ids = NULL,
-      own_data = FALSE
-    )
-
-#### Arguments
-
-- `data`:
-
-  A data.table containing the trial data. A copy is made automatically
-  to avoid modifying the caller's data.
-
-- `design`:
-
-  A
-  [TTEDesign](https://papadopoulos-lab.github.io/swereg/reference/TTEDesign.md)
-  object specifying column mappings.
-
-- `data_level`:
-
-  Character or NULL. If NULL (default), auto-detects based on which
-  identifier column exists in data. "person_week" for pre-panel data
-  (requires person_id_var), "trial" for post-panel data (requires
-  id_var).
-
-- `steps_completed`:
-
-  Character vector of completed workflow steps.
-
-- `active_outcome`:
-
-  Character or NULL, the current outcome for IPCW-PP analysis.
-
-- `weight_cols`:
-
-  Character vector of weight column names created.
-
-- `ratio`:
-
-  Numeric or NULL. If provided, automatically enrolls participants
-  (sampling comparison group and creating trial panels). Only valid for
-  person_week data. The Baseline treatment section of TTEEnrollment
-  states the rule that decides the arm of each candidate person-trial.
-
-- `seed`:
-
-  Integer or NULL. Random seed for enrollment reproducibility.
-
-- `extra_cols`:
-
-  Character vector or NULL. Extra columns to include in trial panels
-  during enrollment.
-
-- `enrolled_ids`:
-
-  data.table or NULL. Pre-drawn enrollment IDs from the two-pass
-  pipeline. When provided, enrollment skips the comparator draw and uses
-  these IDs directly. It MUST carry the trial of each person-trial in
-  `enrollment_period_id`.
-
-- `own_data`:
-
-  Logical. If TRUE, takes ownership of the data.table without copying
-  it. Use only when the caller will not reuse the data.
-
-------------------------------------------------------------------------
-
-### `TTEEnrollment$print()`
-
-Print the TTEEnrollment object.
-
-#### Usage
-
-    TTEEnrollment$print(...)
-
-#### Arguments
-
-- `...`:
-
-  Ignored.
-
-------------------------------------------------------------------------
-
-### `TTEEnrollment$check_version()`
-
-Check this object's schema version against the current class version. It
-stops when the object carries an older schema.
-
-#### Usage
-
-    TTEEnrollment$check_version()
-
-#### Returns
-
-`invisible(TRUE)` when the versions match. It stops otherwise.
-
-------------------------------------------------------------------------
-
-### `TTEEnrollment$s4_prepare_for_analysis()`
-
-Step 4: Prepare the outcome/analysis dataset for one estimand. For
-`estimand = "pp"` (default) this calls `$s5_prepare_outcome()` then
-`$s6_ipcw_pp()`. For `estimand = "itt"` it calls `$s5_prepare_outcome()`
-in ITT mode, which never censors at treatment switching. ITT follow-up
-stops at the first absent week after time zero, as PP follow-up does. An
-outcome at or after that week is never counted, under either estimand.
-ITT skips IPCW, because baseline IPW alone is the valid ITT weight. This
-is the recommended way to prepare an enrollment for analysis.
-
-The censoring row stays in `self$data`, and it carries only the exposure
-before its boundary. `s5_prepare_outcome()` clips that row at the exact
-censoring week, and sets `person_weeks` to the clipped width. The
-deviated regime therefore contributes no person-time and no outcome, so
-the row cannot attribute a post-deviation outcome to the baseline
-treatment. The row keeps every valid week it holds.
-
-Per-protocol follow-up stops at the start of the first discordant week
-beyond tolerance, as it stops at the first absent week. That week is not
-adherent follow-up, so an outcome in it or later does not count. On a
-tie the other boundary labels the stop. An outcome in the week before
-the deviation counts, and the row is not censored. A gap or a record end
-at the same week is loss. A planned end at the same week is complete
-follow-up.
-
-The per-protocol censoring weight `ipcw_pp` is the product of three
-factors. By default each is fitted in each arm.
-
-- `ipcw_pp_loss` comes from a loss model fitted on the rows without an
-  outcome. Loss is observed after the outcome of a row.
-
-- `ipcw_pp_deviation` comes from a deviation model fitted on the rows
-  without an outcome that were not lost. A person who is not observed
-  cannot be seen to deviate.
-
-- `ipcw_pp_time_zero` comes from a logistic model of a deviation at time
-  zero on the confounders at the recruiting week. It is fitted on every
-  person-trial in `$time_zero_deviation`, including those that keep no
-  row.
-
-The columns `censor_loss` and `censor_deviation` mark the rows that each
-row-level cause censors.
-
-#### Usage
-
-    TTEEnrollment$s4_prepare_for_analysis(
-      outcome,
-      follow_up = NULL,
-      estimand = c("pp", "itt"),
-      estimate_ipcw_pp_separately_by_treatment = TRUE,
-      estimate_ipcw_pp_with_gam = TRUE,
-      censoring_var = NULL
-    )
-
-#### Arguments
-
-- `outcome`:
-
-  Character scalar. Must be one of `design$outcome_vars`.
-
-- `follow_up`:
-
-  Optional integer. Overrides `design$follow_up_time`.
-
-- `estimand`:
-
-  Character, `"pp"` (per-protocol, default) or `"itt"`
-  (intention-to-treat). ITT keeps follow-up through treatment switching,
-  and it censors at the first absent week after time zero. It uses
-  baseline IPW only (no IPCW); analyse it with
-  `$irr(weight_col = "ipw_trunc")`.
-
-- `estimate_ipcw_pp_separately_by_treatment`:
-
-  Logical, default TRUE.
-
-- `estimate_ipcw_pp_with_gam`:
-
-  Logical, default TRUE.
-
-- `censoring_var`:
-
-  `NULL` or `"censor_this_period"`. Any other value stops. The
-  per-protocol weights fit one model per cause, and they read
-  `censor_loss` and `censor_deviation`, which `s5_prepare_outcome()`
-  writes.
-
-------------------------------------------------------------------------
-
-### `TTEEnrollment$extract()`
-
-Extract the data.table from the trial object.
-
-#### Usage
-
-    TTEEnrollment$extract()
-
-#### Returns
-
-A data.table with the processed trial data.
-
-------------------------------------------------------------------------
-
-### `TTEEnrollment$summary()`
-
-Summarize trial data statistics.
-
-#### Usage
-
-    TTEEnrollment$summary(pretty = FALSE)
-
-#### Arguments
-
-- `pretty`:
-
-  Logical, default FALSE. If TRUE, prints formatted output.
-
-#### Returns
-
-If `pretty = FALSE`, a list with summary stats. If TRUE, prints
-formatted output and invisibly returns the list.
-
-------------------------------------------------------------------------
-
-### `TTEEnrollment$table1()`
-
-Generate baseline characteristics table.
-
-Returns a long-format `data.table` with one row per categorical level
-plus three rows per continuous variable: mean (SD), median (Q1, Q3) and
-range (min, max). See `.swereg_table1()` for the layout. The result has
-S3 class `c("swereg_table1", "data.table", "data.frame")`.
-
-A weighted median is the first distinct value at which the cumulative
-normalised weight reaches 0.5, after the values are sorted. Where that
-cumulative weight equals 0.5, the median is the mean of that value and
-the next distinct value. Q1 and Q3 use 0.25 and 0.75. An unweighted
-panel uses equal weights, which gives
-[`stats::median()`](https://rdrr.io/r/stats/median.html) and `type = 2`
-of [`stats::quantile()`](https://rdrr.io/r/stats/quantile.html). The
-range reads the rows with a positive weight.
-
-#### Usage
-
-    TTEEnrollment$table1(
-      ipw_col = NULL,
-      arm_labels = NULL,
-      include_smd = TRUE,
-      show_missing = c("when_present", "always", "none")
-    )
-
-#### Arguments
-
-- `ipw_col`:
-
-  Character or NULL. If specified, the table is weighted by `ipw_col`.
-
-- `arm_labels`:
-
-  Optional named character vector
-  `c(comparator = "...", intervention = "...")` used as column headers
-  in place of the raw treatment values.
-
-- `include_smd`:
-
-  Logical, whether to emit an SMD column (default `TRUE`).
-
-- `show_missing`:
-
-  One of `"when_present"` (default: emit a Missing row only for
-  variables with any missingness), `"always"` (emit a Missing row for
-  every variable, even when zero), or `"none"` (suppress Missing rows
-  entirely).
-
-#### Returns
-
-A `data.table` with class `swereg_table1`.
 
 ------------------------------------------------------------------------
 

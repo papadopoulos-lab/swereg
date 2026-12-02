@@ -15,7 +15,7 @@ file per batch with incremental invalidation."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.27</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.28</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -379,7 +379,22 @@ message if the file is missing.</p></dd>
 
 <div class="section">
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
-<p></p><ul><li><p><a href="#method-RegistryStudy-save_rawbatch"><code>RegistryStudy$save_rawbatch()</code></a></p></li>
+<p></p><ul><li><p><a href="#method-RegistryStudy-set_ids"><code>RegistryStudy$set_ids()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-set_batches"><code>RegistryStudy$set_batches()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-set_matched_sets"><code>RegistryStudy$set_matched_sets()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-register_framework"><code>RegistryStudy$register_framework()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-register_trim"><code>RegistryStudy$register_trim()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-register_randvars"><code>RegistryStudy$register_randvars()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-code_registry_fingerprints"><code>RegistryStudy$code_registry_fingerprints()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-randvars_hashes"><code>RegistryStudy$randvars_hashes()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-pipeline_identity"><code>RegistryStudy$pipeline_identity()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-register_codes"><code>RegistryStudy$register_codes()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-register_derived_codes"><code>RegistryStudy$register_derived_codes()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-apply_codes_to_skeleton"><code>RegistryStudy$apply_codes_to_skeleton()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-initialize"><code>RegistryStudy$new()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-check_version"><code>RegistryStudy$check_version()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-adopt_runtime_state_from"><code>RegistryStudy$adopt_runtime_state_from()</code></a></p></li>
+<li><p><a href="#method-RegistryStudy-save_rawbatch"><code>RegistryStudy$save_rawbatch()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-load_rawbatch"><code>RegistryStudy$load_rawbatch()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-load_skeleton"><code>RegistryStudy$load_skeleton()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-save_skeleton"><code>RegistryStudy$save_skeleton()</code></a></p></li>
@@ -391,66 +406,22 @@ message if the file is missing.</p></dd>
 <li><p><a href="#method-RegistryStudy-summary_table"><code>RegistryStudy$summary_table()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-population"><code>RegistryStudy$population()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-print"><code>RegistryStudy$print()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-initialize"><code>RegistryStudy$new()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-check_version"><code>RegistryStudy$check_version()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-register_framework"><code>RegistryStudy$register_framework()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-register_trim"><code>RegistryStudy$register_trim()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-register_randvars"><code>RegistryStudy$register_randvars()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-code_registry_fingerprints"><code>RegistryStudy$code_registry_fingerprints()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-randvars_hashes"><code>RegistryStudy$randvars_hashes()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-pipeline_identity"><code>RegistryStudy$pipeline_identity()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-adopt_runtime_state_from"><code>RegistryStudy$adopt_runtime_state_from()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-register_codes"><code>RegistryStudy$register_codes()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-register_derived_codes"><code>RegistryStudy$register_derived_codes()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-apply_codes_to_skeleton"><code>RegistryStudy$apply_codes_to_skeleton()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-set_ids"><code>RegistryStudy$set_ids()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-set_batches"><code>RegistryStudy$set_batches()</code></a></p></li>
-<li><p><a href="#method-RegistryStudy-set_matched_sets"><code>RegistryStudy$set_matched_sets()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-load_skeleton_meta"><code>RegistryStudy$load_skeleton_meta()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-skeleton_meta_path"><code>RegistryStudy$skeleton_meta_path()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-skeleton_pipeline_hashes"><code>RegistryStudy$skeleton_pipeline_hashes()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-assert_skeletons_consistent"><code>RegistryStudy$assert_skeletons_consistent()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-process_skeletons"><code>RegistryStudy$process_skeletons()</code></a></p></li>
 <li><p><a href="#method-RegistryStudy-clone"><code>RegistryStudy$clone()</code></a></p></li>
-</ul></div><p></p><hr><a id="method-RegistryStudy-save_rawbatch"></a><div class="section">
-<h3 id="registrystudy-save-rawbatch-"><code>RegistryStudy$save_rawbatch()</code><a class="anchor" aria-label="anchor" href="#registrystudy-save-rawbatch-"></a></h3>
-<p>Save rawbatch files for one group.</p><div class="section">
+</ul></div><p></p><hr><a id="method-RegistryStudy-set_ids"></a><div class="section">
+<h3 id="registrystudy-set-ids-"><code>RegistryStudy$set_ids()</code><a class="anchor" aria-label="anchor" href="#registrystudy-set-ids-"></a></h3>
+<p>Set IDs and split into batches. The guard of
+<code>$set_batches()</code> applies.</p><div class="section">
 <h4 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">save_rawbatch</span><span class="op">(</span></span>
-<span>  <span class="va">group</span>,</span>
-<span>  <span class="va">data</span>,</span>
-<span>  n_workers <span class="op">=</span> <span class="fu"><a href="../reference/default_n_workers.html">default_n_workers</a></span><span class="op">(</span><span class="st">"rawbatch"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">set_ids</span><span class="op">(</span><span class="va">ids</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>group</code></dt>
-<dd><p>Character. Group name (must be in group_names).</p></dd>
-
-      <dt><code>data</code></dt>
-<dd><p>data.table or named list of data.tables. A bare data.table
-MUST hold the ID column <code>id_col</code>, and the method stops without it. A list
-element without that column goes whole into every batch.</p></dd>
-
-      <dt><code>n_workers</code></dt>
-<dd><p>Integer. Number of parallel writers (default 1L,
-serial). When &gt; 1L, slices are written concurrently via mirai
-daemons; the 'mirai' package must be installed. Each splittable
-data.table gets <code>BID</code> added in-place and is keyed on it
-(<code>setkey(dt, BID)</code>), so per-batch slices are O(log n) keyed
-lookups instead of O(n) <code>%in%</code> scans. RAM stays ~1x the input
-(no split materialisation).</p>
-<p>An ID MAY be in more than one batch (see <code>$set_batches()</code>). Then
-each batch gets the rows of the IDs it holds, in input order, by one
-<code>%in%</code> scan per batch. That path adds no <code>BID</code> column and does not
-change the caller's tables. On both paths a slice has no key.</p>
-<p>After <code>$set_matched_sets()</code>, each batch gets every row of a person
-once for each <code>skeleton_id</code> of that person in the batch. The ID column
-of each copy holds that <code>skeleton_id</code>. The copies of one row are adjacent,
-and the rows keep their input order. The ID column takes the type of
-<code>skeleton_id</code>. The other columns do not change. Before it writes the
-group, the method writes each missing <code>"roster"</code> file. A roster where
-every <code>skeleton_id</code> equals the person ID takes the paths above when the
-ID column already has the class of <code>skeleton_id</code>.</p></dd>
+<p></p><div class="arguments"><dl><dt><code>ids</code></dt>
+<dd><p>Vector of person IDs.</p></dd>
 
 
 </dl><p></p></div>
@@ -458,191 +429,427 @@ ID column already has the class of <code>skeleton_id</code>.</p></dd>
 
 </div>
 
-<p></p><hr><a id="method-RegistryStudy-load_rawbatch"></a><div class="section">
-<h3 id="registrystudy-load-rawbatch-"><code>RegistryStudy$load_rawbatch()</code><a class="anchor" aria-label="anchor" href="#registrystudy-load-rawbatch-"></a></h3>
-<p>Load rawbatch files for a single batch.</p><div class="section">
+<p></p><hr><a id="method-RegistryStudy-set_batches"></a><div class="section">
+<h3 id="registrystudy-set-batches-"><code>RegistryStudy$set_batches()</code><a class="anchor" aria-label="anchor" href="#registrystudy-set-batches-"></a></h3>
+<p>Set the batch composition directly, one ID vector per
+batch, in the given order. Use it to keep a matched set in one
+batch, which <code>$set_ids()</code> cannot do because it shuffles the IDs.</p>
+<p>An ID MAY be in more than one batch. <code>$save_rawbatch()</code> then
+writes every row of that ID into each batch that holds it. The
+population and summary counts sum over the batches, so they count
+a person in two batches twice. A TTE reads one copy of the person,
+from the first batch that holds the ID. See
+<code><a href="../articles/tte-matched-sets.html">vignette("tte-matched-sets")</a></code>.</p>
+<p>The method stops when rawbatch or skeleton files are on disk and
+the new composition differs from the recorded one. A study with
+no recorded composition, for example a fresh study, compares with
+the composition of the study in its meta file, <code>registrystudy.qs2</code>.
+It stops when that file is absent or holds no composition. With no
+rawbatch or skeleton file on disk, the method records the new
+composition and continues.</p><div class="section">
 <h4 id="usage-1">Usage<a class="anchor" aria-label="anchor" href="#usage-1"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">load_rawbatch</span><span class="op">(</span><span class="va">batch_number</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">set_batches</span><span class="op">(</span><span class="va">batches</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>batch_number</code></dt>
-<dd><p>Integer. 1-indexed batch number.</p></dd>
+<p></p><div class="arguments"><dl><dt><code>batches</code></dt>
+<dd><p>A non-empty list of non-empty vectors of person IDs.
+An ID MUST NOT repeat within one batch. The batches get the names
+<code>"1"</code> to <code>"n"</code>, as <code>$set_ids()</code> gives them. The method does not
+shuffle the IDs.</p></dd>
 
 
 </dl><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns">Returns<a class="anchor" aria-label="anchor" href="#returns"></a></h4>
-<p>Named list of data.tables.</p>
+<p><code>invisible(self)</code>.</p>
 </div>
 
 </div>
 
-<p></p><hr><a id="method-RegistryStudy-load_skeleton"></a><div class="section">
-<h3 id="registrystudy-load-skeleton-"><code>RegistryStudy$load_skeleton()</code><a class="anchor" aria-label="anchor" href="#registrystudy-load-skeleton-"></a></h3>
-<p>Load a skeleton file for <code>batch_number</code> as a
-<a href="Skeleton.html">Skeleton</a> R6 object. Returns <code>NULL</code> if the file is missing
-(caller rebuilds from scratch). Errors if the file on disk is
-not a <code>Skeleton</code> R6 object (e.g. corrupted or from an
-incompatible version of swereg).</p><div class="section">
+<p></p><hr><a id="method-RegistryStudy-set_matched_sets"></a><div class="section">
+<h3 id="registrystudy-set-matched-sets-"><code>RegistryStudy$set_matched_sets()</code><a class="anchor" aria-label="anchor" href="#registrystudy-set-matched-sets-"></a></h3>
+<p>Set the batch composition from a roster of matched
+sets. Each set stays whole in one batch. Each membership gets its
+own skeleton ID and its own copy of the person's rawbatch rows.</p>
+<p>The method packs the sets into batches in order of first
+appearance of <code>set_id</code>, <code>sets_per_batch</code> sets per batch. The
+batches hold the <code>skeleton_id</code> values of their roster rows, as
+<code>$set_batches()</code> would set them. The guard of <code>$set_batches()</code>
+applies, and the roster is part of the recorded composition. So a
+changed roster stops while rawbatch or skeleton files are on disk.</p>
+<p><code>$save_rawbatch()</code> then writes each rawbatch row of a person once
+for each <code>skeleton_id</code> that person has in the batch. The copy
+carries that <code>skeleton_id</code> in the ID column, and its other columns
+do not change. <code>$save_rawbatch()</code> also writes the roster rows of
+each batch as the rawbatch group <code>"roster"</code>, with the person ID and
+the <code>skeleton_id</code> unchanged. Every phase function reads them as
+<code>batch_data[["roster"]]</code>.</p>
+<p>A TTE built on the study reads one copy of each person: the first
+by (batch, <code>skeleton_id</code>) among the skeleton files it reads. s0
+stops when two copies of a person differ in a column the spec
+reads. See <code><a href="../articles/tte-matched-sets.html">vignette("tte-matched-sets")</a></code>.</p>
+<p>A roster where every <code>skeleton_id</code> equals the person ID gives the
+same rawbatch files as <code>$set_batches()</code> on the same IDs, plus the
+<code>"roster"</code> files, when the person ID has the class of <code>skeleton_id</code>.
+Otherwise the ID column takes the class of <code>skeleton_id</code>, as with
+any other roster.</p><div class="section">
 <h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">load_skeleton</span><span class="op">(</span><span class="va">batch_number</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">set_matched_sets</span><span class="op">(</span><span class="va">roster</span>, <span class="va">sets_per_batch</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>batch_number</code></dt>
-<dd><p>Integer batch index.</p></dd>
+<p></p><div class="arguments"><dl><dt><code>roster</code></dt>
+<dd><p>A data.table with one row per membership and the
+columns <code>id_col</code> (the person ID in the rawbatch data), <code>set_id</code>,
+<code>role</code> (character) and <code>skeleton_id</code>. One <code>skeleton_id</code> MUST map
+to one person ID. A <code>skeleton_id</code> MUST NOT repeat within one batch,
+and MAY repeat across batches. Other columns go into the <code>"roster"</code>
+files unchanged.</p></dd>
+
+      <dt><code>sets_per_batch</code></dt>
+<dd><p>A positive whole number. The number of sets in
+each batch. The last batch MAY hold fewer.</p></dd>
 
 
 </dl><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-1">Returns<a class="anchor" aria-label="anchor" href="#returns-1"></a></h4>
-<p>A <a href="Skeleton.html">Skeleton</a>, or <code>NULL</code> if the file is missing.</p>
+<p><code>invisible(self)</code>.</p>
 </div>
 
 </div>
 
-<p></p><hr><a id="method-RegistryStudy-save_skeleton"></a><div class="section">
-<h3 id="registrystudy-save-skeleton-"><code>RegistryStudy$save_skeleton()</code><a class="anchor" aria-label="anchor" href="#registrystudy-save-skeleton-"></a></h3>
-<p>Save a <a href="Skeleton.html">Skeleton</a> to this study's skeleton directory,
-plus a small <code>meta_%05d.qs2</code> sidecar capturing provenance hashes
-and the per-batch code-check accumulator snapshot. Subsequent
-<code>$process_skeletons()</code> runs read the meta first and skip loading
-the heavy skeleton entirely when every hash still matches.</p>
-<p>Skeleton is written first, then meta. A crash between the two
-leaves a stale meta on disk; the next run reads it, finds the
-hashes don't match the current pipeline, falls through to the
-slow path, and rewrites both.</p>
-<p>This is the one site that computes the per-column code-entry
-counts. <code>sk$refresh_code_entry_counts()</code> runs before either
-file is written, so the skeleton file and the meta both carry
-counts that describe the data being written.</p><div class="section">
+<p></p><hr><a id="method-RegistryStudy-register_framework"></a><div class="section">
+<h3 id="registrystudy-register-framework-"><code>RegistryStudy$register_framework()</code><a class="anchor" aria-label="anchor" href="#registrystudy-register-framework-"></a></h3>
+<p>Register the framework function (phase 1). Called once
+per batch at the start of <code>$process_skeletons()</code>, with signature
+<code>function(batch_data, config)</code>, returns a fresh <code>data.table</code>
+containing the base time grid + censoring. Everything downstream
+builds on this output. A change to the function body or formals
+triggers a full rebuild of every batch on the next
+<code>$process_skeletons()</code> run.</p><div class="section">
 <h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">save_skeleton</span><span class="op">(</span><span class="va">sk</span>, framework_removals <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">register_framework</span><span class="op">(</span><span class="va">fn</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>sk</code></dt>
-<dd><p>A <a href="Skeleton.html">Skeleton</a> to persist.</p></dd>
-
-      <dt><code>framework_removals</code></dt>
-<dd><p>Optional <code>data.table</code> reporting what each
-framework step removed. <code>.process_one_batch()</code> passes the
-<code>framework_removals</code> attribute of the framework function's return on a
-rebuild. On a slow path that runs no framework, it passes the report
-the previous meta held. <code>NULL</code> when the caller holds no report. The
-table goes into the meta sidecar, which is where <code>$compute_summary()</code>
-reads it.</p></dd>
+<p></p><div class="arguments"><dl><dt><code>fn</code></dt>
+<dd><p>A function of signature <code>(batch_data, config)</code> returning
+a <code>data.table</code>.</p></dd>
 
 
 </dl><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-2">Returns<a class="anchor" aria-label="anchor" href="#returns-2"></a></h4>
-<p>The full path the skeleton file was written to, invisibly.</p>
+<p><code>invisible(self)</code>.</p>
 </div>
 
 </div>
 
-<p></p><hr><a id="method-RegistryStudy-delete_rawbatches"></a><div class="section">
-<h3 id="registrystudy-delete-rawbatches-"><code>RegistryStudy$delete_rawbatches()</code><a class="anchor" aria-label="anchor" href="#registrystudy-delete-rawbatches-"></a></h3>
-<p>Delete all rawbatch files from disk.</p><div class="section">
+<p></p><hr><a id="method-RegistryStudy-register_trim"></a><div class="section">
+<h3 id="registrystudy-register-trim-"><code>RegistryStudy$register_trim()</code><a class="anchor" aria-label="anchor" href="#registrystudy-register-trim-"></a></h3>
+<p>Register the trim function (phase 1b). A study may
+register at most one. It runs immediately after the framework
+and before the code registry, so every code entry sees the row
+set the trim leaves behind.</p>
+<p><code>$register_trim()</code> stops on a second call, naming the trim
+already registered. <code>$register_framework()</code> overwrites in the
+same situation. The two differ deliberately. A study has one
+framework by construction. A second <code>$register_trim()</code> call is a
+script that means to delete rows in two places.</p>
+<p>This is the one declared place in the pipeline that MAY delete
+skeleton rows. Phase 3 MUST NOT: its rewind drops columns and
+cannot restore rows.</p>
+<p><code>fn</code> runs exactly once per rebuild, on a fresh base. It never
+sees data it already trimmed, so it MAY delete a fixed count or
+a fraction. An edit to a randvars step or to a code entry
+rebuilds nothing and therefore re-runs no trim.</p>
+<p>A change to <code>body(fn)</code> or <code>formals(fn)</code> rebuilds the base
+skeleton of every batch. So does adding a trim to a study that
+had none, and so does removing one.</p><div class="section">
 <h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">delete_rawbatches</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-delete_skeletons"></a><div class="section">
-<h3 id="registrystudy-delete-skeletons-"><code>RegistryStudy$delete_skeletons()</code><a class="anchor" aria-label="anchor" href="#registrystudy-delete-skeletons-"></a></h3>
-<p>Delete all skeleton output files (and their meta
-sidecars, plus any cached <code>population_*.qs2</code> and
-<code>summary.qs2</code> artefacts) from disk.</p><div class="section">
-<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">delete_skeletons</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-delete_meta_file"></a><div class="section">
-<h3 id="registrystudy-delete-meta-file-"><code>RegistryStudy$delete_meta_file()</code><a class="anchor" aria-label="anchor" href="#registrystudy-delete-meta-file-"></a></h3>
-<p>Delete the metadata file from disk.</p><div class="section">
-<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">delete_meta_file</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-save_meta"></a><div class="section">
-<h3 id="registrystudy-save-meta-"><code>RegistryStudy$save_meta()</code><a class="anchor" aria-label="anchor" href="#registrystudy-save-meta-"></a></h3>
-<p>Save this study object as metadata. Captures the
-destination path first, then clears host-specific <a href="CandidatePath.html">CandidatePath</a>
-caches before writing, so the on-disk file never carries a resolved
-path from the saving host.</p><div class="section">
-<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">save_meta</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-describe_codes"></a><div class="section">
-<h3 id="registrystudy-describe-codes-"><code>RegistryStudy$describe_codes()</code><a class="anchor" aria-label="anchor" href="#registrystudy-describe-codes-"></a></h3>
-<p>Print human-readable description of all registered codes.</p><div class="section">
-<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">describe_codes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-summary_table"></a><div class="section">
-<h3 id="registrystudy-summary-table-"><code>RegistryStudy$summary_table()</code><a class="anchor" aria-label="anchor" href="#registrystudy-summary-table-"></a></h3>
-<p>Return a data.table summarizing all registered codes.</p><div class="section">
-<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">summary_table</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="returns-3">Returns<a class="anchor" aria-label="anchor" href="#returns-3"></a></h4>
-<p>data.table with columns: name, codes, label, generated_columns.</p>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-population"></a><div class="section">
-<h3 id="registrystudy-population-"><code>RegistryStudy$population()</code><a class="anchor" aria-label="anchor" href="#registrystudy-population-"></a></h3>
-<p>Read a pre-computed population table for one of the
-<code>by</code> specs declared at construction time via
-<code>population_by_specs</code>.</p>
-<p>Population tables are computed automatically at the end of
-<code>$process_skeletons()</code> from the per-batch aggregations stored
-in each meta sidecar, then written as
-<code>population_&lt;spec&gt;.qs2</code> in the skeleton directory. This
-getter just reads that file.</p><div class="section">
-<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">population</span><span class="op">(</span><span class="va">by</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">register_trim</span><span class="op">(</span><span class="va">fn</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>by</code></dt>
-<dd><p>Character vector of column names. Must match (in any
-order) one of the entries in <code>self$population_by_specs</code>.</p></dd>
+<p></p><div class="arguments"><dl><dt><code>fn</code></dt>
+<dd><p>A function of signature <code>(skeleton, batch_data, config)</code>
+returning a <code>data.table</code>. <code>$process_skeletons()</code> rebinds the
+skeleton data to what it returns, and stops when it returns
+anything else.</p></dd>
+
+
+</dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-3">Returns<a class="anchor" aria-label="anchor" href="#returns-3"></a></h4>
+<p><code>invisible(self)</code>.</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-register_randvars"></a><div class="section">
+<h3 id="registrystudy-register-randvars-"><code>RegistryStudy$register_randvars()</code><a class="anchor" aria-label="anchor" href="#registrystudy-register-randvars-"></a></h3>
+<p>Register one phase-3 "random variables" step. Phase 3
+is an ordered sequence of user-supplied functions; each call to
+<code>$register_randvars()</code> appends one step to the end of the
+sequence. Registration order is execution order at
+<code>$process_skeletons()</code> time.</p>
+<p>Signature of <code>fn</code>: <code>function(skeleton, batch_data, config)</code>. It
+mutates <code>skeleton</code> in place and must ONLY ADD columns (never
+modifying or deleting existing ones – the drop-and-replay
+tracking depends on this invariant).</p>
+<p>Phase 3 runs after phase 2, so <code>fn</code> MAY read a code registry
+column.</p>
+<p>An edit to <code>fn</code>'s body, under the same <code>name</code>, changes the step's
+hash. It replays this step and every step after it. A change to
+the framework function, or to any code registry entry, replays
+the whole sequence: <code>$randvars_hashes()</code> folds both into every
+step's hash.</p>
+<p><code>fn</code> MUST NOT change the row count.
+<code>Skeleton$sync_randvars()</code> compares the row count before and
+after every replayed step. It stops the run when the count
+moves, and it names the step. Register a row filter with
+<code>$register_trim()</code> instead. The trim runs on a fresh base,
+before the code registry, so every later phase sees the rows it
+leaves.</p>
+<p>Nothing checks the add-only contract. Rewind drops the columns a
+step recorded. It cannot restore a column the step overwrote.</p><div class="section">
+<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">register_randvars</span><span class="op">(</span><span class="va">name</span>, <span class="va">fn</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>name</code></dt>
+<dd><p>Character scalar. The user-facing step name. Used as
+the key in <code>Skeleton$randvars_state</code> and in the divergence-point
+comparison.</p></dd>
+
+      <dt><code>fn</code></dt>
+<dd><p>A function of signature <code>(skeleton, batch_data, config)</code>.</p></dd>
 
 
 </dl><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-4">Returns<a class="anchor" aria-label="anchor" href="#returns-4"></a></h4>
-<p>The population <code>data.table</code> with columns: <code>isoyear</code>, the
-<code>by</code> columns, and <code>n</code> (unique-person count). Errors if the
-spec was not declared or the file does not exist yet.</p>
+<p><code>invisible(self)</code>.</p>
 </div>
 
 </div>
 
-<p></p><hr><a id="method-RegistryStudy-print"></a><div class="section">
-<h3 id="registrystudy-print-"><code>RegistryStudy$print()</code><a class="anchor" aria-label="anchor" href="#registrystudy-print-"></a></h3>
-<p>Print method for RegistryStudy.</p><div class="section">
-<h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">print</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><hr><a id="method-RegistryStudy-code_registry_fingerprints"></a><div class="section">
+<h3 id="registrystudy-code-registry-fingerprints-"><code>RegistryStudy$code_registry_fingerprints()</code><a class="anchor" aria-label="anchor" href="#registrystudy-code-registry-fingerprints-"></a></h3>
+<p>Return the xxhash64 fingerprint of every entry in
+<code>self$code_registry</code>, in registry order.</p>
+<p>Primary entries: fingerprint depends on
+<code>(codes, groups, fn_args, combine_as)</code> and on the hash of the
+entry's <code>fn</code>. Two primary entries produce the same fingerprint,
+and are therefore treated as "the same entry" across runs, only
+when all five agree. An edit to a registered code function's body
+re-applies that entry. <code>label</code> is NOT included: it is
+presentation, and editing it replays nothing.</p>
+<p>Derived entries: fingerprint depends on <code>(codes, from, as)</code> PLUS
+the fingerprints of every upstream primary entry whose output
+prefix is referenced in <code>from</code>. This cascades invalidation when
+an upstream primary's <code>fn_args</code> / <code>groups</code> / <code>codes</code> change,
+without requiring the user to touch the derived entry. Computed
+in a two-pass walk: primary fingerprints first, then derived
+fingerprints using the already-computed upstream fingerprints.</p>
+<p>Used by <code>Skeleton$sync_with_registry()</code> for incremental
+per-entry add/drop.</p><div class="section">
+<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">code_registry_fingerprints</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>...</code></dt>
-<dd><p>Ignored.</p></dd>
+<h4 id="returns-5">Returns<a class="anchor" aria-label="anchor" href="#returns-5"></a></h4>
+<p>Character vector of fingerprints.</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-randvars_hashes"></a><div class="section">
+<h3 id="registrystudy-randvars-hashes-"><code>RegistryStudy$randvars_hashes()</code><a class="anchor" aria-label="anchor" href="#registrystudy-randvars-hashes-"></a></h3>
+<p>Return one hash per registered phase-3 step, named by
+step name and in registration order.</p>
+<p>Each step's hash folds in four inputs. They are the step
+function's own body and formals, the framework function's hash,
+the trim function's identity, and the code registry fingerprint
+set. Every step takes the same framework, trim and code registry
+components. So a change to any of the three diverges at step 1,
+and <code>Skeleton$sync_randvars()</code> replays the whole sequence.</p>
+<p>The framework component is <code>NA_character_</code> when no framework
+function is registered. The trim component is
+<code>"__swereg_no_trim__"</code> when no trim function is registered.</p>
+<p>Two inputs are NOT covered. A change to either one replays
+nothing:</p><ul><li><p>Whatever a registered function calls or reads. Each hash
+covers that function's own body and formals. It does not
+follow a call into a helper, and it does not read a variable
+the function captured from its environment.</p></li>
+<li><p>The rawbatch data. Nothing hashes raw content, so new raw data
+alone replays nothing.</p></li>
+</ul><p><code>$pipeline_identity()</code> and <code>$process_skeletons()</code> both call this.
+<code>$process_skeletons()</code> passes the result to
+<code>Skeleton$sync_randvars()</code>, which stores each step's hash in
+<code>Skeleton$randvars_state</code> and compares it on the next run.</p><div class="section">
+<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">randvars_hashes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-6">Returns<a class="anchor" aria-label="anchor" href="#returns-6"></a></h4>
+<p>Named character vector of xxhash64 digests, parallel to
+<code>self$randvars_fns</code>. <code>character(0)</code> when no step is registered.</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-pipeline_identity"></a><div class="section">
+<h3 id="registrystudy-pipeline-identity-"><code>RegistryStudy$pipeline_identity()</code><a class="anchor" aria-label="anchor" href="#registrystudy-pipeline-identity-"></a></h3>
+<p>This study's current pipeline identity: the five
+components that decide what a freshly-built skeleton looks like,
+each normalized so that two representations of the same pipeline
+compare equal.</p>
+<p>The components are <code>framework</code>, <code>trim</code>, <code>phase_order</code>, <code>randvars</code>
+and <code>codes</code>. <code>codes</code> is a SORTED SET of code-entry fingerprints,
+because <code>Skeleton$sync_with_registry()</code> applies entries by set
+difference: a re-applied entry moves to the end of the stored
+registry while naming an unchanged pipeline. The other four stay
+ordered, because for those the order is semantic.</p>
+<p><code>identical(sk$pipeline_identity(), study$pipeline_identity())</code> is
+necessary for a synced skeleton. It is not sufficient. Unequal
+components mean the skeleton is definitely stale. Equal ones mean
+only that nothing changed among those five inputs.</p>
+<p>Two inputs sit outside the identity: the rawbatch data, and
+whatever a registered function calls or reads from its
+environment. A change to either one leaves the identity equal
+over a stale skeleton. <code>$randvars_hashes()</code> says why.</p>
+<p><code>.PHASE_ORDER</code> is a package constant, so it never discriminates
+between two studies. It discriminates on the SKELETON side, where
+an old skeleton reads <code>NULL</code>.</p><div class="section">
+<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">pipeline_identity</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-7">Returns<a class="anchor" aria-label="anchor" href="#returns-7"></a></h4>
+<p>A named list with elements <code>framework</code>, <code>trim</code>,
+<code>phase_order</code>, <code>randvars</code> and <code>codes</code>.</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-register_codes"></a><div class="section">
+<h3 id="registrystudy-register-codes-"><code>RegistryStudy$register_codes()</code><a class="anchor" aria-label="anchor" href="#registrystudy-register-codes-"></a></h3>
+<p>Register code definitions for the code registry.</p>
+<p>Each call declares codes, the function to apply them, which batch data
+groups to use, and optional prefixing/combining. Appends to
+<code>self$code_registry</code>.</p><div class="section">
+<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">register_codes</span><span class="op">(</span></span>
+<span>  <span class="va">codes</span>,</span>
+<span>  <span class="va">fn</span>,</span>
+<span>  <span class="va">groups</span>,</span>
+<span>  fn_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  combine_as <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  label <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>codes</code></dt>
+<dd><p>Named list of code vectors (e.g. ICD-10, ATC, operation codes).</p></dd>
+
+      <dt><code>fn</code></dt>
+<dd><p>Function to call (e.g. <code>add_diagnoses</code>, <code>add_rx</code>).</p></dd>
+
+      <dt><code>groups</code></dt>
+<dd><p>Named list mapping prefixes to group names. Unnamed elements
+get no prefix. Each element is a character vector of group names to
+rbindlist before calling <code>fn</code>.</p></dd>
+
+      <dt><code>fn_args</code></dt>
+<dd><p>Named list of extra arguments to pass to <code>fn</code>
+(e.g. <code>list(source = "atc")</code>).</p></dd>
+
+      <dt><code>combine_as</code></dt>
+<dd><p>Character or NULL. If non-NULL, also run <code>fn</code> on all
+groups combined, using this as the prefix.</p></dd>
+
+      <dt><code>label</code></dt>
+<dd><p>Character. Human-readable label for describe_codes() output.
+Defaults to deparse(substitute(fn)). Presentation only: it is NOT
+part of the entry's fingerprint, so editing it replays nothing.</p>
+<p>The call STOPS on either of two conflicts. It stops when <code>groups</code>
+names a group that is not in the study's <code>group_names</code>, because
+<code>$load_rawbatch()</code> reads one file per name there. It stops when the
+entry would generate a column an already-registered entry generates,
+because <code>$drop_code_entry()</code> removes exactly the columns an entry
+declares.</p></dd>
 
 
 </dl><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-register_derived_codes"></a><div class="section">
+<h3 id="registrystudy-register-derived-codes-"><code>RegistryStudy$register_derived_codes()</code><a class="anchor" aria-label="anchor" href="#registrystudy-register-derived-codes-"></a></h3>
+<p>Register a derived code entry: one that doesn't read
+rawbatch data, but instead ORs together already-existing
+skeleton columns from earlier primary entries.</p>
+<p>For each name <code>&lt;nm&gt;</code> in <code>codes</code>, a new column <code>&lt;as&gt;_&lt;nm&gt;</code> is
+written as <code>Reduce("|", list(get("&lt;from[1]&gt;_&lt;nm&gt;"), ...))</code>. The
+<code>codes</code> list pattern values are ignored at apply time but DO
+participate in the fingerprint, so editing the code list
+triggers replay. The fingerprint also folds in the fingerprints
+of every upstream primary entry whose output prefix appears in
+<code>from</code>, so upstream behavior edits (e.g. <code>cod_type</code> on an
+<code>add_cods</code> primary) cascade into derived replay automatically.</p>
+<p>The derived entry runs in registration order during phase-2
+sync, so any primary registrations whose output columns it
+references MUST be registered BEFORE this call.</p><div class="section">
+<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">register_derived_codes</span><span class="op">(</span><span class="va">codes</span>, <span class="va">from</span>, <span class="va">as</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>codes</code></dt>
+<dd><p>Named list. Keys name the output columns' suffixes;
+the pattern values are ignored at apply time.</p></dd>
+
+      <dt><code>from</code></dt>
+<dd><p>Character vector of source prefixes (e.g.
+<code>c("os", "dorsu", "dorsm")</code>).</p></dd>
+
+      <dt><code>as</code></dt>
+<dd><p>Character scalar: the output column prefix.</p>
+<p>The call STOPS when the entry would generate a column an
+already-registered entry generates. Every entry owns its output
+columns alone.</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-apply_codes_to_skeleton"></a><div class="section">
+<h3 id="registrystudy-apply-codes-to-skeleton-"><code>RegistryStudy$apply_codes_to_skeleton()</code><a class="anchor" aria-label="anchor" href="#registrystudy-apply-codes-to-skeleton-"></a></h3>
+<p>Apply all registered codes to a skeleton data.table.
+Thin loop over <code>self$code_registry</code> that delegates per-entry work
+to the file-level <code>.apply_code_entry_impl()</code> helper. Kept for
+backwards-compatible "apply everything at once" callers; the
+incremental code-registry sync inside the Skeleton R6 class
+calls <code>.apply_code_entry_impl()</code> directly on one entry at a time.</p>
+<p>The method reserves the column slots the whole registry needs, then
+applies each entry. It writes the result back to <code>skeleton</code> where
+the caller passed a variable. Where the caller passed an expression
+there is no binding to write to, so <strong>use the return value</strong>.</p><div class="section">
+<h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">apply_codes_to_skeleton</span><span class="op">(</span><span class="va">skeleton</span>, <span class="va">batch_data</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>skeleton</code></dt>
+<dd><p>data.table. The person-week skeleton to write to.</p></dd>
+
+      <dt><code>batch_data</code></dt>
+<dd><p>Named list of data.tables from load_rawbatch().</p></dd>
+
+
+</dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-8">Returns<a class="anchor" aria-label="anchor" href="#returns-8"></a></h4>
+<p>The skeleton, invisibly. It is the same object the caller
+passed while that object had a free column slot for every new
+column, and a new object otherwise.</p>
 </div>
 
 </div>
@@ -664,7 +871,7 @@ spec was not declared or the file does not exist yet.</p>
 <span>  population_by_specs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
+<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>data_rawbatch_dir</code></dt>
 <dd><p>Character vector of candidate paths for
 rawbatch files. The first existing path is used; a single non-existing
@@ -726,219 +933,9 @@ class version. Errors if the object was saved with an older schema.</p><div clas
 <h4 id="usage-13">Usage<a class="anchor" aria-label="anchor" href="#usage-13"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">check_version</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="returns-5">Returns<a class="anchor" aria-label="anchor" href="#returns-5"></a></h4>
+<h4 id="returns-9">Returns<a class="anchor" aria-label="anchor" href="#returns-9"></a></h4>
 <p><code>invisible(TRUE)</code> if versions match. Errors otherwise with an
 actionable migration message.</p>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-register_framework"></a><div class="section">
-<h3 id="registrystudy-register-framework-"><code>RegistryStudy$register_framework()</code><a class="anchor" aria-label="anchor" href="#registrystudy-register-framework-"></a></h3>
-<p>Register the framework function (phase 1). Called once
-per batch at the start of <code>$process_skeletons()</code>, with signature
-<code>function(batch_data, config)</code>, returns a fresh <code>data.table</code>
-containing the base time grid + censoring. Everything downstream
-builds on this output. A change to the function body or formals
-triggers a full rebuild of every batch on the next
-<code>$process_skeletons()</code> run.</p><div class="section">
-<h4 id="usage-14">Usage<a class="anchor" aria-label="anchor" href="#usage-14"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">register_framework</span><span class="op">(</span><span class="va">fn</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>fn</code></dt>
-<dd><p>A function of signature <code>(batch_data, config)</code> returning
-a <code>data.table</code>.</p></dd>
-
-
-</dl><p></p></div>
-</div><p></p><div class="section">
-<h4 id="returns-6">Returns<a class="anchor" aria-label="anchor" href="#returns-6"></a></h4>
-<p><code>invisible(self)</code>.</p>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-register_trim"></a><div class="section">
-<h3 id="registrystudy-register-trim-"><code>RegistryStudy$register_trim()</code><a class="anchor" aria-label="anchor" href="#registrystudy-register-trim-"></a></h3>
-<p>Register the trim function (phase 1b). A study may
-register at most one. It runs immediately after the framework
-and before the code registry, so every code entry sees the row
-set the trim leaves behind.</p>
-<p><code>$register_trim()</code> stops on a second call, naming the trim
-already registered. <code>$register_framework()</code> overwrites in the
-same situation. The two differ deliberately. A study has one
-framework by construction. A second <code>$register_trim()</code> call is a
-script that means to delete rows in two places.</p>
-<p>This is the one declared place in the pipeline that MAY delete
-skeleton rows. Phase 3 MUST NOT: its rewind drops columns and
-cannot restore rows.</p>
-<p><code>fn</code> runs exactly once per rebuild, on a fresh base. It never
-sees data it already trimmed, so it MAY delete a fixed count or
-a fraction. An edit to a randvars step or to a code entry
-rebuilds nothing and therefore re-runs no trim.</p>
-<p>A change to <code>body(fn)</code> or <code>formals(fn)</code> rebuilds the base
-skeleton of every batch. So does adding a trim to a study that
-had none, and so does removing one.</p><div class="section">
-<h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">register_trim</span><span class="op">(</span><span class="va">fn</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>fn</code></dt>
-<dd><p>A function of signature <code>(skeleton, batch_data, config)</code>
-returning a <code>data.table</code>. <code>$process_skeletons()</code> rebinds the
-skeleton data to what it returns, and stops when it returns
-anything else.</p></dd>
-
-
-</dl><p></p></div>
-</div><p></p><div class="section">
-<h4 id="returns-7">Returns<a class="anchor" aria-label="anchor" href="#returns-7"></a></h4>
-<p><code>invisible(self)</code>.</p>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-register_randvars"></a><div class="section">
-<h3 id="registrystudy-register-randvars-"><code>RegistryStudy$register_randvars()</code><a class="anchor" aria-label="anchor" href="#registrystudy-register-randvars-"></a></h3>
-<p>Register one phase-3 "random variables" step. Phase 3
-is an ordered sequence of user-supplied functions; each call to
-<code>$register_randvars()</code> appends one step to the end of the
-sequence. Registration order is execution order at
-<code>$process_skeletons()</code> time.</p>
-<p>Signature of <code>fn</code>: <code>function(skeleton, batch_data, config)</code>. It
-mutates <code>skeleton</code> in place and must ONLY ADD columns (never
-modifying or deleting existing ones – the drop-and-replay
-tracking depends on this invariant).</p>
-<p>Phase 3 runs after phase 2, so <code>fn</code> MAY read a code registry
-column.</p>
-<p>An edit to <code>fn</code>'s body, under the same <code>name</code>, changes the step's
-hash. It replays this step and every step after it. A change to
-the framework function, or to any code registry entry, replays
-the whole sequence: <code>$randvars_hashes()</code> folds both into every
-step's hash.</p>
-<p><code>fn</code> MUST NOT change the row count.
-<code>Skeleton$sync_randvars()</code> compares the row count before and
-after every replayed step. It stops the run when the count
-moves, and it names the step. Register a row filter with
-<code>$register_trim()</code> instead. The trim runs on a fresh base,
-before the code registry, so every later phase sees the rows it
-leaves.</p>
-<p>Nothing checks the add-only contract. Rewind drops the columns a
-step recorded. It cannot restore a column the step overwrote.</p><div class="section">
-<h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">register_randvars</span><span class="op">(</span><span class="va">name</span>, <span class="va">fn</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>name</code></dt>
-<dd><p>Character scalar. The user-facing step name. Used as
-the key in <code>Skeleton$randvars_state</code> and in the divergence-point
-comparison.</p></dd>
-
-      <dt><code>fn</code></dt>
-<dd><p>A function of signature <code>(skeleton, batch_data, config)</code>.</p></dd>
-
-
-</dl><p></p></div>
-</div><p></p><div class="section">
-<h4 id="returns-8">Returns<a class="anchor" aria-label="anchor" href="#returns-8"></a></h4>
-<p><code>invisible(self)</code>.</p>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-code_registry_fingerprints"></a><div class="section">
-<h3 id="registrystudy-code-registry-fingerprints-"><code>RegistryStudy$code_registry_fingerprints()</code><a class="anchor" aria-label="anchor" href="#registrystudy-code-registry-fingerprints-"></a></h3>
-<p>Return the xxhash64 fingerprint of every entry in
-<code>self$code_registry</code>, in registry order.</p>
-<p>Primary entries: fingerprint depends on
-<code>(codes, groups, fn_args, combine_as)</code> and on the hash of the
-entry's <code>fn</code>. Two primary entries produce the same fingerprint,
-and are therefore treated as "the same entry" across runs, only
-when all five agree. An edit to a registered code function's body
-re-applies that entry. <code>label</code> is NOT included: it is
-presentation, and editing it replays nothing.</p>
-<p>Derived entries: fingerprint depends on <code>(codes, from, as)</code> PLUS
-the fingerprints of every upstream primary entry whose output
-prefix is referenced in <code>from</code>. This cascades invalidation when
-an upstream primary's <code>fn_args</code> / <code>groups</code> / <code>codes</code> change,
-without requiring the user to touch the derived entry. Computed
-in a two-pass walk: primary fingerprints first, then derived
-fingerprints using the already-computed upstream fingerprints.</p>
-<p>Used by <code>Skeleton$sync_with_registry()</code> for incremental
-per-entry add/drop.</p><div class="section">
-<h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">code_registry_fingerprints</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="returns-9">Returns<a class="anchor" aria-label="anchor" href="#returns-9"></a></h4>
-<p>Character vector of fingerprints.</p>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-randvars_hashes"></a><div class="section">
-<h3 id="registrystudy-randvars-hashes-"><code>RegistryStudy$randvars_hashes()</code><a class="anchor" aria-label="anchor" href="#registrystudy-randvars-hashes-"></a></h3>
-<p>Return one hash per registered phase-3 step, named by
-step name and in registration order.</p>
-<p>Each step's hash folds in four inputs. They are the step
-function's own body and formals, the framework function's hash,
-the trim function's identity, and the code registry fingerprint
-set. Every step takes the same framework, trim and code registry
-components. So a change to any of the three diverges at step 1,
-and <code>Skeleton$sync_randvars()</code> replays the whole sequence.</p>
-<p>The framework component is <code>NA_character_</code> when no framework
-function is registered. The trim component is
-<code>"__swereg_no_trim__"</code> when no trim function is registered.</p>
-<p>Two inputs are NOT covered. A change to either one replays
-nothing:</p><ul><li><p>Whatever a registered function calls or reads. Each hash
-covers that function's own body and formals. It does not
-follow a call into a helper, and it does not read a variable
-the function captured from its environment.</p></li>
-<li><p>The rawbatch data. Nothing hashes raw content, so new raw data
-alone replays nothing.</p></li>
-</ul><p><code>$pipeline_identity()</code> and <code>$process_skeletons()</code> both call this.
-<code>$process_skeletons()</code> passes the result to
-<code>Skeleton$sync_randvars()</code>, which stores each step's hash in
-<code>Skeleton$randvars_state</code> and compares it on the next run.</p><div class="section">
-<h4 id="usage-18">Usage<a class="anchor" aria-label="anchor" href="#usage-18"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">randvars_hashes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="returns-10">Returns<a class="anchor" aria-label="anchor" href="#returns-10"></a></h4>
-<p>Named character vector of xxhash64 digests, parallel to
-<code>self$randvars_fns</code>. <code>character(0)</code> when no step is registered.</p>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-pipeline_identity"></a><div class="section">
-<h3 id="registrystudy-pipeline-identity-"><code>RegistryStudy$pipeline_identity()</code><a class="anchor" aria-label="anchor" href="#registrystudy-pipeline-identity-"></a></h3>
-<p>This study's current pipeline identity: the five
-components that decide what a freshly-built skeleton looks like,
-each normalized so that two representations of the same pipeline
-compare equal.</p>
-<p>The components are <code>framework</code>, <code>trim</code>, <code>phase_order</code>, <code>randvars</code>
-and <code>codes</code>. <code>codes</code> is a SORTED SET of code-entry fingerprints,
-because <code>Skeleton$sync_with_registry()</code> applies entries by set
-difference: a re-applied entry moves to the end of the stored
-registry while naming an unchanged pipeline. The other four stay
-ordered, because for those the order is semantic.</p>
-<p><code>identical(sk$pipeline_identity(), study$pipeline_identity())</code> is
-necessary for a synced skeleton. It is not sufficient. Unequal
-components mean the skeleton is definitely stale. Equal ones mean
-only that nothing changed among those five inputs.</p>
-<p>Two inputs sit outside the identity: the rawbatch data, and
-whatever a registered function calls or reads from its
-environment. A change to either one leaves the identity equal
-over a stale skeleton. <code>$randvars_hashes()</code> says why.</p>
-<p><code>.PHASE_ORDER</code> is a package constant, so it never discriminates
-between two studies. It discriminates on the SKELETON side, where
-an old skeleton reads <code>NULL</code>.</p><div class="section">
-<h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">pipeline_identity</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="returns-11">Returns<a class="anchor" aria-label="anchor" href="#returns-11"></a></h4>
-<p>A named list with elements <code>framework</code>, <code>trim</code>,
-<code>phase_order</code>, <code>randvars</code> and <code>codes</code>.</p>
 </div>
 
 </div>
@@ -955,7 +952,7 @@ in-memory config, then on re-runs calls
 <code>$adopt_runtime_state_from(qs2_read(self$meta_file))</code> to pick up
 batch ids and saved-group state without silently adopting a
 stale code registry or group name list.</p><div class="section">
-<h4 id="usage-20">Usage<a class="anchor" aria-label="anchor" href="#usage-20"></a></h4>
+<h4 id="usage-14">Usage<a class="anchor" aria-label="anchor" href="#usage-14"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">adopt_runtime_state_from</span><span class="op">(</span><span class="va">other</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
@@ -965,58 +962,51 @@ stale code registry or group name list.</p><div class="section">
 
 </dl><p></p></div>
 </div><p></p><div class="section">
-<h4 id="returns-12">Returns<a class="anchor" aria-label="anchor" href="#returns-12"></a></h4>
+<h4 id="returns-10">Returns<a class="anchor" aria-label="anchor" href="#returns-10"></a></h4>
 <p><code>invisible(self)</code>.</p>
 </div>
 
 </div>
 
-<p></p><hr><a id="method-RegistryStudy-register_codes"></a><div class="section">
-<h3 id="registrystudy-register-codes-"><code>RegistryStudy$register_codes()</code><a class="anchor" aria-label="anchor" href="#registrystudy-register-codes-"></a></h3>
-<p>Register code definitions for the code registry.</p>
-<p>Each call declares codes, the function to apply them, which batch data
-groups to use, and optional prefixing/combining. Appends to
-<code>self$code_registry</code>.</p><div class="section">
-<h4 id="usage-21">Usage<a class="anchor" aria-label="anchor" href="#usage-21"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">register_codes</span><span class="op">(</span></span>
-<span>  <span class="va">codes</span>,</span>
-<span>  <span class="va">fn</span>,</span>
-<span>  <span class="va">groups</span>,</span>
-<span>  fn_args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  combine_as <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  label <span class="op">=</span> <span class="cn">NULL</span></span>
+<p></p><hr><a id="method-RegistryStudy-save_rawbatch"></a><div class="section">
+<h3 id="registrystudy-save-rawbatch-"><code>RegistryStudy$save_rawbatch()</code><a class="anchor" aria-label="anchor" href="#registrystudy-save-rawbatch-"></a></h3>
+<p>Save rawbatch files for one group.</p><div class="section">
+<h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">save_rawbatch</span><span class="op">(</span></span>
+<span>  <span class="va">group</span>,</span>
+<span>  <span class="va">data</span>,</span>
+<span>  n_workers <span class="op">=</span> <span class="fu"><a href="../reference/default_n_workers.html">default_n_workers</a></span><span class="op">(</span><span class="st">"rawbatch"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>codes</code></dt>
-<dd><p>Named list of code vectors (e.g. ICD-10, ATC, operation codes).</p></dd>
+<p></p><div class="arguments"><dl><dt><code>group</code></dt>
+<dd><p>Character. Group name (must be in group_names).</p></dd>
 
-      <dt><code>fn</code></dt>
-<dd><p>Function to call (e.g. <code>add_diagnoses</code>, <code>add_rx</code>).</p></dd>
+      <dt><code>data</code></dt>
+<dd><p>data.table or named list of data.tables. A bare data.table
+MUST hold the ID column <code>id_col</code>, and the method stops without it. A list
+element without that column goes whole into every batch.</p></dd>
 
-      <dt><code>groups</code></dt>
-<dd><p>Named list mapping prefixes to group names. Unnamed elements
-get no prefix. Each element is a character vector of group names to
-rbindlist before calling <code>fn</code>.</p></dd>
-
-      <dt><code>fn_args</code></dt>
-<dd><p>Named list of extra arguments to pass to <code>fn</code>
-(e.g. <code>list(source = "atc")</code>).</p></dd>
-
-      <dt><code>combine_as</code></dt>
-<dd><p>Character or NULL. If non-NULL, also run <code>fn</code> on all
-groups combined, using this as the prefix.</p></dd>
-
-      <dt><code>label</code></dt>
-<dd><p>Character. Human-readable label for describe_codes() output.
-Defaults to deparse(substitute(fn)). Presentation only: it is NOT
-part of the entry's fingerprint, so editing it replays nothing.</p>
-<p>The call STOPS on either of two conflicts. It stops when <code>groups</code>
-names a group that is not in the study's <code>group_names</code>, because
-<code>$load_rawbatch()</code> reads one file per name there. It stops when the
-entry would generate a column an already-registered entry generates,
-because <code>$drop_code_entry()</code> removes exactly the columns an entry
-declares.</p></dd>
+      <dt><code>n_workers</code></dt>
+<dd><p>Integer. Number of parallel writers (default 1L,
+serial). When &gt; 1L, slices are written concurrently via mirai
+daemons; the 'mirai' package must be installed. Each splittable
+data.table gets <code>BID</code> added in-place and is keyed on it
+(<code>setkey(dt, BID)</code>), so per-batch slices are O(log n) keyed
+lookups instead of O(n) <code>%in%</code> scans. RAM stays ~1x the input
+(no split materialisation).</p>
+<p>An ID MAY be in more than one batch (see <code>$set_batches()</code>). Then
+each batch gets the rows of the IDs it holds, in input order, by one
+<code>%in%</code> scan per batch. That path adds no <code>BID</code> column and does not
+change the caller's tables. On both paths a slice has no key.</p>
+<p>After <code>$set_matched_sets()</code>, each batch gets every row of a person
+once for each <code>skeleton_id</code> of that person in the batch. The ID column
+of each copy holds that <code>skeleton_id</code>. The copies of one row are adjacent,
+and the rows keep their input order. The ID column takes the type of
+<code>skeleton_id</code>. The other columns do not change. Before it writes the
+group, the method writes each missing <code>"roster"</code> file. A roster where
+every <code>skeleton_id</code> equals the person ID takes the paths above when the
+ID column already has the class of <code>skeleton_id</code>.</p></dd>
 
 
 </dl><p></p></div>
@@ -1024,181 +1014,191 @@ declares.</p></dd>
 
 </div>
 
-<p></p><hr><a id="method-RegistryStudy-register_derived_codes"></a><div class="section">
-<h3 id="registrystudy-register-derived-codes-"><code>RegistryStudy$register_derived_codes()</code><a class="anchor" aria-label="anchor" href="#registrystudy-register-derived-codes-"></a></h3>
-<p>Register a derived code entry: one that doesn't read
-rawbatch data, but instead ORs together already-existing
-skeleton columns from earlier primary entries.</p>
-<p>For each name <code>&lt;nm&gt;</code> in <code>codes</code>, a new column <code>&lt;as&gt;_&lt;nm&gt;</code> is
-written as <code>Reduce("|", list(get("&lt;from[1]&gt;_&lt;nm&gt;"), ...))</code>. The
-<code>codes</code> list pattern values are ignored at apply time but DO
-participate in the fingerprint, so editing the code list
-triggers replay. The fingerprint also folds in the fingerprints
-of every upstream primary entry whose output prefix appears in
-<code>from</code>, so upstream behavior edits (e.g. <code>cod_type</code> on an
-<code>add_cods</code> primary) cascade into derived replay automatically.</p>
-<p>The derived entry runs in registration order during phase-2
-sync, so any primary registrations whose output columns it
-references MUST be registered BEFORE this call.</p><div class="section">
-<h4 id="usage-22">Usage<a class="anchor" aria-label="anchor" href="#usage-22"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">register_derived_codes</span><span class="op">(</span><span class="va">codes</span>, <span class="va">from</span>, <span class="va">as</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><hr><a id="method-RegistryStudy-load_rawbatch"></a><div class="section">
+<h3 id="registrystudy-load-rawbatch-"><code>RegistryStudy$load_rawbatch()</code><a class="anchor" aria-label="anchor" href="#registrystudy-load-rawbatch-"></a></h3>
+<p>Load rawbatch files for a single batch.</p><div class="section">
+<h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">load_rawbatch</span><span class="op">(</span><span class="va">batch_number</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>codes</code></dt>
-<dd><p>Named list. Keys name the output columns' suffixes;
-the pattern values are ignored at apply time.</p></dd>
-
-      <dt><code>from</code></dt>
-<dd><p>Character vector of source prefixes (e.g.
-<code>c("os", "dorsu", "dorsm")</code>).</p></dd>
-
-      <dt><code>as</code></dt>
-<dd><p>Character scalar: the output column prefix.</p>
-<p>The call STOPS when the entry would generate a column an
-already-registered entry generates. Every entry owns its output
-columns alone.</p></dd>
+<p></p><div class="arguments"><dl><dt><code>batch_number</code></dt>
+<dd><p>Integer. 1-indexed batch number.</p></dd>
 
 
 </dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-11">Returns<a class="anchor" aria-label="anchor" href="#returns-11"></a></h4>
+<p>Named list of data.tables.</p>
 </div>
 
 </div>
 
-<p></p><hr><a id="method-RegistryStudy-apply_codes_to_skeleton"></a><div class="section">
-<h3 id="registrystudy-apply-codes-to-skeleton-"><code>RegistryStudy$apply_codes_to_skeleton()</code><a class="anchor" aria-label="anchor" href="#registrystudy-apply-codes-to-skeleton-"></a></h3>
-<p>Apply all registered codes to a skeleton data.table.
-Thin loop over <code>self$code_registry</code> that delegates per-entry work
-to the file-level <code>.apply_code_entry_impl()</code> helper. Kept for
-backwards-compatible "apply everything at once" callers; the
-incremental code-registry sync inside the Skeleton R6 class
-calls <code>.apply_code_entry_impl()</code> directly on one entry at a time.</p>
-<p>The method reserves the column slots the whole registry needs, then
-applies each entry. It writes the result back to <code>skeleton</code> where
-the caller passed a variable. Where the caller passed an expression
-there is no binding to write to, so <strong>use the return value</strong>.</p><div class="section">
-<h4 id="usage-23">Usage<a class="anchor" aria-label="anchor" href="#usage-23"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">apply_codes_to_skeleton</span><span class="op">(</span><span class="va">skeleton</span>, <span class="va">batch_data</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><hr><a id="method-RegistryStudy-load_skeleton"></a><div class="section">
+<h3 id="registrystudy-load-skeleton-"><code>RegistryStudy$load_skeleton()</code><a class="anchor" aria-label="anchor" href="#registrystudy-load-skeleton-"></a></h3>
+<p>Load a skeleton file for <code>batch_number</code> as a
+<a href="Skeleton.html">Skeleton</a> R6 object. Returns <code>NULL</code> if the file is missing
+(caller rebuilds from scratch). Errors if the file on disk is
+not a <code>Skeleton</code> R6 object (e.g. corrupted or from an
+incompatible version of swereg).</p><div class="section">
+<h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">load_skeleton</span><span class="op">(</span><span class="va">batch_number</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>skeleton</code></dt>
-<dd><p>data.table. The person-week skeleton to write to.</p></dd>
+<p></p><div class="arguments"><dl><dt><code>batch_number</code></dt>
+<dd><p>Integer batch index.</p></dd>
 
-      <dt><code>batch_data</code></dt>
-<dd><p>Named list of data.tables from load_rawbatch().</p></dd>
+
+</dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-12">Returns<a class="anchor" aria-label="anchor" href="#returns-12"></a></h4>
+<p>A <a href="Skeleton.html">Skeleton</a>, or <code>NULL</code> if the file is missing.</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-save_skeleton"></a><div class="section">
+<h3 id="registrystudy-save-skeleton-"><code>RegistryStudy$save_skeleton()</code><a class="anchor" aria-label="anchor" href="#registrystudy-save-skeleton-"></a></h3>
+<p>Save a <a href="Skeleton.html">Skeleton</a> to this study's skeleton directory,
+plus a small <code>meta_%05d.qs2</code> sidecar capturing provenance hashes
+and the per-batch code-check accumulator snapshot. Subsequent
+<code>$process_skeletons()</code> runs read the meta first and skip loading
+the heavy skeleton entirely when every hash still matches.</p>
+<p>Skeleton is written first, then meta. A crash between the two
+leaves a stale meta on disk; the next run reads it, finds the
+hashes don't match the current pipeline, falls through to the
+slow path, and rewrites both.</p>
+<p>This is the one site that computes the per-column code-entry
+counts. <code>sk$refresh_code_entry_counts()</code> runs before either
+file is written, so the skeleton file and the meta both carry
+counts that describe the data being written.</p><div class="section">
+<h4 id="usage-18">Usage<a class="anchor" aria-label="anchor" href="#usage-18"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">save_skeleton</span><span class="op">(</span><span class="va">sk</span>, framework_removals <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>sk</code></dt>
+<dd><p>A <a href="Skeleton.html">Skeleton</a> to persist.</p></dd>
+
+      <dt><code>framework_removals</code></dt>
+<dd><p>Optional <code>data.table</code> reporting what each
+framework step removed. <code>.process_one_batch()</code> passes the
+<code>framework_removals</code> attribute of the framework function's return on a
+rebuild. On a slow path that runs no framework, it passes the report
+the previous meta held. <code>NULL</code> when the caller holds no report. The
+table goes into the meta sidecar, which is where <code>$compute_summary()</code>
+reads it.</p></dd>
 
 
 </dl><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-13">Returns<a class="anchor" aria-label="anchor" href="#returns-13"></a></h4>
-<p>The skeleton, invisibly. It is the same object the caller
-passed while that object had a free column slot for every new
-column, and a new object otherwise.</p>
+<p>The full path the skeleton file was written to, invisibly.</p>
 </div>
 
 </div>
 
-<p></p><hr><a id="method-RegistryStudy-set_ids"></a><div class="section">
-<h3 id="registrystudy-set-ids-"><code>RegistryStudy$set_ids()</code><a class="anchor" aria-label="anchor" href="#registrystudy-set-ids-"></a></h3>
-<p>Set IDs and split into batches. The guard of
-<code>$set_batches()</code> applies.</p><div class="section">
+<p></p><hr><a id="method-RegistryStudy-delete_rawbatches"></a><div class="section">
+<h3 id="registrystudy-delete-rawbatches-"><code>RegistryStudy$delete_rawbatches()</code><a class="anchor" aria-label="anchor" href="#registrystudy-delete-rawbatches-"></a></h3>
+<p>Delete all rawbatch files from disk.</p><div class="section">
+<h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">delete_rawbatches</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-delete_skeletons"></a><div class="section">
+<h3 id="registrystudy-delete-skeletons-"><code>RegistryStudy$delete_skeletons()</code><a class="anchor" aria-label="anchor" href="#registrystudy-delete-skeletons-"></a></h3>
+<p>Delete all skeleton output files (and their meta
+sidecars, plus any cached <code>population_*.qs2</code> and
+<code>summary.qs2</code> artefacts) from disk.</p><div class="section">
+<h4 id="usage-20">Usage<a class="anchor" aria-label="anchor" href="#usage-20"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">delete_skeletons</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-delete_meta_file"></a><div class="section">
+<h3 id="registrystudy-delete-meta-file-"><code>RegistryStudy$delete_meta_file()</code><a class="anchor" aria-label="anchor" href="#registrystudy-delete-meta-file-"></a></h3>
+<p>Delete the metadata file from disk.</p><div class="section">
+<h4 id="usage-21">Usage<a class="anchor" aria-label="anchor" href="#usage-21"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">delete_meta_file</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-save_meta"></a><div class="section">
+<h3 id="registrystudy-save-meta-"><code>RegistryStudy$save_meta()</code><a class="anchor" aria-label="anchor" href="#registrystudy-save-meta-"></a></h3>
+<p>Save this study object as metadata. Captures the
+destination path first, then clears host-specific <a href="CandidatePath.html">CandidatePath</a>
+caches before writing, so the on-disk file never carries a resolved
+path from the saving host.</p><div class="section">
+<h4 id="usage-22">Usage<a class="anchor" aria-label="anchor" href="#usage-22"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">save_meta</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-describe_codes"></a><div class="section">
+<h3 id="registrystudy-describe-codes-"><code>RegistryStudy$describe_codes()</code><a class="anchor" aria-label="anchor" href="#registrystudy-describe-codes-"></a></h3>
+<p>Print human-readable description of all registered codes.</p><div class="section">
+<h4 id="usage-23">Usage<a class="anchor" aria-label="anchor" href="#usage-23"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">describe_codes</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-summary_table"></a><div class="section">
+<h3 id="registrystudy-summary-table-"><code>RegistryStudy$summary_table()</code><a class="anchor" aria-label="anchor" href="#registrystudy-summary-table-"></a></h3>
+<p>Return a data.table summarizing all registered codes.</p><div class="section">
 <h4 id="usage-24">Usage<a class="anchor" aria-label="anchor" href="#usage-24"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">set_ids</span><span class="op">(</span><span class="va">ids</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>ids</code></dt>
-<dd><p>Vector of person IDs.</p></dd>
-
-
-</dl><p></p></div>
-</div>
-
-</div>
-
-<p></p><hr><a id="method-RegistryStudy-set_batches"></a><div class="section">
-<h3 id="registrystudy-set-batches-"><code>RegistryStudy$set_batches()</code><a class="anchor" aria-label="anchor" href="#registrystudy-set-batches-"></a></h3>
-<p>Set the batch composition directly, one ID vector per
-batch, in the given order. Use it to keep a matched set in one
-batch, which <code>$set_ids()</code> cannot do because it shuffles the IDs.</p>
-<p>An ID MAY be in more than one batch. <code>$save_rawbatch()</code> then
-writes every row of that ID into each batch that holds it. The
-population and summary counts sum over the batches, so they count
-a person in two batches twice. A TTE reads one copy of the person,
-from the first batch that holds the ID. See
-<code><a href="../articles/tte-matched-sets.html">vignette("tte-matched-sets")</a></code>.</p>
-<p>The method stops when rawbatch or skeleton files are on disk and
-the new composition differs from the recorded one. A study with
-no recorded composition, for example a fresh study, compares with
-the composition of the study in its meta file, <code>registrystudy.qs2</code>.
-It stops when that file is absent or holds no composition. With no
-rawbatch or skeleton file on disk, the method records the new
-composition and continues.</p><div class="section">
-<h4 id="usage-25">Usage<a class="anchor" aria-label="anchor" href="#usage-25"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">set_batches</span><span class="op">(</span><span class="va">batches</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>batches</code></dt>
-<dd><p>A non-empty list of non-empty vectors of person IDs.
-An ID MUST NOT repeat within one batch. The batches get the names
-<code>"1"</code> to <code>"n"</code>, as <code>$set_ids()</code> gives them. The method does not
-shuffle the IDs.</p></dd>
-
-
-</dl><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">summary_table</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-14">Returns<a class="anchor" aria-label="anchor" href="#returns-14"></a></h4>
-<p><code>invisible(self)</code>.</p>
+<p>data.table with columns: name, codes, label, generated_columns.</p>
 </div>
 
 </div>
 
-<p></p><hr><a id="method-RegistryStudy-set_matched_sets"></a><div class="section">
-<h3 id="registrystudy-set-matched-sets-"><code>RegistryStudy$set_matched_sets()</code><a class="anchor" aria-label="anchor" href="#registrystudy-set-matched-sets-"></a></h3>
-<p>Set the batch composition from a roster of matched
-sets. Each set stays whole in one batch. Each membership gets its
-own skeleton ID and its own copy of the person's rawbatch rows.</p>
-<p>The method packs the sets into batches in order of first
-appearance of <code>set_id</code>, <code>sets_per_batch</code> sets per batch. The
-batches hold the <code>skeleton_id</code> values of their roster rows, as
-<code>$set_batches()</code> would set them. The guard of <code>$set_batches()</code>
-applies, and the roster is part of the recorded composition. So a
-changed roster stops while rawbatch or skeleton files are on disk.</p>
-<p><code>$save_rawbatch()</code> then writes each rawbatch row of a person once
-for each <code>skeleton_id</code> that person has in the batch. The copy
-carries that <code>skeleton_id</code> in the ID column, and its other columns
-do not change. <code>$save_rawbatch()</code> also writes the roster rows of
-each batch as the rawbatch group <code>"roster"</code>, with the person ID and
-the <code>skeleton_id</code> unchanged. Every phase function reads them as
-<code>batch_data[["roster"]]</code>.</p>
-<p>A TTE built on the study reads one copy of each person: the first
-by (batch, <code>skeleton_id</code>) among the skeleton files it reads. s0
-stops when two copies of a person differ in a column the spec
-reads. See <code><a href="../articles/tte-matched-sets.html">vignette("tte-matched-sets")</a></code>.</p>
-<p>A roster where every <code>skeleton_id</code> equals the person ID gives the
-same rawbatch files as <code>$set_batches()</code> on the same IDs, plus the
-<code>"roster"</code> files, when the person ID has the class of <code>skeleton_id</code>.
-Otherwise the ID column takes the class of <code>skeleton_id</code>, as with
-any other roster.</p><div class="section">
-<h4 id="usage-26">Usage<a class="anchor" aria-label="anchor" href="#usage-26"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">set_matched_sets</span><span class="op">(</span><span class="va">roster</span>, <span class="va">sets_per_batch</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><hr><a id="method-RegistryStudy-population"></a><div class="section">
+<h3 id="registrystudy-population-"><code>RegistryStudy$population()</code><a class="anchor" aria-label="anchor" href="#registrystudy-population-"></a></h3>
+<p>Read a pre-computed population table for one of the
+<code>by</code> specs declared at construction time via
+<code>population_by_specs</code>.</p>
+<p>Population tables are computed automatically at the end of
+<code>$process_skeletons()</code> from the per-batch aggregations stored
+in each meta sidecar, then written as
+<code>population_&lt;spec&gt;.qs2</code> in the skeleton directory. This
+getter just reads that file.</p><div class="section">
+<h4 id="usage-25">Usage<a class="anchor" aria-label="anchor" href="#usage-25"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">population</span><span class="op">(</span><span class="va">by</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>roster</code></dt>
-<dd><p>A data.table with one row per membership and the
-columns <code>id_col</code> (the person ID in the rawbatch data), <code>set_id</code>,
-<code>role</code> (character) and <code>skeleton_id</code>. One <code>skeleton_id</code> MUST map
-to one person ID. A <code>skeleton_id</code> MUST NOT repeat within one batch,
-and MAY repeat across batches. Other columns go into the <code>"roster"</code>
-files unchanged.</p></dd>
-
-      <dt><code>sets_per_batch</code></dt>
-<dd><p>A positive whole number. The number of sets in
-each batch. The last batch MAY hold fewer.</p></dd>
+<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>by</code></dt>
+<dd><p>Character vector of column names. Must match (in any
+order) one of the entries in <code>self$population_by_specs</code>.</p></dd>
 
 
 </dl><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-15">Returns<a class="anchor" aria-label="anchor" href="#returns-15"></a></h4>
-<p><code>invisible(self)</code>.</p>
+<p>The population <code>data.table</code> with columns: <code>isoyear</code>, the
+<code>by</code> columns, and <code>n</code> (unique-person count). Errors if the
+spec was not declared or the file does not exist yet.</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-RegistryStudy-print"></a><div class="section">
+<h3 id="registrystudy-print-"><code>RegistryStudy$print()</code><a class="anchor" aria-label="anchor" href="#registrystudy-print-"></a></h3>
+<p>Print method for RegistryStudy.</p><div class="section">
+<h4 id="usage-26">Usage<a class="anchor" aria-label="anchor" href="#usage-26"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">RegistryStudy</span><span class="op">$</span><span class="fu">print</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>...</code></dt>
+<dd><p>Ignored.</p></dd>
+
+
+</dl><p></p></div>
 </div>
 
 </div>

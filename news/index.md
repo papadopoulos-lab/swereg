@@ -1,5 +1,19 @@
 # Changelog
 
+## swereg 27.3.28
+
+### Internal changes
+
+- **The fifteen expressions with a cyclomatic complexity of 50 or more
+  are now split into smaller functions.** Each new function has a
+  complexity of 15 or less. The split moved the methods of
+  `TTEEnrollment` and `RegistryStudy` out of their `R6Class()` calls.
+  Results, printed output and the public API do not change.
+- **The highest cyclomatic complexity in the package fell from 86 to
+  49.** Issue
+  [\#36](https://github.com/papadopoulos-lab/swereg/issues/36) remains
+  open, because 102 expressions still have a complexity above 15.
+
 ## swereg 27.3.27
 
 ### Breaking changes
