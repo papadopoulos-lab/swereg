@@ -124,9 +124,18 @@ test_that("a cached baseline panel without smd_numeric is marked stale", {
 
   # And export_tables() reaches it: the vapply target is this function.
   # `$export_tables()` is a one-call delegate, so the read sits in the plain
-  # function it calls.
+  # function it calls or in a helper of that function. The name of each helper
+  # starts with the name of the function.
+  ns <- asNamespace("swereg")
+  export_fns <- mget(
+    ls(ns, pattern = "^\\.plan_export_tables(_|$)", all.names = TRUE),
+    envir = ns
+  )
+  expect_true(".plan_export_tables" %in% names(export_fns))
   export_src <- paste(
-    deparse(body(utils::removeSource(swereg:::.plan_export_tables))),
+    unlist(lapply(export_fns, function(f) {
+      deparse(body(utils::removeSource(f)))
+    })),
     collapse = " "
   )
   expect_match(export_src, ".baseline_panel_is_stale", fixed = TRUE)
@@ -275,9 +284,23 @@ test_that("export_tables appends a TOC name and a TOC description in lockstep", 
     n
   }
 
-  fn <- utils::removeSource(swereg:::.plan_export_tables)
-  n_names <- count_appends(body(fn), "toc_names")
-  n_desc <- count_appends(body(fn), "toc_desc")
+  # The function and every helper extracted from it. The name of each helper
+  # starts with the name of the function.
+  ns <- asNamespace("swereg")
+  export_fns <- mget(
+    ls(ns, pattern = "^\\.plan_export_tables(_|$)", all.names = TRUE),
+    envir = ns
+  )
+  expect_true(".plan_export_tables" %in% names(export_fns))
+  count_all <- function(target) {
+    return(sum(vapply(
+      export_fns,
+      function(f) count_appends(body(utils::removeSource(f)), target),
+      integer(1)
+    )))
+  }
+  n_names <- count_all("toc_names")
+  n_desc <- count_all("toc_desc")
 
   expect_gt(n_names, 10L)
   expect_identical(n_names, n_desc)

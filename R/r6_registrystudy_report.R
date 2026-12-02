@@ -324,6 +324,238 @@ RegistryStudy$set("public", "print", function(...) {
   return(invisible(self))
 })
 
+# The paths of the `meta_NNNNN.qs2` sidecars that exist. `n_expected` of 0
+# means that the study has no batches, and the sidecars on disk are listed.
+.study_summary_meta_paths <- function(study, n_expected) {
+  candidates <- if (n_expected > 0L) {
+    seq_len(n_expected)
+  } else {
+    as.integer(sub(
+      "^.*meta_(\\d+)\\.qs2$",
+      "\\1",
+      list.files(study$data_skeleton_dir, pattern = "^meta_\\d+\\.qs2$")
+    ))
+  }
+  meta_paths <- file.path(
+    study$data_skeleton_dir,
+    sprintf("meta_%05d.qs2", candidates)
+  )
+  return(meta_paths[file.exists(meta_paths)])
+}
+
+# fingerprint -> the label the registry carries RIGHT NOW. Used in place of
+# the label stored in each batch's descriptor.
+.study_summary_live_labels <- function(registry) {
+  live_labels <- list()
+  if (length(registry) == 0L) {
+    return(live_labels)
+  }
+  # Fingerprint the WHOLE registry in one call. A derived entry's
+  # fingerprint folds in its upstream primaries, so fingerprinting an
+  # entry on its own would produce a value that matches nothing.
+  fps <- .code_registry_fingerprints(registry)
+  for (k in seq_along(registry)) {
+    if (!is.null(registry[[k]]$label)) {
+      live_labels[[fps[[k]]]] <- registry[[k]]$label
+    }
+  }
+  return(live_labels)
+}
+
+# The empty accumulator of `.study_summary_add_batch()`.
+.study_summary_new_acc <- function() {
+  return(list(
+    n_persons_total = 0L,
+    n_person_weeks_total = 0L,
+    n_person_years_total = 0L,
+    weekly_min = character(0),
+    weekly_max = character(0),
+    annual_min = integer(0),
+    annual_max = integer(0),
+    col_n_persons = list(),
+    col_n_weeks = list(),
+    col_n_years = list(),
+    col_label = list(),
+    col_entry_fp = list(),
+    missing_counts_batches = integer(0),
+    framework_removals_parts = list(),
+    n_batches_with_framework_removals = 0L
+  ))
+}
+
+# One accumulation for two sources. A code entry and a phase-3 step
+# both report `counts` keyed by column, and a character column reports
+# one key per level, named `<column>=<level>`.
+.study_summary_add_counts <- function(acc, counts, label, fingerprint) {
+  for (col in names(counts)) {
+    cnt <- counts[[col]]
+    acc$col_n_persons[[col]] <- (acc$col_n_persons[[col]] %||% 0L) +
+      as.integer(cnt$n_persons_with %||% 0L)
+    acc$col_n_weeks[[col]] <- (acc$col_n_weeks[[col]] %||% 0L) +
+      as.integer(cnt$n_person_weeks_with %||% 0L)
+    acc$col_n_years[[col]] <- (acc$col_n_years[[col]] %||% 0L) +
+      as.integer(cnt$n_person_years_with %||% 0L)
+    acc$col_label[[col]] <- label
+    acc$col_entry_fp[[col]] <- fingerprint
+  }
+  return(acc)
+}
+
+# Add the row totals and the period bounds of one sidecar.
+.study_summary_add_totals <- function(acc, m) {
+  acc$n_persons_total <- acc$n_persons_total + (m$n_persons %||% 0L)
+  acc$n_person_weeks_total <- acc$n_person_weeks_total +
+    (m$n_rows_weekly %||% 0L)
+  acc$n_person_years_total <- acc$n_person_years_total +
+    (m$n_rows_annual %||% 0L)
+  if (!is.na(m$weekly_min_isoyearweek %||% NA)) {
+    acc$weekly_min <- c(acc$weekly_min, m$weekly_min_isoyearweek)
+  }
+  if (!is.na(m$weekly_max_isoyearweek %||% NA)) {
+    acc$weekly_max <- c(acc$weekly_max, m$weekly_max_isoyearweek)
+  }
+  if (!is.na(m$annual_min_isoyear %||% NA)) {
+    acc$annual_min <- c(acc$annual_min, m$annual_min_isoyear)
+  }
+  if (!is.na(m$annual_max_isoyear %||% NA)) {
+    acc$annual_max <- c(acc$annual_max, m$annual_max_isoyear)
+  }
+  return(acc)
+}
+
+# Add the sidecar `m` of the present batch number `i`.
+.study_summary_add_batch <- function(acc, m, i, live_labels) {
+  acc <- .study_summary_add_totals(acc, m)
+  for (fp in names(m$applied_registry %||% list())) {
+    entry <- m$applied_registry[[fp]]
+    if (is.null(entry$counts)) {
+      acc$missing_counts_batches <- c(acc$missing_counts_batches, i)
+      next
+    }
+    # Prefer the CURRENT registry's label over the stored one.
+    # `label` is presentation and is deliberately not in the
+    # fingerprint (swereg 26.11.0), so editing it replays nothing and
+    # the descriptor on disk keeps the label it was written with. The
+    # fingerprint still identifies the entry, so the live label can be
+    # looked up by it and the summary never reports a stale name.
+    acc <- .study_summary_add_counts(
+      acc,
+      entry$counts,
+      live_labels[[fp]] %||% entry$label %||% NA_character_,
+      fp
+    )
+  }
+
+  # Phase-3 columns. `.compute_randvars_counts()` writes the label and
+  # the fingerprint under the names this loop uses, so the record needs
+  # no translation here.
+  for (entry in m$randvars_counts %||% list()) {
+    acc <- .study_summary_add_counts(
+      acc,
+      entry$counts,
+      entry$entry_label,
+      entry$entry_fingerprint
+    )
+  }
+
+  fr <- m$framework_removals
+  if (!is.null(fr) && nrow(fr) > 0L) {
+    k <- length(acc$framework_removals_parts) + 1L
+    acc$framework_removals_parts[[k]] <- fr
+    acc$n_batches_with_framework_removals <-
+      acc$n_batches_with_framework_removals + 1L
+  }
+  return(acc)
+}
+
+# One row per counted column, in the order of the column names.
+.study_summary_columns <- function(acc) {
+  cols <- sort(names(acc$col_n_persons))
+  return(data.table::data.table(
+    column_name = cols,
+    entry_label = unlist(acc$col_label[cols]) %||% character(0),
+    entry_fingerprint = unlist(acc$col_entry_fp[cols]) %||% character(0),
+    n_persons_with = vapply(
+      cols,
+      function(k) acc$col_n_persons[[k]],
+      integer(1)
+    ),
+    n_person_weeks_with = vapply(
+      cols,
+      function(k) acc$col_n_weeks[[k]],
+      integer(1)
+    ),
+    n_person_years_with = vapply(
+      cols,
+      function(k) acc$col_n_years[[k]],
+      integer(1)
+    )
+  ))
+}
+
+# The study-wide totals, with the first and last period of each time scale.
+.study_summary_registry_wide <- function(acc) {
+  return(list(
+    n_persons_total = acc$n_persons_total,
+    n_person_weeks_total = acc$n_person_weeks_total,
+    n_person_years_total = acc$n_person_years_total,
+    weekly_period_min = if (length(acc$weekly_min) == 0L) {
+      NA_character_
+    } else {
+      min(acc$weekly_min)
+    },
+    weekly_period_max = if (length(acc$weekly_max) == 0L) {
+      NA_character_
+    } else {
+      max(acc$weekly_max)
+    },
+    annual_period_min = if (length(acc$annual_min) == 0L) {
+      NA_integer_
+    } else {
+      min(acc$annual_min)
+    },
+    annual_period_max = if (length(acc$annual_max) == 0L) {
+      NA_integer_
+    } else {
+      max(acc$annual_max)
+    },
+    framework_removals = .sum_framework_removals(acc$framework_removals_parts),
+    n_batches_with_framework_removals = acc$n_batches_with_framework_removals
+  ))
+}
+
+# Write the audit-track TSV of a full run. Returns TRUE when it wrote the
+# file, and prints why when it did not.
+.study_summary_write_tsv <- function(study, summary, suppress_below) {
+  if (!summary$meta$is_complete) {
+    cat(sprintf(
+      "TSV skipped: partial run (%d / %d batches present).\n",
+      summary$meta$n_batches_present,
+      summary$meta$n_batches_expected
+    ))
+    return(FALSE)
+  }
+  if (is.null(study$data_summaries_cp)) {
+    cat(
+      "TSV skipped: data_summaries_dir not configured on RegistryStudy.\n"
+    )
+    return(FALSE)
+  }
+  dir_summaries <- study$data_summaries_cp$resolve()
+  ts <- format(Sys.time(), "%Y-%m-%dT%H-%MZ", tz = "UTC")
+  sha <- .swereg_git_short_sha(dir_summaries) %||% "NA"
+  tsv_name <- sprintf(
+    "summary_%s_%s_swereg-%s.tsv",
+    ts,
+    sha,
+    summary$meta$swereg_version
+  )
+  tsv_path <- file.path(dir_summaries, tsv_name)
+  .write_summary_tsv(summary, tsv_path, suppress_below)
+  cat(sprintf("Summary TSV written (audit-track): %s\n", tsv_path))
+  return(TRUE)
+}
+
 # Aggregate per-batch counts from `meta_NNNNN.qs2` sidecars into a
 # study-wide sanity summary and write it to disk. Three artefacts:
 #   * `summary.qs2` in `data_skeleton_dir` (always)
@@ -339,152 +571,24 @@ RegistryStudy$set(
     write_status_txt = TRUE
   ) {
     n_expected <- as.integer(self$n_batches %||% 0L)
-    candidates <- if (n_expected > 0L) {
-      seq_len(n_expected)
-    } else {
-      as.integer(sub(
-        "^.*meta_(\\d+)\\.qs2$",
-        "\\1",
-        list.files(self$data_skeleton_dir, pattern = "^meta_\\d+\\.qs2$")
-      ))
-    }
-    meta_paths <- file.path(
-      self$data_skeleton_dir,
-      sprintf("meta_%05d.qs2", candidates)
-    )
-    meta_paths <- meta_paths[file.exists(meta_paths)]
+    meta_paths <- .study_summary_meta_paths(self, n_expected)
     n_present <- length(meta_paths)
     if (n_expected == 0L) {
       n_expected <- n_present
     }
     is_complete <- (n_present == n_expected && n_expected > 0L)
 
-    n_persons_total <- 0L
-    n_person_weeks_total <- 0L
-    n_person_years_total <- 0L
-    weekly_min <- character(0)
-    weekly_max <- character(0)
-    annual_min <- integer(0)
-    annual_max <- integer(0)
-    col_n_persons <- list()
-    col_n_weeks <- list()
-    col_n_years <- list()
-    col_label <- list()
-    col_entry_fp <- list()
-    missing_counts_batches <- integer(0)
-    framework_removals_parts <- list()
-    n_batches_with_framework_removals <- 0L
-
-    # fingerprint -> the label the registry carries RIGHT NOW. Used below
-    # in place of the label stored in each batch's descriptor.
-    live_labels <- list()
-    local({
-      reg <- self$code_registry %||% list()
-      if (length(reg) == 0L) {
-        return(invisible(NULL))
-      }
-      # Fingerprint the WHOLE registry in one call. A derived entry's
-      # fingerprint folds in its upstream primaries, so fingerprinting an
-      # entry on its own would produce a value that matches nothing.
-      fps <- .code_registry_fingerprints(reg)
-      for (k in seq_along(reg)) {
-        if (!is.null(reg[[k]]$label)) {
-          live_labels[[fps[[k]]]] <<- reg[[k]]$label
-        }
-      }
-      return(invisible(NULL))
-    })
-
-    # One accumulation for two sources. A code entry and a phase-3 step
-    # both report `counts` keyed by column, and a character column reports
-    # one key per level, named `<column>=<level>`.
-    add_counts <- function(counts, label, fingerprint) {
-      for (col in names(counts)) {
-        cnt <- counts[[col]]
-        col_n_persons[[col]] <<- (col_n_persons[[col]] %||% 0L) +
-          as.integer(cnt$n_persons_with %||% 0L)
-        col_n_weeks[[col]] <<- (col_n_weeks[[col]] %||% 0L) +
-          as.integer(cnt$n_person_weeks_with %||% 0L)
-        col_n_years[[col]] <<- (col_n_years[[col]] %||% 0L) +
-          as.integer(cnt$n_person_years_with %||% 0L)
-        col_label[[col]] <<- label
-        col_entry_fp[[col]] <<- fingerprint
-      }
-      return(invisible(NULL))
-    }
-
+    live_labels <- .study_summary_live_labels(self$code_registry %||% list())
+    acc <- .study_summary_new_acc()
     for (i in seq_along(meta_paths)) {
-      m <- qs2_read(meta_paths[i])
-      n_persons_total <- n_persons_total + (m$n_persons %||% 0L)
-      n_person_weeks_total <- n_person_weeks_total + (m$n_rows_weekly %||% 0L)
-      n_person_years_total <- n_person_years_total + (m$n_rows_annual %||% 0L)
-      if (!is.na(m$weekly_min_isoyearweek %||% NA)) {
-        weekly_min <- c(weekly_min, m$weekly_min_isoyearweek)
-      }
-      if (!is.na(m$weekly_max_isoyearweek %||% NA)) {
-        weekly_max <- c(weekly_max, m$weekly_max_isoyearweek)
-      }
-      if (!is.na(m$annual_min_isoyear %||% NA)) {
-        annual_min <- c(annual_min, m$annual_min_isoyear)
-      }
-      if (!is.na(m$annual_max_isoyear %||% NA)) {
-        annual_max <- c(annual_max, m$annual_max_isoyear)
-      }
-      for (fp in names(m$applied_registry %||% list())) {
-        entry <- m$applied_registry[[fp]]
-        if (is.null(entry$counts)) {
-          missing_counts_batches <- c(missing_counts_batches, i)
-          next
-        }
-        # Prefer the CURRENT registry's label over the stored one.
-        # `label` is presentation and is deliberately not in the
-        # fingerprint (swereg 26.11.0), so editing it replays nothing and
-        # the descriptor on disk keeps the label it was written with. The
-        # fingerprint still identifies the entry, so the live label can be
-        # looked up by it and the summary never reports a stale name.
-        add_counts(
-          entry$counts,
-          live_labels[[fp]] %||% entry$label %||% NA_character_,
-          fp
-        )
-      }
-
-      # Phase-3 columns. `.compute_randvars_counts()` writes the label and
-      # the fingerprint under the names this loop uses, so the record needs
-      # no translation here.
-      for (entry in m$randvars_counts %||% list()) {
-        add_counts(entry$counts, entry$entry_label, entry$entry_fingerprint)
-      }
-
-      fr <- m$framework_removals
-      if (!is.null(fr) && nrow(fr) > 0L) {
-        framework_removals_parts[[length(framework_removals_parts) + 1L]] <- fr
-        n_batches_with_framework_removals <- n_batches_with_framework_removals +
-          1L
-      }
-    }
-
-    cols <- sort(names(col_n_persons))
-    columns_dt <- data.table::data.table(
-      column_name = cols,
-      entry_label = unlist(col_label[cols]) %||% character(0),
-      entry_fingerprint = unlist(col_entry_fp[cols]) %||% character(0),
-      n_persons_with = vapply(
-        cols,
-        function(k) col_n_persons[[k]],
-        integer(1)
-      ),
-      n_person_weeks_with = vapply(
-        cols,
-        function(k) col_n_weeks[[k]],
-        integer(1)
-      ),
-      n_person_years_with = vapply(
-        cols,
-        function(k) col_n_years[[k]],
-        integer(1)
+      acc <- .study_summary_add_batch(
+        acc,
+        qs2_read(meta_paths[i]),
+        i,
+        live_labels
       )
-    )
+    }
+    columns_dt <- .study_summary_columns(acc)
 
     summary <- list(
       meta = list(
@@ -493,35 +597,9 @@ RegistryStudy$set(
         n_batches_present = n_present,
         n_batches_expected = n_expected,
         is_complete = is_complete,
-        missing_counts_batches = unique(missing_counts_batches)
+        missing_counts_batches = unique(acc$missing_counts_batches)
       ),
-      registry_wide = list(
-        n_persons_total = n_persons_total,
-        n_person_weeks_total = n_person_weeks_total,
-        n_person_years_total = n_person_years_total,
-        weekly_period_min = if (length(weekly_min) == 0L) {
-          NA_character_
-        } else {
-          min(weekly_min)
-        },
-        weekly_period_max = if (length(weekly_max) == 0L) {
-          NA_character_
-        } else {
-          max(weekly_max)
-        },
-        annual_period_min = if (length(annual_min) == 0L) {
-          NA_integer_
-        } else {
-          min(annual_min)
-        },
-        annual_period_max = if (length(annual_max) == 0L) {
-          NA_integer_
-        } else {
-          max(annual_max)
-        },
-        framework_removals = .sum_framework_removals(framework_removals_parts),
-        n_batches_with_framework_removals = n_batches_with_framework_removals
-      ),
+      registry_wide = .study_summary_registry_wide(acc),
       columns = columns_dt
     )
 
@@ -533,31 +611,7 @@ RegistryStudy$set(
 
     tsv_written <- FALSE
     if (isTRUE(write_tsv)) {
-      if (!is_complete) {
-        cat(sprintf(
-          "TSV skipped: partial run (%d / %d batches present).\n",
-          n_present,
-          n_expected
-        ))
-      } else if (is.null(self$data_summaries_cp)) {
-        cat(
-          "TSV skipped: data_summaries_dir not configured on RegistryStudy.\n"
-        )
-      } else {
-        dir_summaries <- self$data_summaries_cp$resolve()
-        ts <- format(Sys.time(), "%Y-%m-%dT%H-%MZ", tz = "UTC")
-        sha <- .swereg_git_short_sha(dir_summaries) %||% "NA"
-        tsv_name <- sprintf(
-          "summary_%s_%s_swereg-%s.tsv",
-          ts,
-          sha,
-          summary$meta$swereg_version
-        )
-        tsv_path <- file.path(dir_summaries, tsv_name)
-        .write_summary_tsv(summary, tsv_path, suppress_below)
-        cat(sprintf("Summary TSV written (audit-track): %s\n", tsv_path))
-        tsv_written <- TRUE
-      }
+      tsv_written <- .study_summary_write_tsv(self, summary, suppress_below)
     }
     summary$meta$tsv_written <- tsv_written
 

@@ -517,6 +517,76 @@
 }
 
 
+# Is `x` a data.table with at least one row?
+.tte_horizon_is_table <- function(x) {
+  return(data.table::is.data.table(x) && nrow(x) > 0L)
+}
+
+# Replace each of `slots` of `res` that holds a table with `f()` of the table.
+.tte_horizon_map_tables <- function(res, slots, f) {
+  for (s in slots) {
+    if (.tte_horizon_is_table(res[[s]])) {
+      res[[s]] <- f(res[[s]])
+    }
+  }
+  return(res)
+}
+
+# A copy of the table `x`, with each of `cols` that it holds set to `NA`.
+.tte_horizon_na_cols <- function(x, cols) {
+  x <- data.table::copy(x)
+  for (nm in intersect(cols, names(x))) {
+    data.table::set(x, j = nm, value = NA_real_)
+  }
+  return(x)
+}
+
+.HORIZON_RATIO_COLS <- c("IRR", "IRR_lower", "IRR_upper", "IRR_pvalue")
+
+# Withhold one rate ratio table.
+.tte_horizon_withhold_irr <- function(x) {
+  v <- .tte_horizon_na_cols(x, .HORIZON_RATIO_COLS)
+  data.table::set(v, j = "irr_estimable", value = FALSE)
+  return(v)
+}
+
+# Withhold the rows of one curve that lie past the reportable weeks.
+.tte_horizon_withhold_curve <- function(curve, record) {
+  time_col <- setdiff(names(curve), .ACC_CURVE_KNOWN_COLS)
+  time_col <- if ("tstop" %in% time_col) "tstop" else time_col[1L]
+  return(.tte_rd_withhold_rows(
+    data.table::copy(curve),
+    curve[[time_col]] > record$reportable_weeks,
+    record$status
+  ))
+}
+
+# Withhold one stratified rate ratio table and its interaction attributes.
+.tte_horizon_withhold_subgroup <- function(x) {
+  v <- .tte_horizon_na_cols(x, .HORIZON_RATIO_COLS)
+  if ("irr_estimable" %in% names(v)) {
+    data.table::set(v, j = "irr_estimable", value = FALSE)
+  }
+  for (a in c("em_pvalue", "ratio_of_irrs")) {
+    if (!is.null(attr(v, a))) data.table::setattr(v, a, NA_real_)
+  }
+  return(v)
+}
+
+# Withhold one interaction test.
+.tte_horizon_withhold_emtest <- function(em) {
+  for (nm in c("p_value", "ratio_of_irrs", "ratio_lower", "ratio_upper")) {
+    if (!is.null(em[[nm]])) em[[nm]] <- NA_real_
+  }
+  if (.tte_horizon_is_table(em$interaction_coefs)) {
+    em$interaction_coefs <- .tte_horizon_na_cols(
+      em$interaction_coefs,
+      c("estimate", "se", "p")
+    )
+  }
+  return(em)
+}
+
 #' Withhold the effect estimates of one estimand of one ETT result
 #'
 #' Sets the ratios, the risk differences and the numbers needed to treat of
@@ -533,68 +603,23 @@
 #' @noRd
 .tte_horizon_withhold <- function(res, estimand, record) {
   slots <- .HORIZON_SLOTS[[estimand]]
-  is_table <- function(x) data.table::is.data.table(x) && nrow(x) > 0L
-  na_cols <- function(x, cols, value = NA_real_) {
-    for (nm in intersect(cols, names(x))) {
-      data.table::set(x, j = nm, value = value)
-    }
-    return(x)
-  }
-  ratio_cols <- c("IRR", "IRR_lower", "IRR_upper", "IRR_pvalue")
-  for (s in slots$irr) {
-    if (is_table(res[[s]])) {
-      v <- na_cols(data.table::copy(res[[s]]), ratio_cols)
-      data.table::set(v, j = "irr_estimable", value = FALSE)
-      res[[s]] <- v
-    }
-  }
-  for (s in slots$rd) {
-    if (is_table(res[[s]])) {
-      res[[s]] <- .tte_rd_withhold_rows(
-        data.table::copy(res[[s]]),
-        TRUE,
-        record$status
-      )
-    }
-  }
-  for (s in slots$curve) {
-    curve <- res[[s]]
-    if (is_table(curve)) {
-      time_col <- setdiff(names(curve), .ACC_CURVE_KNOWN_COLS)
-      time_col <- if ("tstop" %in% time_col) "tstop" else time_col[1L]
-      res[[s]] <- .tte_rd_withhold_rows(
-        data.table::copy(curve),
-        curve[[time_col]] > record$reportable_weeks,
-        record$status
-      )
-    }
-  }
+  res <- .tte_horizon_map_tables(res, slots$irr, .tte_horizon_withhold_irr)
+  res <- .tte_horizon_map_tables(res, slots$rd, function(x) {
+    return(.tte_rd_withhold_rows(data.table::copy(x), TRUE, record$status))
+  })
+  res <- .tte_horizon_map_tables(res, slots$curve, function(x) {
+    return(.tte_horizon_withhold_curve(x, record))
+  })
   sfx <- paste0("_", estimand, "$")
-  for (s in grep(paste0("^subgroup_.+", sfx), names(res), value = TRUE)) {
-    if (is_table(res[[s]])) {
-      v <- na_cols(data.table::copy(res[[s]]), ratio_cols)
-      if ("irr_estimable" %in% names(v)) {
-        data.table::set(v, j = "irr_estimable", value = FALSE)
-      }
-      for (a in c("em_pvalue", "ratio_of_irrs")) {
-        if (!is.null(attr(v, a))) data.table::setattr(v, a, NA_real_)
-      }
-      res[[s]] <- v
-    }
-  }
+  res <- .tte_horizon_map_tables(
+    res,
+    grep(paste0("^subgroup_.+", sfx), names(res), value = TRUE),
+    .tte_horizon_withhold_subgroup
+  )
   for (s in grep(paste0("^emtest_.+", sfx), names(res), value = TRUE)) {
     em <- res[[s]]
     if (is.list(em) && !isTRUE(em$skipped)) {
-      for (nm in c("p_value", "ratio_of_irrs", "ratio_lower", "ratio_upper")) {
-        if (!is.null(em[[nm]])) em[[nm]] <- NA_real_
-      }
-      if (is_table(em$interaction_coefs)) {
-        em$interaction_coefs <- na_cols(
-          data.table::copy(em$interaction_coefs),
-          c("estimate", "se", "p")
-        )
-      }
-      res[[s]] <- em
+      res[[s]] <- .tte_horizon_withhold_emtest(em)
     }
   }
   return(res)
