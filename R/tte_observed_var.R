@@ -36,26 +36,13 @@
   ))
 }
 
-#' Normalise one `observed_var` declaration.
+#' Refuse an `observed_var` declaration that is not a mapping of known keys.
 #'
-#' The single entry point for the observation contract. The spec parser,
-#' `TTEDesign$new()` and the time-zero qualification all go through it, so one
-#' declaration cannot mean two things in two places.
-#'
-#' @param x The declaration. `NULL` when the caller declares nothing. A list
-#'   with exactly one of `column` or `sentinel`. An already-normalised
-#'   `tte_observed_var` passes through unchanged, so the function is
-#'   idempotent.
+#' @param x The declaration, a value that is not `NULL`.
 #' @param context Character, the name to report in an error message.
-#' @return `NULL` when `x` is `NULL`. Otherwise a `tte_observed_var` list.
+#' @return `NULL`, invisibly.
 #' @noRd
-.tte_observed_var <- function(x, context = "observed_var") {
-  if (is.null(x)) {
-    return(NULL)
-  }
-  if (inherits(x, "tte_observed_var")) {
-    return(x)
-  }
+.tte_observed_check_mapping <- function(x, context) {
   if (!is.list(x) || length(x) == 0L || is.null(names(x))) {
     stop(
       context,
@@ -78,13 +65,17 @@
       call. = FALSE
     )
   }
-  # Test KEY PRESENCE, not value presence. `observed_var: {column: null,
-  # sentinel: row_presence}` is valid YAML and parses to a two-key list whose
-  # `column` value is NULL. A `!is.null()` test reads that as one key and
-  # accepts it. A reader of the YAML sees two claims, so swereg MUST reject
-  # it. `[[` is used throughout, because `$` does partial name matching.
-  has_column <- "column" %in% names(x)
-  has_sentinel <- "sentinel" %in% names(x)
+  return(invisible(NULL))
+}
+
+#' Refuse a declaration that gives both keys, or neither.
+#'
+#' @param has_column Logical scalar, the declaration has the key `column`.
+#' @param has_sentinel Logical scalar, the declaration has the key `sentinel`.
+#' @param context Character, the name to report in an error message.
+#' @return `NULL`, invisibly.
+#' @noRd
+.tte_observed_check_one_key <- function(has_column, has_sentinel, context) {
   if (has_column && has_sentinel) {
     stop(
       context,
@@ -100,29 +91,31 @@
       call. = FALSE
     )
   }
-  if (has_column) {
-    value <- x[["column"]]
-    if (
-      !is.character(value) ||
-        length(value) != 1L ||
-        is.na(value) ||
-        !nzchar(value)
-    ) {
-      stop(
-        context,
-        "$column must be a single non-empty column name.",
-        call. = FALSE
-      )
-    }
-    return(.tte_new_observed_var(column = value))
-  }
-  value <- x[["sentinel"]]
-  if (
-    !is.character(value) ||
-      length(value) != 1L ||
-      is.na(value) ||
-      !nzchar(value)
-  ) {
+  return(invisible(NULL))
+}
+
+#' Test that a value is one non-empty, non-missing string.
+#'
+#' @param value Any value.
+#' @return Logical scalar.
+#' @noRd
+.tte_observed_is_name <- function(value) {
+  return(
+    is.character(value) &&
+      length(value) == 1L &&
+      !is.na(value) &&
+      nzchar(value)
+  )
+}
+
+#' Build the encoding of a declaration with the key `sentinel`.
+#'
+#' @param value The declared sentinel.
+#' @param context Character, the name to report in an error message.
+#' @return A `tte_observed_var` list.
+#' @noRd
+.tte_observed_from_sentinel <- function(value, context) {
+  if (!.tte_observed_is_name(value)) {
     stop(context, "$sentinel must be a single sentinel name.", call. = FALSE)
   }
   if (!value %in% .TTE_OBSERVED_SENTINELS) {
@@ -137,6 +130,49 @@
     )
   }
   return(.tte_new_observed_var(sentinel = value))
+}
+
+#' Normalise one `observed_var` declaration.
+#'
+#' The single entry point for the observation contract. The spec parser,
+#' `TTEDesign$new()` and the time-zero qualification all go through it, so one
+#' declaration cannot mean two things in two places.
+#'
+#' @param x The declaration. `NULL` when the caller declares nothing. A list
+#'   with exactly one of `column` or `sentinel`. An already-normalised
+#'   `tte_observed_var` passes through unchanged, so the function is
+#'   idempotent.
+#' @param context Character, the name to report in an error message.
+#' @return `NULL` when `x` is `NULL`. Otherwise a `tte_observed_var` list.
+#' @noRd
+.tte_observed_var <- function(x, context = "observed_var") {
+  if (is.null(x)) {
+    return(NULL)
+  }
+  if (inherits(x, "tte_observed_var")) {
+    return(x)
+  }
+  .tte_observed_check_mapping(x, context)
+  # Test KEY PRESENCE, not value presence. `observed_var: {column: null,
+  # sentinel: row_presence}` is valid YAML and parses to a two-key list whose
+  # `column` value is NULL. A `!is.null()` test reads that as one key and
+  # accepts it. A reader of the YAML sees two claims, so swereg MUST reject
+  # it. `[[` is used throughout, because `$` does partial name matching.
+  has_column <- "column" %in% names(x)
+  has_sentinel <- "sentinel" %in% names(x)
+  .tte_observed_check_one_key(has_column, has_sentinel, context)
+  if (has_column) {
+    value <- x[["column"]]
+    if (!.tte_observed_is_name(value)) {
+      stop(
+        context,
+        "$column must be a single non-empty column name.",
+        call. = FALSE
+      )
+    }
+    return(.tte_new_observed_var(column = value))
+  }
+  return(.tte_observed_from_sentinel(x[["sentinel"]], context))
 }
 
 #' Read the column name out of an observation encoding.

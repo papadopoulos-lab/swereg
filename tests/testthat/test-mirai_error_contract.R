@@ -82,6 +82,17 @@ test_that("a successful mirai task is NOT flagged as an error", {
   acc
 }
 
+# The plain functions extracted from the save_rawbatch() body. Each scan of the
+# method body below also covers them.
+.SAVE_RAWBATCH_HELPERS <- c(
+  ".rawbatch_check_input",
+  ".rawbatch_prepare_bid",
+  ".rawbatch_bid_payload",
+  ".rawbatch_bid_payload_table",
+  ".rawbatch_bid_payload_list",
+  ".rawbatch_write_serial"
+)
+
 test_that("save_rawbatch() dispatches ONLY via .batch_stream, and owns no mirai profile", {
   # Phase 3 successor of the "never dispatches on mirai's DEFAULT profile"
   # guard. The original defect: daemons(n)/daemons(0) on the default profile
@@ -97,6 +108,10 @@ test_that("save_rawbatch() dispatches ONLY via .batch_stream, and owns no mirai 
 
   # No hand-rolled mirai calls left in the method -- the runner owns transport.
   expect_length(.mirai_dispatch_calls(body(fn)), 0L)
+  for (h in .SAVE_RAWBATCH_HELPERS) {
+    helper <- get(h, envir = asNamespace("swereg"), inherits = FALSE)
+    expect_length(.mirai_dispatch_calls(body(helper)), 0L)
+  }
 
   # Exactly one dispatch, through .batch_stream, carrying NO `compute` argument.
   calls <- .find_symbol_calls(body(fn), ".batch_stream")
@@ -143,6 +158,12 @@ test_that("the rawbatch write goes through the hardened atomic writer, with no i
   )
   expect_no_match(msrc, "file\\.rename")
   expect_no_match(msrc, "qs_save")
+  for (h in .SAVE_RAWBATCH_HELPERS) {
+    helper <- get(h, envir = asNamespace("swereg"), inherits = FALSE)
+    hsrc <- paste(deparse(body(helper)), collapse = "\n")
+    expect_no_match(hsrc, "file\\.rename", info = h)
+    expect_no_match(hsrc, "qs_save", info = h)
+  }
 })
 
 test_that("the payload actually crosses into the daemon", {

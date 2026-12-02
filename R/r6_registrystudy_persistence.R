@@ -65,25 +65,7 @@ RegistryStudy$set(
     }
 
     id_col <- self$id_col
-    # A bare data.table is split by person, so it MUST hold the ID column.
-    # Every path stops without it. A list element without the column goes
-    # whole into every batch.
-    if (data.table::is.data.table(data) && !id_col %in% names(data)) {
-      stop(
-        "save_rawbatch(): the data.table of group '",
-        group,
-        "' has no column `",
-        id_col,
-        "`. Add the person ID, or pass the table as an element of a list.",
-        call. = FALSE
-      )
-    }
-    if (n_workers > 1L && !requireNamespace("mirai", quietly = TRUE)) {
-      stop(
-        "save_rawbatch(n_workers > 1) requires the 'mirai' package",
-        call. = FALSE
-      )
-    }
+    .rawbatch_check_input(data, group, id_col, n_workers)
     n_batches_local <- self$n_batches
 
     # An id in two batches cannot carry one BID. That case takes the subset
@@ -103,62 +85,14 @@ RegistryStudy$set(
         id_col
       )
     } else {
-      id_to_batch <- data.table::data.table(
-        .id_ = unlist(self$batch_id_list, use.names = FALSE),
-        BID = rep.int(seq_len(n_batches_local), lengths(self$batch_id_list))
+      bid <- .rawbatch_bid_payload(
+        data,
+        self$batch_id_list,
+        n_batches_local,
+        id_col
       )
-      data.table::setnames(id_to_batch, ".id_", id_col)
-      data.table::setkeyv(id_to_batch, id_col)
-
-      # Annotate each splittable data.table with BID and key on it.
-      # Both modifications are in-place; peak RAM stays ~1x the table.
-      prepare_dt <- function(dt) {
-        if (!(data.table::is.data.table(dt) && id_col %in% names(dt))) {
-          return(FALSE)
-        }
-        dt[id_to_batch, on = id_col, BID := i.BID]
-        data.table::setkey(dt, BID)
-        return(TRUE)
-      }
-
-      data_is_dt <- data.table::is.data.table(data)
-      if (data_is_dt) {
-        prepared <- prepare_dt(data)
-        payload_for_batch <- function(b) {
-          sl <- data[.(b), nomatch = NULL]
-          if (prepared) {
-            sl[, BID := NULL]
-          }
-          return(sl)
-        }
-        cleanup_caller_state <- function() {
-          if (prepared && "BID" %in% names(data)) return(data[, BID := NULL])
-        }
-      } else {
-        prepared <- vapply(data, prepare_dt, logical(1))
-        payload_for_batch <- function(b) {
-          out <- vector("list", length(data))
-          names(out) <- names(data)
-          for (nm in names(data)) {
-            if (prepared[[nm]]) {
-              sl <- data[[nm]][.(b), nomatch = NULL]
-              sl[, BID := NULL]
-              out[[nm]] <- sl
-            } else {
-              out[[nm]] <- data[[nm]]
-            }
-          }
-          return(out)
-        }
-        cleanup_caller_state <- function() {
-          for (nm in names(data)) {
-            if (prepared[[nm]] && "BID" %in% names(data[[nm]])) {
-              data[[nm]][, BID := NULL]
-            }
-          }
-          return(invisible(NULL))
-        }
-      }
+      payload_for_batch <- bid$payload_for_batch
+      cleanup_caller_state <- bid$cleanup_caller_state
       on.exit(cleanup_caller_state(), add = TRUE)
     }
 
@@ -244,25 +178,13 @@ RegistryStudy$set(
         })
       )
     } else {
-      n_threads <- .safe_n_cores()
-      for (b in seq_len(n_batches_local)) {
-        qs2_write_atomic(
-          payload_for_batch(b),
-          outpaths[b],
-          nthreads = n_threads
-        )
-        cat(
-          "  batch",
-          b,
-          "/",
-          n_batches_local,
-          "(",
-          length(self$batch_id_list[[b]]),
-          "IDs) ->",
-          group,
-          "\n"
-        )
-      }
+      .rawbatch_write_serial(
+        payload_for_batch,
+        outpaths,
+        self$batch_id_list,
+        n_batches_local,
+        group
+      )
     }
 
     self$groups_saved <- sort(unique(c(self$groups_saved, group)))
@@ -780,6 +702,145 @@ RegistryStudy$set("private", ".commit_skeleton_manifest", function(full_run) {
     saved$batch_composition_digest %||%
       .batch_composition_digest(saved$batch_id_list, saved$matched_set_roster)
   )
+}
+
+# The refusals of $save_rawbatch() that depend on the input tables and on the
+# worker count.
+.rawbatch_check_input <- function(data, group, id_col, n_workers) {
+  # A bare data.table is split by person, so it MUST hold the ID column.
+  # Every path stops without it. A list element without the column goes
+  # whole into every batch.
+  if (data.table::is.data.table(data) && !id_col %in% names(data)) {
+    stop(
+      "save_rawbatch(): the data.table of group '",
+      group,
+      "' has no column `",
+      id_col,
+      "`. Add the person ID, or pass the table as an element of a list.",
+      call. = FALSE
+    )
+  }
+  if (n_workers > 1L && !requireNamespace("mirai", quietly = TRUE)) {
+    stop(
+      "save_rawbatch(n_workers > 1) requires the 'mirai' package",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+# Annotate a splittable data.table with BID and key it on BID. TRUE when `dt`
+# is splittable. Both modifications are in-place; peak RAM stays ~1x the table.
+.rawbatch_prepare_bid <- function(dt, id_to_batch, id_col) {
+  if (!(data.table::is.data.table(dt) && id_col %in% names(dt))) {
+    return(FALSE)
+  }
+  dt[id_to_batch, on = id_col, BID := i.BID]
+  data.table::setkey(dt, BID)
+  return(TRUE)
+}
+
+# The payload function of $save_rawbatch() on the BID path, and the function
+# that removes BID from the caller's tables. The caller registers the second
+# with on.exit().
+.rawbatch_bid_payload <- function(data, batch_id_list, n_batches, id_col) {
+  id_to_batch <- data.table::data.table(
+    .id_ = unlist(batch_id_list, use.names = FALSE),
+    BID = rep.int(seq_len(n_batches), lengths(batch_id_list))
+  )
+  data.table::setnames(id_to_batch, ".id_", id_col)
+  data.table::setkeyv(id_to_batch, id_col)
+
+  if (data.table::is.data.table(data)) {
+    prepared <- .rawbatch_prepare_bid(data, id_to_batch, id_col)
+    return(.rawbatch_bid_payload_table(data, prepared))
+  }
+  prepared <- vapply(
+    data,
+    .rawbatch_prepare_bid,
+    logical(1),
+    id_to_batch = id_to_batch,
+    id_col = id_col
+  )
+  return(.rawbatch_bid_payload_list(data, prepared))
+}
+
+# The two functions of .rawbatch_bid_payload() for a bare data.table.
+.rawbatch_bid_payload_table <- function(data, prepared) {
+  payload_for_batch <- function(b) {
+    sl <- data[.(b), nomatch = NULL]
+    if (prepared) {
+      sl[, BID := NULL]
+    }
+    return(sl)
+  }
+  cleanup_caller_state <- function() {
+    if (prepared && "BID" %in% names(data)) return(data[, BID := NULL])
+  }
+  return(list(
+    payload_for_batch = payload_for_batch,
+    cleanup_caller_state = cleanup_caller_state
+  ))
+}
+
+# The two functions of .rawbatch_bid_payload() for a list.
+.rawbatch_bid_payload_list <- function(data, prepared) {
+  payload_for_batch <- function(b) {
+    out <- vector("list", length(data))
+    names(out) <- names(data)
+    for (nm in names(data)) {
+      if (prepared[[nm]]) {
+        sl <- data[[nm]][.(b), nomatch = NULL]
+        sl[, BID := NULL]
+        out[[nm]] <- sl
+      } else {
+        out[[nm]] <- data[[nm]]
+      }
+    }
+    return(out)
+  }
+  cleanup_caller_state <- function() {
+    for (nm in names(data)) {
+      if (prepared[[nm]] && "BID" %in% names(data[[nm]])) {
+        data[[nm]][, BID := NULL]
+      }
+    }
+    return(invisible(NULL))
+  }
+  return(list(
+    payload_for_batch = payload_for_batch,
+    cleanup_caller_state = cleanup_caller_state
+  ))
+}
+
+# The serial write of $save_rawbatch(): one file per batch, in this process.
+.rawbatch_write_serial <- function(
+  payload_for_batch,
+  outpaths,
+  batch_id_list,
+  n_batches,
+  group
+) {
+  n_threads <- .safe_n_cores()
+  for (b in seq_len(n_batches)) {
+    qs2_write_atomic(
+      payload_for_batch(b),
+      outpaths[b],
+      nthreads = n_threads
+    )
+    cat(
+      "  batch",
+      b,
+      "/",
+      n_batches,
+      "(",
+      length(batch_id_list[[b]]),
+      "IDs) ->",
+      group,
+      "\n"
+    )
+  }
+  return(invisible(NULL))
 }
 
 # The payload function of $save_rawbatch() when an id is in more than one
