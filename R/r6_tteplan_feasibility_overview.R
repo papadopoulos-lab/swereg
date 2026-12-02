@@ -277,19 +277,47 @@
   subgroup_counts = list()
 ) {
   x <- .overview_cuts(plan, records, subgroup_counts)
-  # The note of both sheets on the level `missing`, when a row shows it.
-  missing_note <- if (any(x$missing)) {
-    paste0(
+  missing_note <- .overview_missing_note(x)
+  nid <- .tte_not_in_data(plan)
+  k <- plan$spec[["min_expected_events_per_arm_per_year"]]
+  if (!.write_overview_min_events_sheet(wb, x, nid, k, missing_note)) {
+    return(invisible(NULL))
+  }
+  .write_overview_longest_sheet(wb, x, nid, k, missing_note)
+  return(invisible(NULL))
+}
+
+
+#' The note of both grid sheets on the level `missing`
+#'
+#' @param x The cuts of `.overview_cuts()`.
+#' @return Character(1) when a row shows the level `missing`, and otherwise
+#'   `NULL`.
+#' @noRd
+.overview_missing_note <- function(x) {
+  if (any(x$missing)) {
+    return(paste0(
       " The subgroup level ",
       .SUBGROUP_MISSING_LEVEL,
       " holds the person-trials with no value. The rule does not judge it, ",
       "because no estimate is made for it, so its cells read n/a."
-    )
+    ))
   }
-  nid <- .tte_not_in_data(plan)
-  k <- plan$spec[["min_expected_events_per_arm_per_year"]]
+  return(NULL)
+}
 
-  # Minimum events: one row per comparison, one column per outcome and year.
+
+#' Write the Minimum events sheet
+#'
+#' One row per comparison, one column per outcome and year.
+#'
+#' @param x The cuts of `.overview_cuts()`.
+#' @param nid The list of `.tte_not_in_data()`.
+#' @param k The threshold of the specification, or `NULL`.
+#' @param missing_note The note of `.overview_missing_note()`.
+#' @return `FALSE` when the plan has no ETT, and otherwise `TRUE`.
+#' @noRd
+.write_overview_min_events_sheet <- function(wb, x, nid, k, missing_note) {
   sht <- .SHEETS_OVERVIEW[["min_events"]]
   start <- .overview_head(
     wb,
@@ -314,21 +342,65 @@
       red = "- : fails even at 1"
     )
   )
-  n_cmp <- length(x$ids)
-  if (n_cmp == 0L) {
+  if (length(x$ids) == 0L) {
     openxlsx::writeData(wb, sht, "(no ETT)", startRow = start)
-    return(invisible(NULL))
+    return(FALSE)
   }
-  # Two header rows: the outcome over its years, then the years.
-  hdr1 <- c("ID", "Comparison")
-  hdr2 <- c("ID", "Comparison")
-  body <- data.frame(
-    ID = x$ids,
-    Comparison = unname(x$names),
-    stringsAsFactors = FALSE
-  )
-  fills <- list()
-  col <- 2L
+  grid <- .overview_min_events_grid(x, nid, start)
+  .overview_grid_write(wb, sht, start, grid, x, nid, length(x$years), 8)
+  return(TRUE)
+}
+
+
+#' The header rows, ID and name columns of a grid sheet
+#'
+#' @param x The cuts of `.overview_cuts()`.
+#' @return A list: the two header rows `hdr1` and `hdr2`, the `body`
+#'   data.frame, the empty list `fills`, and `col`, the last column written.
+#' @noRd
+.overview_grid_start <- function(x) {
+  return(list(
+    hdr1 = c("ID", "Comparison"),
+    hdr2 = c("ID", "Comparison"),
+    body = data.frame(
+      ID = x$ids,
+      Comparison = unname(x$names),
+      stringsAsFactors = FALSE
+    ),
+    fills = list(),
+    col = 2L
+  ))
+}
+
+
+#' Add the cells of one grid column to the fills
+#'
+#' @param fills A list by fill name of two-column matrices (row, col).
+#' @param f Character, the fill of each row, `NA` for none.
+#' @param start The first row of the grid.
+#' @param col The column.
+#' @return `fills`, with one row added for each row that has a fill.
+#' @noRd
+.overview_add_fills <- function(fills, f, start, col) {
+  for (r in which(!is.na(f))) {
+    fills[[f[r]]] <- rbind(fills[[f[r]]], c(start + 1L + r, col))
+  }
+  return(fills)
+}
+
+
+#' The columns of the Minimum events sheet
+#'
+#' Two header rows: the outcome over its years, then the years.
+#'
+#' @param x The cuts of `.overview_cuts()`.
+#' @param nid The list of `.tte_not_in_data()`.
+#' @param start The first row of the grid.
+#' @return The list of `.overview_grid_start()`, with every column added.
+#' @noRd
+.overview_min_events_grid <- function(x, nid, start) {
+  g <- .overview_grid_start(x)
+  n_cmp <- length(x$ids)
   for (o in x$outcomes) {
     m <- x$cut[[o]]
     shown <- m
@@ -337,22 +409,39 @@
     # A `missing` row reads n/a in every cell, an absent outcome included.
     miss <- seq_len(n_cmp) %in% which(x$missing %in% TRUE)
     for (j in seq_along(x$years)) {
-      col <- col + 1L
-      hdr1 <- c(hdr1, if (j == 1L) o else "")
-      hdr2 <- c(hdr2, x$years[j])
+      g$col <- g$col + 1L
+      g$hdr1 <- c(g$hdr1, if (j == 1L) o else "")
+      g$hdr2 <- c(g$hdr2, x$years[j])
       cells <- if (absent) rep("", n_cmp) else shown[, j]
       cells[miss] <- "n/a"
-      body[[paste0("c", col)]] <- cells
+      g$body[[paste0("c", g$col)]] <- cells
       f <- if (absent) rep("black", n_cmp) else .overview_cut_fill(m[, j])
       f[miss] <- NA
-      for (r in which(!is.na(f))) {
-        fills[[f[r]]] <- rbind(fills[[f[r]]], c(start + 1L + r, col))
-      }
+      g$fills <- .overview_add_fills(g$fills, f, start, g$col)
     }
   }
-  openxlsx::writeData(wb, sht, t(hdr1), startRow = start, colNames = FALSE)
-  openxlsx::writeData(wb, sht, t(hdr2), startRow = start + 1L, colNames = FALSE)
-  openxlsx::writeData(wb, sht, body, startRow = start + 2L, colNames = FALSE)
+  return(g)
+}
+
+
+#' Write a grid into its sheet, with its header style, merges and fills
+#'
+#' @param g The list of `.overview_grid_start()`, with every column added.
+#' @param x The cuts of `.overview_cuts()`.
+#' @param nid The list of `.tte_not_in_data()`.
+#' @param n_sub The number of columns of each outcome.
+#' @param width The width of each column of an outcome.
+#' @noRd
+.overview_grid_write <- function(wb, sht, start, g, x, nid, n_sub, width) {
+  openxlsx::writeData(wb, sht, t(g$hdr1), startRow = start, colNames = FALSE)
+  openxlsx::writeData(
+    wb,
+    sht,
+    t(g$hdr2),
+    startRow = start + 1L,
+    colNames = FALSE
+  )
+  openxlsx::writeData(wb, sht, g$body, startRow = start + 2L, colNames = FALSE)
   openxlsx::addStyle(
     wb,
     sht,
@@ -362,20 +451,21 @@
       halign = "center"
     ),
     rows = start + 0:1,
-    cols = seq_len(col),
+    cols = seq_len(g$col),
     gridExpand = TRUE
   )
   for (j in seq_along(x$outcomes)) {
-    from <- 2L + (j - 1L) * length(x$years) + 1L
-    if (length(x$years) > 1L) {
+    from <- 2L + (j - 1L) * n_sub + 1L
+    if (n_sub > 1L) {
       openxlsx::mergeCells(
         wb,
         sht,
-        cols = from:(from + length(x$years) - 1L),
+        cols = from:(from + n_sub - 1L),
         rows = start
       )
     }
   }
+  fills <- g$fills
   grey_rows <- which(x$ids %in% nid$enrollments)
   if (length(grey_rows) > 0L) {
     fills[["darkgrey"]] <- rbind(
@@ -389,8 +479,8 @@
   openxlsx::setColWidths(
     wb,
     sht,
-    cols = seq_len(col),
-    widths = c(8, 50, rep(8, col - 2L))
+    cols = seq_len(g$col),
+    widths = c(8, 50, rep(width, g$col - 2L))
   )
   openxlsx::freezePane(
     wb,
@@ -398,8 +488,18 @@
     firstActiveRow = start + 2L,
     firstActiveCol = 3L
   )
+  return(invisible(NULL))
+}
 
-  # Longest reportable: the horizon each threshold would report.
+
+#' Write the Longest reportable sheet
+#'
+#' One column per outcome and threshold: the horizon each threshold would
+#' report.
+#'
+#' @inheritParams .write_overview_min_events_sheet
+#' @noRd
+.write_overview_longest_sheet <- function(wb, x, nid, k, missing_note) {
   sht <- .SHEETS_OVERVIEW[["longest"]]
   thr <- sort(unique(c(.LONGEST_THRESHOLDS, if (!is.null(k)) as.numeric(k))))
   start <- .overview_head(
@@ -422,123 +522,122 @@
       red = "none"
     )
   )
-  hdr1 <- c("ID", "Comparison")
-  hdr2 <- c("ID", "Comparison")
-  body <- data.frame(
-    ID = x$ids,
-    Comparison = unname(x$names),
-    stringsAsFactors = FALSE
-  )
-  fills <- list()
-  col <- 2L
+  grid <- .overview_longest_grid(x, nid, k, thr, start)
+  .overview_grid_write(wb, sht, start, grid, x, nid, length(thr), 12)
+  return(invisible(NULL))
+}
+
+
+#' The columns of the Longest reportable sheet
+#'
+#' @param thr Numeric, the thresholds in ascending order.
+#' @inheritParams .overview_min_events_grid
+#' @inheritParams .write_overview_min_events_sheet
+#' @return The list of `.overview_grid_start()`, with every column added.
+#' @noRd
+.overview_longest_grid <- function(x, nid, k, thr, start) {
+  g <- .overview_grid_start(x)
   for (o in x$outcomes) {
-    m <- x$cut[[o]]
-    m_yn <- x$yn[[o]]
     for (th in thr) {
       # A cut is a value of the coarse grid, so it decides only a threshold
       # of that grid. The specification's own threshold reads the stored
       # verdict of the rule instead, which holds for any threshold.
       own <- !is.null(k) && th == as.numeric(k)
-      col <- col + 1L
-      hdr1 <- c(hdr1, if (th == thr[1L]) o else "")
-      hdr2 <- c(hdr2, paste0("threshold ", format(th)))
-      val <- character(n_cmp)
-      for (r in seq_len(n_cmp)) {
-        n <- suppressWarnings(as.numeric(m[r, ]))
-        avail <- which(!is.na(m[r, ]))
-        last <- 0L
-        for (j in seq_along(x$years)) {
-          fails <- if (own) {
-            !identical(m_yn[r, j], "Y")
-          } else {
-            is.na(m[r, j]) || is.na(n[j]) || n[j] < th
-          }
-          if (fails) {
-            break
-          }
-          last <- j
-        }
-        val[r] <- if (length(avail) == 0L) {
-          ""
-        } else if (last == 0L) {
-          "none"
-        } else {
-          x$years[last]
-        }
-        f <- if (length(avail) == 0L) {
-          NA
-        } else if (last == 0L) {
-          "red"
-        } else if (last == max(avail)) {
-          "green"
-        } else {
-          "yellow"
-        }
-        if (o %in% nid$outcomes) {
-          val[r] <- ""
-          f <- "black"
-        }
-        # A `missing` row reads n/a in every cell, an absent outcome included.
-        if (isTRUE(x$missing[r])) {
-          val[r] <- "n/a"
-          f <- NA
-        }
-        if (!is.na(f)) {
-          fills[[f]] <- rbind(fills[[f]], c(start + 1L + r, col))
-        }
-      }
-      body[[paste0("c", col)]] <- val
+      g$col <- g$col + 1L
+      g$hdr1 <- c(g$hdr1, if (th == thr[1L]) o else "")
+      g$hdr2 <- c(g$hdr2, paste0("threshold ", format(th)))
+      res <- .overview_longest_column(x, o, th, own, nid, start, g$col, g$fills)
+      g$fills <- res$fills
+      g$body[[paste0("c", g$col)]] <- res$val
     }
   }
-  openxlsx::writeData(wb, sht, t(hdr1), startRow = start, colNames = FALSE)
-  openxlsx::writeData(wb, sht, t(hdr2), startRow = start + 1L, colNames = FALSE)
-  openxlsx::writeData(wb, sht, body, startRow = start + 2L, colNames = FALSE)
-  openxlsx::addStyle(
-    wb,
-    sht,
-    openxlsx::createStyle(
-      textDecoration = "bold",
-      fgFill = .OVERVIEW_FILL[["grey"]],
-      halign = "center"
-    ),
-    rows = start + 0:1,
-    cols = seq_len(col),
-    gridExpand = TRUE
-  )
-  for (j in seq_along(x$outcomes)) {
-    from <- 2L + (j - 1L) * length(thr) + 1L
-    if (length(thr) > 1L) {
-      openxlsx::mergeCells(
-        wb,
-        sht,
-        cols = from:(from + length(thr) - 1L),
-        rows = start
-      )
+  return(g)
+}
+
+
+#' One column of the Longest reportable sheet
+#'
+#' @param o Character(1), the outcome.
+#' @param th Numeric(1), the threshold.
+#' @param own Logical(1), `TRUE` when `th` is the threshold of the
+#'   specification.
+#' @param col The column.
+#' @param fills A list by fill name of two-column matrices (row, col).
+#' @inheritParams .overview_min_events_grid
+#' @return A list: `val`, the cell of each row, and `fills`.
+#' @noRd
+.overview_longest_column <- function(x, o, th, own, nid, start, col, fills) {
+  m <- x$cut[[o]]
+  m_yn <- x$yn[[o]]
+  n_cmp <- length(x$ids)
+  val <- character(n_cmp)
+  for (r in seq_len(n_cmp)) {
+    cell <- .overview_longest_cell(m, m_yn, r, x$years, th, own)
+    val[r] <- cell$val
+    f <- cell$fill
+    if (o %in% nid$outcomes) {
+      val[r] <- ""
+      f <- "black"
+    }
+    # A `missing` row reads n/a in every cell, an absent outcome included.
+    if (isTRUE(x$missing[r])) {
+      val[r] <- "n/a"
+      f <- NA
+    }
+    if (!is.na(f)) {
+      fills[[f]] <- rbind(fills[[f]], c(start + 1L + r, col))
     }
   }
-  grey_rows <- which(x$ids %in% nid$enrollments)
-  if (length(grey_rows) > 0L) {
-    fills[["darkgrey"]] <- rbind(
-      fills[["darkgrey"]],
-      cbind(start + 1L + grey_rows, 2L)
-    )
+  return(list(val = val, fills = fills))
+}
+
+
+#' The last year up to which every year of a row passes a threshold
+#'
+#' @param m,m_yn The character matrices rows x years of the cuts and of the
+#'   verdicts of the specification's threshold.
+#' @param r The row.
+#' @param n_years The number of years.
+#' @inheritParams .overview_longest_column
+#' @return Integer(1), the index of the year, 0 when the first year fails.
+#' @noRd
+.overview_longest_last <- function(m, m_yn, r, n_years, th, own) {
+  n <- suppressWarnings(as.numeric(m[r, ]))
+  last <- 0L
+  for (j in seq_len(n_years)) {
+    fails <- if (own) {
+      !identical(m_yn[r, j], "Y")
+    } else {
+      is.na(m[r, j]) || is.na(n[j]) || n[j] < th
+    }
+    if (fails) {
+      break
+    }
+    last <- j
   }
-  for (f in names(fills)) {
-    .overview_fill(wb, sht, fills[[f]], f)
+  return(last)
+}
+
+
+#' One cell of the Longest reportable sheet, before the overrides
+#'
+#' @param years Character, the year labels.
+#' @inheritParams .overview_longest_last
+#' @return A list: `val`, the cell, and `fill`, its fill or `NA`.
+#' @noRd
+.overview_longest_cell <- function(m, m_yn, r, years, th, own) {
+  avail <- which(!is.na(m[r, ]))
+  last <- .overview_longest_last(m, m_yn, r, length(years), th, own)
+  if (length(avail) == 0L) {
+    return(list(val = "", fill = NA))
   }
-  openxlsx::setColWidths(
-    wb,
-    sht,
-    cols = seq_len(col),
-    widths = c(8, 50, rep(12, col - 2L))
-  )
-  openxlsx::freezePane(
-    wb,
-    sht,
-    firstActiveRow = start + 2L,
-    firstActiveCol = 3L
-  )
-  return(invisible(NULL))
+  if (last == 0L) {
+    return(list(val = "none", fill = "red"))
+  }
+  return(list(
+    val = years[last],
+    fill = if (last == max(avail)) "green" else "yellow"
+  ))
 }
 
 

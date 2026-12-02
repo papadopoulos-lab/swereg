@@ -330,7 +330,70 @@
   if (!data.table::is.data.table(data)) {
     data <- data.table::as.data.table(data)
   }
+  .t1_check_columns(data, vars, strata)
 
+  weighted <- !is.null(weights)
+  w_full <- .t1_weight_column(data, weights)
+
+  strata_full <- data[[strata]]
+  if (weighted) {
+    has_strata <- !is.na(strata_full) & !is.na(w_full) & w_full > 0
+  } else {
+    has_strata <- !is.na(strata_full)
+  }
+
+  strata_levels <- .t1_strata_levels(strata_full)
+  comparator_value <- strata_levels[1]
+  intervention_value <- strata_levels[2]
+  labels <- .t1_arm_labels(arm_labels, comparator_value, intervention_value)
+
+  strata_chr <- as.character(strata_full)
+  masks <- list(
+    overall = has_strata,
+    comp = has_strata & strata_chr == as.character(comparator_value),
+    int = has_strata & strata_chr == as.character(intervention_value)
+  )
+
+  out_cols <- c("Variable", "Level", "Overall", labels)
+  if (include_smd) out_cols <- c(out_cols, "SMD", "smd_numeric")
+
+  ctx <- list(
+    weighted = weighted,
+    w_full = w_full,
+    masks = masks,
+    comparator_label = labels[[1L]],
+    intervention_label = labels[[2L]],
+    include_smd = include_smd,
+    show_missing = show_missing,
+    digits_num = digits_num,
+    digits_pct = digits_pct
+  )
+  # Weighted totals (sum of weights) -- kept as the percentage denominators,
+  # NOT shown as the head-count.
+  ctx$total_w <- lapply(masks, function(mask) .t1_mask_weight(ctx, mask))
+
+  rows <- .t1_head_rows(ctx)
+  for (var in vars) {
+    rows <- c(rows, .t1_var_rows(ctx, data[[var]], var))
+  }
+
+  out <- data.table::rbindlist(rows)
+  data.table::setcolorder(out, out_cols)
+  data.table::setattr(out, "swereg_type", "table1")
+  data.table::setattr(out, "swereg_arm_labels", c(
+    comparator = labels[[1L]],
+    intervention = labels[[2L]]
+  ))
+  data.table::setattr(out, "class", c("swereg_table1", class(out)))
+  return(out)
+}
+
+
+# --- helpers of .swereg_table1() ---------------------------------------------
+
+#' Stop when the strata column or a variable is not in the data.
+#' @noRd
+.t1_check_columns <- function(data, vars, strata) {
   if (!strata %in% names(data)) {
     stop("strata column '", strata, "' not found in data", call. = FALSE)
   }
@@ -342,24 +405,31 @@
       call. = FALSE
     )
   }
+  return(invisible(NULL))
+}
 
-  weighted <- !is.null(weights)
-  if (weighted) {
-    if (!weights %in% names(data)) {
-      stop("weight column '", weights, "' not found in data", call. = FALSE)
-    }
-    w_full <- data[[weights]]
-  } else {
-    w_full <- NULL
+
+#' The weight column, or NULL for an unweighted table.
+#'
+#' Stops when the weight column is not in the data.
+#' @noRd
+.t1_weight_column <- function(data, weights) {
+  if (is.null(weights)) {
+    return(NULL)
   }
-
-  strata_full <- data[[strata]]
-  if (weighted) {
-    has_strata <- !is.na(strata_full) & !is.na(w_full) & w_full > 0
-  } else {
-    has_strata <- !is.na(strata_full)
+  if (!weights %in% names(data)) {
+    stop("weight column '", weights, "' not found in data", call. = FALSE)
   }
+  return(data[[weights]])
+}
 
+
+#' The two strata levels, comparator first.
+#'
+#' Stops when the strata column has a number of non-missing levels other
+#' than two.
+#' @noRd
+.t1_strata_levels <- function(strata_full) {
   strata_levels <- if (is.factor(strata_full)) {
     levels(strata_full)
   } else if (is.logical(strata_full)) {
@@ -374,302 +444,287 @@
       call. = FALSE
     )
   }
+  return(strata_levels)
+}
 
-  comparator_value <- strata_levels[1]
-  intervention_value <- strata_levels[2]
 
+#' The labels of the comparator and intervention columns, in that order.
+#'
+#' `arm_labels` gives them when it names both arms. Otherwise they are the
+#' strata values.
+#' @noRd
+.t1_arm_labels <- function(arm_labels, comparator_value, intervention_value) {
   if (!is.null(arm_labels) && all(c("intervention", "comparator") %in%
                                    names(arm_labels))) {
-    comparator_label <- as.character(arm_labels[["comparator"]])
-    intervention_label <- as.character(arm_labels[["intervention"]])
-  } else {
-    comparator_label <- as.character(comparator_value)
-    intervention_label <- as.character(intervention_value)
+    return(c(
+      as.character(arm_labels[["comparator"]]),
+      as.character(arm_labels[["intervention"]])
+    ))
   }
-
-  strata_chr <- as.character(strata_full)
-  mask_overall <- has_strata
-  mask_comp <- has_strata & strata_chr == as.character(comparator_value)
-  mask_int <- has_strata & strata_chr == as.character(intervention_value)
-
-  out_cols <- c("Variable", "Level", "Overall", comparator_label, intervention_label)
-  if (include_smd) out_cols <- c(out_cols, "SMD", "smd_numeric")
-
-  rows <- list()
-  add_row <- function(
-    variable,
-    level,
-    overall,
-    comp,
-    int,
-    smd = "",
-    smd_numeric = NA_real_
-  ) {
-    r <- list(
-      Variable = variable,
-      Level = level,
-      Overall = overall
-    )
-    r[[comparator_label]] <- comp
-    r[[intervention_label]] <- int
-    if (include_smd) {
-      r$SMD <- smd
-      # as.numeric() strips the level name that .t1_smd_categorical() carries
-      # through from its named proportion vector.
-      r[["smd_numeric"]] <- as.numeric(smd_numeric)
-    }
-    return(rows[[length(rows) + 1L]] <<- r)
-  }
-
-  # Weighted totals (sum of weights) -- kept as the percentage denominators
-  # below, NOT shown as the head-count.
-  total_w_overall <- if (weighted) sum(w_full[mask_overall], na.rm = TRUE) else sum(mask_overall)
-  total_w_comp <- if (weighted) sum(w_full[mask_comp], na.rm = TRUE) else sum(mask_comp)
-  total_w_int <- if (weighted) sum(w_full[mask_int], na.rm = TRUE) else sum(mask_int)
-
-  # "N" row: real head-count of contributing person-trials in every panel --
-  # including weighted ones, where the sum of weights would otherwise
-  # masquerade as a count. Formatted as a plain integer (weighted = FALSE).
-  add_row(
-    variable = "N",
-    level = "",
-    overall = .t1_fmt_n(sum(mask_overall), FALSE, digits_num),
-    comp = .t1_fmt_n(sum(mask_comp), FALSE, digits_num),
-    int = .t1_fmt_n(sum(mask_int), FALSE, digits_num)
-  )
-  # "Sum of weights" row: the effective weighted total, populated only for
-  # weighted panels. Blank in unweighted panels so all four panels keep an
-  # identical row structure when written side by side.
-  add_row(
-    variable = "Sum of weights",
-    level = "",
-    overall = if (weighted) .t1_fmt_n(total_w_overall, TRUE, digits_num) else "",
-    comp = if (weighted) .t1_fmt_n(total_w_comp, TRUE, digits_num) else "",
-    int = if (weighted) .t1_fmt_n(total_w_int, TRUE, digits_num) else ""
-  )
-
-  # Helper: weighted denominator for a mask (total or non-missing).
-  mask_weight <- function(mask) {
-    return(if (weighted) sum(w_full[mask], na.rm = TRUE) else sum(mask))
-  }
-
-  # When a Missing row is emitted, percentages are over the TOTAL denominator
-  # (including missing), so every level plus the Missing row sums to 100.
-  # When the Missing row is suppressed, percentages are over the NON-MISSING
-  # denominator within each group, so level rows alone sum to 100.
-  total_w_by_group <- list(
-    overall = total_w_overall,
-    comp    = total_w_comp,
-    int     = total_w_int
-  )
-  emit_missing <- show_missing != "none"
-
-  for (var in vars) {
-    x_full <- data[[var]]
-    type <- .t1_var_type(x_full)
-
-    # Overall / per-group missingness counts (used for the Missing row and
-    # for the non-missing denominators when show_missing is FALSE).
-    miss_counts <- list(
-      overall = mask_weight(mask_overall & is.na(x_full)),
-      comp    = mask_weight(mask_comp    & is.na(x_full)),
-      int     = mask_weight(mask_int     & is.na(x_full))
-    )
-    nonmiss_w_by_group <- list(
-      overall = total_w_by_group$overall - miss_counts$overall,
-      comp    = total_w_by_group$comp    - miss_counts$comp,
-      int     = total_w_by_group$int     - miss_counts$int
-    )
-
-    denom_by_group <- if (emit_missing) total_w_by_group else nonmiss_w_by_group
-
-    has_missing <- (miss_counts$overall > 0) ||
-                   (miss_counts$comp    > 0) ||
-                   (miss_counts$int     > 0)
-    emit_missing_row <- switch(
-      show_missing,
-      none = FALSE,
-      when_present = has_missing,
-      always = TRUE
-    )
-
-    if (type == "continuous") {
-      var_label <- paste0(var, " (mean (SD))")
-      s_overall <- .t1_wtd_mean_sd(
-        x_full[mask_overall],
-        if (weighted) w_full[mask_overall] else NULL
-      )
-      s_comp <- .t1_wtd_mean_sd(
-        x_full[mask_comp],
-        if (weighted) w_full[mask_comp] else NULL
-      )
-      s_int <- .t1_wtd_mean_sd(
-        x_full[mask_int],
-        if (weighted) w_full[mask_int] else NULL
-      )
-      smd_num <- if (include_smd) {
-        .t1_smd_continuous(s_comp, s_int)
-      } else {
-        NA_real_
-      }
-      smd_val <- if (include_smd) .t1_fmt_smd(smd_num) else ""
-      add_row(
-        variable = var_label,
-        level = "",
-        overall = .t1_fmt_mean_sd(s_overall$mean, s_overall$sd, digits_num),
-        comp = .t1_fmt_mean_sd(s_comp$mean, s_comp$sd, digits_num),
-        int = .t1_fmt_mean_sd(s_int$mean, s_int$sd, digits_num),
-        smd = smd_val,
-        smd_numeric = smd_num
-      )
-      # Two rows after the mean (SD) row, on the rows the mean reads. Their
-      # empty Variable cell keeps the variable of the mean (SD) row as the key
-      # of every row of the block, the Missing row included.
-      q_by_group <- lapply(
-        list(overall = mask_overall, comp = mask_comp, int = mask_int),
-        function(mask) {
-          return(.t1_wtd_quartiles(
-            x_full[mask],
-            if (weighted) w_full[mask] else NULL
-          ))
-        }
-      )
-      add_row(
-        variable = "",
-        level = "Median (Q1, Q3)",
-        overall = .t1_fmt_median_q(q_by_group$overall, digits_num),
-        comp = .t1_fmt_median_q(q_by_group$comp, digits_num),
-        int = .t1_fmt_median_q(q_by_group$int, digits_num)
-      )
-      add_row(
-        variable = "",
-        level = "Range (min, max)",
-        overall = .t1_fmt_range(q_by_group$overall, digits_num),
-        comp = .t1_fmt_range(q_by_group$comp, digits_num),
-        int = .t1_fmt_range(q_by_group$int, digits_num)
-      )
-      if (emit_missing_row) {
-        add_row(
-          variable = "",
-          level = "Missing",
-          overall = .t1_fmt_count_pct(
-            miss_counts$overall,
-            100 * miss_counts$overall / denom_by_group$overall,
-            weighted, digits_num, digits_pct
-          ),
-          comp = .t1_fmt_count_pct(
-            miss_counts$comp,
-            100 * miss_counts$comp / denom_by_group$comp,
-            weighted, digits_num, digits_pct
-          ),
-          int = .t1_fmt_count_pct(
-            miss_counts$int,
-            100 * miss_counts$int / denom_by_group$int,
-            weighted, digits_num, digits_pct
-          )
-        )
-      }
-      next
-    }
-
-    levels_x <- if (is.factor(x_full)) {
-      levels(x_full)
-    } else if (is.logical(x_full)) {
-      c("FALSE", "TRUE")
-    } else {
-      sort(unique(as.character(stats::na.omit(x_full))))
-    }
-    if (length(levels_x) == 0L) {
-      add_row(var, "(no observed levels)", "", "", "")
-      next
-    }
-    x_chr <- if (is.logical(x_full)) {
-      ifelse(is.na(x_full), NA_character_, as.character(x_full))
-    } else {
-      as.character(x_full)
-    }
-
-    # Raw weighted counts per level per group.
-    counts_by_level <- function(mask) {
-      xv <- x_chr[mask]
-      wv <- if (weighted) w_full[mask] else rep(1, length(xv))
-      ok <- !is.na(xv) & !is.na(wv) & wv > 0
-      return(vapply(levels_x, function(lv) sum(wv[ok & xv == lv]), numeric(1)))
-    }
-    c_overall <- counts_by_level(mask_overall)
-    c_comp    <- counts_by_level(mask_comp)
-    c_int     <- counts_by_level(mask_int)
-
-    # SMD is always computed against non-missing props so it matches the
-    # standardized definition.
-    nm_props <- function(cts, nonmiss_w) {
-      if (is.na(nonmiss_w) || nonmiss_w == 0) return(rep(NA_real_, length(cts)))
-      return(cts / nonmiss_w)
-    }
-    smd_num <- if (include_smd) {
-      .t1_smd_categorical(
-        nm_props(c_comp, nonmiss_w_by_group$comp),
-        nm_props(c_int, nonmiss_w_by_group$int)
-      )
-    } else {
-      NA_real_
-    }
-    smd_val <- if (include_smd) .t1_fmt_smd(smd_num) else ""
-
-    # Percentages as displayed in the table use the chosen denominator.
-    for (j in seq_along(levels_x)) {
-      add_row(
-        variable = if (j == 1L) var else "",
-        level = levels_x[j],
-        overall = .t1_fmt_count_pct(
-          c_overall[j],
-          100 * c_overall[j] / denom_by_group$overall,
-          weighted, digits_num, digits_pct
-        ),
-        comp = .t1_fmt_count_pct(
-          c_comp[j],
-          100 * c_comp[j] / denom_by_group$comp,
-          weighted, digits_num, digits_pct
-        ),
-        int = .t1_fmt_count_pct(
-          c_int[j],
-          100 * c_int[j] / denom_by_group$int,
-          weighted, digits_num, digits_pct
-        ),
-        smd = if (j == 1L) smd_val else "",
-        smd_numeric = if (j == 1L) smd_num else NA_real_
-      )
-    }
-    if (emit_missing_row) {
-      add_row(
-        variable = "",
-        level = "Missing",
-        overall = .t1_fmt_count_pct(
-          miss_counts$overall,
-          100 * miss_counts$overall / denom_by_group$overall,
-          weighted, digits_num, digits_pct
-        ),
-        comp = .t1_fmt_count_pct(
-          miss_counts$comp,
-          100 * miss_counts$comp / denom_by_group$comp,
-          weighted, digits_num, digits_pct
-        ),
-        int = .t1_fmt_count_pct(
-          miss_counts$int,
-          100 * miss_counts$int / denom_by_group$int,
-          weighted, digits_num, digits_pct
-        )
-      )
-    }
-  }
-
-  out <- data.table::rbindlist(rows)
-  data.table::setcolorder(out, out_cols)
-  data.table::setattr(out, "swereg_type", "table1")
-  data.table::setattr(out, "swereg_arm_labels", c(
-    comparator = comparator_label,
-    intervention = intervention_label
+  return(c(
+    as.character(comparator_value),
+    as.character(intervention_value)
   ))
-  data.table::setattr(out, "class", c("swereg_table1", class(out)))
-  return(out)
+}
+
+
+#' The weighted denominator of a mask: the sum of weights, or the row count.
+#' @noRd
+.t1_mask_weight <- function(ctx, mask) {
+  return(if (ctx$weighted) sum(ctx$w_full[mask], na.rm = TRUE) else sum(mask))
+}
+
+
+#' The weights of a mask, or NULL for an unweighted table.
+#' @noRd
+.t1_mask_w <- function(ctx, mask) {
+  return(if (ctx$weighted) ctx$w_full[mask] else NULL)
+}
+
+
+#' One row of the table, as a list keyed by the output columns.
+#' @noRd
+.t1_row <- function(
+  ctx,
+  variable,
+  level,
+  overall,
+  comp,
+  int,
+  smd = "",
+  smd_numeric = NA_real_
+) {
+  r <- list(
+    Variable = variable,
+    Level = level,
+    Overall = overall
+  )
+  r[[ctx$comparator_label]] <- comp
+  r[[ctx$intervention_label]] <- int
+  if (ctx$include_smd) {
+    r$SMD <- smd
+    # as.numeric() strips the level name that .t1_smd_categorical() carries
+    # through from its named proportion vector.
+    r[["smd_numeric"]] <- as.numeric(smd_numeric)
+  }
+  return(r)
+}
+
+
+#' The "N" and "Sum of weights" rows at the top of the table.
+#' @noRd
+.t1_head_rows <- function(ctx) {
+  m <- ctx$masks
+  tw <- ctx$total_w
+  dn <- ctx$digits_num
+  sw <- function(g) {
+    return(if (ctx$weighted) .t1_fmt_n(tw[[g]], TRUE, dn) else "")
+  }
+  return(list(
+    # "N" row: real head-count of contributing person-trials in every panel
+    # -- including weighted ones, where the sum of weights would otherwise
+    # masquerade as a count. Formatted as a plain integer (weighted = FALSE).
+    .t1_row(
+      ctx,
+      variable = "N",
+      level = "",
+      overall = .t1_fmt_n(sum(m$overall), FALSE, dn),
+      comp = .t1_fmt_n(sum(m$comp), FALSE, dn),
+      int = .t1_fmt_n(sum(m$int), FALSE, dn)
+    ),
+    # "Sum of weights" row: the effective weighted total, populated only for
+    # weighted panels. Blank in unweighted panels so all four panels keep an
+    # identical row structure when written side by side.
+    .t1_row(
+      ctx,
+      variable = "Sum of weights",
+      level = "",
+      overall = sw("overall"),
+      comp = sw("comp"),
+      int = sw("int")
+    )
+  ))
+}
+
+
+#' The rows of one variable.
+#'
+#' When a Missing row is emitted, percentages are over the TOTAL denominator
+#' (including missing), so every level plus the Missing row sums to 100.
+#' When the Missing row is suppressed, percentages are over the NON-MISSING
+#' denominator within each group, so level rows alone sum to 100.
+#' @noRd
+.t1_var_rows <- function(ctx, x_full, var) {
+  type <- .t1_var_type(x_full)
+  # Overall / per-group missingness counts (used for the Missing row and
+  # for the non-missing denominators when show_missing is "none").
+  miss_counts <- lapply(ctx$masks, function(mask) {
+    return(.t1_mask_weight(ctx, mask & is.na(x_full)))
+  })
+  nonmiss <- list(
+    overall = ctx$total_w$overall - miss_counts$overall,
+    comp = ctx$total_w$comp - miss_counts$comp,
+    int = ctx$total_w$int - miss_counts$int
+  )
+  denom <- if (ctx$show_missing != "none") ctx$total_w else nonmiss
+  has_missing <- (miss_counts$overall > 0) ||
+    (miss_counts$comp > 0) ||
+    (miss_counts$int > 0)
+  emit_missing_row <- switch(
+    ctx$show_missing,
+    none = FALSE,
+    when_present = has_missing,
+    always = TRUE
+  )
+  miss_row <- if (emit_missing_row) {
+    list(.t1_missing_row(ctx, miss_counts, denom))
+  } else {
+    list()
+  }
+
+  if (type == "continuous") {
+    return(c(.t1_continuous_rows(ctx, x_full, var), miss_row))
+  }
+  levels_x <- if (is.factor(x_full)) {
+    levels(x_full)
+  } else if (is.logical(x_full)) {
+    c("FALSE", "TRUE")
+  } else {
+    sort(unique(as.character(stats::na.omit(x_full))))
+  }
+  if (length(levels_x) == 0L) {
+    return(list(.t1_row(ctx, var, "(no observed levels)", "", "", "")))
+  }
+  return(c(
+    .t1_categorical_rows(ctx, x_full, var, levels_x, nonmiss, denom),
+    miss_row
+  ))
+}
+
+
+#' The Missing row of one variable.
+#' @noRd
+.t1_missing_row <- function(ctx, miss_counts, denom) {
+  cell <- function(g) {
+    return(.t1_fmt_count_pct(
+      miss_counts[[g]],
+      100 * miss_counts[[g]] / denom[[g]],
+      ctx$weighted,
+      ctx$digits_num,
+      ctx$digits_pct
+    ))
+  }
+  return(.t1_row(
+    ctx,
+    variable = "",
+    level = "Missing",
+    overall = cell("overall"),
+    comp = cell("comp"),
+    int = cell("int")
+  ))
+}
+
+
+#' The mean (SD), median (Q1, Q3) and range rows of a continuous variable.
+#' @noRd
+.t1_continuous_rows <- function(ctx, x_full, var) {
+  dn <- ctx$digits_num
+  s <- lapply(ctx$masks, function(mask) {
+    return(.t1_wtd_mean_sd(x_full[mask], .t1_mask_w(ctx, mask)))
+  })
+  smd_num <- if (ctx$include_smd) {
+    .t1_smd_continuous(s$comp, s$int)
+  } else {
+    NA_real_
+  }
+  smd_val <- if (ctx$include_smd) .t1_fmt_smd(smd_num) else ""
+  # Two rows after the mean (SD) row, on the rows the mean reads. Their
+  # empty Variable cell keeps the variable of the mean (SD) row as the key
+  # of every row of the block, the Missing row included.
+  q <- lapply(ctx$masks, function(mask) {
+    return(.t1_wtd_quartiles(x_full[mask], .t1_mask_w(ctx, mask)))
+  })
+  return(list(
+    .t1_row(
+      ctx,
+      variable = paste0(var, " (mean (SD))"),
+      level = "",
+      overall = .t1_fmt_mean_sd(s$overall$mean, s$overall$sd, dn),
+      comp = .t1_fmt_mean_sd(s$comp$mean, s$comp$sd, dn),
+      int = .t1_fmt_mean_sd(s$int$mean, s$int$sd, dn),
+      smd = smd_val,
+      smd_numeric = smd_num
+    ),
+    .t1_row(
+      ctx,
+      variable = "",
+      level = "Median (Q1, Q3)",
+      overall = .t1_fmt_median_q(q$overall, dn),
+      comp = .t1_fmt_median_q(q$comp, dn),
+      int = .t1_fmt_median_q(q$int, dn)
+    ),
+    .t1_row(
+      ctx,
+      variable = "",
+      level = "Range (min, max)",
+      overall = .t1_fmt_range(q$overall, dn),
+      comp = .t1_fmt_range(q$comp, dn),
+      int = .t1_fmt_range(q$int, dn)
+    )
+  ))
+}
+
+
+#' The level rows of a categorical variable.
+#' @noRd
+.t1_categorical_rows <- function(ctx, x_full, var, levels_x, nonmiss, denom) {
+  x_chr <- if (is.logical(x_full)) {
+    ifelse(is.na(x_full), NA_character_, as.character(x_full))
+  } else {
+    as.character(x_full)
+  }
+  # Raw weighted counts per level per group.
+  cts <- lapply(ctx$masks, function(mask) {
+    xv <- x_chr[mask]
+    wv <- if (ctx$weighted) ctx$w_full[mask] else rep(1, length(xv))
+    ok <- !is.na(xv) & !is.na(wv) & wv > 0
+    return(vapply(levels_x, function(lv) sum(wv[ok & xv == lv]), numeric(1)))
+  })
+  # SMD is always computed against non-missing props so it matches the
+  # standardized definition.
+  nm_props <- function(cts, nonmiss_w) {
+    if (is.na(nonmiss_w) || nonmiss_w == 0) return(rep(NA_real_, length(cts)))
+    return(cts / nonmiss_w)
+  }
+  smd_num <- if (ctx$include_smd) {
+    .t1_smd_categorical(
+      nm_props(cts$comp, nonmiss$comp),
+      nm_props(cts$int, nonmiss$int)
+    )
+  } else {
+    NA_real_
+  }
+  smd_val <- if (ctx$include_smd) .t1_fmt_smd(smd_num) else ""
+  # Percentages as displayed in the table use the chosen denominator.
+  cell <- function(g, j) {
+    return(.t1_fmt_count_pct(
+      cts[[g]][j],
+      100 * cts[[g]][j] / denom[[g]],
+      ctx$weighted,
+      ctx$digits_num,
+      ctx$digits_pct
+    ))
+  }
+  return(lapply(seq_along(levels_x), function(j) {
+    return(.t1_row(
+      ctx,
+      variable = if (j == 1L) var else "",
+      level = levels_x[j],
+      overall = cell("overall", j),
+      comp = cell("comp", j),
+      int = cell("int", j),
+      smd = if (j == 1L) smd_val else "",
+      smd_numeric = if (j == 1L) smd_num else NA_real_
+    ))
+  }))
 }
