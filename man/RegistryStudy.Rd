@@ -300,6 +300,21 @@ message if the file is missing.}
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
+    \item \href{#method-RegistryStudy-set_ids}{\code{RegistryStudy$set_ids()}}
+    \item \href{#method-RegistryStudy-set_batches}{\code{RegistryStudy$set_batches()}}
+    \item \href{#method-RegistryStudy-set_matched_sets}{\code{RegistryStudy$set_matched_sets()}}
+    \item \href{#method-RegistryStudy-register_framework}{\code{RegistryStudy$register_framework()}}
+    \item \href{#method-RegistryStudy-register_trim}{\code{RegistryStudy$register_trim()}}
+    \item \href{#method-RegistryStudy-register_randvars}{\code{RegistryStudy$register_randvars()}}
+    \item \href{#method-RegistryStudy-code_registry_fingerprints}{\code{RegistryStudy$code_registry_fingerprints()}}
+    \item \href{#method-RegistryStudy-randvars_hashes}{\code{RegistryStudy$randvars_hashes()}}
+    \item \href{#method-RegistryStudy-pipeline_identity}{\code{RegistryStudy$pipeline_identity()}}
+    \item \href{#method-RegistryStudy-register_codes}{\code{RegistryStudy$register_codes()}}
+    \item \href{#method-RegistryStudy-register_derived_codes}{\code{RegistryStudy$register_derived_codes()}}
+    \item \href{#method-RegistryStudy-apply_codes_to_skeleton}{\code{RegistryStudy$apply_codes_to_skeleton()}}
+    \item \href{#method-RegistryStudy-initialize}{\code{RegistryStudy$new()}}
+    \item \href{#method-RegistryStudy-check_version}{\code{RegistryStudy$check_version()}}
+    \item \href{#method-RegistryStudy-adopt_runtime_state_from}{\code{RegistryStudy$adopt_runtime_state_from()}}
     \item \href{#method-RegistryStudy-save_rawbatch}{\code{RegistryStudy$save_rawbatch()}}
     \item \href{#method-RegistryStudy-load_rawbatch}{\code{RegistryStudy$load_rawbatch()}}
     \item \href{#method-RegistryStudy-load_skeleton}{\code{RegistryStudy$load_skeleton()}}
@@ -312,21 +327,6 @@ message if the file is missing.}
     \item \href{#method-RegistryStudy-summary_table}{\code{RegistryStudy$summary_table()}}
     \item \href{#method-RegistryStudy-population}{\code{RegistryStudy$population()}}
     \item \href{#method-RegistryStudy-print}{\code{RegistryStudy$print()}}
-    \item \href{#method-RegistryStudy-initialize}{\code{RegistryStudy$new()}}
-    \item \href{#method-RegistryStudy-check_version}{\code{RegistryStudy$check_version()}}
-    \item \href{#method-RegistryStudy-register_framework}{\code{RegistryStudy$register_framework()}}
-    \item \href{#method-RegistryStudy-register_trim}{\code{RegistryStudy$register_trim()}}
-    \item \href{#method-RegistryStudy-register_randvars}{\code{RegistryStudy$register_randvars()}}
-    \item \href{#method-RegistryStudy-code_registry_fingerprints}{\code{RegistryStudy$code_registry_fingerprints()}}
-    \item \href{#method-RegistryStudy-randvars_hashes}{\code{RegistryStudy$randvars_hashes()}}
-    \item \href{#method-RegistryStudy-pipeline_identity}{\code{RegistryStudy$pipeline_identity()}}
-    \item \href{#method-RegistryStudy-adopt_runtime_state_from}{\code{RegistryStudy$adopt_runtime_state_from()}}
-    \item \href{#method-RegistryStudy-register_codes}{\code{RegistryStudy$register_codes()}}
-    \item \href{#method-RegistryStudy-register_derived_codes}{\code{RegistryStudy$register_derived_codes()}}
-    \item \href{#method-RegistryStudy-apply_codes_to_skeleton}{\code{RegistryStudy$apply_codes_to_skeleton()}}
-    \item \href{#method-RegistryStudy-set_ids}{\code{RegistryStudy$set_ids()}}
-    \item \href{#method-RegistryStudy-set_batches}{\code{RegistryStudy$set_batches()}}
-    \item \href{#method-RegistryStudy-set_matched_sets}{\code{RegistryStudy$set_matched_sets()}}
     \item \href{#method-RegistryStudy-load_skeleton_meta}{\code{RegistryStudy$load_skeleton_meta()}}
     \item \href{#method-RegistryStudy-skeleton_meta_path}{\code{RegistryStudy$skeleton_meta_path()}}
     \item \href{#method-RegistryStudy-skeleton_pipeline_hashes}{\code{RegistryStudy$skeleton_pipeline_hashes()}}
@@ -335,6 +335,605 @@ message if the file is missing.}
     \item \href{#method-RegistryStudy-clone}{\code{RegistryStudy$clone()}}
   }
 }
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-set_ids"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-set_ids}{}}}
+\subsection{\code{RegistryStudy$set_ids()}}{
+  Set IDs and split into batches. The guard of
+\verb{$set_batches()} applies.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$set_ids(ids)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{ids}}{Vector of person IDs.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-set_batches"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-set_batches}{}}}
+\subsection{\code{RegistryStudy$set_batches()}}{
+  Set the batch composition directly, one ID vector per
+batch, in the given order. Use it to keep a matched set in one
+batch, which \verb{$set_ids()} cannot do because it shuffles the IDs.
+
+An ID MAY be in more than one batch. \verb{$save_rawbatch()} then
+writes every row of that ID into each batch that holds it. The
+population and summary counts sum over the batches, so they count
+a person in two batches twice. A TTE reads one copy of the person,
+from the first batch that holds the ID. See
+\code{vignette("tte-matched-sets")}.
+
+The method stops when rawbatch or skeleton files are on disk and
+the new composition differs from the recorded one. A study with
+no recorded composition, for example a fresh study, compares with
+the composition of the study in its meta file, \code{registrystudy.qs2}.
+It stops when that file is absent or holds no composition. With no
+rawbatch or skeleton file on disk, the method records the new
+composition and continues.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$set_batches(batches)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{batches}}{A non-empty list of non-empty vectors of person IDs.
+An ID MUST NOT repeat within one batch. The batches get the names
+\code{"1"} to \code{"n"}, as \verb{$set_ids()} gives them. The method does not
+shuffle the IDs.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{invisible(self)}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-set_matched_sets"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-set_matched_sets}{}}}
+\subsection{\code{RegistryStudy$set_matched_sets()}}{
+  Set the batch composition from a roster of matched
+sets. Each set stays whole in one batch. Each membership gets its
+own skeleton ID and its own copy of the person's rawbatch rows.
+
+The method packs the sets into batches in order of first
+appearance of \code{set_id}, \code{sets_per_batch} sets per batch. The
+batches hold the \code{skeleton_id} values of their roster rows, as
+\verb{$set_batches()} would set them. The guard of \verb{$set_batches()}
+applies, and the roster is part of the recorded composition. So a
+changed roster stops while rawbatch or skeleton files are on disk.
+
+\verb{$save_rawbatch()} then writes each rawbatch row of a person once
+for each \code{skeleton_id} that person has in the batch. The copy
+carries that \code{skeleton_id} in the ID column, and its other columns
+do not change. \verb{$save_rawbatch()} also writes the roster rows of
+each batch as the rawbatch group \code{"roster"}, with the person ID and
+the \code{skeleton_id} unchanged. Every phase function reads them as
+\code{batch_data[["roster"]]}.
+
+A TTE built on the study reads one copy of each person: the first
+by (batch, \code{skeleton_id}) among the skeleton files it reads. s0
+stops when two copies of a person differ in a column the spec
+reads. See \code{vignette("tte-matched-sets")}.
+
+A roster where every \code{skeleton_id} equals the person ID gives the
+same rawbatch files as \verb{$set_batches()} on the same IDs, plus the
+\code{"roster"} files, when the person ID has the class of \code{skeleton_id}.
+Otherwise the ID column takes the class of \code{skeleton_id}, as with
+any other roster.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$set_matched_sets(roster, sets_per_batch)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{roster}}{A data.table with one row per membership and the
+columns \code{id_col} (the person ID in the rawbatch data), \code{set_id},
+\code{role} (character) and \code{skeleton_id}. One \code{skeleton_id} MUST map
+to one person ID. A \code{skeleton_id} MUST NOT repeat within one batch,
+and MAY repeat across batches. Other columns go into the \code{"roster"}
+files unchanged.}
+      \item{\code{sets_per_batch}}{A positive whole number. The number of sets in
+each batch. The last batch MAY hold fewer.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{invisible(self)}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-register_framework"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-register_framework}{}}}
+\subsection{\code{RegistryStudy$register_framework()}}{
+  Register the framework function (phase 1). Called once
+per batch at the start of \verb{$process_skeletons()}, with signature
+\verb{function(batch_data, config)}, returns a fresh \code{data.table}
+containing the base time grid + censoring. Everything downstream
+builds on this output. A change to the function body or formals
+triggers a full rebuild of every batch on the next
+\verb{$process_skeletons()} run.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$register_framework(fn)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{fn}}{A function of signature \verb{(batch_data, config)} returning
+a \code{data.table}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{invisible(self)}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-register_trim"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-register_trim}{}}}
+\subsection{\code{RegistryStudy$register_trim()}}{
+  Register the trim function (phase 1b). A study may
+register at most one. It runs immediately after the framework
+and before the code registry, so every code entry sees the row
+set the trim leaves behind.
+
+\verb{$register_trim()} stops on a second call, naming the trim
+already registered. \verb{$register_framework()} overwrites in the
+same situation. The two differ deliberately. A study has one
+framework by construction. A second \verb{$register_trim()} call is a
+script that means to delete rows in two places.
+
+This is the one declared place in the pipeline that MAY delete
+skeleton rows. Phase 3 MUST NOT: its rewind drops columns and
+cannot restore rows.
+
+\code{fn} runs exactly once per rebuild, on a fresh base. It never
+sees data it already trimmed, so it MAY delete a fixed count or
+a fraction. An edit to a randvars step or to a code entry
+rebuilds nothing and therefore re-runs no trim.
+
+A change to \code{body(fn)} or \code{formals(fn)} rebuilds the base
+skeleton of every batch. So does adding a trim to a study that
+had none, and so does removing one.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$register_trim(fn)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{fn}}{A function of signature \verb{(skeleton, batch_data, config)}
+returning a \code{data.table}. \verb{$process_skeletons()} rebinds the
+skeleton data to what it returns, and stops when it returns
+anything else.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{invisible(self)}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-register_randvars"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-register_randvars}{}}}
+\subsection{\code{RegistryStudy$register_randvars()}}{
+  Register one phase-3 "random variables" step. Phase 3
+is an ordered sequence of user-supplied functions; each call to
+\verb{$register_randvars()} appends one step to the end of the
+sequence. Registration order is execution order at
+\verb{$process_skeletons()} time.
+
+Signature of \code{fn}: \verb{function(skeleton, batch_data, config)}. It
+mutates \code{skeleton} in place and must ONLY ADD columns (never
+modifying or deleting existing ones -- the drop-and-replay
+tracking depends on this invariant).
+
+Phase 3 runs after phase 2, so \code{fn} MAY read a code registry
+column.
+
+An edit to \code{fn}'s body, under the same \code{name}, changes the step's
+hash. It replays this step and every step after it. A change to
+the framework function, or to any code registry entry, replays
+the whole sequence: \verb{$randvars_hashes()} folds both into every
+step's hash.
+
+\code{fn} MUST NOT change the row count.
+\code{Skeleton$sync_randvars()} compares the row count before and
+after every replayed step. It stops the run when the count
+moves, and it names the step. Register a row filter with
+\verb{$register_trim()} instead. The trim runs on a fresh base,
+before the code registry, so every later phase sees the rows it
+leaves.
+
+Nothing checks the add-only contract. Rewind drops the columns a
+step recorded. It cannot restore a column the step overwrote.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$register_randvars(name, fn)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{Character scalar. The user-facing step name. Used as
+the key in \code{Skeleton$randvars_state} and in the divergence-point
+comparison.}
+      \item{\code{fn}}{A function of signature \verb{(skeleton, batch_data, config)}.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{invisible(self)}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-code_registry_fingerprints"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-code_registry_fingerprints}{}}}
+\subsection{\code{RegistryStudy$code_registry_fingerprints()}}{
+  Return the xxhash64 fingerprint of every entry in
+\code{self$code_registry}, in registry order.
+
+Primary entries: fingerprint depends on
+\verb{(codes, groups, fn_args, combine_as)} and on the hash of the
+entry's \code{fn}. Two primary entries produce the same fingerprint,
+and are therefore treated as "the same entry" across runs, only
+when all five agree. An edit to a registered code function's body
+re-applies that entry. \code{label} is NOT included: it is
+presentation, and editing it replays nothing.
+
+Derived entries: fingerprint depends on \verb{(codes, from, as)} PLUS
+the fingerprints of every upstream primary entry whose output
+prefix is referenced in \code{from}. This cascades invalidation when
+an upstream primary's \code{fn_args} / \code{groups} / \code{codes} change,
+without requiring the user to touch the derived entry. Computed
+in a two-pass walk: primary fingerprints first, then derived
+fingerprints using the already-computed upstream fingerprints.
+
+Used by \code{Skeleton$sync_with_registry()} for incremental
+per-entry add/drop.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$code_registry_fingerprints()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Character vector of fingerprints.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-randvars_hashes"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-randvars_hashes}{}}}
+\subsection{\code{RegistryStudy$randvars_hashes()}}{
+  Return one hash per registered phase-3 step, named by
+step name and in registration order.
+
+Each step's hash folds in four inputs. They are the step
+function's own body and formals, the framework function's hash,
+the trim function's identity, and the code registry fingerprint
+set. Every step takes the same framework, trim and code registry
+components. So a change to any of the three diverges at step 1,
+and \code{Skeleton$sync_randvars()} replays the whole sequence.
+
+The framework component is \code{NA_character_} when no framework
+function is registered. The trim component is
+\code{"__swereg_no_trim__"} when no trim function is registered.
+
+Two inputs are NOT covered. A change to either one replays
+nothing:
+\itemize{
+\item Whatever a registered function calls or reads. Each hash
+covers that function's own body and formals. It does not
+follow a call into a helper, and it does not read a variable
+the function captured from its environment.
+\item The rawbatch data. Nothing hashes raw content, so new raw data
+alone replays nothing.
+}
+
+\verb{$pipeline_identity()} and \verb{$process_skeletons()} both call this.
+\verb{$process_skeletons()} passes the result to
+\code{Skeleton$sync_randvars()}, which stores each step's hash in
+\code{Skeleton$randvars_state} and compares it on the next run.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$randvars_hashes()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    Named character vector of xxhash64 digests, parallel to
+\code{self$randvars_fns}. \code{character(0)} when no step is registered.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-pipeline_identity"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-pipeline_identity}{}}}
+\subsection{\code{RegistryStudy$pipeline_identity()}}{
+  This study's current pipeline identity: the five
+components that decide what a freshly-built skeleton looks like,
+each normalized so that two representations of the same pipeline
+compare equal.
+
+The components are \code{framework}, \code{trim}, \code{phase_order}, \code{randvars}
+and \code{codes}. \code{codes} is a SORTED SET of code-entry fingerprints,
+because \code{Skeleton$sync_with_registry()} applies entries by set
+difference: a re-applied entry moves to the end of the stored
+registry while naming an unchanged pipeline. The other four stay
+ordered, because for those the order is semantic.
+
+\code{identical(sk$pipeline_identity(), study$pipeline_identity())} is
+necessary for a synced skeleton. It is not sufficient. Unequal
+components mean the skeleton is definitely stale. Equal ones mean
+only that nothing changed among those five inputs.
+
+Two inputs sit outside the identity: the rawbatch data, and
+whatever a registered function calls or reads from its
+environment. A change to either one leaves the identity equal
+over a stale skeleton. \verb{$randvars_hashes()} says why.
+
+\code{.PHASE_ORDER} is a package constant, so it never discriminates
+between two studies. It discriminates on the SKELETON side, where
+an old skeleton reads \code{NULL}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$pipeline_identity()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A named list with elements \code{framework}, \code{trim},
+\code{phase_order}, \code{randvars} and \code{codes}.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-register_codes"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-register_codes}{}}}
+\subsection{\code{RegistryStudy$register_codes()}}{
+  Register code definitions for the code registry.
+
+Each call declares codes, the function to apply them, which batch data
+groups to use, and optional prefixing/combining. Appends to
+\code{self$code_registry}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$register_codes(
+  codes,
+  fn,
+  groups,
+  fn_args = list(),
+  combine_as = NULL,
+  label = NULL
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{codes}}{Named list of code vectors (e.g. ICD-10, ATC, operation codes).}
+      \item{\code{fn}}{Function to call (e.g. \code{add_diagnoses}, \code{add_rx}).}
+      \item{\code{groups}}{Named list mapping prefixes to group names. Unnamed elements
+get no prefix. Each element is a character vector of group names to
+rbindlist before calling \code{fn}.}
+      \item{\code{fn_args}}{Named list of extra arguments to pass to \code{fn}
+(e.g. \code{list(source = "atc")}).}
+      \item{\code{combine_as}}{Character or NULL. If non-NULL, also run \code{fn} on all
+groups combined, using this as the prefix.}
+      \item{\code{label}}{Character. Human-readable label for describe_codes() output.
+Defaults to deparse(substitute(fn)). Presentation only: it is NOT
+part of the entry's fingerprint, so editing it replays nothing.
+
+The call STOPS on either of two conflicts. It stops when \code{groups}
+names a group that is not in the study's \code{group_names}, because
+\verb{$load_rawbatch()} reads one file per name there. It stops when the
+entry would generate a column an already-registered entry generates,
+because \verb{$drop_code_entry()} removes exactly the columns an entry
+declares.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-register_derived_codes"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-register_derived_codes}{}}}
+\subsection{\code{RegistryStudy$register_derived_codes()}}{
+  Register a derived code entry: one that doesn't read
+rawbatch data, but instead ORs together already-existing
+skeleton columns from earlier primary entries.
+
+For each name \verb{<nm>} in \code{codes}, a new column \verb{<as>_<nm>} is
+written as \code{Reduce("|", list(get("<from[1]>_<nm>"), ...))}. The
+\code{codes} list pattern values are ignored at apply time but DO
+participate in the fingerprint, so editing the code list
+triggers replay. The fingerprint also folds in the fingerprints
+of every upstream primary entry whose output prefix appears in
+\code{from}, so upstream behavior edits (e.g. \code{cod_type} on an
+\code{add_cods} primary) cascade into derived replay automatically.
+
+The derived entry runs in registration order during phase-2
+sync, so any primary registrations whose output columns it
+references MUST be registered BEFORE this call.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$register_derived_codes(codes, from, as)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{codes}}{Named list. Keys name the output columns' suffixes;
+the pattern values are ignored at apply time.}
+      \item{\code{from}}{Character vector of source prefixes (e.g.
+\code{c("os", "dorsu", "dorsm")}).}
+      \item{\code{as}}{Character scalar: the output column prefix.
+
+The call STOPS when the entry would generate a column an
+already-registered entry generates. Every entry owns its output
+columns alone.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-apply_codes_to_skeleton"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-apply_codes_to_skeleton}{}}}
+\subsection{\code{RegistryStudy$apply_codes_to_skeleton()}}{
+  Apply all registered codes to a skeleton data.table.
+Thin loop over \code{self$code_registry} that delegates per-entry work
+to the file-level \code{.apply_code_entry_impl()} helper. Kept for
+backwards-compatible "apply everything at once" callers; the
+incremental code-registry sync inside the Skeleton R6 class
+calls \code{.apply_code_entry_impl()} directly on one entry at a time.
+
+The method reserves the column slots the whole registry needs, then
+applies each entry. It writes the result back to \code{skeleton} where
+the caller passed a variable. Where the caller passed an expression
+there is no binding to write to, so \strong{use the return value}.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$apply_codes_to_skeleton(skeleton, batch_data)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{skeleton}}{data.table. The person-week skeleton to write to.}
+      \item{\code{batch_data}}{Named list of data.tables from load_rawbatch().}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The skeleton, invisibly. It is the same object the caller
+passed while that object had a free column slot for every new
+column, and a new object otherwise.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-initialize}{}}}
+\subsection{\code{RegistryStudy$new()}}{
+  Create a new RegistryStudy object.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$new(
+  data_rawbatch_dir,
+  group_names = c("lmed", "inpatient", "outpatient", "cancer", "dors", "other"),
+  data_skeleton_dir = data_rawbatch_dir,
+  data_meta_dir = data_rawbatch_dir,
+  data_raw_dir = NULL,
+  data_summaries_dir = NULL,
+  batch_size = 1000L,
+  seed = 4L,
+  id_col = "lopnr",
+  population_by_specs = list()
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{data_rawbatch_dir}}{Character vector of candidate paths for
+rawbatch files. The first existing path is used; a single non-existing
+path is created automatically.}
+      \item{\code{group_names}}{Character vector of rawbatch group names.}
+      \item{\code{data_skeleton_dir}}{Character vector of candidate paths for
+skeleton output. Defaults to same candidates as \code{data_rawbatch_dir}.}
+      \item{\code{data_meta_dir}}{Character vector of candidate paths for the
+metadata directory holding \code{registrystudy.qs2}. Defaults to same
+candidates as \code{data_rawbatch_dir} (backward compatible). Pass an
+explicit value -- e.g. the parent of rawbatch -- to keep the
+singleton control file out of the per-batch data directory.}
+      \item{\code{data_raw_dir}}{Character vector of candidate paths for raw registry
+files (optional). NULL if raw data paths are managed externally.}
+      \item{\code{data_summaries_dir}}{Optional character vector of candidate
+paths for the audit-track summaries directory (typically inside
+the project git repo, e.g. \verb{dev/summaries/}). When NULL
+(default), \verb{$compute_summary()} still writes \code{summary.qs2} and
+\code{status.txt} to the skeleton directory but skips the
+git-tracked TSV.}
+      \item{\code{batch_size}}{Integer. Number of IDs per batch. Default: 1000L.}
+      \item{\code{seed}}{Integer. Shuffle seed.}
+      \item{\code{id_col}}{Character. Person ID column name.}
+      \item{\code{population_by_specs}}{Optional list of character vectors. Each
+element declares one \code{by} aggregation pre-computed during
+\verb{$process_skeletons()} and stored in each batch's meta sidecar
+for fast \verb{$population(by)} access. Example:
+\code{list(c("rd_age_continuous"), c("rd_age_continuous", "ri_is_amab"))}.
+Default: empty list.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-check_version"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-check_version}{}}}
+\subsection{\code{RegistryStudy$check_version()}}{
+  Check if this object's schema version matches the current
+class version. Errors if the object was saved with an older schema.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$check_version()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{invisible(TRUE)} if versions match. Errors otherwise with an
+actionable migration message.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-RegistryStudy-adopt_runtime_state_from"></a>}}
+\if{latex}{\out{\hypertarget{method-RegistryStudy-adopt_runtime_state_from}{}}}
+\subsection{\code{RegistryStudy$adopt_runtime_state_from()}}{
+  Copy runtime state (IDs, batch list, saved groups)
+from another \code{RegistryStudy} into this one, WITHOUT touching
+config fields (group_names, code_registry, directory candidates,
+framework/randvars registration, schema version, etc.).
+
+Use case: in \code{run_generic_create_datasets_v2.R}, the generator
+script constructs a fresh study every run with the current
+in-memory config, then on re-runs calls
+\verb{$adopt_runtime_state_from(qs2_read(self$meta_file))} to pick up
+batch ids and saved-group state without silently adopting a
+stale code registry or group name list.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{RegistryStudy$adopt_runtime_state_from(other)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{other}}{Another \code{RegistryStudy} to copy runtime state from.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    \code{invisible(self)}.
+  }
+}
+
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-RegistryStudy-save_rawbatch"></a>}}
 \if{latex}{\out{\hypertarget{method-RegistryStudy-save_rawbatch}{}}}
@@ -602,605 +1201,6 @@ spec was not declared or the file does not exist yet.
       \item{\code{...}}{Ignored.}
     }
     \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-initialize"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-initialize}{}}}
-\subsection{\code{RegistryStudy$new()}}{
-  Create a new RegistryStudy object.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$new(
-  data_rawbatch_dir,
-  group_names = c("lmed", "inpatient", "outpatient", "cancer", "dors", "other"),
-  data_skeleton_dir = data_rawbatch_dir,
-  data_meta_dir = data_rawbatch_dir,
-  data_raw_dir = NULL,
-  data_summaries_dir = NULL,
-  batch_size = 1000L,
-  seed = 4L,
-  id_col = "lopnr",
-  population_by_specs = list()
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{data_rawbatch_dir}}{Character vector of candidate paths for
-rawbatch files. The first existing path is used; a single non-existing
-path is created automatically.}
-      \item{\code{group_names}}{Character vector of rawbatch group names.}
-      \item{\code{data_skeleton_dir}}{Character vector of candidate paths for
-skeleton output. Defaults to same candidates as \code{data_rawbatch_dir}.}
-      \item{\code{data_meta_dir}}{Character vector of candidate paths for the
-metadata directory holding \code{registrystudy.qs2}. Defaults to same
-candidates as \code{data_rawbatch_dir} (backward compatible). Pass an
-explicit value -- e.g. the parent of rawbatch -- to keep the
-singleton control file out of the per-batch data directory.}
-      \item{\code{data_raw_dir}}{Character vector of candidate paths for raw registry
-files (optional). NULL if raw data paths are managed externally.}
-      \item{\code{data_summaries_dir}}{Optional character vector of candidate
-paths for the audit-track summaries directory (typically inside
-the project git repo, e.g. \verb{dev/summaries/}). When NULL
-(default), \verb{$compute_summary()} still writes \code{summary.qs2} and
-\code{status.txt} to the skeleton directory but skips the
-git-tracked TSV.}
-      \item{\code{batch_size}}{Integer. Number of IDs per batch. Default: 1000L.}
-      \item{\code{seed}}{Integer. Shuffle seed.}
-      \item{\code{id_col}}{Character. Person ID column name.}
-      \item{\code{population_by_specs}}{Optional list of character vectors. Each
-element declares one \code{by} aggregation pre-computed during
-\verb{$process_skeletons()} and stored in each batch's meta sidecar
-for fast \verb{$population(by)} access. Example:
-\code{list(c("rd_age_continuous"), c("rd_age_continuous", "ri_is_amab"))}.
-Default: empty list.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-check_version"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-check_version}{}}}
-\subsection{\code{RegistryStudy$check_version()}}{
-  Check if this object's schema version matches the current
-class version. Errors if the object was saved with an older schema.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$check_version()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{invisible(TRUE)} if versions match. Errors otherwise with an
-actionable migration message.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-register_framework"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-register_framework}{}}}
-\subsection{\code{RegistryStudy$register_framework()}}{
-  Register the framework function (phase 1). Called once
-per batch at the start of \verb{$process_skeletons()}, with signature
-\verb{function(batch_data, config)}, returns a fresh \code{data.table}
-containing the base time grid + censoring. Everything downstream
-builds on this output. A change to the function body or formals
-triggers a full rebuild of every batch on the next
-\verb{$process_skeletons()} run.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$register_framework(fn)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{fn}}{A function of signature \verb{(batch_data, config)} returning
-a \code{data.table}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{invisible(self)}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-register_trim"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-register_trim}{}}}
-\subsection{\code{RegistryStudy$register_trim()}}{
-  Register the trim function (phase 1b). A study may
-register at most one. It runs immediately after the framework
-and before the code registry, so every code entry sees the row
-set the trim leaves behind.
-
-\verb{$register_trim()} stops on a second call, naming the trim
-already registered. \verb{$register_framework()} overwrites in the
-same situation. The two differ deliberately. A study has one
-framework by construction. A second \verb{$register_trim()} call is a
-script that means to delete rows in two places.
-
-This is the one declared place in the pipeline that MAY delete
-skeleton rows. Phase 3 MUST NOT: its rewind drops columns and
-cannot restore rows.
-
-\code{fn} runs exactly once per rebuild, on a fresh base. It never
-sees data it already trimmed, so it MAY delete a fixed count or
-a fraction. An edit to a randvars step or to a code entry
-rebuilds nothing and therefore re-runs no trim.
-
-A change to \code{body(fn)} or \code{formals(fn)} rebuilds the base
-skeleton of every batch. So does adding a trim to a study that
-had none, and so does removing one.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$register_trim(fn)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{fn}}{A function of signature \verb{(skeleton, batch_data, config)}
-returning a \code{data.table}. \verb{$process_skeletons()} rebinds the
-skeleton data to what it returns, and stops when it returns
-anything else.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{invisible(self)}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-register_randvars"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-register_randvars}{}}}
-\subsection{\code{RegistryStudy$register_randvars()}}{
-  Register one phase-3 "random variables" step. Phase 3
-is an ordered sequence of user-supplied functions; each call to
-\verb{$register_randvars()} appends one step to the end of the
-sequence. Registration order is execution order at
-\verb{$process_skeletons()} time.
-
-Signature of \code{fn}: \verb{function(skeleton, batch_data, config)}. It
-mutates \code{skeleton} in place and must ONLY ADD columns (never
-modifying or deleting existing ones -- the drop-and-replay
-tracking depends on this invariant).
-
-Phase 3 runs after phase 2, so \code{fn} MAY read a code registry
-column.
-
-An edit to \code{fn}'s body, under the same \code{name}, changes the step's
-hash. It replays this step and every step after it. A change to
-the framework function, or to any code registry entry, replays
-the whole sequence: \verb{$randvars_hashes()} folds both into every
-step's hash.
-
-\code{fn} MUST NOT change the row count.
-\code{Skeleton$sync_randvars()} compares the row count before and
-after every replayed step. It stops the run when the count
-moves, and it names the step. Register a row filter with
-\verb{$register_trim()} instead. The trim runs on a fresh base,
-before the code registry, so every later phase sees the rows it
-leaves.
-
-Nothing checks the add-only contract. Rewind drops the columns a
-step recorded. It cannot restore a column the step overwrote.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$register_randvars(name, fn)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{name}}{Character scalar. The user-facing step name. Used as
-the key in \code{Skeleton$randvars_state} and in the divergence-point
-comparison.}
-      \item{\code{fn}}{A function of signature \verb{(skeleton, batch_data, config)}.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{invisible(self)}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-code_registry_fingerprints"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-code_registry_fingerprints}{}}}
-\subsection{\code{RegistryStudy$code_registry_fingerprints()}}{
-  Return the xxhash64 fingerprint of every entry in
-\code{self$code_registry}, in registry order.
-
-Primary entries: fingerprint depends on
-\verb{(codes, groups, fn_args, combine_as)} and on the hash of the
-entry's \code{fn}. Two primary entries produce the same fingerprint,
-and are therefore treated as "the same entry" across runs, only
-when all five agree. An edit to a registered code function's body
-re-applies that entry. \code{label} is NOT included: it is
-presentation, and editing it replays nothing.
-
-Derived entries: fingerprint depends on \verb{(codes, from, as)} PLUS
-the fingerprints of every upstream primary entry whose output
-prefix is referenced in \code{from}. This cascades invalidation when
-an upstream primary's \code{fn_args} / \code{groups} / \code{codes} change,
-without requiring the user to touch the derived entry. Computed
-in a two-pass walk: primary fingerprints first, then derived
-fingerprints using the already-computed upstream fingerprints.
-
-Used by \code{Skeleton$sync_with_registry()} for incremental
-per-entry add/drop.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$code_registry_fingerprints()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Character vector of fingerprints.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-randvars_hashes"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-randvars_hashes}{}}}
-\subsection{\code{RegistryStudy$randvars_hashes()}}{
-  Return one hash per registered phase-3 step, named by
-step name and in registration order.
-
-Each step's hash folds in four inputs. They are the step
-function's own body and formals, the framework function's hash,
-the trim function's identity, and the code registry fingerprint
-set. Every step takes the same framework, trim and code registry
-components. So a change to any of the three diverges at step 1,
-and \code{Skeleton$sync_randvars()} replays the whole sequence.
-
-The framework component is \code{NA_character_} when no framework
-function is registered. The trim component is
-\code{"__swereg_no_trim__"} when no trim function is registered.
-
-Two inputs are NOT covered. A change to either one replays
-nothing:
-\itemize{
-\item Whatever a registered function calls or reads. Each hash
-covers that function's own body and formals. It does not
-follow a call into a helper, and it does not read a variable
-the function captured from its environment.
-\item The rawbatch data. Nothing hashes raw content, so new raw data
-alone replays nothing.
-}
-
-\verb{$pipeline_identity()} and \verb{$process_skeletons()} both call this.
-\verb{$process_skeletons()} passes the result to
-\code{Skeleton$sync_randvars()}, which stores each step's hash in
-\code{Skeleton$randvars_state} and compares it on the next run.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$randvars_hashes()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    Named character vector of xxhash64 digests, parallel to
-\code{self$randvars_fns}. \code{character(0)} when no step is registered.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-pipeline_identity"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-pipeline_identity}{}}}
-\subsection{\code{RegistryStudy$pipeline_identity()}}{
-  This study's current pipeline identity: the five
-components that decide what a freshly-built skeleton looks like,
-each normalized so that two representations of the same pipeline
-compare equal.
-
-The components are \code{framework}, \code{trim}, \code{phase_order}, \code{randvars}
-and \code{codes}. \code{codes} is a SORTED SET of code-entry fingerprints,
-because \code{Skeleton$sync_with_registry()} applies entries by set
-difference: a re-applied entry moves to the end of the stored
-registry while naming an unchanged pipeline. The other four stay
-ordered, because for those the order is semantic.
-
-\code{identical(sk$pipeline_identity(), study$pipeline_identity())} is
-necessary for a synced skeleton. It is not sufficient. Unequal
-components mean the skeleton is definitely stale. Equal ones mean
-only that nothing changed among those five inputs.
-
-Two inputs sit outside the identity: the rawbatch data, and
-whatever a registered function calls or reads from its
-environment. A change to either one leaves the identity equal
-over a stale skeleton. \verb{$randvars_hashes()} says why.
-
-\code{.PHASE_ORDER} is a package constant, so it never discriminates
-between two studies. It discriminates on the SKELETON side, where
-an old skeleton reads \code{NULL}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$pipeline_identity()}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A named list with elements \code{framework}, \code{trim},
-\code{phase_order}, \code{randvars} and \code{codes}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-adopt_runtime_state_from"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-adopt_runtime_state_from}{}}}
-\subsection{\code{RegistryStudy$adopt_runtime_state_from()}}{
-  Copy runtime state (IDs, batch list, saved groups)
-from another \code{RegistryStudy} into this one, WITHOUT touching
-config fields (group_names, code_registry, directory candidates,
-framework/randvars registration, schema version, etc.).
-
-Use case: in \code{run_generic_create_datasets_v2.R}, the generator
-script constructs a fresh study every run with the current
-in-memory config, then on re-runs calls
-\verb{$adopt_runtime_state_from(qs2_read(self$meta_file))} to pick up
-batch ids and saved-group state without silently adopting a
-stale code registry or group name list.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$adopt_runtime_state_from(other)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{other}}{Another \code{RegistryStudy} to copy runtime state from.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{invisible(self)}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-register_codes"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-register_codes}{}}}
-\subsection{\code{RegistryStudy$register_codes()}}{
-  Register code definitions for the code registry.
-
-Each call declares codes, the function to apply them, which batch data
-groups to use, and optional prefixing/combining. Appends to
-\code{self$code_registry}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$register_codes(
-  codes,
-  fn,
-  groups,
-  fn_args = list(),
-  combine_as = NULL,
-  label = NULL
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{codes}}{Named list of code vectors (e.g. ICD-10, ATC, operation codes).}
-      \item{\code{fn}}{Function to call (e.g. \code{add_diagnoses}, \code{add_rx}).}
-      \item{\code{groups}}{Named list mapping prefixes to group names. Unnamed elements
-get no prefix. Each element is a character vector of group names to
-rbindlist before calling \code{fn}.}
-      \item{\code{fn_args}}{Named list of extra arguments to pass to \code{fn}
-(e.g. \code{list(source = "atc")}).}
-      \item{\code{combine_as}}{Character or NULL. If non-NULL, also run \code{fn} on all
-groups combined, using this as the prefix.}
-      \item{\code{label}}{Character. Human-readable label for describe_codes() output.
-Defaults to deparse(substitute(fn)). Presentation only: it is NOT
-part of the entry's fingerprint, so editing it replays nothing.
-
-The call STOPS on either of two conflicts. It stops when \code{groups}
-names a group that is not in the study's \code{group_names}, because
-\verb{$load_rawbatch()} reads one file per name there. It stops when the
-entry would generate a column an already-registered entry generates,
-because \verb{$drop_code_entry()} removes exactly the columns an entry
-declares.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-register_derived_codes"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-register_derived_codes}{}}}
-\subsection{\code{RegistryStudy$register_derived_codes()}}{
-  Register a derived code entry: one that doesn't read
-rawbatch data, but instead ORs together already-existing
-skeleton columns from earlier primary entries.
-
-For each name \verb{<nm>} in \code{codes}, a new column \verb{<as>_<nm>} is
-written as \code{Reduce("|", list(get("<from[1]>_<nm>"), ...))}. The
-\code{codes} list pattern values are ignored at apply time but DO
-participate in the fingerprint, so editing the code list
-triggers replay. The fingerprint also folds in the fingerprints
-of every upstream primary entry whose output prefix appears in
-\code{from}, so upstream behavior edits (e.g. \code{cod_type} on an
-\code{add_cods} primary) cascade into derived replay automatically.
-
-The derived entry runs in registration order during phase-2
-sync, so any primary registrations whose output columns it
-references MUST be registered BEFORE this call.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$register_derived_codes(codes, from, as)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{codes}}{Named list. Keys name the output columns' suffixes;
-the pattern values are ignored at apply time.}
-      \item{\code{from}}{Character vector of source prefixes (e.g.
-\code{c("os", "dorsu", "dorsm")}).}
-      \item{\code{as}}{Character scalar: the output column prefix.
-
-The call STOPS when the entry would generate a column an
-already-registered entry generates. Every entry owns its output
-columns alone.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-apply_codes_to_skeleton"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-apply_codes_to_skeleton}{}}}
-\subsection{\code{RegistryStudy$apply_codes_to_skeleton()}}{
-  Apply all registered codes to a skeleton data.table.
-Thin loop over \code{self$code_registry} that delegates per-entry work
-to the file-level \code{.apply_code_entry_impl()} helper. Kept for
-backwards-compatible "apply everything at once" callers; the
-incremental code-registry sync inside the Skeleton R6 class
-calls \code{.apply_code_entry_impl()} directly on one entry at a time.
-
-The method reserves the column slots the whole registry needs, then
-applies each entry. It writes the result back to \code{skeleton} where
-the caller passed a variable. Where the caller passed an expression
-there is no binding to write to, so \strong{use the return value}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$apply_codes_to_skeleton(skeleton, batch_data)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{skeleton}}{data.table. The person-week skeleton to write to.}
-      \item{\code{batch_data}}{Named list of data.tables from load_rawbatch().}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    The skeleton, invisibly. It is the same object the caller
-passed while that object had a free column slot for every new
-column, and a new object otherwise.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-set_ids"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-set_ids}{}}}
-\subsection{\code{RegistryStudy$set_ids()}}{
-  Set IDs and split into batches. The guard of
-\verb{$set_batches()} applies.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$set_ids(ids)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{ids}}{Vector of person IDs.}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-set_batches"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-set_batches}{}}}
-\subsection{\code{RegistryStudy$set_batches()}}{
-  Set the batch composition directly, one ID vector per
-batch, in the given order. Use it to keep a matched set in one
-batch, which \verb{$set_ids()} cannot do because it shuffles the IDs.
-
-An ID MAY be in more than one batch. \verb{$save_rawbatch()} then
-writes every row of that ID into each batch that holds it. The
-population and summary counts sum over the batches, so they count
-a person in two batches twice. A TTE reads one copy of the person,
-from the first batch that holds the ID. See
-\code{vignette("tte-matched-sets")}.
-
-The method stops when rawbatch or skeleton files are on disk and
-the new composition differs from the recorded one. A study with
-no recorded composition, for example a fresh study, compares with
-the composition of the study in its meta file, \code{registrystudy.qs2}.
-It stops when that file is absent or holds no composition. With no
-rawbatch or skeleton file on disk, the method records the new
-composition and continues.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$set_batches(batches)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{batches}}{A non-empty list of non-empty vectors of person IDs.
-An ID MUST NOT repeat within one batch. The batches get the names
-\code{"1"} to \code{"n"}, as \verb{$set_ids()} gives them. The method does not
-shuffle the IDs.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{invisible(self)}.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-RegistryStudy-set_matched_sets"></a>}}
-\if{latex}{\out{\hypertarget{method-RegistryStudy-set_matched_sets}{}}}
-\subsection{\code{RegistryStudy$set_matched_sets()}}{
-  Set the batch composition from a roster of matched
-sets. Each set stays whole in one batch. Each membership gets its
-own skeleton ID and its own copy of the person's rawbatch rows.
-
-The method packs the sets into batches in order of first
-appearance of \code{set_id}, \code{sets_per_batch} sets per batch. The
-batches hold the \code{skeleton_id} values of their roster rows, as
-\verb{$set_batches()} would set them. The guard of \verb{$set_batches()}
-applies, and the roster is part of the recorded composition. So a
-changed roster stops while rawbatch or skeleton files are on disk.
-
-\verb{$save_rawbatch()} then writes each rawbatch row of a person once
-for each \code{skeleton_id} that person has in the batch. The copy
-carries that \code{skeleton_id} in the ID column, and its other columns
-do not change. \verb{$save_rawbatch()} also writes the roster rows of
-each batch as the rawbatch group \code{"roster"}, with the person ID and
-the \code{skeleton_id} unchanged. Every phase function reads them as
-\code{batch_data[["roster"]]}.
-
-A TTE built on the study reads one copy of each person: the first
-by (batch, \code{skeleton_id}) among the skeleton files it reads. s0
-stops when two copies of a person differ in a column the spec
-reads. See \code{vignette("tte-matched-sets")}.
-
-A roster where every \code{skeleton_id} equals the person ID gives the
-same rawbatch files as \verb{$set_batches()} on the same IDs, plus the
-\code{"roster"} files, when the person ID has the class of \code{skeleton_id}.
-Otherwise the ID column takes the class of \code{skeleton_id}, as with
-any other roster.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{RegistryStudy$set_matched_sets(roster, sets_per_batch)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{roster}}{A data.table with one row per membership and the
-columns \code{id_col} (the person ID in the rawbatch data), \code{set_id},
-\code{role} (character) and \code{skeleton_id}. One \code{skeleton_id} MUST map
-to one person ID. A \code{skeleton_id} MUST NOT repeat within one batch,
-and MAY repeat across batches. Other columns go into the \code{"roster"}
-files unchanged.}
-      \item{\code{sets_per_batch}}{A positive whole number. The number of sets in
-each batch. The last batch MAY hold fewer.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{invisible(self)}.
   }
 }
 

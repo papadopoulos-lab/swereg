@@ -18,14 +18,14 @@ jobs:
       # The shared workflow takes the distro of the P3M URL from the codename of the runner.
       cran-snapshot: "2026-07-23"
 
-      # 56 is the exact measured ceiling in R/ today. The worst expression is
-      # RegistryStudy <- R6::R6Class( in R/r6_registrystudy.R, at 56 against
-      # lintr's default of 15. 103 expressions in all exceed that default, as
+      # 49 is the exact measured ceiling in R/ today. The worst expression is
+      # .plan_print_spec_summary in R/r6_tteplan_print.R, at 49 against
+      # lintr's default of 15. 102 expressions in all exceed that default, as
       # dev/cc36_check.R reports them. Do not round this number up. The gate
       # permits today's worst case and fails on any increase. An expression
-      # MUST NOT grow past 56.
+      # MUST NOT grow past 49.
       #
       # This number cannot detect its own staleness. The gate checks every
       # lint-allowlist entry for staleness. It has no such check here, so
-      # re-measure the ceiling whenever one of those 103 expressions changes.
-      max-cyclocomp: 56
+      # re-measure the ceiling whenever one of those 102 expressions changes.
+      max-cyclocomp: 49
