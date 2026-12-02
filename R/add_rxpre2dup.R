@@ -61,6 +61,187 @@
   return(rows[not_number])
 }
 
+# The columns of the design file that hold numbers.
+.RXPRE2DUP_NUMBER_COLUMNS <- c("pack_ddd", "dur_min", "dur_usual", "dur_max")
+
+# The date that `as_of` names, or NULL when `as_of` is NULL.
+.rxpre2dup_as_of_date <- function(as_of) {
+  if (is.null(as_of)) {
+    return(NULL)
+  }
+  as_of_date <- tryCatch(as.Date(as_of), error = function(e) as.Date(NA))
+  if (length(as_of) != 1L || length(as_of_date) != 1L || is.na(as_of_date)) {
+    stop(
+      "as_of MUST be NULL or one date that as.Date() reads.",
+      call. = FALSE
+    )
+  }
+  return(as_of_date)
+}
+
+# Stops when `sheet` has no column for part of the design file format.
+.rxpre2dup_check_columns <- function(path, sheet) {
+  # A column outside the format is ignored, and the column order is not
+  # checked. Only a missing column refuses the file.
+  miss <- setdiff(.RXPRE2DUP_DESIGN_COLUMNS, names(sheet))
+  if (length(miss) > 0L) {
+    stop(
+      "The design file ",
+      path,
+      " is missing these columns: ",
+      paste(miss, collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  return(invisible(sheet))
+}
+
+# The dates of the column design_date, `x`. Every cell MUST hold one.
+.rxpre2dup_design_dates <- function(path, x) {
+  if (all(is.na(x))) {
+    x <- rep(NA_character_, length(x))
+  } else if (!is.character(x)) {
+    .rxpre2dup_design_stop(
+      path,
+      which(!is.na(x)),
+      "column design_date MUST hold text"
+    )
+  }
+  dates <- as.Date(x, "%Y-%m-%d")
+  bad <- which(is.na(dates) | format(dates) != x)
+  if (length(bad) > 0L) {
+    .rxpre2dup_design_stop(
+      path,
+      bad,
+      "design_date MUST hold a date as text YYYY-MM-DD"
+    )
+  }
+  return(dates)
+}
+
+# The data rows with the latest date of their atc, on or before `as_of_date`
+# when it is not NULL. It stops when no row remains.
+.rxpre2dup_latest_rows <- function(path, atc, dates, as_of_date) {
+  keep <- rep(TRUE, length(dates))
+  if (!is.null(as_of_date)) {
+    keep <- dates <= as_of_date
+  }
+  # The latest remaining date of each atc, as a day number.
+  day <- as.numeric(dates)
+  latest <- rep(NA_real_, length(day))
+  latest[keep] <- ave(day[keep], atc[keep], FUN = max)
+  keep <- keep & day == latest
+  data_rows <- seq_along(dates)[keep]
+  if (length(data_rows) == 0L) {
+    stop(
+      "The design file ",
+      path,
+      if (is.null(as_of_date)) {
+        " has no data row."
+      } else {
+        paste0(" has no row with design_date on or before ", as_of_date, ".")
+      },
+      call. = FALSE
+    )
+  }
+  return(data_rows)
+}
+
+# An empty cell reads as NA. A column with no value at all reads as logical
+# or numeric, and it is an empty column of its own type here. This function
+# and the next one change `d` by reference.
+.rxpre2dup_type_text_columns <- function(d, refuse) {
+  text_cols <- c("atc", "produkt", "lnmn", "form", "status", "source", "note")
+  for (col in text_cols) {
+    x <- d[[col]]
+    if (all(is.na(x))) {
+      set(d, j = col, value = rep(NA_character_, nrow(d)))
+    } else if (!is.character(x)) {
+      refuse(which(!is.na(x)), paste0("column ", col, " MUST hold text"))
+    }
+  }
+  return(invisible(d))
+}
+
+.rxpre2dup_type_number_columns <- function(d, path, sheet_names, data_rows) {
+  for (col in .RXPRE2DUP_NUMBER_COLUMNS) {
+    x <- d[[col]]
+    if (all(is.na(x))) {
+      set(d, j = col, value = rep(NA_real_, nrow(d)))
+    } else if (!is.numeric(x)) {
+      # A text cell in a row that the date choice drops also makes the
+      # column text. The column is refused only for a text cell in a kept
+      # row. .rxpre2dup_text_cells() takes and returns data rows.
+      bad <- .rxpre2dup_text_cells(
+        path,
+        match(col, sheet_names),
+        data_rows[which(!is.na(x))]
+      )
+      if (length(bad) > 0L) {
+        .rxpre2dup_design_stop(
+          path,
+          bad,
+          paste0("column ", col, " MUST hold numbers")
+        )
+      }
+    }
+    set(d, j = col, value = as.numeric(d[[col]]))
+  }
+  return(invisible(d))
+}
+
+# The rules that one row alone can break.
+.rxpre2dup_check_rows <- function(d, refuse) {
+  for (col in c("atc", "produkt", "lnmn", "form", "status")) {
+    bad <- which(is.na(d[[col]]) | !nzchar(trimws(d[[col]])))
+    if (length(bad) > 0L) {
+      refuse(bad, paste0("column ", col, " is empty"))
+    }
+  }
+  for (col in .RXPRE2DUP_NUMBER_COLUMNS) {
+    bad <- which(!is.finite(d[[col]]) | d[[col]] <= 0)
+    if (length(bad) > 0L) {
+      refuse(bad, paste0(col, " MUST be a number greater than 0"))
+    }
+  }
+  bad <- which(d$dur_min > d$dur_usual | d$dur_usual > d$dur_max)
+  if (length(bad) > 0L) {
+    refuse(bad, "dur_min <= dur_usual <= dur_max MUST hold")
+  }
+  bad <- which(!d$status %chin% c("auto", "approved"))
+  if (length(bad) > 0L) {
+    refuse(bad, "status MUST be 'auto' or 'approved'")
+  }
+  return(invisible(d))
+}
+
+# Duplicate keys. Inside one key, sorted by pack_ddd, two rows closer than
+# 0.01 are neighbours whenever any two rows are. The 1e-9 margin accepts
+# rows exactly 0.01 apart: 40.00 - 39.99 is 0.00999... in floating point.
+.rxpre2dup_check_duplicates <- function(d, refuse) {
+  k <- data.table(
+    row = seq_len(nrow(d)),
+    dup_key = paste(d$atc, d$produkt, .rxpre2dup_lnmn_key(d$lnmn), sep = "\r"),
+    pack_ddd = d$pack_ddd
+  )
+  setorderv(k, c("dup_key", "pack_ddd"))
+  close <- which(
+    k$dup_key[-1L] == k$dup_key[-nrow(k)] & diff(k$pack_ddd) < 0.01 - 1e-9
+  )
+  if (length(close) > 0L) {
+    bad <- sort(unique(c(k$row[close], k$row[close + 1L])))
+    refuse(
+      bad,
+      paste0(
+        "two rows with the same atc, produkt and lnmn MUST have values of ",
+        "pack_ddd that differ by 0.01 or more"
+      )
+    )
+  }
+  return(invisible(d))
+}
+
 #' Read a PRE2DUP package design file
 #'
 #' Reads the `packages` sheet of a package design file and checks every row
@@ -125,15 +306,7 @@
 rxpre2dup_read_design <- function(path, as_of = NULL) {
   package_id <- ddd_usual <- ddd_low <- pack_ddd <- dur_usual <- NULL
   dur_max <- NULL
-  if (!is.null(as_of)) {
-    as_of_date <- tryCatch(as.Date(as_of), error = function(e) as.Date(NA))
-    if (length(as_of) != 1L || length(as_of_date) != 1L || is.na(as_of_date)) {
-      stop(
-        "as_of MUST be NULL or one date that as.Date() reads.",
-        call. = FALSE
-      )
-    }
-  }
+  as_of_date <- .rxpre2dup_as_of_date(as_of)
   sheet <- tryCatch(
     openxlsx::read.xlsx(
       path,
@@ -151,19 +324,7 @@ rxpre2dup_read_design <- function(path, as_of = NULL) {
       )
     }
   )
-  # A column outside the format is ignored, and the column order is not
-  # checked. Only a missing column refuses the file.
-  miss <- setdiff(.RXPRE2DUP_DESIGN_COLUMNS, names(sheet))
-  if (length(miss) > 0L) {
-    stop(
-      "The design file ",
-      path,
-      " is missing these columns: ",
-      paste(miss, collapse = ", "),
-      ".",
-      call. = FALSE
-    )
-  }
+  .rxpre2dup_check_columns(path, sheet)
   # The data rows that the date choice keeps. Every refusal below maps its
   # positions in d back to these rows, so it names the sheet rows.
   data_rows <- seq_len(nrow(sheet))
@@ -177,134 +338,25 @@ rxpre2dup_read_design <- function(path, as_of = NULL) {
     )
   }
   if (has_date) {
-    x <- sheet[["design_date"]]
-    if (all(is.na(x))) {
-      x <- rep(NA_character_, length(x))
-    } else if (!is.character(x)) {
-      .rxpre2dup_design_stop(
-        path,
-        which(!is.na(x)),
-        "column design_date MUST hold text"
-      )
-    }
-    dates <- as.Date(x, "%Y-%m-%d")
-    bad <- which(is.na(dates) | format(dates) != x)
-    if (length(bad) > 0L) {
-      .rxpre2dup_design_stop(
-        path,
-        bad,
-        "design_date MUST hold a date as text YYYY-MM-DD"
-      )
-    }
+    dates <- .rxpre2dup_design_dates(path, sheet[["design_date"]])
     # The choice runs before every row check below, so a row of an older
     # date never meets those checks.
-    keep <- rep(TRUE, length(dates))
-    if (!is.null(as_of)) {
-      keep <- dates <= as_of_date
-    }
-    # The latest remaining date of each atc, as a day number.
-    day <- as.numeric(dates)
-    latest <- rep(NA_real_, length(day))
-    latest[keep] <- ave(day[keep], sheet[["atc"]][keep], FUN = max)
-    keep <- keep & day == latest
-    data_rows <- data_rows[keep]
-    if (length(data_rows) == 0L) {
-      stop(
-        "The design file ",
-        path,
-        if (is.null(as_of)) {
-          " has no data row."
-        } else {
-          paste0(" has no row with design_date on or before ", as_of_date, ".")
-        },
-        call. = FALSE
-      )
-    }
+    data_rows <- .rxpre2dup_latest_rows(
+      path,
+      sheet[["atc"]],
+      dates,
+      as_of_date
+    )
   }
   refuse <- function(i, rule) {
     return(.rxpre2dup_design_stop(path, data_rows[i], rule))
   }
   d <- as.data.table(sheet[data_rows, .RXPRE2DUP_DESIGN_COLUMNS, drop = FALSE])
 
-  # An empty cell reads as NA. A column with no value at all reads as
-  # logical or numeric, and it is an empty column of its own type here.
-  text_cols <- c("atc", "produkt", "lnmn", "form", "status", "source", "note")
-  for (col in text_cols) {
-    x <- d[[col]]
-    if (all(is.na(x))) {
-      set(d, j = col, value = rep(NA_character_, nrow(d)))
-    } else if (!is.character(x)) {
-      refuse(which(!is.na(x)), paste0("column ", col, " MUST hold text"))
-    }
-  }
-  num_cols <- c("pack_ddd", "dur_min", "dur_usual", "dur_max")
-  for (col in num_cols) {
-    x <- d[[col]]
-    if (all(is.na(x))) {
-      set(d, j = col, value = rep(NA_real_, nrow(d)))
-    } else if (!is.numeric(x)) {
-      # A text cell in a row that the date choice drops also makes the
-      # column text. The column is refused only for a text cell in a kept
-      # row. .rxpre2dup_text_cells() takes and returns data rows.
-      bad <- .rxpre2dup_text_cells(
-        path,
-        match(col, names(sheet)),
-        data_rows[which(!is.na(x))]
-      )
-      if (length(bad) > 0L) {
-        .rxpre2dup_design_stop(
-          path,
-          bad,
-          paste0("column ", col, " MUST hold numbers")
-        )
-      }
-    }
-    set(d, j = col, value = as.numeric(d[[col]]))
-  }
-
-  for (col in c("atc", "produkt", "lnmn", "form", "status")) {
-    bad <- which(is.na(d[[col]]) | !nzchar(trimws(d[[col]])))
-    if (length(bad) > 0L) {
-      refuse(bad, paste0("column ", col, " is empty"))
-    }
-  }
-  for (col in num_cols) {
-    bad <- which(!is.finite(d[[col]]) | d[[col]] <= 0)
-    if (length(bad) > 0L) {
-      refuse(bad, paste0(col, " MUST be a number greater than 0"))
-    }
-  }
-  bad <- which(d$dur_min > d$dur_usual | d$dur_usual > d$dur_max)
-  if (length(bad) > 0L) {
-    refuse(bad, "dur_min <= dur_usual <= dur_max MUST hold")
-  }
-  bad <- which(!d$status %chin% c("auto", "approved"))
-  if (length(bad) > 0L) {
-    refuse(bad, "status MUST be 'auto' or 'approved'")
-  }
-
-  # Duplicate keys. Inside one key, sorted by pack_ddd, two rows closer than
-  # 0.01 are neighbours whenever any two rows are. The 1e-9 margin accepts
-  # rows exactly 0.01 apart: 40.00 - 39.99 is 0.00999... in floating point.
-  k <- data.table(
-    row = seq_len(nrow(d)),
-    dup_key = paste(d$atc, d$produkt, .rxpre2dup_lnmn_key(d$lnmn), sep = "\r"),
-    pack_ddd = d$pack_ddd
-  )
-  setorderv(k, c("dup_key", "pack_ddd"))
-  close <- which(
-    k$dup_key[-1L] == k$dup_key[-nrow(k)] & diff(k$pack_ddd) < 0.01 - 1e-9
-  )
-  if (length(close) > 0L) {
-    bad <- sort(unique(c(k$row[close], k$row[close + 1L])))
-    refuse(
-      bad,
-      paste0(
-        "two rows with the same atc, produkt and lnmn MUST have values of ",
-        "pack_ddd that differ by 0.01 or more"
-      )
-    )
-  }
+  .rxpre2dup_type_text_columns(d, refuse)
+  .rxpre2dup_type_number_columns(d, path, names(sheet), data_rows)
+  .rxpre2dup_check_rows(d, refuse)
+  .rxpre2dup_check_duplicates(d, refuse)
 
   d[, package_id := seq_len(.N)]
   setcolorder(d, "package_id")

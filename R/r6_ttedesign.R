@@ -207,33 +207,19 @@ TTEDesign <- R6::R6Class(
       period_width = 4L
     ) {
       # Validation
-      if (!is.null(person_id_var) && length(person_id_var) != 1) {
-        stop("person_id_var must be length 1 or NULL", call. = FALSE)
-      }
-      if (length(id_var) != 1) {
-        stop("id_var must be length 1", call. = FALSE)
-      }
-      if (length(treatment_var) != 1) {
-        stop("treatment_var must be length 1", call. = FALSE)
-      }
-      if (length(outcome_vars) == 0) {
-        stop("outcome_vars cannot be empty", call. = FALSE)
-      }
-      if (length(follow_up_time) != 1 || follow_up_time <= 0) {
-        stop("follow_up_time must be a positive integer", call. = FALSE)
-      }
-      if (length(tstart_var) != 1) {
-        stop("tstart_var must be length 1", call. = FALSE)
-      }
-      if (length(tstop_var) != 1) {
-        stop("tstop_var must be length 1", call. = FALSE)
-      }
-      if (!is.null(time_treatment_var) && length(time_treatment_var) != 1) {
-        stop("time_treatment_var must be length 1 or NULL", call. = FALSE)
-      }
-      if (!is.null(eligible_var) && length(eligible_var) != 1) {
-        stop("eligible_var must be length 1 or NULL", call. = FALSE)
-      }
+      .design_check_trial_vars(
+        person_id_var,
+        id_var,
+        treatment_var,
+        outcome_vars,
+        follow_up_time
+      )
+      .design_check_time_vars(
+        tstart_var,
+        tstop_var,
+        time_treatment_var,
+        eligible_var
+      )
       observed_var <- .tte_observed_var(observed_var, "observed_var")
       intervention_tolerance_weeks <- .tte_tolerance_weeks(
         intervention_tolerance_weeks,
@@ -243,29 +229,8 @@ TTEDesign <- R6::R6Class(
         comparator_tolerance_weeks,
         "comparator_tolerance_weeks"
       )
-      if (!is.null(admin_censor_var) && length(admin_censor_var) != 1) {
-        stop("admin_censor_var must be length 1 or NULL", call. = FALSE)
-      }
-      if (
-        !is.null(admin_censor_isoyearweek) &&
-          length(admin_censor_isoyearweek) != 1
-      ) {
-        stop("admin_censor_isoyearweek must be length 1 or NULL", call. = FALSE)
-      }
-      if (!is.null(admin_censor_var) && !is.null(admin_censor_isoyearweek)) {
-        stop(
-          "admin_censor_var and admin_censor_isoyearweek are mutually exclusive",
-          call. = FALSE
-        )
-      }
-      if (
-        length(period_width) != 1 ||
-          !is.numeric(period_width) ||
-          period_width <= 0 ||
-          period_width != as.integer(period_width)
-      ) {
-        stop("period_width must be a positive integer", call. = FALSE)
-      }
+      .design_check_admin_censor(admin_censor_var, admin_censor_isoyearweek)
+      .design_check_period_width(period_width)
 
       .tte_check_entry_names(confounder_vars)
 
@@ -360,3 +325,90 @@ TTEDesign <- R6::R6Class(
     .schema_version = NULL
   )
 )
+
+# The checks of TTEDesign$new() ------------------------------------------------
+# initialize() calls them in the order of this file.
+
+# The identifier, treatment and outcome columns, and the follow-up time.
+.design_check_trial_vars <- function(
+  person_id_var,
+  id_var,
+  treatment_var,
+  outcome_vars,
+  follow_up_time
+) {
+  if (!is.null(person_id_var) && length(person_id_var) != 1) {
+    stop("person_id_var must be length 1 or NULL", call. = FALSE)
+  }
+  if (length(id_var) != 1) {
+    stop("id_var must be length 1", call. = FALSE)
+  }
+  if (length(treatment_var) != 1) {
+    stop("treatment_var must be length 1", call. = FALSE)
+  }
+  if (length(outcome_vars) == 0) {
+    stop("outcome_vars cannot be empty", call. = FALSE)
+  }
+  if (length(follow_up_time) != 1 || follow_up_time <= 0) {
+    stop("follow_up_time must be a positive integer", call. = FALSE)
+  }
+  return(invisible(NULL))
+}
+
+# The columns that hold times, treatment over time and eligibility.
+.design_check_time_vars <- function(
+  tstart_var,
+  tstop_var,
+  time_treatment_var,
+  eligible_var
+) {
+  if (length(tstart_var) != 1) {
+    stop("tstart_var must be length 1", call. = FALSE)
+  }
+  if (length(tstop_var) != 1) {
+    stop("tstop_var must be length 1", call. = FALSE)
+  }
+  if (!is.null(time_treatment_var) && length(time_treatment_var) != 1) {
+    stop("time_treatment_var must be length 1 or NULL", call. = FALSE)
+  }
+  if (!is.null(eligible_var) && length(eligible_var) != 1) {
+    stop("eligible_var must be length 1 or NULL", call. = FALSE)
+  }
+  return(invisible(NULL))
+}
+
+# Administrative censoring takes a column or a date, not both.
+.design_check_admin_censor <- function(
+  admin_censor_var,
+  admin_censor_isoyearweek
+) {
+  if (!is.null(admin_censor_var) && length(admin_censor_var) != 1) {
+    stop("admin_censor_var must be length 1 or NULL", call. = FALSE)
+  }
+  if (
+    !is.null(admin_censor_isoyearweek) &&
+      length(admin_censor_isoyearweek) != 1
+  ) {
+    stop("admin_censor_isoyearweek must be length 1 or NULL", call. = FALSE)
+  }
+  if (!is.null(admin_censor_var) && !is.null(admin_censor_isoyearweek)) {
+    stop(
+      "admin_censor_var and admin_censor_isoyearweek are mutually exclusive",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+# The enrollment period is a positive whole number of weeks.
+.design_check_period_width <- function(period_width) {
+  if (
+    length(period_width) != 1 ||
+      !is.numeric(period_width) ||
+      period_width <= 0 ||
+      period_width != as.integer(period_width)
+  ) {
+    stop("period_width must be a positive integer", call. = FALSE)
+  }
+  return(invisible(NULL))
+}
