@@ -150,79 +150,185 @@ TTEPlan$set("public", "print_spec_summary", function() {
     stop("plan has no spec", call. = FALSE)
   }
 
-  # ANSI color/style helpers
-  bold <- function(x) paste0("\033[1m", x, "\033[0m")
-  green <- function(x) paste0("\033[92m", x, "\033[0m")
-  cyan <- function(x) paste0("\033[36m", x, "\033[0m")
-  magenta <- function(x) paste0("\033[95m", x, "\033[0m")
-  yellow <- function(x) paste0("\033[93m", x, "\033[0m")
+  style <- .plan_spec_styles()
+  bold <- style$bold
 
   # Build code lookup if registry available
   cl <- .build_code_lookup(plan, colorize = TRUE)
-  code_lookup <- cl$lookup
   fmt_var <- cl$fmt_var
 
   cat("=== Target Trial Specification ===\n")
+  .plan_print_spec_legend(cl$lookup, style)
+  .plan_print_spec_study(spec, style)
+  .plan_print_spec_provenance(plan, style)
+  cat("\n")
+
+  .plan_print_spec_follow_up(spec, bold)
+  .plan_print_spec_feasibility(spec)
+  cat("\n")
+
+  .plan_print_spec_inclusion(spec, bold, fmt_var)
+  cat("\n")
+
+  .plan_print_spec_exclusion(spec, bold, fmt_var)
+  cat("\n")
+
+  .plan_print_spec_confounders(spec, style, fmt_var)
+  cat("\n")
+
+  .plan_print_sparse_rule(plan, bold)
+  .plan_print_horizon_rule(plan, bold)
+
+  .plan_print_spec_outcomes(spec, bold, fmt_var)
+  cat("\n")
+
+  .plan_print_spec_enrollments(spec, style, fmt_var)
+  cat("\n")
+
+  return(invisible(NULL))
+}
+
+
+#' The text styles of the spec summary
+#'
+#' @return A named list of functions. `bold`, `green`, `cyan`, `magenta` and
+#'   `yellow` wrap a text in its ANSI codes. `label` pads a label to 17
+#'   characters and makes it bold.
+#' @noRd
+.plan_spec_styles <- function() {
+  bold <- function(x) paste0("\033[1m", x, "\033[0m")
+  return(list(
+    bold = bold,
+    green = function(x) paste0("\033[92m", x, "\033[0m"),
+    cyan = function(x) paste0("\033[36m", x, "\033[0m"),
+    magenta = function(x) paste0("\033[95m", x, "\033[0m"),
+    yellow = function(x) paste0("\033[93m", x, "\033[0m"),
+    label = function(label) {
+      padded <- formatC(label, width = -17, flag = "-")
+      return(bold(padded))
+    }
+  ))
+}
+
+
+#' Print the colour legend of the spec summary
+#'
+#' @param code_lookup The code lookup, or `NULL`. `NULL` prints nothing.
+#' @param style The list of `.plan_spec_styles()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_legend <- function(code_lookup, style) {
   if (!is.null(code_lookup)) {
     cat("\n")
     cat("  Color   Meaning\n")
     cat(
       "  ",
-      green("green"),
+      style$green("green"),
       "   Variable defined by a statistician (hardcoded in skeleton)\n",
       sep = ""
     )
     cat(
       "  ",
-      cyan("cyan"),
+      style$cyan("cyan"),
       "    Variable auto-generated from ",
-      magenta("registered codes"),
+      style$magenta("registered codes"),
       "\n",
       sep = ""
     )
     cat(
       "  ",
-      magenta("magenta"),
+      style$magenta("magenta"),
       " Registered diagnosis/medication codes (ICD-10, ATC, etc.)\n",
       sep = ""
     )
     cat(
       "  ",
-      yellow("yellow"),
+      style$yellow("yellow"),
       "  Category levels / arm values\n",
       sep = ""
     )
     cat("\n")
   }
-  # Helper: print a bold label padded to 17 chars
-  lbl <- function(label) {
-    padded <- formatC(label, width = -17, flag = "-")
-    return(bold(padded))
-  }
+  return(invisible(NULL))
+}
 
+
+#' Print the study block of the spec summary
+#'
+#' @param spec The study specification of a plan.
+#' @param style The list of `.plan_spec_styles()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_study <- function(spec, style) {
   impl <- spec$study$implementation
-  cat(lbl("Title:"), spec$study$title, "\n", sep = "")
+  cat(style$label("Title:"), spec$study$title, "\n", sep = "")
   if (!is.null(spec$study$design)) {
-    cat(lbl("Design:"), spec$study$design, "\n", sep = "")
+    cat(style$label("Design:"), spec$study$design, "\n", sep = "")
   }
-  cat(lbl("PI:"), spec$study$principal_investigator, "\n", sep = "")
+  cat(style$label("PI:"), spec$study$principal_investigator, "\n", sep = "")
   if (!is.null(impl$date)) {
-    cat(lbl("Date:"), impl$date, "\n", sep = "")
+    cat(style$label("Date:"), impl$date, "\n", sep = "")
   }
   if (!is.null(impl$status)) {
-    cat(lbl("Status:"), impl$status, "\n", sep = "")
+    cat(style$label("Status:"), impl$status, "\n", sep = "")
   }
-  cat(lbl("Version:"), impl$version, "\n", sep = "")
-  # RegistryStudy + nested Skeletons + TTEPlan
+  cat(style$label("Version:"), impl$version, "\n", sep = "")
+  return(invisible(NULL))
+}
+
+
+#' Print the RegistryStudy, skeleton and TTEPlan lines of the spec summary
+#'
+#' @param plan A `TTEPlan`.
+#' @param style The list of `.plan_spec_styles()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_provenance <- function(plan, style) {
   if (!is.null(plan$registry_study_created_at)) {
     cat(
-      lbl("RegistryStudy:"),
+      style$label("RegistryStudy:"),
       format(plan$registry_study_created_at, "%Y-%m-%d %H:%M:%S"),
       "\n",
       sep = ""
     )
   }
 
+  .plan_print_spec_skeletons(plan, style$bold)
+  if (!is.null(plan$created_at)) {
+    cat(
+      style$label("TTEPlan:"),
+      format(plan$created_at, "%Y-%m-%d %H:%M:%S"),
+      "\n",
+      sep = ""
+    )
+  }
+  if (!is.null(plan$expected_n_ids)) {
+    cat(
+      style$label("Individuals:"),
+      format(plan$expected_n_ids, big.mark = ","),
+      " (expected)\n",
+      sep = ""
+    )
+  }
+  if (!is.null(plan$global_max_isoyearweek)) {
+    cat(
+      style$label("Admin censoring:"),
+      plan$global_max_isoyearweek,
+      " (isoyear-isoweek)\n",
+      sep = ""
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Print the skeleton line of the spec summary
+#'
+#' @param plan A `TTEPlan`.
+#' @param bold A function that makes its text bold.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_skeletons <- function(plan, bold) {
   # Skeletons (nested under RegistryStudy)
   n_skeletons <- length(plan$skeleton_files)
   n_expected <- plan$expected_skeleton_file_count
@@ -254,35 +360,17 @@ TTEPlan$set("public", "print_spec_summary", function() {
   } else {
     cat(skel_label, "(", skel_detail, ")\n", sep = "")
   }
+  return(invisible(NULL))
+}
 
-  if (!is.null(plan$created_at)) {
-    cat(
-      lbl("TTEPlan:"),
-      format(plan$created_at, "%Y-%m-%d %H:%M:%S"),
-      "\n",
-      sep = ""
-    )
-  }
-  if (!is.null(plan$expected_n_ids)) {
-    cat(
-      lbl("Individuals:"),
-      format(plan$expected_n_ids, big.mark = ","),
-      " (expected)\n",
-      sep = ""
-    )
-  }
-  if (!is.null(plan$global_max_isoyearweek)) {
-    cat(
-      lbl("Admin censoring:"),
-      plan$global_max_isoyearweek,
-      " (isoyear-isoweek)\n",
-      sep = ""
-    )
-  }
 
-  cat("\n")
-
-  # Follow-up
+#' Print the follow-up horizons of the spec summary
+#'
+#' @param spec The study specification of a plan.
+#' @param bold A function that makes its text bold.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_follow_up <- function(spec, bold) {
   cat(bold("Follow-up:"), "\n")
   for (fu in spec$follow_up) {
     cat(sprintf(
@@ -296,6 +384,16 @@ TTEPlan$set("public", "print_spec_summary", function() {
       cat("    Minimum-events verdict: ", verdict, "\n", sep = "")
     }
   }
+  return(invisible(NULL))
+}
+
+
+#' Print the feasibility horizon of the spec summary
+#'
+#' @param spec The study specification of a plan.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_feasibility <- function(spec) {
   # The feasibility horizon of `feasibility_follow_up_weeks`, when the key
   # adds ETTs. s3 computes only the minimum-events rule for them. With
   # `only_enrollments`, some enrollments MAY not get it.
@@ -314,10 +412,20 @@ TTEPlan$set("public", "print_spec_summary", function() {
       scope
     ))
   }
-  cat("\n")
+  return(invisible(NULL))
+}
 
+
+#' Print the global inclusion criteria of the spec summary
+#'
+#' @param spec The study specification of a plan.
+#' @param bold A function that makes its text bold.
+#' @param fmt_var The variable formatter of `.build_code_lookup()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_inclusion <- function(spec, bold, fmt_var) {
   # Inclusion criteria. The `criteria` container applies to every enrollment,
-  # so it prints once here and never inside the enrollment loop below.
+  # so it prints once here and never inside the enrollment loop.
   cat(bold("Inclusion criteria (global):"), "\n")
   iso <- spec$inclusion_criteria$isoyears
   cat("  Isoyears: ", iso[1], "-", iso[2], "\n", sep = "")
@@ -337,9 +445,18 @@ TTEPlan$set("public", "print_spec_summary", function() {
       "\n"
     )
   }
-  cat("\n")
+  return(invisible(NULL))
+}
 
-  # Exclusion criteria
+
+#' Print the global exclusion criteria of the spec summary
+#'
+#' @param spec The study specification of a plan.
+#' @param bold A function that makes its text bold.
+#' @param fmt_var The variable formatter of `.build_code_lookup()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_exclusion <- function(spec, bold, fmt_var) {
   cat(bold("Exclusion criteria (global):"), "\n")
   for (ec in spec$exclusion_criteria) {
     cat("  -", ec$name, "\n")
@@ -353,10 +470,19 @@ TTEPlan$set("public", "print_spec_summary", function() {
     )
     cat("    Window:     ", .format_window_human(ec$implementation), "\n")
   }
-  cat("\n")
+  return(invisible(NULL))
+}
 
-  # Confounders
-  cat(bold("Confounders:"), "\n")
+
+#' Print the confounders of the spec summary
+#'
+#' @param spec The study specification of a plan.
+#' @param style The list of `.plan_spec_styles()`.
+#' @param fmt_var The variable formatter of `.build_code_lookup()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_confounders <- function(spec, style, fmt_var) {
+  cat(style$bold("Confounders:"), "\n")
   for (conf in spec$confounders) {
     cimpl <- conf$implementation
     cat("  -", conf$name, "\n")
@@ -382,116 +508,171 @@ TTEPlan$set("public", "print_spec_summary", function() {
     if (!is.null(conf$categories)) {
       cat(
         "    Categories: ",
-        yellow(paste(conf$categories, collapse = ", ")),
+        style$yellow(paste(conf$categories, collapse = ", ")),
         "\n"
       )
     }
   }
-  cat("\n")
+  return(invisible(NULL))
+}
 
-  .plan_print_sparse_rule(plan, bold)
-  .plan_print_horizon_rule(plan, bold)
 
-  # Outcomes
+#' Print the outcomes of the spec summary
+#'
+#' @param spec The study specification of a plan.
+#' @param bold A function that makes its text bold.
+#' @param fmt_var The variable formatter of `.build_code_lookup()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_outcomes <- function(spec, bold, fmt_var) {
   cat(bold("Outcomes:"), "\n")
   for (out in spec$outcomes) {
     cat("  -", out$name, "\n")
     cat("    Variable:   ", fmt_var(out$implementation$variable), "\n")
   }
-  cat("\n")
+  return(invisible(NULL))
+}
 
-  # Enrollments
+
+#' Print the enrollments of the spec summary
+#'
+#' @param spec The study specification of a plan.
+#' @param style The list of `.plan_spec_styles()`.
+#' @param fmt_var The variable formatter of `.build_code_lookup()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_enrollments <- function(spec, style, fmt_var) {
+  bold <- style$bold
   cat(bold("Enrollments:"), "\n")
   for (enr in spec$enrollments) {
     cat(sprintf("  %s\n", bold(paste0(enr$id, ": ", enr$name))))
+    .plan_print_spec_treatment(enr$treatment, style$yellow, fmt_var)
+    .plan_print_spec_added_inclusion(enr, fmt_var)
+    .plan_print_spec_added_exclusion(enr, fmt_var)
+  }
+  return(invisible(NULL))
+}
 
-    # Treatment sub-block
-    tx <- enr$treatment
-    cat("    Treatment:\n")
-    cat(sprintf(
-      "      %-34s%s\n",
-      "Variable:",
-      fmt_var(tx$implementation$variable)
-    ))
-    cat(sprintf(
-      "      %-34s%s <- %s\n",
-      "Intervention:",
-      tx$arms$intervention,
-      yellow(tx$implementation$intervention_value)
-    ))
-    cat(sprintf(
-      "      %-34s%s <- %s\n",
-      "Comparator:",
-      tx$arms$comparator,
-      yellow(tx$implementation$comparator_value)
-    ))
-    # The spec's number sizes the comparator side of the draw, so it
-    # prints on the left of the colon. The label names both sides, because
-    # the bare digits read either way.
-    cat(sprintf(
-      "      %-34s%d:1\n",
-      "Comparator-to-intervention ratio:",
-      tx$implementation$comparator_to_intervention_ratio
-    ))
 
-    # Additional inclusion
-    if (!is.null(enr$additional_inclusion)) {
-      cat("    Additional inclusion:\n")
-      for (ai in enr$additional_inclusion) {
-        ai_type <- .tte_entry_type(ai)
-        rule <- .tte_washout_prose(ai$implementation)
-        if (identical(ai_type, "age_range")) {
-          cat(sprintf("      %-18s%d-%d\n", "Age range:", ai$min, ai$max))
-        } else if (identical(ai_type, "isoyear_range")) {
-          cat(sprintf("      %-18s%d-%d\n", "Isoyears:", ai$min, ai$max))
-        } else if (isTRUE(ai_type %in% .TTE_INCLUSION_RULE_TYPES)) {
-          cat("      -", ai$name %||% rule, "\n")
-          cat(
-            "        Variable:    ",
-            fmt_var(
-              ai$implementation$source_variable_combined %||%
-                ai$implementation$source_variable
-            ),
-            "\n"
-          )
-          if (!is.null(rule)) {
-            cat("        Rule:        ", rule, "\n")
-          }
-          cat(
-            "        Window:      ",
-            .format_window_human(ai$implementation),
-            "\n"
-          )
-        } else {
-          cat("      -", ai$name, "\n")
-        }
-      }
-    }
+#' Print the treatment block of one enrollment
+#'
+#' @param tx The `treatment` block of an enrollment.
+#' @param yellow A function that makes its text yellow.
+#' @param fmt_var The variable formatter of `.build_code_lookup()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_treatment <- function(tx, yellow, fmt_var) {
+  cat("    Treatment:\n")
+  cat(sprintf(
+    "      %-34s%s\n",
+    "Variable:",
+    fmt_var(tx$implementation$variable)
+  ))
+  cat(sprintf(
+    "      %-34s%s <- %s\n",
+    "Intervention:",
+    tx$arms$intervention,
+    yellow(tx$implementation$intervention_value)
+  ))
+  cat(sprintf(
+    "      %-34s%s <- %s\n",
+    "Comparator:",
+    tx$arms$comparator,
+    yellow(tx$implementation$comparator_value)
+  ))
+  # The spec's number sizes the comparator side of the draw, so it
+  # prints on the left of the colon. The label names both sides, because
+  # the bare digits read either way.
+  cat(sprintf(
+    "      %-34s%d:1\n",
+    "Comparator-to-intervention ratio:",
+    tx$implementation$comparator_to_intervention_ratio
+  ))
+  return(invisible(NULL))
+}
 
-    # Additional exclusion
-    if (!is.null(enr$additional_exclusion)) {
-      cat("    Additional exclusion:\n")
-      for (ae in enr$additional_exclusion) {
-        cat("      -", ae$name, "\n")
-        cat(
-          "        Variable:    ",
-          fmt_var(
-            ae$implementation$source_variable_combined %||%
-              ae$implementation$source_variable
-          ),
-          "\n"
-        )
-        cat(
-          "        Window:      ",
-          .format_window_human(ae$implementation),
-          "\n"
-        )
-      }
+
+#' Print the additional inclusion criteria of one enrollment
+#'
+#' @param enr One enrollment of the spec.
+#' @param fmt_var The variable formatter of `.build_code_lookup()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_added_inclusion <- function(enr, fmt_var) {
+  if (!is.null(enr$additional_inclusion)) {
+    cat("    Additional inclusion:\n")
+    for (ai in enr$additional_inclusion) {
+      .plan_print_spec_added_rule(ai, fmt_var)
     }
   }
+  return(invisible(NULL))
+}
 
-  cat("\n")
 
+#' Print one additional inclusion criterion
+#'
+#' @param ai One entry of `additional_inclusion`.
+#' @param fmt_var The variable formatter of `.build_code_lookup()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_added_rule <- function(ai, fmt_var) {
+  ai_type <- .tte_entry_type(ai)
+  rule <- .tte_washout_prose(ai$implementation)
+  if (identical(ai_type, "age_range")) {
+    cat(sprintf("      %-18s%d-%d\n", "Age range:", ai$min, ai$max))
+  } else if (identical(ai_type, "isoyear_range")) {
+    cat(sprintf("      %-18s%d-%d\n", "Isoyears:", ai$min, ai$max))
+  } else if (isTRUE(ai_type %in% .TTE_INCLUSION_RULE_TYPES)) {
+    cat("      -", ai$name %||% rule, "\n")
+    cat(
+      "        Variable:    ",
+      fmt_var(
+        ai$implementation$source_variable_combined %||%
+          ai$implementation$source_variable
+      ),
+      "\n"
+    )
+    if (!is.null(rule)) {
+      cat("        Rule:        ", rule, "\n")
+    }
+    cat(
+      "        Window:      ",
+      .format_window_human(ai$implementation),
+      "\n"
+    )
+  } else {
+    cat("      -", ai$name, "\n")
+  }
+  return(invisible(NULL))
+}
+
+
+#' Print the additional exclusion criteria of one enrollment
+#'
+#' @param enr One enrollment of the spec.
+#' @param fmt_var The variable formatter of `.build_code_lookup()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.plan_print_spec_added_exclusion <- function(enr, fmt_var) {
+  if (!is.null(enr$additional_exclusion)) {
+    cat("    Additional exclusion:\n")
+    for (ae in enr$additional_exclusion) {
+      cat("      -", ae$name, "\n")
+      cat(
+        "        Variable:    ",
+        fmt_var(
+          ae$implementation$source_variable_combined %||%
+            ae$implementation$source_variable
+        ),
+        "\n"
+      )
+      cat(
+        "        Window:      ",
+        .format_window_human(ae$implementation),
+        "\n"
+      )
+    }
+  }
   return(invisible(NULL))
 }
 

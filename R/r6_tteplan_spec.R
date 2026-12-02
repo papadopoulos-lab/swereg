@@ -58,24 +58,13 @@ TTEPlan$set(
     argset = list(),
     feasibility_horizon = FALSE
   ) {
-    if (
-      !is.logical(feasibility_horizon) ||
-        length(feasibility_horizon) != 1L ||
-        is.na(feasibility_horizon)
-    ) {
-      stop("feasibility_horizon must be TRUE or FALSE", call. = FALSE)
-    }
+    .ett_check_feasibility_horizon(feasibility_horizon)
     outcome_description <- argset$outcome_description %||% NA_character_
     outcome_role <- argset$outcome_role %||% NA_character_
     age_group <- argset$age_group
     age_min <- argset$age_min
     age_max <- argset$age_max
-    if (is.null(age_group) || is.null(age_min) || is.null(age_max)) {
-      stop(
-        "argset must contain 'age_group', 'age_min', and 'age_max'",
-        call. = FALSE
-      )
-    }
+    .ett_check_age(age_group, age_min, age_max)
     person_id_var <- if (!is.null(argset$person_id_var)) {
       argset$person_id_var
     } else {
@@ -100,95 +89,18 @@ TTEPlan$set(
     )
 
     # Validate: if this enrollment_id already exists, design params must match
-    if (!is.null(self$ett) && nrow(self$ett) > 0) {
-      rows_match <- self$ett$enrollment_id == enrollment_id
-      existing <- self$ett[rows_match]
-      if (nrow(existing) > 0) {
-        first <- existing[1]
-        if (first$person_id_var != person_id_var) {
-          stop(
-            "person_id_var mismatch within enrollment_id ",
-            enrollment_id,
-            call. = FALSE
-          )
-        }
-        if (first$treatment_var != treatment_var) {
-          stop(
-            "treatment_var mismatch within enrollment_id ",
-            enrollment_id,
-            call. = FALSE
-          )
-        }
-        first_tv <- first$time_treatment_var
-        if (
-          !identical(is.na(first_tv), is.na(tv_intervention)) ||
-            (!is.na(first_tv) && first_tv != tv_intervention)
-        ) {
-          stop(
-            "time_treatment_var mismatch within enrollment_id ",
-            enrollment_id,
-            call. = FALSE
-          )
-        }
-        first_el <- first$eligible_var
-        if (
-          !identical(is.na(first_el), is.na(elig)) ||
-            (!is.na(first_el) && first_el != elig)
-        ) {
-          stop(
-            "eligible_var mismatch within enrollment_id ",
-            enrollment_id,
-            call. = FALSE
-          )
-        }
-        if (!identical(first$confounder_vars[[1]], confounder_vars)) {
-          stop(
-            "confounder_vars mismatch within enrollment_id ",
-            enrollment_id,
-            call. = FALSE
-          )
-        }
-        if (
-          "observed_var" %in%
-            names(existing) &&
-            !identical(first$observed_var[[1]], observed_var)
-        ) {
-          stop(
-            "observed_var mismatch within enrollment_id ",
-            enrollment_id,
-            call. = FALSE
-          )
-        }
-        if (
-          "intervention_tolerance_weeks" %in%
-            names(existing) &&
-            !identical(
-              first$intervention_tolerance_weeks,
-              intervention_tolerance_weeks
-            )
-        ) {
-          stop(
-            "intervention_tolerance_weeks mismatch within enrollment_id ",
-            enrollment_id,
-            call. = FALSE
-          )
-        }
-        if (
-          "comparator_tolerance_weeks" %in%
-            names(existing) &&
-            !identical(
-              first$comparator_tolerance_weeks,
-              comparator_tolerance_weeks
-            )
-        ) {
-          stop(
-            "comparator_tolerance_weeks mismatch within enrollment_id ",
-            enrollment_id,
-            call. = FALSE
-          )
-        }
-      }
-    }
+    .ett_check_design(
+      self$ett,
+      enrollment_id = enrollment_id,
+      person_id_var = person_id_var,
+      treatment_var = treatment_var,
+      tv_intervention = tv_intervention,
+      elig = elig,
+      confounder_vars = confounder_vars,
+      observed_var = observed_var,
+      intervention_tolerance_weeks = intervention_tolerance_weeks,
+      comparator_tolerance_weeks = comparator_tolerance_weeks
+    )
 
     ett_num <- if (is.null(self$ett)) 1L else nrow(self$ett) + 1L
     ett_id <- paste0("ETT", sprintf("%05d", ett_num))
@@ -245,6 +157,166 @@ TTEPlan$set(
     return(invisible(self))
   }
 )
+
+#' Stop unless `feasibility_horizon` is `TRUE` or `FALSE`
+#'
+#' @param feasibility_horizon The argument of `$add_one_ett()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.ett_check_feasibility_horizon <- function(feasibility_horizon) {
+  if (
+    !is.logical(feasibility_horizon) ||
+      length(feasibility_horizon) != 1L ||
+      is.na(feasibility_horizon)
+  ) {
+    stop("feasibility_horizon must be TRUE or FALSE", call. = FALSE)
+  }
+  return(invisible(NULL))
+}
+
+
+#' Stop unless the age values of the argset are all present
+#'
+#' @param age_group,age_min,age_max The `argset` values of `$add_one_ett()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.ett_check_age <- function(age_group, age_min, age_max) {
+  if (is.null(age_group) || is.null(age_min) || is.null(age_max)) {
+    stop(
+      "argset must contain 'age_group', 'age_min', and 'age_max'",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Stop unless a new ETT has the design of its enrollment
+#'
+#' Compares the new ETT with the first ETT of the same `enrollment_id`. A grid
+#' without that enrollment passes.
+#'
+#' @param ett The ETT grid of the plan, or `NULL`.
+#' @param enrollment_id The enrollment of the new ETT.
+#' @param person_id_var,treatment_var,tv_intervention,elig,confounder_vars The
+#'   design of the new ETT, as the ETT row stores it.
+#' @param observed_var,intervention_tolerance_weeks,comparator_tolerance_weeks
+#'   The design values that a grid MAY hold no column for.
+#' @return `invisible(NULL)`.
+#' @noRd
+.ett_check_design <- function(
+  ett,
+  enrollment_id,
+  person_id_var,
+  treatment_var,
+  tv_intervention,
+  elig,
+  confounder_vars,
+  observed_var,
+  intervention_tolerance_weeks,
+  comparator_tolerance_weeks
+) {
+  if (is.null(ett) || nrow(ett) == 0) {
+    return(invisible(NULL))
+  }
+  rows_match <- ett$enrollment_id == enrollment_id
+  existing <- ett[rows_match]
+  if (nrow(existing) == 0) {
+    return(invisible(NULL))
+  }
+  first <- existing[1]
+  if (first$person_id_var != person_id_var) {
+    .ett_stop_mismatch("person_id_var", enrollment_id)
+  }
+  if (first$treatment_var != treatment_var) {
+    .ett_stop_mismatch("treatment_var", enrollment_id)
+  }
+  if (.ett_optional_differs(first$time_treatment_var, tv_intervention)) {
+    .ett_stop_mismatch("time_treatment_var", enrollment_id)
+  }
+  if (.ett_optional_differs(first$eligible_var, elig)) {
+    .ett_stop_mismatch("eligible_var", enrollment_id)
+  }
+  if (!identical(first$confounder_vars[[1]], confounder_vars)) {
+    .ett_stop_mismatch("confounder_vars", enrollment_id)
+  }
+  if (
+    .ett_column_differs(
+      existing,
+      "observed_var",
+      first$observed_var[[1]],
+      observed_var
+    )
+  ) {
+    .ett_stop_mismatch("observed_var", enrollment_id)
+  }
+  if (
+    .ett_column_differs(
+      existing,
+      "intervention_tolerance_weeks",
+      first$intervention_tolerance_weeks,
+      intervention_tolerance_weeks
+    )
+  ) {
+    .ett_stop_mismatch("intervention_tolerance_weeks", enrollment_id)
+  }
+  if (
+    .ett_column_differs(
+      existing,
+      "comparator_tolerance_weeks",
+      first$comparator_tolerance_weeks,
+      comparator_tolerance_weeks
+    )
+  ) {
+    .ett_stop_mismatch("comparator_tolerance_weeks", enrollment_id)
+  }
+  return(invisible(NULL))
+}
+
+
+#' Report whether an optional column name differs
+#'
+#' @param first The value the enrollment holds, or `NA`.
+#' @param new The value of the new ETT, or `NA`.
+#' @return `TRUE` when one is `NA` and the other is not, or when they differ.
+#' @noRd
+.ett_optional_differs <- function(first, new) {
+  return(
+    !identical(is.na(first), is.na(new)) ||
+      (!is.na(first) && first != new)
+  )
+}
+
+
+#' Report whether a value differs in a column that a grid MAY lack
+#'
+#' @param existing The ETTs of the enrollment.
+#' @param field The name of the column.
+#' @param stored The value the enrollment holds. It is evaluated only when the
+#'   column exists.
+#' @param new The value of the new ETT.
+#' @return `TRUE` when the column exists and the values differ.
+#' @noRd
+.ett_column_differs <- function(existing, field, stored, new) {
+  return(field %in% names(existing) && !identical(stored, new))
+}
+
+
+#' Stop on a design value that differs within an enrollment
+#'
+#' @param field The name of the design value.
+#' @param enrollment_id The enrollment.
+#' @return Nothing. It always stops.
+#' @noRd
+.ett_stop_mismatch <- function(field, enrollment_id) {
+  stop(
+    field,
+    " mismatch within enrollment_id ",
+    enrollment_id,
+    call. = FALSE
+  )
+}
+
 
 #' @description Extract enrollment spec for the i-th enrollment_id group.
 #'
