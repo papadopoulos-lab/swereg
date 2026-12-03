@@ -115,6 +115,32 @@ tteplan_check_spec <- function(spec_path) {
   }
   spec <- parsed$spec
 
+  found <- .tte_check_spec_findings(spec, spec_path)
+  rows <- found$rows
+
+  # `tteplan_read_spec()` runs the key gate first, so it can report a later
+  # problem only when the gate passes. The keys above are its first stop.
+  if (found$key_gate_passes) {
+    read_error <- .tte_check_spec_read_error(spec, spec_path, found)
+    if (!is.null(read_error)) {
+      rows <- c(rows, list(.tte_check_spec_row("$", "read_error", read_error)))
+    }
+  }
+
+  return(.tte_check_spec_table(rows))
+}
+
+
+#' Every finding of the checks that run without `tteplan_read_spec()`
+#'
+#' @param spec The parsed YAML.
+#' @param spec_path Character scalar, the path of the specification file.
+#' @return A list. `rows` holds the problem rows in the order of the checks.
+#'   `key_gate_passes` is `TRUE` when no key path is undeclared. The other
+#'   fields hold the findings that `.tte_check_spec_read_error()` compares
+#'   with the message of `tteplan_read_spec()`.
+#' @noRd
+.tte_check_spec_findings <- function(spec, spec_path) {
   rows <- .tte_check_spec_keys(spec)
   key_gate_passes <- length(rows) == 0L
   id_value_rows <- .tte_check_spec_enrollment_id_values(spec)
@@ -142,84 +168,94 @@ tteplan_check_spec <- function(spec_path) {
     design_message <- .tte_design_keys_message(design_problems)
     rows <- c(rows, list(.tte_check_spec_row("$", "read_error", design_message)))
   }
-
-  # `tteplan_read_spec()` runs the key gate first, so it can report a later
-  # problem only when the gate passes. The keys above are its first stop.
-  if (key_gate_passes) {
-    read_error <- tryCatch(
-      {
-        tteplan_read_spec(spec_path)
-        NULL
-      },
-      error = function(e) conditionMessage(e)
-    )
-    # `tteplan_read_spec()` stops on a missing or bad enrollment id before it
-    # reads the enrollments. It stops on the outcome-selecting exclusions,
-    # then on the enrollment families, then on the bad exemption values, then
-    # on a bad feasibility_follow_up_weeks, then on a bad only_enrollments,
-    # then on the repeated enrollment ids, as its last six stops. The rows above already report each
-    # finding.
-    if (identical(read_error, design_message)) {
-      read_error <- NULL
-    }
-    if (
-      length(id_value_rows) > 0L &&
-        identical(read_error, .tte_enrollment_id_message(id_value_rows))
-    ) {
-      read_error <- NULL
-    }
-    if (
-      length(outcome_rows) > 0L &&
-        identical(
-          read_error,
-          .tte_outcome_selecting_message(.tte_outcome_selecting_exclusions(
-            spec
-          ))
-        )
-    ) {
-      read_error <- NULL
-    }
-    if (
-      length(family_found) > 0L &&
-        identical(read_error, .tte_enrollment_family_message(family_found))
-    ) {
-      read_error <- NULL
-    }
-    if (
-      length(exempt_found) > 0L &&
-        identical(read_error, .tte_enrollment_exempt_message(exempt_found))
-    ) {
-      read_error <- NULL
-    }
-    if (
-      length(feasibility_found) > 0L &&
-        identical(
-          read_error,
-          .tte_feasibility_follow_up_message(feasibility_found)
-        )
-    ) {
-      read_error <- NULL
-    }
-    if (
-      length(only_found) > 0L &&
-        identical(read_error, .tte_only_enrollments_message(only_found))
-    ) {
-      read_error <- NULL
-    }
-    if (
-      length(id_rows) > 0L &&
-        identical(read_error, .tte_enrollment_id_message(id_rows))
-    ) {
-      read_error <- NULL
-    }
-    if (!is.null(read_error)) {
-      rows <- c(rows, list(.tte_check_spec_row("$", "read_error", read_error)))
-    }
-  }
-
-  return(.tte_check_spec_table(rows))
+  return(list(
+    rows = rows,
+    key_gate_passes = key_gate_passes,
+    id_value_rows = id_value_rows,
+    id_rows = id_rows,
+    outcome_rows = outcome_rows,
+    family_found = family_found,
+    exempt_found = exempt_found,
+    feasibility_found = feasibility_found,
+    only_found = only_found,
+    design_message = design_message
+  ))
 }
 
+
+#' The message of `tteplan_read_spec()` that no row reports yet
+#'
+#' @param spec The parsed YAML.
+#' @param spec_path Character scalar, the path of the specification file.
+#' @param found The list from `.tte_check_spec_findings()`.
+#' @return The message of the error of `tteplan_read_spec()`, or `NULL` when
+#'   it does not stop or when a row of `found` already reports its finding.
+#' @noRd
+.tte_check_spec_read_error <- function(spec, spec_path, found) {
+  read_error <- tryCatch(
+    {
+      tteplan_read_spec(spec_path)
+      NULL
+    },
+    error = function(e) conditionMessage(e)
+  )
+  # `tteplan_read_spec()` stops on a missing or bad enrollment id before it
+  # reads the enrollments. It stops on the outcome-selecting exclusions,
+  # then on the enrollment families, then on the bad exemption values, then
+  # on a bad feasibility_follow_up_weeks, then on a bad only_enrollments,
+  # then on the repeated enrollment ids, as its last six stops. The rows of
+  # `found` already report each finding.
+  known <- .tte_check_spec_known_messages(spec, found)
+  for (msg in known) {
+    if (identical(read_error, msg)) {
+      read_error <- NULL
+    }
+  }
+  return(read_error)
+}
+
+
+#' The messages of `tteplan_read_spec()` that a row already reports
+#'
+#' @param spec The parsed YAML.
+#' @param found The list from `.tte_check_spec_findings()`.
+#' @return A list of messages, in the order of the stops of
+#'   `tteplan_read_spec()`. A finding with no problem gives a `NULL` element.
+#' @noRd
+.tte_check_spec_known_messages <- function(spec, found) {
+  only_if <- function(n, message) if (n > 0L) message
+  return(list(
+    found$design_message,
+    only_if(
+      length(found$id_value_rows),
+      .tte_enrollment_id_message(found$id_value_rows)
+    ),
+    only_if(
+      length(found$outcome_rows),
+      .tte_outcome_selecting_message(.tte_outcome_selecting_exclusions(spec))
+    ),
+    only_if(
+      length(found$family_found),
+      .tte_enrollment_family_message(found$family_found)
+    ),
+    only_if(
+      length(found$exempt_found),
+      .tte_enrollment_exempt_message(found$exempt_found)
+    ),
+    only_if(
+      length(found$feasibility_found),
+      .tte_feasibility_follow_up_message(found$feasibility_found)
+    ),
+    only_if(
+      length(found$only_found),
+      .tte_only_enrollments_message(found$only_found)
+    ),
+    only_if(
+      length(found$id_rows),
+      .tte_enrollment_id_message(found$id_rows)
+    )
+  ))
+}
 
 #' One problem row
 #'

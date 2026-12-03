@@ -113,24 +113,92 @@
 # computed confounders.
 .tte_build_exclusion_specs <- function(skeleton, spec, enrollment_spec) {
   enrollment_id <- enrollment_spec$enrollment_id
-
-  enrollment_def <- NULL
-  for (enr in spec$enrollments) {
-    if (enr$id == enrollment_id) {
-      enrollment_def <- enr
-      break
-    }
-  }
-  if (is.null(enrollment_def)) {
-    stop(
-      "Enrollment ID '",
-      enrollment_id,
-      "' not found in spec$enrollments",
-      call. = FALSE
-    )
-  }
+  enrollment_def <- .tte_exclusion_enrollment_def(spec, enrollment_id)
 
   # 0. Create combined outcome columns (multi-source outcomes)
+  skeleton <- .tte_combine_outcome_columns(skeleton, spec)
+
+  # 1. Calendar years (vectorized, no by=id grouping)
+  years <- seq(
+    spec$inclusion_criteria$isoyears[1],
+    spec$inclusion_criteria$isoyears[2]
+  )
+  skeleton <- skeleton_eligible_isoyears(skeleton, years)
+  built <- list(
+    skeleton = skeleton,
+    eligible_cols = "eligible_isoyears",
+    grouped_specs = list()
+  )
+
+  # 2. Global inclusion criteria (has_event, grouped). The fixed `criteria`
+  #    container under `inclusion_criteria` applies to every enrollment. An
+  #    `inclusion_criteria` block that holds only `isoyears` has no `criteria`
+  #    key, so this step adds nothing and the eligibility columns are
+  #    exactly what section 1 produced.
+  built <- .tte_exclusion_add_rules(
+    built,
+    spec[["inclusion_criteria"]][["criteria"]] %||% list(),
+    .tte_global_inclusion_rule
+  )
+
+  # 3. Enrollment-specific additional inclusion (age_range and isoyear_range
+  #    are vectorized; has_event goes into the grouped batch)
+  built <- .tte_exclusion_add_rules(
+    built,
+    enrollment_def$additional_inclusion,
+    .tte_additional_inclusion_rule
+  )
+
+  # 4. Global exclusion criteria (all grouped)
+  built <- .tte_exclusion_add_rules(
+    built,
+    spec$exclusion_criteria,
+    .tte_exclusion_rule
+  )
+
+  # 5. Enrollment-specific additional exclusion criteria (all grouped)
+  built <- .tte_exclusion_add_rules(
+    built,
+    enrollment_def$additional_exclusion,
+    .tte_exclusion_rule
+  )
+
+  # `skeleton` is in the return value because this function writes columns to
+  # it. `:=` on a table with no free column slot builds a NEW table, so a
+  # caller that kept its own binding would lose every column written here.
+  return(built)
+}
+
+
+#' The enrollment of the spec with one id
+#'
+#' @param spec A parsed study specification.
+#' @param enrollment_id The id of the enrollment.
+#' @return The first entry of `spec$enrollments` whose `id` equals
+#'   `enrollment_id`. It stops when no entry has that id.
+#' @noRd
+.tte_exclusion_enrollment_def <- function(spec, enrollment_id) {
+  for (enr in spec$enrollments) {
+    if (enr$id == enrollment_id) {
+      return(enr)
+    }
+  }
+  stop(
+    "Enrollment ID '",
+    enrollment_id,
+    "' not found in spec$enrollments",
+    call. = FALSE
+  )
+}
+
+
+#' Create the combined column of each multi-source outcome
+#'
+#' @param skeleton A data.table skeleton.
+#' @param spec A parsed study specification.
+#' @return The skeleton. The caller MUST take it from the return value.
+#' @noRd
+.tte_combine_outcome_columns <- function(skeleton, spec) {
   for (outcome in spec$outcomes) {
     v <- outcome$implementation$variable
     if (length(v) > 1L) {
@@ -141,153 +209,138 @@
       }
     }
   }
+  return(skeleton)
+}
 
-  # 1. Calendar years (vectorized, no by=id grouping)
-  years <- seq(
-    spec$inclusion_criteria$isoyears[1],
-    spec$inclusion_criteria$isoyears[2]
+
+#' Add the eligibility rules of one block of entries
+#'
+#' @param built A list with `skeleton`, `eligible_cols` and `grouped_specs`.
+#' @param entries The entries of one rule block, or `NULL`.
+#' @param rule A function of the skeleton and one entry. It returns a list
+#'   with `skeleton`, `col_name` and `spec`. A `NULL` `spec` adds no grouped
+#'   spec.
+#' @return `built`, with the skeleton, the column and the spec of each entry.
+#' @noRd
+.tte_exclusion_add_rules <- function(built, entries, rule) {
+  for (entry in entries) {
+    r <- rule(built$skeleton, entry)
+    built$skeleton <- r$skeleton
+    built$grouped_specs[[length(built$grouped_specs) + 1L]] <- r$spec
+    built$eligible_cols <- c(built$eligible_cols, r$col_name)
+  }
+  return(built)
+}
+
+
+#' The grouped spec of one inclusion rule
+#'
+#' @param skeleton A data.table skeleton.
+#' @param type The rule type.
+#' @param impl The implementation list of the rule.
+#' @return A list with `skeleton`, `col_name` and `spec`.
+#' @noRd
+.tte_grouped_inclusion_rule <- function(skeleton, type, impl) {
+  skeleton <- .ensure_combined_column(skeleton, impl)
+  sp <- .tte_inclusion_batch_spec(type, impl)
+  return(list(skeleton = skeleton, col_name = sp$col_name, spec = sp))
+}
+
+
+#' The grouped spec of one global inclusion criterion
+#'
+#' @param skeleton A data.table skeleton.
+#' @param ic One entry of `inclusion_criteria$criteria`.
+#' @return A list with `skeleton`, `col_name` and `spec`.
+#' @noRd
+.tte_global_inclusion_rule <- function(skeleton, ic) {
+  impl <- ic$implementation
+  return(.tte_grouped_inclusion_rule(skeleton, .tte_entry_type(ic), impl))
+}
+
+
+#' The eligibility of one additional inclusion criterion
+#'
+#' `age_range` and `isoyear_range` write their column at once and add no
+#' grouped spec. Every other rule type of `.TTE_INCLUSION_RULE_TYPES` goes
+#' into the grouped batch. Another type stops.
+#'
+#' @param skeleton A data.table skeleton.
+#' @param ae One entry of an enrollment's `additional_inclusion`.
+#' @return A list with `skeleton`, `col_name` and `spec`.
+#' @noRd
+.tte_additional_inclusion_rule <- function(skeleton, ae) {
+  ae_type <- .tte_entry_type(ae)
+  if (identical(ae_type, "age_range")) {
+    skeleton <- skeleton_eligible_age_range(
+      skeleton,
+      age_var = ae$implementation$variable,
+      min_age = ae$min,
+      max_age = ae$max
+    )
+    return(list(skeleton = skeleton, col_name = "eligible_age", spec = NULL))
+  }
+  if (identical(ae_type, "isoyear_range")) {
+    # A column of its own, so the global `eligible_isoyears` and the
+    # enrollment's `eligible_age` both stay in the cascade.
+    col_name <- .tte_isoyear_range_col_name(ae)
+    skeleton <- skeleton_eligible_isoyears(
+      skeleton,
+      isoyears = ae$min:ae$max,
+      col_name = col_name
+    )
+    return(list(skeleton = skeleton, col_name = col_name, spec = NULL))
+  }
+  if (isTRUE(ae_type %in% .TTE_INCLUSION_RULE_TYPES)) {
+    impl <- ae$implementation
+    return(.tte_grouped_inclusion_rule(skeleton, ae_type, impl))
+  }
+  stop(
+    "Unknown additional_inclusion type: ",
+    ae_type %||% "<missing>",
+    call. = FALSE
   )
-  skeleton <- skeleton_eligible_isoyears(skeleton, years)
-  eligible_cols <- "eligible_isoyears"
+}
 
-  grouped_specs <- list()
 
-  # 2. Global inclusion criteria (has_event, grouped). The fixed `criteria`
-  #    container under `inclusion_criteria` applies to every enrollment. An
-  #    `inclusion_criteria` block that holds only `isoyears` has no `criteria`
-  #    key, so this loop runs zero times and the eligibility columns are
-  #    exactly what section 1 produced.
-  for (ic in spec[["inclusion_criteria"]][["criteria"]] %||% list()) {
-    impl <- ic$implementation
-    skeleton <- .ensure_combined_column(skeleton, impl)
-    sp <- .tte_inclusion_batch_spec(.tte_entry_type(ic), impl)
-    grouped_specs[[length(grouped_specs) + 1L]] <- sp
-    eligible_cols <- c(eligible_cols, sp$col_name)
+#' The grouped spec of one exclusion criterion
+#'
+#' The global `exclusion_criteria` and an enrollment's `additional_exclusion`
+#' share it. The window `lifetime_before_and_after_baseline` gives a lifetime
+#' spec, a washout type gives the washout spec, and every other window gives
+#' a windowed spec.
+#'
+#' @param skeleton A data.table skeleton.
+#' @param ec One exclusion criterion.
+#' @return A list with `skeleton`, `col_name` and `spec`.
+#' @noRd
+.tte_exclusion_rule <- function(skeleton, ec) {
+  impl <- ec$implementation
+  sv <- impl$source_variable_combined
+  skeleton <- .ensure_combined_column(skeleton, impl)
+
+  if (identical(impl$window, "lifetime_before_and_after_baseline")) {
+    col_name <- paste0(
+      "eligible_no_",
+      sv,
+      "_lifetime_before_and_after_baseline"
+    )
+    sp <- list(col_name = col_name, type = "lifetime", source_var = sv)
+  } else if (isTRUE(impl$type %in% .TTE_WASHOUT_TYPES)) {
+    sp <- .tte_washout_batch_spec(impl)
+    col_name <- sp$col_name
+  } else {
+    window <- impl$window_weeks
+    col_name <- paste0("eligible_no_", sv, "_", .window_label(window))
+    sp <- list(
+      col_name = col_name,
+      type = "windowed",
+      source_var = sv,
+      window_weeks = if (window >= 99999) 99999L else as.integer(window),
+      negate_final = FALSE
+    )
   }
-
-  # 3. Enrollment-specific additional inclusion (age_range and isoyear_range
-  #    are vectorized; has_event goes into the grouped batch)
-  if (!is.null(enrollment_def$additional_inclusion)) {
-    for (ae in enrollment_def$additional_inclusion) {
-      ae_type <- .tte_entry_type(ae)
-      if (identical(ae_type, "age_range")) {
-        skeleton <- skeleton_eligible_age_range(
-          skeleton,
-          age_var = ae$implementation$variable,
-          min_age = ae$min,
-          max_age = ae$max
-        )
-        eligible_cols <- c(eligible_cols, "eligible_age")
-      } else if (identical(ae_type, "isoyear_range")) {
-        # A column of its own, so the global `eligible_isoyears` and the
-        # enrollment's `eligible_age` both stay in the cascade.
-        col_name <- .tte_isoyear_range_col_name(ae)
-        skeleton <- skeleton_eligible_isoyears(
-          skeleton,
-          isoyears = ae$min:ae$max,
-          col_name = col_name
-        )
-        eligible_cols <- c(eligible_cols, col_name)
-      } else if (isTRUE(ae_type %in% .TTE_INCLUSION_RULE_TYPES)) {
-        impl <- ae$implementation
-        skeleton <- .ensure_combined_column(skeleton, impl)
-        sp <- .tte_inclusion_batch_spec(ae_type, impl)
-        grouped_specs[[length(grouped_specs) + 1L]] <- sp
-        eligible_cols <- c(eligible_cols, sp$col_name)
-      } else {
-        stop(
-          "Unknown additional_inclusion type: ",
-          ae_type %||% "<missing>",
-          call. = FALSE
-        )
-      }
-    }
-  }
-
-  # 4. Global exclusion criteria (all grouped)
-  for (ec in spec$exclusion_criteria) {
-    impl <- ec$implementation
-    sv <- impl$source_variable_combined
-    skeleton <- .ensure_combined_column(skeleton, impl)
-
-    if (identical(impl$window, "lifetime_before_and_after_baseline")) {
-      col_name <- paste0(
-        "eligible_no_",
-        sv,
-        "_lifetime_before_and_after_baseline"
-      )
-      grouped_specs[[length(grouped_specs) + 1L]] <- list(
-        col_name = col_name,
-        type = "lifetime",
-        source_var = sv
-      )
-    } else if (isTRUE(impl$type %in% .TTE_WASHOUT_TYPES)) {
-      sp <- .tte_washout_batch_spec(impl)
-      col_name <- sp$col_name
-      grouped_specs[[length(grouped_specs) + 1L]] <- sp
-    } else {
-      window <- impl$window_weeks
-      col_name <- paste0("eligible_no_", sv, "_", .window_label(window))
-      grouped_specs[[length(grouped_specs) + 1L]] <- list(
-        col_name = col_name,
-        type = "windowed",
-        source_var = sv,
-        window_weeks = if (window >= 99999) 99999L else as.integer(window),
-        negate_final = FALSE
-      )
-    }
-    eligible_cols <- c(eligible_cols, col_name)
-  }
-
-  # 5. Enrollment-specific additional exclusion criteria (all grouped)
-  if (!is.null(enrollment_def$additional_exclusion)) {
-    for (ec in enrollment_def$additional_exclusion) {
-      impl <- ec$implementation
-      sv <- impl$source_variable_combined
-      skeleton <- .ensure_combined_column(skeleton, impl)
-
-      if (identical(impl$window, "lifetime_before_and_after_baseline")) {
-        col_name <- paste0(
-          "eligible_no_",
-          sv,
-          "_lifetime_before_and_after_baseline"
-        )
-        grouped_specs[[length(grouped_specs) + 1L]] <- list(
-          col_name = col_name,
-          type = "lifetime",
-          source_var = sv
-        )
-      } else if (isTRUE(impl$type %in% .TTE_WASHOUT_TYPES)) {
-        sp <- .tte_washout_batch_spec(impl)
-        col_name <- sp$col_name
-        grouped_specs[[length(grouped_specs) + 1L]] <- sp
-      } else {
-        window <- impl$window_weeks
-        col_name <- paste0("eligible_no_", sv, "_", .window_label(window))
-        grouped_specs[[length(grouped_specs) + 1L]] <- list(
-          col_name = col_name,
-          type = "windowed",
-          source_var = sv,
-          window_weeks = if (window >= 99999) {
-            99999L
-          } else {
-            as.integer(window)
-          },
-          negate_final = FALSE
-        )
-      }
-      eligible_cols <- c(eligible_cols, col_name)
-    }
-  }
-
-  # `skeleton` is in the return value because this function writes columns to
-  # it. `:=` on a table with no free column slot builds a NEW table, so a
-  # caller that kept its own binding would lose every column written here.
-  return(list(
-    skeleton = skeleton,
-    eligible_cols = eligible_cols,
-    grouped_specs = grouped_specs
-  ))
+  return(list(skeleton = skeleton, col_name = col_name, spec = sp))
 }
 
 #' Apply exclusion criteria from a study spec to a skeleton

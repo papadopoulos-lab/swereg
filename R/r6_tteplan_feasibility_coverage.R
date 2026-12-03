@@ -472,82 +472,18 @@
 #'   summary counts) and `level` (a level of a character column, or `NA`).
 #' @noRd
 .tte_spec_columns <- function(spec) {
-  rows <- list()
-  add <- function(scope, role, name, impl, levels = NULL, variable = NULL) {
-    cols <- unlist(impl[["source_variable"]] %||% impl[["variable"]])
-    cols <- as.character(cols)
-    if (length(cols) == 0L) {
-      return(invisible(NULL))
-    }
-    variable <- variable %||%
-      as.character(
-        impl[["variable_combined"]] %||%
-          impl[["variable"]] %||%
-          impl[["source_variable_combined"]] %||%
-          cols[1L]
-      )[1L]
-    if (!is.null(impl[["value"]]) && is.null(levels)) {
-      levels <- as.character(impl[["value"]])
-    }
-    levels <- if (length(levels) == 0L) NA_character_ else as.character(levels)
-    for (col in cols) {
-      for (lv in levels) {
-        rows[[length(rows) + 1L]] <<- data.table::data.table(
-          scope = scope,
-          role = role,
-          name = as.character(name %||% variable),
-          variable = variable,
-          column = col,
-          level = lv
-        )
-      }
-    }
-    return(invisible(NULL))
-  }
-  for (o in spec$outcomes) {
-    add("All", "Outcome", o$name, o$implementation)
-  }
-  for (cr in spec$inclusion_criteria$criteria) {
-    add("All", "Inclusion", cr$name, cr$implementation)
-  }
-  for (cr in spec$exclusion_criteria) {
-    add("All", "Exclusion", cr$name, cr$implementation)
-  }
-  cand <- as.character(unlist(spec$rare_condition_rule$candidates))
-  for (cf in spec$confounders) {
-    v <- as.character(cf$implementation[["variable"]] %||% NA_character_)[1L]
-    role <- if (!is.na(v) && v %in% cand) {
-      "Confounder (rare-condition candidate)"
-    } else {
-      "Confounder"
-    }
-    add("All", role, cf$name, cf$implementation, cf$categories, variable = v)
-  }
+  rows <- c(
+    .tte_spec_columns_rule_rows(spec$outcomes, "All", "Outcome"),
+    .tte_spec_columns_rule_rows(
+      spec$inclusion_criteria$criteria,
+      "All",
+      "Inclusion"
+    ),
+    .tte_spec_columns_rule_rows(spec$exclusion_criteria, "All", "Exclusion"),
+    .tte_spec_columns_confounder_rows(spec)
+  )
   for (enr in spec$enrollments) {
-    for (cr in enr$additional_inclusion) {
-      add(enr$id, "Inclusion", cr$name, cr$implementation)
-    }
-    for (cr in enr$additional_exclusion) {
-      add(enr$id, "Exclusion", cr$name, cr$implementation)
-    }
-    tx <- enr$treatment$implementation
-    if (!is.null(tx[["variable"]])) {
-      vals <- c(tx[["intervention_value"]], tx[["comparator_value"]])
-      if (is.logical(vals)) {
-        vals <- NULL
-      }
-      add(
-        enr$id,
-        "Treatment",
-        paste(
-          enr$treatment$arms$intervention,
-          "vs",
-          enr$treatment$arms$comparator
-        ),
-        list(variable = tx[["variable"]]),
-        vals
-      )
-    }
+    rows <- c(rows, .tte_spec_columns_enrollment_rows(enr))
   }
   if (length(rows) == 0L) {
     return(data.table::data.table(

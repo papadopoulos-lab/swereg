@@ -130,6 +130,7 @@ Collate:
     'r6_tteplan_export.R'
     'r6_tteplan_feasibility.R'
     'r6_tteplan_feasibility_coverage.R'
+    'r6_tteplan_feasibility_coverage_spec_columns.R'
     'r6_tteplan_feasibility_overview.R'
     'r6_tteplan_pipeline.R'
     'r6_tteplan_pipeline_s3.R'
