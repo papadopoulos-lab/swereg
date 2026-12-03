@@ -487,40 +487,18 @@
   right_label = "Untruncated weights"
 ) {
   openxlsx::addWorksheet(wb, sheet_name)
-  row_ptr <- 1L
-  if (!is.null(title)) {
-    openxlsx::writeData(wb, sheet_name, title, startRow = row_ptr)
-    openxlsx::addStyle(
-      wb,
-      sheet_name,
-      style = openxlsx::createStyle(textDecoration = "bold", fontSize = 12),
-      rows = row_ptr,
-      cols = 1L
-    )
-    row_ptr <- row_ptr + 2L
-  }
+  row_ptr <- .sensitivity_write_title(wb, sheet_name, title)
 
   # Each side names ONE estimand and weighting combination, and the three slot
   # arguments of a side MUST agree about which. `$get_estimates()` keys the
   # result on the combination, so a mismatched pair would silently report the
   # rates of one weighting beside the ratio of another.
-  for (pair in list(
+  .sensitivity_assert_one_combo(list(
     c(trunc_rates_slot, trunc_irr_slot),
     c(trunc_rd_slot, trunc_irr_slot),
     c(untrunc_rates_slot, untrunc_irr_slot),
     c(untrunc_rd_slot, untrunc_irr_slot)
-  )) {
-    if (!identical(.tte_slot_combo(pair[1]), .tte_slot_combo(pair[2]))) {
-      stop(
-        "'",
-        pair[1],
-        "' and '",
-        pair[2],
-        "' name different estimand and weighting combinations",
-        call. = FALSE
-      )
-    }
-  }
+  ))
 
   ett <- .plan_ett_reported(plan)
   if (is.null(ett) || nrow(ett) == 0L) {
@@ -536,97 +514,21 @@
   study_level <- .s3_conf_level(plan$spec)
   display_names <- .measurement_headers(study_level)
 
-  # The stored risk-difference row of one ETT and one combination, or NULL.
-  rd_row_of <- function(eid, rd_slot) {
-    combo <- .tte_slot_combo(rd_slot)
-    hit <- which(
-      est$ett_id == eid &
-        est$estimand == combo[["estimand"]] &
-        est$weights == combo[["weights"]]
-    )
-    return(.results_rd_row(est, hit, rd_slot))
-  }
-  rd_keys <- c("rd", "rd_ci", "nnt")
-
-  # TRUE when `$get_estimates()` has no row of the combination of `slot` for
-  # ETT `eid`. s3 then computed nothing for that side, and every cell of the
-  # side reads `.SHEET_NOT_COMPUTED`. A row that exists but holds unusable
-  # rates or an unusable ratio keeps its blank cells.
-  combo_absent <- function(eid, slot) {
-    combo <- .tte_slot_combo(slot)
-    return(!any(
-      est$ett_id == eid &
-        est$estimand == combo[["estimand"]] &
-        est$weights == combo[["weights"]]
-    ))
-  }
-
   # Build one row per ETT. Truncated columns come first, then untruncated.
   est <- plan$get_estimates()
-  rows <- list()
-  ne_left <- logical(0)
-  ne_right <- logical(0)
-  marker_left <- character(0)
-  marker_right <- character(0)
-  absent_left <- logical(0)
-  absent_right <- logical(0)
-  rd_levels <- numeric(0)
-  for (i in seq_len(nrow(ett))) {
-    eid <- ett$ett_id[i]
-    untrunc_m <- .sensitivity_row_measurements(est, eid, untrunc_irr_slot)
-    trunc_m <- .sensitivity_row_measurements(est, eid, trunc_irr_slot)
-    if (is.null(trunc_m) && is.null(untrunc_m)) {
-      next
-    }
-    trunc_rd <- rd_row_of(eid, trunc_rd_slot)
-    untrunc_rd <- rd_row_of(eid, untrunc_rd_slot)
-    for (rd_row in list(trunc_rd, untrunc_rd)) {
-      if (!is.null(rd_row)) {
-        rd_levels <- c(rd_levels, as.numeric(rd_row[["conf_level"]])[1])
-      }
-    }
-    trunc_rd_cells <- .sensitivity_rd_cells(trunc_rd)
-    untrunc_rd_cells <- .sensitivity_rd_cells(untrunc_rd)
-
-    enr_id <- ett$enrollment_id[i]
-    enr_name <- .enrollment_label(plan, enr_id)
-    arms <- .lookup_arm_labels(plan$spec, enr_id)
-    intervention_name <- if (!is.null(arms)) {
-      arms[["intervention"]]
-    } else {
-      "Intervention"
-    }
-    comparator_name <- if (!is.null(arms)) {
-      arms[["comparator"]]
-    } else {
-      "Comparator"
-    }
-
-    id_cols <- list(
-      Enrollment = enr_name,
-      Intervention = intervention_name,
-      Comparator = comparator_name,
-      Outcome = ett$outcome_name[i],
-      `Follow-up (weeks)` = as.integer(ett$follow_up[i])
+  built <- .sensitivity_build_rows(
+    plan,
+    ett,
+    est,
+    c(
+      trunc_irr = trunc_irr_slot,
+      untrunc_irr = untrunc_irr_slot,
+      trunc_rd = trunc_rd_slot,
+      untrunc_rd = untrunc_rd_slot
     )
-    left_cols <- c(
-      .sensitivity_row_fmt(trunc_m, "t_"),
-      setNames(as.list(trunc_rd_cells), paste0("t_", rd_keys))
-    )
-    right_cols <- c(
-      .sensitivity_row_fmt(untrunc_m, "u_"),
-      setNames(as.list(untrunc_rd_cells), paste0("u_", rd_keys))
-    )
-    rows[[length(rows) + 1L]] <- c(id_cols, left_cols, right_cols)
-    ne_left <- c(ne_left, isTRUE(trunc_m$withheld))
-    ne_right <- c(ne_right, isTRUE(untrunc_m$withheld))
-    marker_left <- c(marker_left, attr(trunc_rd_cells, "marker"))
-    marker_right <- c(marker_right, attr(untrunc_rd_cells, "marker"))
-    absent_left <- c(absent_left, combo_absent(eid, trunc_irr_slot))
-    absent_right <- c(absent_right, combo_absent(eid, untrunc_irr_slot))
-  }
+  )
 
-  if (length(rows) == 0L) {
+  if (length(built$rows) == 0L) {
     openxlsx::writeData(
       wb,
       sheet_name,
@@ -636,13 +538,13 @@
     return(invisible(NULL))
   }
 
-  dt <- data.table::rbindlist(rows, use.names = TRUE, fill = TRUE)
+  dt <- data.table::rbindlist(built$rows, use.names = TRUE, fill = TRUE)
 
   # The interval headers of the risk difference and of the number needed to
   # treat state the level stored on the rows. A sheet with no stored risk
   # difference states the study level.
   rd_pct <- .rd_sheet_conf_pct(
-    if (length(rd_levels) > 0L) rd_levels else study_level
+    if (length(built$rd_levels) > 0L) built$rd_levels else study_level
   )
   block_names <- c(
     display_names,
@@ -653,17 +555,255 @@
 
   # Layout constants
   n_id <- 5L
-  n_meas <- length(display_names)
   n_block <- length(block_names)
-  trunc_cols_start <- n_id + 1L
-  trunc_cols_end <- n_id + n_block
-  untrunc_cols_start <- trunc_cols_end + 1L
-  untrunc_cols_end <- trunc_cols_end + n_block
+  lay <- list(
+    n_id = n_id,
+    n_meas = length(display_names),
+    trunc_start = n_id + 1L,
+    trunc_end = n_id + n_block,
+    untrunc_start = n_id + n_block + 1L,
+    untrunc_end = n_id + 2L * n_block,
+    group_row = row_ptr,
+    header_row = row_ptr + 1L,
+    data_start = row_ptr + 2L
+  )
+  .sensitivity_write_header(
+    wb,
+    sheet_name,
+    lay,
+    block_names,
+    c(left_label, right_label)
+  )
 
-  group_header_row <- row_ptr
-  col_header_row <- row_ptr + 1L
-  data_start_row <- row_ptr + 2L
+  # --- Body: write the data without its own header row ---
+  openxlsx::writeData(
+    wb,
+    sheet_name,
+    dt,
+    startRow = lay$data_start,
+    colNames = FALSE
+  )
+  if (nrow(dt) > 0L) {
+    .sensitivity_format_body(wb, sheet_name, lay, nrow(dt), built)
+  }
 
+  openxlsx::setColWidths(
+    wb,
+    sheet_name,
+    cols = seq_len(lay$untrunc_end),
+    widths = c(
+      30,
+      20,
+      20,
+      30,
+      12,
+      rep(c(rep(14, lay$n_meas), 14, 20, 24), 2L)
+    )
+  )
+  return(openxlsx::freezePane(
+    wb,
+    sheet_name,
+    firstActiveRow = lay$data_start,
+    firstActiveCol = n_id + 1L
+  ))
+}
+
+
+#' Write the title of the sensitivity sheet
+#'
+#' @param wb An openxlsx workbook.
+#' @param sheet_name Character(1).
+#' @param title Character(1) or `NULL`. `NULL` writes nothing.
+#' @return Integer(1), the sheet row of the group header.
+#' @noRd
+.sensitivity_write_title <- function(wb, sheet_name, title) {
+  row_ptr <- 1L
+  if (!is.null(title)) {
+    openxlsx::writeData(wb, sheet_name, title, startRow = row_ptr)
+    openxlsx::addStyle(
+      wb,
+      sheet_name,
+      style = openxlsx::createStyle(textDecoration = "bold", fontSize = 12),
+      rows = row_ptr,
+      cols = 1L
+    )
+    row_ptr <- row_ptr + 2L
+  }
+  return(row_ptr)
+}
+
+
+#' Stop when two slots of one side name different combinations
+#'
+#' @param pairs A list of character(2) vectors. Each holds a slot and the
+#'   ratio slot of the same side.
+#' @return `invisible(NULL)`.
+#' @noRd
+.sensitivity_assert_one_combo <- function(pairs) {
+  for (pair in pairs) {
+    if (!identical(.tte_slot_combo(pair[1]), .tte_slot_combo(pair[2]))) {
+      stop(
+        "'",
+        pair[1],
+        "' and '",
+        pair[2],
+        "' name different estimand and weighting combinations",
+        call. = FALSE
+      )
+    }
+  }
+  return(invisible(NULL))
+}
+
+
+#' The rows of `$get_estimates()` for one ETT and the combination of a slot
+#'
+#' @param est A `$get_estimates()` table.
+#' @param eid Character(1), the ETT id.
+#' @param slot Character(1), any slot name of the wanted combination.
+#' @return A logical vector, one element per row of `est`.
+#' @noRd
+.sensitivity_combo_rows <- function(est, eid, slot) {
+  combo <- .tte_slot_combo(slot)
+  return(
+    est$ett_id == eid &
+      est$estimand == combo[["estimand"]] &
+      est$weights == combo[["weights"]]
+  )
+}
+
+
+#' The five identifier cells of one row of the sensitivity sheet
+#'
+#' @param plan A TTEPlan.
+#' @param ett The reported rows of `plan$ett`.
+#' @param i Integer(1), the row of `ett`.
+#' @return A named list of five cells.
+#' @noRd
+.sensitivity_id_cols <- function(plan, ett, i) {
+  enr_id <- ett$enrollment_id[i]
+  enr_name <- .enrollment_label(plan, enr_id)
+  arms <- .lookup_arm_labels(plan$spec, enr_id)
+  intervention_name <- if (!is.null(arms)) {
+    arms[["intervention"]]
+  } else {
+    "Intervention"
+  }
+  comparator_name <- if (!is.null(arms)) {
+    arms[["comparator"]]
+  } else {
+    "Comparator"
+  }
+  return(list(
+    Enrollment = enr_name,
+    Intervention = intervention_name,
+    Comparator = comparator_name,
+    Outcome = ett$outcome_name[i],
+    `Follow-up (weeks)` = as.integer(ett$follow_up[i])
+  ))
+}
+
+
+#' Build the rows of the sensitivity sheet
+#'
+#' A side whose combination has no `$get_estimates()` row for an ETT is
+#' absent. s3 then computed nothing for that side. A row that exists but holds
+#' unusable rates or an unusable ratio is not absent, and keeps its blank
+#' cells.
+#'
+#' @param plan A TTEPlan.
+#' @param ett The reported rows of `plan$ett`.
+#' @param est The `$get_estimates()` table.
+#' @param slots Named character vector: `trunc_irr`, `untrunc_irr`,
+#'   `trunc_rd` and `untrunc_rd`.
+#' @return A list. `rows` holds one named list of cells per sheet row.
+#'   `ne_left` and `ne_right` are `TRUE` where the ratio of a side is
+#'   withheld. `marker_left` and `marker_right` hold the marker of the
+#'   risk-difference cell of each side. `absent_left` and `absent_right` are
+#'   `TRUE` where a side is absent. `rd_levels` holds the confidence level of
+#'   each stored risk difference.
+#' @noRd
+.sensitivity_build_rows <- function(plan, ett, est, slots) {
+  # The stored risk-difference row of one ETT and one combination, or NULL.
+  rd_row_of <- function(eid, rd_slot) {
+    hit <- which(.sensitivity_combo_rows(est, eid, rd_slot))
+    return(.results_rd_row(est, hit, rd_slot))
+  }
+  rd_keys <- c("rd", "rd_ci", "nnt")
+  out <- list(
+    rows = list(),
+    ne_left = logical(0),
+    ne_right = logical(0),
+    marker_left = character(0),
+    marker_right = character(0),
+    absent_left = logical(0),
+    absent_right = logical(0),
+    rd_levels = numeric(0)
+  )
+  for (i in seq_len(nrow(ett))) {
+    eid <- ett$ett_id[i]
+    untrunc_m <- .sensitivity_row_measurements(est, eid, slots[["untrunc_irr"]])
+    trunc_m <- .sensitivity_row_measurements(est, eid, slots[["trunc_irr"]])
+    if (is.null(trunc_m) && is.null(untrunc_m)) {
+      next
+    }
+    trunc_rd <- rd_row_of(eid, slots[["trunc_rd"]])
+    untrunc_rd <- rd_row_of(eid, slots[["untrunc_rd"]])
+    for (rd_row in list(trunc_rd, untrunc_rd)) {
+      if (!is.null(rd_row)) {
+        out$rd_levels <- c(
+          out$rd_levels,
+          as.numeric(rd_row[["conf_level"]])[1]
+        )
+      }
+    }
+    trunc_rd_cells <- .sensitivity_rd_cells(trunc_rd)
+    untrunc_rd_cells <- .sensitivity_rd_cells(untrunc_rd)
+    id_cols <- .sensitivity_id_cols(plan, ett, i)
+    left_cols <- c(
+      .sensitivity_row_fmt(trunc_m, "t_"),
+      setNames(as.list(trunc_rd_cells), paste0("t_", rd_keys))
+    )
+    right_cols <- c(
+      .sensitivity_row_fmt(untrunc_m, "u_"),
+      setNames(as.list(untrunc_rd_cells), paste0("u_", rd_keys))
+    )
+    out$rows[[length(out$rows) + 1L]] <- c(id_cols, left_cols, right_cols)
+    out$ne_left <- c(out$ne_left, isTRUE(trunc_m$withheld))
+    out$ne_right <- c(out$ne_right, isTRUE(untrunc_m$withheld))
+    out$marker_left <- c(out$marker_left, attr(trunc_rd_cells, "marker"))
+    out$marker_right <- c(out$marker_right, attr(untrunc_rd_cells, "marker"))
+    out$absent_left <- c(
+      out$absent_left,
+      !any(.sensitivity_combo_rows(est, eid, slots[["trunc_irr"]]))
+    )
+    out$absent_right <- c(
+      out$absent_right,
+      !any(.sensitivity_combo_rows(est, eid, slots[["untrunc_irr"]]))
+    )
+  }
+  return(out)
+}
+
+
+#' Write the group header row and the column header row of the sensitivity
+#' sheet
+#'
+#' @param wb An openxlsx workbook.
+#' @param sheet_name Character(1).
+#' @param lay The layout list of `.write_combined_sensitivity()`.
+#' @param block_names Character vector, the column headers of one block.
+#' @param labels Character(2), the group headers of the left and the right
+#'   block.
+#' @return `invisible(NULL)`.
+#' @noRd
+.sensitivity_write_header <- function(
+  wb,
+  sheet_name,
+  lay,
+  block_names,
+  labels
+) {
   # --- Styles ---
   group_header_style <- openxlsx::createStyle(
     textDecoration = "bold",
@@ -694,50 +834,44 @@
     fgFill = "#DDDDDD",
     border = "bottom"
   )
-  body_untrunc_style <- openxlsx::createStyle(fgFill = "#F2F2F2")
 
   # --- Group header row ---
-  openxlsx::mergeCells(
-    wb,
-    sheet_name,
-    cols = untrunc_cols_start:untrunc_cols_end,
-    rows = group_header_row
-  )
-  openxlsx::writeData(
-    wb,
-    sheet_name,
-    right_label,
-    startCol = untrunc_cols_start,
-    startRow = group_header_row
-  )
-  openxlsx::addStyle(
-    wb,
-    sheet_name,
-    style = group_header_untrunc_style,
-    rows = group_header_row,
-    cols = untrunc_cols_start
-  )
-
-  openxlsx::mergeCells(
-    wb,
-    sheet_name,
-    cols = trunc_cols_start:trunc_cols_end,
-    rows = group_header_row
-  )
-  openxlsx::writeData(
-    wb,
-    sheet_name,
-    left_label,
-    startCol = trunc_cols_start,
-    startRow = group_header_row
-  )
-  openxlsx::addStyle(
-    wb,
-    sheet_name,
-    style = group_header_style,
-    rows = group_header_row,
-    cols = trunc_cols_start
-  )
+  # The right block first, then the left block.
+  for (side in list(
+    list(
+      start = lay$untrunc_start,
+      end = lay$untrunc_end,
+      label = labels[[2L]],
+      style = group_header_untrunc_style
+    ),
+    list(
+      start = lay$trunc_start,
+      end = lay$trunc_end,
+      label = labels[[1L]],
+      style = group_header_style
+    )
+  )) {
+    openxlsx::mergeCells(
+      wb,
+      sheet_name,
+      cols = side$start:side$end,
+      rows = lay$group_row
+    )
+    openxlsx::writeData(
+      wb,
+      sheet_name,
+      side$label,
+      startCol = side$start,
+      startRow = lay$group_row
+    )
+    openxlsx::addStyle(
+      wb,
+      sheet_name,
+      style = side$style,
+      rows = lay$group_row,
+      cols = side$start
+    )
+  }
 
   # --- Column header row (id cols + display names for both blocks) ---
   id_names <- c(
@@ -754,116 +888,98 @@
       sheet_name,
       header_row[k],
       startCol = k,
-      startRow = col_header_row
+      startRow = lay$header_row
     )
   }
   openxlsx::addStyle(
     wb,
     sheet_name,
     style = id_header_style,
-    rows = col_header_row,
-    cols = seq_len(n_id),
+    rows = lay$header_row,
+    cols = seq_len(lay$n_id),
     gridExpand = TRUE
   )
   openxlsx::addStyle(
     wb,
     sheet_name,
     style = col_header_untrunc_style,
-    rows = col_header_row,
-    cols = untrunc_cols_start:untrunc_cols_end,
+    rows = lay$header_row,
+    cols = lay$untrunc_start:lay$untrunc_end,
     gridExpand = TRUE
   )
   openxlsx::addStyle(
     wb,
     sheet_name,
     style = col_header_style,
-    rows = col_header_row,
-    cols = trunc_cols_start:trunc_cols_end,
+    rows = lay$header_row,
+    cols = lay$trunc_start:lay$trunc_end,
     gridExpand = TRUE
   )
+  return(invisible(NULL))
+}
 
-  # --- Body: write the data without its own header row ---
-  openxlsx::writeData(
+
+#' Format the body rows of the sensitivity sheet and write their markers
+#'
+#' @param wb An openxlsx workbook.
+#' @param sheet_name Character(1).
+#' @param lay The layout list of `.write_combined_sensitivity()`.
+#' @param n_rows Integer(1), the number of body rows.
+#' @param built The list of `.sensitivity_build_rows()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.sensitivity_format_body <- function(wb, sheet_name, lay, n_rows, built) {
+  body_rows <- lay$data_start:(lay$data_start + n_rows - 1L)
+  openxlsx::addStyle(
     wb,
     sheet_name,
-    dt,
-    startRow = data_start_row,
-    colNames = FALSE
+    style = openxlsx::createStyle(fgFill = "#F2F2F2"),
+    rows = body_rows,
+    cols = lay$untrunc_start:lay$untrunc_end,
+    gridExpand = TRUE,
+    stack = TRUE
   )
-
-  data_end_row <- data_start_row + nrow(dt) - 1L
-  if (nrow(dt) > 0L) {
+  .apply_measurement_numfmt(wb, sheet_name, lay$trunc_start, body_rows)
+  .apply_measurement_numfmt(wb, sheet_name, lay$untrunc_start, body_rows)
+  # The p-value of a withheld ratio reads `NE`, as the ratio does.
+  p_left <- lay$trunc_start + lay$n_meas - 1L
+  p_right <- lay$untrunc_start + lay$n_meas - 1L
+  .sheet_write_ne(wb, sheet_name, body_rows[built$ne_left], p_left)
+  .sheet_write_ne(wb, sheet_name, body_rows[built$ne_right], p_right)
+  # The risk difference per 10,000 is a number column. A withheld or
+  # missing risk difference gets its marker after the write.
+  rd_fmt <- openxlsx::createStyle(numFmt = .RD_SHEET_NUMFMT[[3L]])
+  for (side in list(
+    list(col = p_left + 1L, markers = built$marker_left),
+    list(col = p_right + 1L, markers = built$marker_right)
+  )) {
     openxlsx::addStyle(
       wb,
       sheet_name,
-      style = body_untrunc_style,
-      rows = data_start_row:data_end_row,
-      cols = untrunc_cols_start:untrunc_cols_end,
+      style = rd_fmt,
+      rows = body_rows,
+      cols = side$col,
       gridExpand = TRUE,
       stack = TRUE
     )
-    body_rows <- data_start_row:data_end_row
-    .apply_measurement_numfmt(wb, sheet_name, trunc_cols_start, body_rows)
-    .apply_measurement_numfmt(wb, sheet_name, untrunc_cols_start, body_rows)
-    # The p-value of a withheld ratio reads `NE`, as the ratio does.
-    p_left <- trunc_cols_start + n_meas - 1L
-    p_right <- untrunc_cols_start + n_meas - 1L
-    .sheet_write_ne(wb, sheet_name, body_rows[ne_left], p_left)
-    .sheet_write_ne(wb, sheet_name, body_rows[ne_right], p_right)
-    # The risk difference per 10,000 is a number column. A withheld or
-    # missing risk difference gets its marker after the write.
-    rd_fmt <- openxlsx::createStyle(numFmt = .RD_SHEET_NUMFMT[[3L]])
-    for (side in list(
-      list(col = p_left + 1L, markers = marker_left),
-      list(col = p_right + 1L, markers = marker_right)
-    )) {
-      openxlsx::addStyle(
+    .sheet_write_markers(wb, sheet_name, body_rows, side$col, side$markers)
+  }
+  # A side with no row of its combination: its 9 measurement cells read
+  # `.SHEET_NOT_COMPUTED`, as its three risk-difference cells already do.
+  for (side in list(
+    list(start = lay$trunc_start, absent = built$absent_left),
+    list(start = lay$untrunc_start, absent = built$absent_right)
+  )) {
+    markers <- ifelse(side$absent, .SHEET_NOT_COMPUTED, NA_character_)
+    for (j in seq_len(lay$n_meas)) {
+      .sheet_write_markers(
         wb,
         sheet_name,
-        style = rd_fmt,
-        rows = body_rows,
-        cols = side$col,
-        gridExpand = TRUE,
-        stack = TRUE
+        body_rows,
+        side$start + j - 1L,
+        markers
       )
-      .sheet_write_markers(wb, sheet_name, body_rows, side$col, side$markers)
-    }
-    # A side with no row of its combination: its 9 measurement cells read
-    # `.SHEET_NOT_COMPUTED`, as its three risk-difference cells already do.
-    for (side in list(
-      list(start = trunc_cols_start, absent = absent_left),
-      list(start = untrunc_cols_start, absent = absent_right)
-    )) {
-      markers <- ifelse(side$absent, .SHEET_NOT_COMPUTED, NA_character_)
-      for (j in seq_len(n_meas)) {
-        .sheet_write_markers(
-          wb,
-          sheet_name,
-          body_rows,
-          side$start + j - 1L,
-          markers
-        )
-      }
     }
   }
-
-  openxlsx::setColWidths(
-    wb,
-    sheet_name,
-    cols = seq_len(untrunc_cols_end),
-    widths = c(
-      30,
-      20,
-      20,
-      30,
-      12,
-      rep(c(rep(14, n_meas), 14, 20, 24), 2L)
-    )
-  )
-  return(openxlsx::freezePane(
-    wb,
-    sheet_name,
-    firstActiveRow = data_start_row,
-    firstActiveCol = n_id + 1L
-  ))
+  return(invisible(NULL))
 }

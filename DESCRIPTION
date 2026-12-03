@@ -151,6 +151,7 @@ Collate:
     'tte_entry_snapshot.R'
     'tte_estimation.R'
     'tte_horizon_rule.R'
+    'tte_horizon_rule_guard.R'
     'tte_ipcw_helpers.R'
     'tte_landmark_qualify.R'
     'tte_mde.R'
