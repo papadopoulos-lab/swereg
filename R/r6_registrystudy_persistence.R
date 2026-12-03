@@ -1,6 +1,8 @@
 # RegistryStudy methods that read, write and delete the study's files on disk,
 # and the skeleton manifest commit protocol that guards the skeleton dataset.
 
+utils::globalVariables(c("BID", "i.BID"))
+
 #' @include r6_registrystudy.R
 #' @description Save rawbatch files for one group.
 #' @param group Character. Group name (must be in group_names).
