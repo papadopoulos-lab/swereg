@@ -60,6 +60,128 @@
 }
 
 
+#' Stop when a horizon record is too old for the minimum-events tables
+#'
+#' @param ett `plan$ett`.
+#' @param records A list of horizon records, keyed by ETT id.
+#' @return `NULL`, invisibly.
+#' @noRd
+.minimum_events_assert_records <- function(ett, records) {
+  # Every record of an ETT of the plan MUST carry `max_passing_cut` and a
+  # per-year table.
+  for (i in seq_len(nrow(ett))) {
+    rec <- records[[ett$ett_id[i]]]
+    if (!is.list(rec)) {
+      next
+    }
+    if (!"max_passing_cut" %in% names(rec)) {
+      stop(
+        "Minimum events sheets: the record of ETT ",
+        ett$ett_id[i],
+        " holds no max_passing_cut. It was stored before swereg 27.3.0. ",
+        "Rerun the step that wrote it.",
+        call. = FALSE
+      )
+    }
+    .minimum_events_by_year(rec, ett$ett_id[i])
+  }
+  return(invisible(NULL))
+}
+
+
+#' Stop when two ETTs of one row have the same follow-up
+#'
+#' @param ett `plan$ett`.
+#' @param ett_fu Numeric, the follow-up of each row of `ett`, in weeks.
+#' @param rows Integer, the rows of `ett` that belong to the table row.
+#' @param eid Character(1), the enrollment id, for the message.
+#' @param o Character(1), the outcome name, for the message.
+#' @return `NULL`, invisibly.
+#' @noRd
+.minimum_events_assert_one_ett <- function(ett, ett_fu, rows, eid, o) {
+  for (w in unique(ett_fu[rows])) {
+    k <- rows[ett_fu[rows] == w]
+    if (length(k) > 1L) {
+      stop(
+        "Minimum events sheets: ",
+        length(k),
+        " ETTs (",
+        paste(ett$ett_id[k], collapse = ", "),
+        ") share enrollment ",
+        eid,
+        ", outcome '",
+        o,
+        "' and follow-up ",
+        w,
+        " weeks, so they cannot share one cell. Give each outcome a ",
+        "distinct name.",
+        call. = FALSE
+      )
+    }
+  }
+  return(invisible(NULL))
+}
+
+
+#' The year cells of one row of the minimum-events tables
+#'
+#' @param ett `plan$ett`.
+#' @param ett_fu Numeric, the follow-up of each row of `ett`, in weeks.
+#' @param records A list of horizon records, keyed by ETT id.
+#' @param rows Integer, the rows of `ett` that belong to the table row.
+#' @param years Integer, the whole follow-up years of the table.
+#' @param width Numeric(1), the weeks in one year.
+#' @return A list. `yn`, `cut` and `withheld` hold one element per year, `NA`
+#'   where the cell is empty. `any_longer` is `TRUE` when at least one cell
+#'   reads the `by_year` of a longer ETT.
+#' @noRd
+.minimum_events_row <- function(ett, ett_fu, records, rows, years, width) {
+  yn <- rep(NA_character_, length(years))
+  cut <- rep(NA_character_, length(years))
+  withheld <- rep(NA, length(years))
+  any_longer <- FALSE
+  for (j in seq_along(years)) {
+    target <- width * years[j]
+    k <- rows[ett_fu[rows] == target]
+    own <- length(k) == 1L
+    if (!own) {
+      longer <- rows[ett_fu[rows] > target]
+      if (length(longer) == 0L) {
+        next
+      }
+      k <- longer[which.min(ett_fu[longer])]
+    }
+    rec <- records[[ett$ett_id[k]]]
+    if (!is.list(rec)) {
+      next
+    }
+    if (own) {
+      fails <- isTRUE(rec$withheld)
+      best <- rec$max_passing_cut
+    } else {
+      by_year <- .minimum_events_by_year(rec, ett$ett_id[k])
+      row_k <- by_year[by_year$year == years[j], ]
+      fails <- !isTRUE(row_k$reportable)
+      best <- row_k$max_passing_cut
+      any_longer <- TRUE
+    }
+    withheld[j] <- fails
+    yn[j] <- if (fails) "-" else "Y"
+    cut[j] <- if (is.na(best)) {
+      "-"
+    } else {
+      format(best, trim = TRUE)
+    }
+  }
+  return(list(
+    yn = yn,
+    cut = cut,
+    withheld = withheld,
+    any_longer = any_longer
+  ))
+}
+
+
 #' The wide table of the per-protocol decisions
 #'
 #' The table has one column per whole follow-up year k = 1 to K. K is the
@@ -118,24 +240,7 @@
   ceilings <- .minimum_events_ceilings(plan, is_feas)
   is_feas[ceilings$rows] <- FALSE
 
-  # Every record of an ETT of the plan MUST carry `max_passing_cut` and a
-  # per-year table.
-  for (i in seq_len(nrow(ett))) {
-    rec <- records[[ett$ett_id[i]]]
-    if (!is.list(rec)) {
-      next
-    }
-    if (!"max_passing_cut" %in% names(rec)) {
-      stop(
-        "Minimum events sheets: the record of ETT ",
-        ett$ett_id[i],
-        " holds no max_passing_cut. It was stored before swereg 27.3.0. ",
-        "Rerun the step that wrote it.",
-        call. = FALSE
-      )
-    }
-    .minimum_events_by_year(rec, ett$ett_id[i])
-  }
+  .minimum_events_assert_records(ett, records)
 
   n <- length(outcomes) * length(enr_ids)
   yn <- matrix(NA_character_, n, n_years)
@@ -158,59 +263,19 @@
         cmp_col[r] <- paste0(cmp_col[r], " (exempt)")
       }
       rows <- which(ett$enrollment_id == eid & ett$outcome_name == o)
-      for (w in unique(ett_fu[rows])) {
-        k <- rows[ett_fu[rows] == w]
-        if (length(k) > 1L) {
-          stop(
-            "Minimum events sheets: ",
-            length(k),
-            " ETTs (",
-            paste(ett$ett_id[k], collapse = ", "),
-            ") share enrollment ",
-            eid,
-            ", outcome '",
-            o,
-            "' and follow-up ",
-            w,
-            " weeks, so they cannot share one cell. Give each outcome a ",
-            "distinct name.",
-            call. = FALSE
-          )
-        }
-      }
-      for (j in seq_along(years)) {
-        target <- width * years[j]
-        k <- rows[ett_fu[rows] == target]
-        own <- length(k) == 1L
-        if (!own) {
-          longer <- rows[ett_fu[rows] > target]
-          if (length(longer) == 0L) {
-            next
-          }
-          k <- longer[which.min(ett_fu[longer])]
-        }
-        rec <- records[[ett$ett_id[k]]]
-        if (!is.list(rec)) {
-          next
-        }
-        if (own) {
-          fails <- isTRUE(rec$withheld)
-          best <- rec$max_passing_cut
-        } else {
-          by_year <- .minimum_events_by_year(rec, ett$ett_id[k])
-          row_k <- by_year[by_year$year == years[j], ]
-          fails <- !isTRUE(row_k$reportable)
-          best <- row_k$max_passing_cut
-          any_longer <- TRUE
-        }
-        withheld[r, j] <- fails
-        yn[r, j] <- if (fails) "-" else "Y"
-        cut[r, j] <- if (is.na(best)) {
-          "-"
-        } else {
-          format(best, trim = TRUE)
-        }
-      }
+      .minimum_events_assert_one_ett(ett, ett_fu, rows, eid, o)
+      cells <- .minimum_events_row(
+        ett,
+        ett_fu,
+        records,
+        rows,
+        years,
+        width
+      )
+      yn[r, ] <- cells$yn
+      cut[r, ] <- cells$cut
+      withheld[r, ] <- cells$withheld
+      any_longer <- any_longer || cells$any_longer
     }
   }
   base <- data.frame(

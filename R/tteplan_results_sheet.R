@@ -328,6 +328,249 @@
 }
 
 
+#' Stop when the slots of a results sheet name different combinations
+#'
+#' @param rates_slot,irr_slot Character(1), the slots of the sheet.
+#' @param rd_slot Character(1) or `NULL`, the risk-difference slot.
+#' @return `NULL`, invisibly.
+#' @noRd
+.results_assert_one_combo <- function(rates_slot, irr_slot, rd_slot) {
+  if (!identical(.tte_slot_combo(rates_slot), .tte_slot_combo(irr_slot))) {
+    stop(
+      "'",
+      rates_slot,
+      "' and '",
+      irr_slot,
+      "' name different estimand and weighting combinations",
+      call. = FALSE
+    )
+  }
+  # The risk difference belongs to the SAME combination as the rates and the
+  # ratio, so `$get_estimates()` already carries it on the same row.
+  if (
+    !is.null(rd_slot) &&
+      !identical(.tte_slot_combo(rd_slot), .tte_slot_combo(irr_slot))
+  ) {
+    stop(
+      "'",
+      rd_slot,
+      "' and '",
+      irr_slot,
+      "' name different estimand and weighting combinations",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' The five identifier cells of one row of a results sheet
+#'
+#' @param plan A TTEPlan.
+#' @param ett The reported rows of `plan$ett`.
+#' @param i Integer(1), the row of `ett`.
+#' @return A named list of five cells.
+#' @noRd
+.results_id_cols <- function(plan, ett, i) {
+  enr_id <- ett$enrollment_id[i]
+  arms <- .lookup_arm_labels(plan$spec, enr_id)
+  intervention_name <- if (!is.null(arms)) {
+    arms[["intervention"]]
+  } else {
+    "Intervention"
+  }
+  comparator_name <- if (!is.null(arms)) {
+    arms[["comparator"]]
+  } else {
+    "Comparator"
+  }
+  return(list(
+    Enrollment = .enrollment_label(plan, enr_id),
+    Intervention = intervention_name,
+    Comparator = comparator_name,
+    Outcome = ett$outcome_name[i],
+    `Follow-up (weeks)` = as.integer(ett$follow_up[i])
+  ))
+}
+
+
+#' Build the rows of a results sheet, without the risk-difference cells
+#'
+#' @param plan A TTEPlan.
+#' @param ett The reported rows of `plan$ett`.
+#' @param est The `$get_estimates()` table.
+#' @param combo The estimand and weighting of the sheet, from
+#'   `.tte_slot_combo()`.
+#' @param irr_slot Character(1), the ratio slot.
+#' @param rd_slot Character(1) or `NULL`, the risk-difference slot.
+#' @param power Numeric(1), the power of the MDE.
+#' @param mde_conf_level Numeric(1), the two-sided level of the MDE.
+#' @return A list. `rows` holds one named list of cells per sheet row.
+#'   `rd_cells` holds the risk-difference cells of each row, and `ne_irr` is
+#'   `TRUE` where the ratio of the row is withheld. `rd_levels` holds the
+#'   confidence level of each stored risk difference.
+#' @noRd
+.results_build_rows <- function(
+  plan,
+  ett,
+  est,
+  combo,
+  irr_slot,
+  rd_slot,
+  power,
+  mde_conf_level
+) {
+  mde_names <- names(.MDE_SHEET_NUMFMT)
+  rd_cells <- list()
+  rd_levels <- numeric(0)
+  rows <- list()
+  ne_irr <- logical(0)
+  for (i in seq_len(nrow(ett))) {
+    eid <- ett$ett_id[i]
+    m <- .sensitivity_row_measurements(est, eid, irr_slot)
+    hit <- which(
+      est$ett_id == eid &
+        est$estimand == combo[["estimand"]] &
+        est$weights == combo[["weights"]]
+    )
+    rd_row <- .results_rd_row(est, hit, rd_slot)
+    # A row with no usable rates or ratio still shows a stored risk
+    # difference. Its rate and ratio cells are then empty, as for a missing
+    # ratio.
+    if (is.null(m) && is.null(rd_row)) {
+      next
+    }
+    rd_cells[[length(rd_cells) + 1L]] <- .rd_sheet_cells(rd_row)
+    if (!is.null(rd_row)) {
+      rd_levels <- c(rd_levels, as.numeric(rd_row[["conf_level"]])[1])
+    }
+    id_cols <- .results_id_cols(plan, ett, i)
+    mde_cells <- .mde_sheet_cells(
+      if (length(hit) == 0L) NULL else est[hit[1L]],
+      power = power,
+      conf_level = mde_conf_level
+    )
+    rows[[length(rows) + 1L]] <- c(
+      id_cols,
+      .sensitivity_row_fmt(m, ""),
+      setNames(mde_cells, mde_names)
+    )
+    ne_irr <- c(ne_irr, isTRUE(m$withheld))
+  }
+  return(list(
+    rows = rows,
+    rd_cells = rd_cells,
+    rd_levels = rd_levels,
+    ne_irr = ne_irr
+  ))
+}
+
+
+#' Report a results sheet that omits the risk-difference columns
+#'
+#' @param rd_slot Character(1) or `NULL`, the risk-difference slot.
+#' @param rd_cells A list of risk-difference cells, one element per sheet row.
+#' @return `NULL`, invisibly.
+#' @noRd
+.results_note_no_rd <- function(rd_slot, rd_cells) {
+  # A caller that named an `rd_slot` asked for the risk difference and got
+  # nothing. $s3_analyze() writes that slot for every ETT, so a cold cache
+  # now means s3 has not run against this plan, or every ETT failed. Say so.
+  # Dropping four columns in silence is how a stale results file stays
+  # invisible: the sheet still looks complete.
+  if (!is.null(rd_slot) && length(rd_cells) > 0L) {
+    message(
+      "No cached risk difference for '",
+      rd_slot,
+      "', so this sheet omits ",
+      "the risk-difference columns. Run $s3_analyze() before ",
+      "$export_tables()."
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Write and style the header row of a results sheet
+#'
+#' @param wb The workbook.
+#' @param sheet_name Character(1).
+#' @param header_row Character, one header per column.
+#' @param col_header_row Integer(1), the sheet row.
+#' @return `NULL`, invisibly.
+#' @noRd
+.results_write_header <- function(wb, sheet_name, header_row, col_header_row) {
+  for (k in seq_along(header_row)) {
+    openxlsx::writeData(
+      wb,
+      sheet_name,
+      header_row[k],
+      startCol = k,
+      startRow = col_header_row
+    )
+  }
+  openxlsx::addStyle(
+    wb,
+    sheet_name,
+    style = openxlsx::createStyle(
+      textDecoration = "bold",
+      fgFill = "#EFEFEF",
+      border = "bottom"
+    ),
+    rows = col_header_row,
+    cols = seq_along(header_row),
+    gridExpand = TRUE
+  )
+  return(invisible(NULL))
+}
+
+
+#' Format the risk-difference columns of a results sheet
+#'
+#' @param wb The workbook.
+#' @param sheet_name Character(1).
+#' @param rd_cells A list of risk-difference cells, one element per sheet row.
+#' @param data_rows Integer, the sheet rows of the data.
+#' @param rd_start Integer(1), the first risk-difference column.
+#' @return `NULL`, invisibly.
+#' @noRd
+.results_format_rd <- function(wb, sheet_name, rd_cells, data_rows, rd_start) {
+  for (j in seq_along(.RD_SHEET_NUMFMT)) {
+    openxlsx::addStyle(
+      wb,
+      sheet_name,
+      style = openxlsx::createStyle(numFmt = .RD_SHEET_NUMFMT[[j]]),
+      rows = data_rows,
+      cols = rd_start + j - 1L,
+      gridExpand = TRUE,
+      stack = TRUE
+    )
+  }
+  # A withheld risk difference reads `NE`. Its interval cell already does.
+  # A risk difference with a point and no interval, as where an arm has no
+  # event, reads `NE` in both cells, as on the forest figure.
+  ne_rd <- vapply(
+    rd_cells,
+    function(cells) isTRUE(attr(cells, "withheld")),
+    logical(1)
+  )
+  no_ci <- vapply(
+    rd_cells,
+    function(cells) is.finite(cells[[3]]) && is.na(cells[[4]]),
+    logical(1)
+  )
+  ne_rows <- data_rows[ne_rd | no_ci]
+  .sheet_write_ne(wb, sheet_name, ne_rows, rd_start + 2L)
+  .sheet_write_ne(
+    wb,
+    sheet_name,
+    data_rows[no_ci],
+    rd_start + 3L
+  )
+  return(invisible(NULL))
+}
+
+
 #' Write a single-estimand results sheet: one row per ETT with the 5 identifier
 #' columns and one measurement block (events / PY / rate per arm + IRR + IRR
 #' interval + p-value). Numbers are real (Excel numFmt via
@@ -385,31 +628,7 @@
     return(invisible(NULL))
   }
 
-  if (!identical(.tte_slot_combo(rates_slot), .tte_slot_combo(irr_slot))) {
-    stop(
-      "'",
-      rates_slot,
-      "' and '",
-      irr_slot,
-      "' name different estimand and weighting combinations",
-      call. = FALSE
-    )
-  }
-  # The risk difference belongs to the SAME combination as the rates and the
-  # ratio, so `$get_estimates()` already carries it on the same row.
-  if (
-    !is.null(rd_slot) &&
-      !identical(.tte_slot_combo(rd_slot), .tte_slot_combo(irr_slot))
-  ) {
-    stop(
-      "'",
-      rd_slot,
-      "' and '",
-      irr_slot,
-      "' name different estimand and weighting combinations",
-      call. = FALSE
-    )
-  }
+  .results_assert_one_combo(rates_slot, irr_slot, rd_slot)
 
   est <- plan$get_estimates()
   combo <- .tte_slot_combo(irr_slot)
@@ -417,60 +636,18 @@
   display_names <- .measurement_headers(mde_conf_level)
   mde_names <- names(.MDE_SHEET_NUMFMT)
   rd_names <- names(.RD_SHEET_NUMFMT)
-  rd_cells <- list()
-  rd_levels <- numeric(0)
-  rows <- list()
-  ne_irr <- logical(0)
-  for (i in seq_len(nrow(ett))) {
-    eid <- ett$ett_id[i]
-    m <- .sensitivity_row_measurements(est, eid, irr_slot)
-    hit <- which(
-      est$ett_id == eid &
-        est$estimand == combo[["estimand"]] &
-        est$weights == combo[["weights"]]
-    )
-    rd_row <- .results_rd_row(est, hit, rd_slot)
-    # A row with no usable rates or ratio still shows a stored risk
-    # difference. Its rate and ratio cells are then empty, as for a missing
-    # ratio.
-    if (is.null(m) && is.null(rd_row)) {
-      next
-    }
-    rd_cells[[length(rd_cells) + 1L]] <- .rd_sheet_cells(rd_row)
-    if (!is.null(rd_row)) {
-      rd_levels <- c(rd_levels, as.numeric(rd_row[["conf_level"]])[1])
-    }
-    enr_id <- ett$enrollment_id[i]
-    arms <- .lookup_arm_labels(plan$spec, enr_id)
-    intervention_name <- if (!is.null(arms)) {
-      arms[["intervention"]]
-    } else {
-      "Intervention"
-    }
-    comparator_name <- if (!is.null(arms)) {
-      arms[["comparator"]]
-    } else {
-      "Comparator"
-    }
-    id_cols <- list(
-      Enrollment = .enrollment_label(plan, enr_id),
-      Intervention = intervention_name,
-      Comparator = comparator_name,
-      Outcome = ett$outcome_name[i],
-      `Follow-up (weeks)` = as.integer(ett$follow_up[i])
-    )
-    mde_cells <- .mde_sheet_cells(
-      if (length(hit) == 0L) NULL else est[hit[1L]],
-      power = power,
-      conf_level = mde_conf_level
-    )
-    rows[[length(rows) + 1L]] <- c(
-      id_cols,
-      .sensitivity_row_fmt(m, ""),
-      setNames(mde_cells, mde_names)
-    )
-    ne_irr <- c(ne_irr, isTRUE(m$withheld))
-  }
+  built <- .results_build_rows(
+    plan,
+    ett,
+    est,
+    combo,
+    irr_slot,
+    rd_slot,
+    power,
+    mde_conf_level
+  )
+  rows <- built$rows
+  rd_cells <- built$rd_cells
 
   if (length(rows) == 0L) {
     openxlsx::writeData(wb, sheet_name, "No valid results.", startRow = row_ptr)
@@ -484,26 +661,13 @@
   if (has_rd) {
     rd_headers <- c(
       rd_names,
-      paste0("Risk difference ", .rd_sheet_conf_pct(rd_levels), "% CI")
+      paste0("Risk difference ", .rd_sheet_conf_pct(built$rd_levels), "% CI")
     )
     for (k in seq_along(rows)) {
       rows[[k]] <- c(rows[[k]], setNames(rd_cells[[k]], rd_headers))
     }
   } else {
-    # A caller that named an `rd_slot` asked for the risk difference and got
-    # nothing. $s3_analyze() writes that slot for every ETT, so a cold cache
-    # now means s3 has not run against this plan, or every ETT failed. Say so.
-    # Dropping four columns in silence is how a stale results file stays
-    # invisible: the sheet still looks complete.
-    if (!is.null(rd_slot) && length(rd_cells) > 0L) {
-      message(
-        "No cached risk difference for '",
-        rd_slot,
-        "', so this sheet omits ",
-        "the risk-difference columns. Run $s3_analyze() before ",
-        "$export_tables()."
-      )
-    }
+    .results_note_no_rd(rd_slot, rd_cells)
     rd_headers <- character(0)
   }
 
@@ -520,27 +684,7 @@
     "Follow-up (weeks)"
   )
   header_row <- c(id_names, display_names, mde_names, rd_headers)
-  for (k in seq_along(header_row)) {
-    openxlsx::writeData(
-      wb,
-      sheet_name,
-      header_row[k],
-      startCol = k,
-      startRow = col_header_row
-    )
-  }
-  openxlsx::addStyle(
-    wb,
-    sheet_name,
-    style = openxlsx::createStyle(
-      textDecoration = "bold",
-      fgFill = "#EFEFEF",
-      border = "bottom"
-    ),
-    rows = col_header_row,
-    cols = seq_along(header_row),
-    gridExpand = TRUE
-  )
+  .results_write_header(wb, sheet_name, header_row, col_header_row)
 
   openxlsx::writeData(
     wb,
@@ -560,7 +704,7 @@
   .sheet_write_ne(
     wb,
     sheet_name,
-    (data_start_row:data_end_row)[ne_irr],
+    (data_start_row:data_end_row)[built$ne_irr],
     n_id + length(display_names)
   )
   mde_start <- n_id + length(display_names) + 1L
@@ -576,38 +720,12 @@
     )
   }
   if (has_rd) {
-    rd_start <- mde_start + length(mde_names)
-    for (j in seq_along(.RD_SHEET_NUMFMT)) {
-      openxlsx::addStyle(
-        wb,
-        sheet_name,
-        style = openxlsx::createStyle(numFmt = .RD_SHEET_NUMFMT[[j]]),
-        rows = data_start_row:data_end_row,
-        cols = rd_start + j - 1L,
-        gridExpand = TRUE,
-        stack = TRUE
-      )
-    }
-    # A withheld risk difference reads `NE`. Its interval cell already does.
-    # A risk difference with a point and no interval, as where an arm has no
-    # event, reads `NE` in both cells, as on the forest figure.
-    ne_rd <- vapply(
-      rd_cells,
-      function(cells) isTRUE(attr(cells, "withheld")),
-      logical(1)
-    )
-    no_ci <- vapply(
-      rd_cells,
-      function(cells) is.finite(cells[[3]]) && is.na(cells[[4]]),
-      logical(1)
-    )
-    ne_rows <- (data_start_row:data_end_row)[ne_rd | no_ci]
-    .sheet_write_ne(wb, sheet_name, ne_rows, rd_start + 2L)
-    .sheet_write_ne(
+    .results_format_rd(
       wb,
       sheet_name,
-      (data_start_row:data_end_row)[no_ci],
-      rd_start + 3L
+      rd_cells,
+      data_start_row:data_end_row,
+      mde_start + length(mde_names)
     )
   }
 
