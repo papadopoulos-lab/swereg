@@ -1294,11 +1294,13 @@ probe <- function(file, header, statement) {
   return(invisible(NULL))
 }
 # The probe functions, in a file of the probe copy, so that a worker process
-# that loads the probe copy has them.
+# that loads the probe copy has them. .cc36_log() writes each line as one
+# string. Two items in one cat() call reach the log as two writes, and the
+# writes of two processes then interleave.
 probe_code <- function(rec_dir, log_file) {
   .cc36_state <- new.env()
   .cc36_log <- function(kind) {
-    cat(Sys.getpid(), paste0(kind, "\n"), file = LOG_FILE, append = TRUE)
+    cat(paste0(Sys.getpid(), " ", kind, "\n"), file = LOG_FILE, append = TRUE)
   }
   .cc36_rec <- function(kind, fm, env) {
     st <- .cc36_state

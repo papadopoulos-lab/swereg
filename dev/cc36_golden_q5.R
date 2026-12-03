@@ -1103,7 +1103,7 @@ write_line <- function(kind) {
 # statement calls a function of the probe copy.
 cat(
   sprintf(
-    ".cc36_log <- function(kind) cat(Sys.getpid(), %s, file = %s, append = TRUE)",
+    ".cc36_log <- function(kind) cat(paste0(Sys.getpid(), ' ', %s), file = %s, append = TRUE)",
     "paste0(kind, '\\n')",
     deparse(log_file)
   ),

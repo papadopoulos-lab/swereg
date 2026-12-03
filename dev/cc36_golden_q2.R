@@ -6,13 +6,25 @@
 # baseline commit 62f2ba89 with the outputs of the current tree. Each tree runs
 # the same driver in its own Rscript process.
 #
-# The recorded inputs. A recorder process loads the baseline tree and runs the
-# 10 test files of the phase list. It wraps TTEDesign$new() and the reader. The
-# wrapper saves the arguments at the start of every call, and records whether
-# the call returned or stopped. For the reader it also copies the design file.
-# An input that the wrapper cannot record stops the script. Both drivers replay
-# the same saved inputs, one entry per call. A replay MUST have the outcome that
-# the call had in the tests.
+# The recorded inputs. A recorder process loads a probe copy of the baseline
+# tree and runs the 10 test files of the phase list. It wraps TTEDesign$new()
+# and the reader. The wrapper saves the arguments at the start of every call,
+# and records whether the call returned or stopped. For the reader it also
+# copies the design file. An input that the wrapper cannot record stops the
+# script. A failed, errored or skipped test stops the script. The total of
+# passed expectations MUST be 601, the count of the same files on a clean copy
+# of the baseline. Both drivers replay the same saved inputs, one entry per
+# call. A replay MUST have the outcome that the call had in the tests.
+#
+# Worker processes. The probe copy adds one statement at the start of each
+# target, of .batch_target() and of each batch target. The statement appends a
+# line to a log in every process that runs the probe copy. The script stops if
+# the test files dispatch a batch target that the probe does not know, or if a
+# known batch target left no line from a worker process. The wrapper records
+# calls in the recorder process only. The script stops if a target call in the
+# log has no saved call: a call in a worker process, or a call that the wrapper
+# did not see. The measured result is in the lines BATCH_TARGETS and
+# WORKER_CALLS.
 #
 # The synthetic inputs. One fixture per branch of both targets. Each fixture is
 # registered with the outcome it MUST have, "ok" or "error". An "ok" fixture
@@ -42,9 +54,19 @@
 args <- commandArgs(TRUE)
 repo <- normalizePath(getwd())
 current <- normalizePath(if (length(args) >= 1L) args[1] else repo)
+expected_passed <- 601L
 
 # ---- The recorder: the inputs of the phase test files ---------------------
-recorder <- function(pkg_root, test_root, out_file, file_dir) {
+recorder <- function(
+  pkg_root,
+  test_root,
+  out_file,
+  file_dir,
+  log_file,
+  batch_targets,
+  n_expected
+) {
+  batch_targets <- strsplit(batch_targets, ",", fixed = TRUE)[[1L]]
   suppressMessages(pkgload::load_all(pkg_root, quiet = TRUE, helpers = FALSE))
   setwd(dirname(dirname(test_root)))
   ns <- asNamespace("swereg")
@@ -151,6 +173,7 @@ recorder <- function(pkg_root, test_root, out_file, file_dir) {
     ".R"
   )
   Sys.setenv(NOT_CRAN = "true")
+  total <- c(failed = 0L, errored = 0L, skipped = 0L, passed = 0L)
   for (f in files) {
     n0 <- length(rec$calls)
     res <- as.data.frame(suppressWarnings(suppressMessages(testthat::test_file(
@@ -170,9 +193,65 @@ recorder <- function(pkg_root, test_root, out_file, file_dir) {
       sum(res$error),
       "\n"
     )
+    n <- c(
+      failed = sum(res$failed),
+      errored = sum(res$error),
+      skipped = sum(res$skipped),
+      passed = sum(res$passed)
+    )
+    total <- total + n
+    cat("TESTS", f, paste(names(n), n), "\n")
+    if (nrow(res) == 0L || sum(n[c("failed", "errored", "skipped")]) > 0L) {
+      cat("RECORDER_TESTS_NOT_CLEAN", f, "\n")
+      quit(status = 1L)
+    }
+  }
+  cat("TESTS_TOTAL", paste(names(total), total), "\n")
+  if (total[["passed"]] != as.integer(n_expected)) {
+    cat(
+      "RECORDER_TESTS_TOTAL_WRONG",
+      total[["passed"]],
+      "expected",
+      n_expected,
+      "\n"
+    )
+    quit(status = 1L)
   }
   if (length(rec$skipped)) {
     cat("RECORD_SKIPPED", unique(rec$skipped), sep = "\n  ")
+    quit(status = 1L)
+  }
+  # The batch targets that the test files dispatch, then the target calls in
+  # every process.
+  log <- if (file.exists(log_file)) readLines(log_file) else character()
+  pid <- sub(" .*$", "", log)
+  what <- sub("^[0-9]+ ", "", log)
+  used <- sort(unique(sub(
+    "^target ",
+    "",
+    grep("^target ", what, value = TRUE)
+  )))
+  cat("BATCH_TARGETS", used, "\n")
+  if (!identical(used, sort(batch_targets))) {
+    cat("BATCH_TARGETS_NOT_PROBED\n")
+    quit(status = 1L)
+  }
+  kinds_all <- c("design", "reader")
+  other <- pid != as.character(Sys.getpid())
+  kinds <- c(kinds_all, batch_targets)
+  n <- vapply(kinds, function(k) sum(what[other] == k), 1L)
+  cat("WORKER_CALLS", paste(kinds, n), "\n")
+  if (any(n[-seq_along(kinds_all)] == 0L)) {
+    cat("WORKER_PROBE_NOT_REACHED\n")
+    quit(status = 1L)
+  }
+  # Every target call in the log has a saved call. The wrapper saves calls in
+  # this process only, so a call in a worker process has none.
+  saved <- vapply(rec$calls, function(r) unserialize(r)$kind, "")
+  n_log <- vapply(kinds_all, function(k) sum(what == k), 1L)
+  n_rec <- vapply(kinds_all, function(k) sum(saved == k), 1L)
+  if (!identical(n_log, n_rec)) {
+    cat("RECORD_NOT_EVERY_CALL log", n_log, "saved", n_rec, "\n")
     quit(status = 1L)
   }
   # One entry per call. Two design files written in the same second can be the
@@ -1102,6 +1181,64 @@ st <- system2(
 )
 stopifnot(st == 0L, file.exists(file.path(base_root, "DESCRIPTION")))
 
+# The probe copy of the baseline tree. `probe` adds one statement after the
+# only line of `file` that ends the header of the function.
+probe_root <- file.path(tmp, "probe")
+dir.create(probe_root)
+stopifnot(file.copy(
+  list.files(base_root, full.names = TRUE, all.files = TRUE, no.. = TRUE),
+  probe_root,
+  recursive = TRUE
+))
+log_file <- file.path(tmp, "workers.log")
+probe <- function(file, header, statement) {
+  path <- file.path(probe_root, "R", file)
+  x <- readLines(path)
+  i <- which(x == header)
+  stopifnot(length(i) == 1L)
+  while (!grepl("{$", x[i], perl = TRUE)) {
+    i <- i + 1L
+  }
+  writeLines(append(x, statement, after = i), path)
+  return(invisible(NULL))
+}
+# .cc36_log() is in a file of the probe copy, so that a worker process that
+# loads the probe copy has it. It writes each line as one string. Two items in
+# one cat() call reach the log as two writes, and the writes of two processes
+# then interleave.
+cat(
+  "",
+  ".cc36_log <- function(kind) {",
+  sprintf(
+    "  cat(paste0(Sys.getpid(), \" \", kind, \"\\n\"), file = %s, append = TRUE)",
+    deparse(log_file)
+  ),
+  "}",
+  file = file.path(probe_root, "R", "default_n_workers.R"),
+  sep = "\n",
+  append = TRUE
+)
+probe("r6_ttedesign.R", "    initialize = function(", ".cc36_log('design')")
+probe(
+  "add_rxpre2dup.R",
+  "rxpre2dup_read_design <- function(path, as_of = NULL) {",
+  ".cc36_log('reader')"
+)
+probe(
+  "batch_adapter.R",
+  ".batch_target <- function(package, symbol, version = NULL) {",
+  ".cc36_log(paste('target', symbol))"
+)
+# The batch targets of the listed test files, with the file that holds each.
+# The listed test files dispatch none: measured, BATCH_TARGETS is empty.
+batch_targets <- stats::setNames(character(), character())
+for (k in names(batch_targets)) {
+  x <- readLines(file.path(probe_root, "R", batch_targets[[k]]))
+  header <- x[startsWith(x, paste0(k, " <- function("))]
+  stopifnot(length(header) == 1L)
+  probe(batch_targets[[k]], header, sprintf(".cc36_log('%s')", k))
+}
+
 script <- function(fn_name, fn, call) {
   path <- file.path(tmp, paste0(fn_name, ".R"))
   writeLines(
@@ -1114,12 +1251,16 @@ script <- function(fn_name, fn, call) {
   )
   return(path)
 }
-rec_r <- script("recorder", recorder, "recorder(a[1], a[2], a[3], a[4])")
+rec_r <- script(
+  "recorder",
+  recorder,
+  "recorder(a[1], a[2], a[3], a[4], a[5], a[6], a[7])"
+)
 drv_r <- script("driver", driver, "driver(a[1], a[2], a[3], a[4])")
 rscript <- file.path(R.home("bin"), "Rscript")
 # Every process reads the test files of the current tree, so the fixtures are
-# the same and only the package code differs. The recorder runs the baseline
-# package.
+# the same and only the package code differs. The recorder runs the probe copy
+# of the baseline package.
 test_root <- file.path(current, "tests", "testthat")
 rec_file <- file.path(tmp, "recorded.rds")
 # The design files that both drivers read.
@@ -1129,10 +1270,13 @@ st <- system2(
   rscript,
   c(
     shQuote(rec_r),
-    shQuote(base_root),
+    shQuote(probe_root),
     shQuote(test_root),
     shQuote(rec_file),
-    shQuote(file_dir)
+    shQuote(file_dir),
+    shQuote(log_file),
+    shQuote(paste(names(batch_targets), collapse = ",")),
+    expected_passed
   )
 )
 if (st != 0L || !file.exists(rec_file)) {
