@@ -195,13 +195,13 @@ d <- tempfile()
 dir.create(d)
 cp <- CandidatePath$new(c("/definitely/not/there", d), "my_dir")
 cp$resolve()
-#> [1] "/tmp/Rtmpz5PohE/file1da66cd89842"
+#> [1] "/tmp/RtmpsvTrpT/file21371c47985a"
 cp$is_resolved()
 #> [1] TRUE
 print(cp)
 #> <CandidatePath: my_dir>
 #>     /definitely/not/there
-#>   > /tmp/Rtmpz5PohE/file1da66cd89842
+#>   > /tmp/RtmpsvTrpT/file21371c47985a
 cp$invalidate()
 cp$is_resolved()
 #> [1] FALSE

@@ -1,5 +1,21 @@
 # Changelog
 
+## swereg 27.3.29
+
+### Internal changes
+
+- **The 22 expressions with a cyclomatic complexity of 30 to 49 are now
+  split into smaller functions.** Each new function has a complexity of
+  15 or less. Results, printed output and the public API do not change.
+- **The highest cyclomatic complexity in the package fell from 49 to
+  29.** Issue
+  [\#36](https://github.com/papadopoulos-lab/swereg/issues/36) remains
+  open, because 80 expressions still have a complexity above 15.
+
+### Documentation
+
+- **The `RegistryStudy` help page now appears in the package index.**
+
 ## swereg 27.3.28
 
 ### Internal changes
