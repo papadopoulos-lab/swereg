@@ -18,15 +18,18 @@ jobs:
       # The shared workflow takes the distro of the P3M URL from the codename of the runner.
       cran-snapshot: "2026-07-23"
 
-      # 29 is the exact measured ceiling in R/ today. Two expressions are at 29
-      # against lintr's default of 15: add_diagnoses_or_operations_or_cods_or_cancer()
-      # in R/add_diagnoses_and_operations.R, and .validate_n_workers() in
-      # R/default_n_workers.R. 80 expressions in all exceed that default, as
-      # dev/cc36_check.R reports them. Do not round this number up. The gate
-      # permits today's worst case and fails on any increase. An expression
-      # MUST NOT grow past 29.
+      # 27 is the exact measured ceiling in R/ today. Five expressions are at 27
+      # against lintr's default of 15:
+      #   - .process_one_batch() in R/pipeline_batch_workers.R
+      #   - .tte_coverage_raw() in R/r6_tteplan_feasibility_coverage.R
+      #   - .overview_cuts() in R/r6_tteplan_feasibility_overview.R
+      #   - .tte_feasibility_follow_up_problems() in R/tteplan_check_spec.R
+      #   - .tteplan_add_spec_etts() in R/tteplan_from_spec.R
+      # 74 expressions in all exceed that default, as dev/cc36_check.R reports
+      # them. Do not round this number up. The gate permits today's worst case
+      # and fails on any increase. An expression MUST NOT grow past 27.
       #
       # This number cannot detect its own staleness. The gate checks every
       # lint-allowlist entry for staleness. It has no such check here, so
-      # re-measure the ceiling whenever one of those 80 expressions changes.
-      max-cyclocomp: 29
+      # re-measure the ceiling whenever one of those 74 expressions changes.
+      max-cyclocomp: 27

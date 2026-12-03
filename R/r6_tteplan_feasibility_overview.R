@@ -655,32 +655,56 @@
   if (!startsWith(step, "eligible_")) {
     return(step)
   }
+  enr <- .overview_step_enrollment(spec, eid)
+  cands <- c(
+    .overview_step_candidates("Incl. ", spec$inclusion_criteria$criteria),
+    .overview_step_candidates("Incl. ", enr$additional_inclusion),
+    .overview_step_candidates("Excl. ", spec$exclusion_criteria),
+    .overview_step_candidates("Excl. ", enr$additional_exclusion)
+  )
+  best <- .overview_step_best(cands, step)
+  if (!is.null(best)) {
+    return(best$label)
+  }
+  if (grepl("isoyear", step, fixed = TRUE)) {
+    return("Incl. enrollment calendar years")
+  }
+  return(step)
+}
+
+# The last enrollment of `spec` with id `eid`, or NULL.
+.overview_step_enrollment <- function(spec, eid) {
   enr <- NULL
   for (e in spec$enrollments) {
     if (isTRUE(e$id == eid)) enr <- e
   }
+  return(enr)
+}
+
+# One candidate per source variable of each criterion in `crits`: the
+# variable `v` and the label, `prefix` and the criterion name.
+.overview_step_candidates <- function(prefix, crits) {
   cands <- list()
-  add <- function(prefix, crits) {
-    for (cr in crits) {
-      impl <- cr$implementation
-      sv <- as.character(unlist(
-        impl[["source_variable_combined"]] %||%
-          impl[["source_variable"]] %||%
-          impl[["variable"]]
-      ))
-      for (v in sv) {
-        cands[[length(cands) + 1L]] <<- list(
-          v = v,
-          label = paste0(prefix, cr$name)
-        )
-      }
+  for (cr in crits) {
+    impl <- cr$implementation
+    sv <- as.character(unlist(
+      impl[["source_variable_combined"]] %||%
+        impl[["source_variable"]] %||%
+        impl[["variable"]]
+    ))
+    for (v in sv) {
+      cands[[length(cands) + 1L]] <- list(
+        v = v,
+        label = paste0(prefix, cr$name)
+      )
     }
-    return(invisible(NULL))
   }
-  add("Incl. ", spec$inclusion_criteria$criteria)
-  add("Incl. ", enr$additional_inclusion)
-  add("Excl. ", spec$exclusion_criteria)
-  add("Excl. ", enr$additional_exclusion)
+  return(cands)
+}
+
+# The first candidate of `cands` with the longest variable that occurs in
+# `step`, or NULL.
+.overview_step_best <- function(cands, step) {
   best <- NULL
   for (cd in cands) {
     if (
@@ -690,13 +714,7 @@
       best <- cd
     }
   }
-  if (!is.null(best)) {
-    return(best$label)
-  }
-  if (grepl("isoyear", step, fixed = TRUE)) {
-    return("Incl. enrollment calendar years")
-  }
-  return(step)
+  return(best)
 }
 
 

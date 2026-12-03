@@ -662,129 +662,21 @@ add_diagnoses_or_operations_or_cods_or_cancer <- function(
       )
   )
 
-  if (type == "diags") {
-    if (diag_type == "both") {
-      variables_containing_codes <- c(
-        stringr::str_subset(names(dataset), "^HDIA"),
-        stringr::str_subset(names(dataset), "^hdia"),
-
-        stringr::str_subset(names(dataset), "^DIA"),
-        stringr::str_subset(names(dataset), "^dia"),
-
-        stringr::str_subset(names(dataset), "^EKOD"),
-        stringr::str_subset(names(dataset), "^ekod"),
-
-        stringr::str_subset(names(dataset), "^ICD7"),
-        stringr::str_subset(names(dataset), "^icd7"),
-
-        stringr::str_subset(names(dataset), "^ICD9"),
-        stringr::str_subset(names(dataset), "^icd9")
-      )
-    } else if (diag_type == "main") {
-      variables_containing_codes <- c(
-        stringr::str_subset(names(dataset), "^HDIA"),
-        stringr::str_subset(names(dataset), "^hdia")
-      )
-    } else {
-      stop("invalid diag_type", call. = FALSE)
-    }
-
-    dataset[, isoyearweek := cstime::date_to_isoyearweek_c(indatum)]
-    min_isoyearweek <- skeleton[is_isoyear == FALSE, min(isoyearweek)]
-    dataset[
-      isoyearweek < min_isoyearweek,
-      isoyearweek := paste0(cstime::date_to_isoyear_c(indatum), "-**")
-    ]
-  } else if (type == "ops") {
-    variables_containing_codes <- c(
-      stringr::str_subset(names(dataset), "^OP"),
-      stringr::str_subset(names(dataset), "^op")
-    )
-    dataset[, isoyearweek := cstime::date_to_isoyearweek_c(indatum)]
-    min_isoyearweek <- skeleton[is_isoyear == FALSE, min(isoyearweek)]
-    dataset[
-      isoyearweek < min_isoyearweek,
-      isoyearweek := paste0(cstime::date_to_isoyear_c(indatum), "-**")
-    ]
-  } else if (type == "cods") {
-    variables_containing_codes_multiple <- c(
-      stringr::str_subset(names(dataset), "^MORSAK"),
-      stringr::str_subset(names(dataset), "^morsak")
-    )
-    variables_containing_codes_underlying <- c(
-      stringr::str_subset(names(dataset), "^ULORSAK"),
-      stringr::str_subset(names(dataset), "^ulorsak")
-    )
-    if (cod_type == "both") {
-      variables_containing_codes <- c(
-        variables_containing_codes_multiple,
-        variables_containing_codes_underlying
-      )
-    } else if (cod_type == "underlying") {
-      variables_containing_codes <- c(variables_containing_codes_underlying)
-    } else if (cod_type == "multiple") {
-      variables_containing_codes <- c(variables_containing_codes_multiple)
-    } else {
-      stop("invalid cod_type", call. = FALSE)
-    }
-    dataset[, isoyearweek := cstime::date_to_isoyearweek_c(dodsdat)]
-    min_isoyearweek <- skeleton[is_isoyear == FALSE, min(isoyearweek)]
-    dataset[
-      isoyearweek < min_isoyearweek,
-      isoyearweek := paste0(cstime::date_to_isoyear_c(dodsdat), "-**")
-    ]
-  } else if (type == "cancer_without_morphology") {
-    # Cancer topography only (tumour SITE, C-codes), ignoring morphology.
-    # Searches BOTH ICD-O topography columns and unions them:
-    #   icdo10 = ICD-O/2 topography (complete back to register start)
-    #   icdo3  = ICD-O/3 topography (populated from ~2000 onward)
-    # These hold ICD-10 neoplasm site codes (e.g. C50 = breast) -- icdo10 is
-    # NOT "ICD-O edition 10". Do not confuse it for a stray ICD-O column.
-    variables_containing_codes <- c(
-      stringr::str_subset(names(dataset), "^ICDO10$"),
-      stringr::str_subset(names(dataset), "^icdo10$"),
-      stringr::str_subset(names(dataset), "^ICDO3$"),
-      stringr::str_subset(names(dataset), "^icdo3$")
-    )
-    dataset[, isoyearweek := cstime::date_to_isoyearweek_c(indatum)]
-    min_isoyearweek <- skeleton[is_isoyear == FALSE, min(isoyearweek)]
-    dataset[
-      isoyearweek < min_isoyearweek,
-      isoyearweek := paste0(cstime::date_to_isoyear_c(indatum), "-**")
-    ]
-  } else {
-    stop("", call. = FALSE)
-  }
+  variables_containing_codes <- .adoc_code_columns(
+    dataset,
+    type,
+    cod_type,
+    diag_type
+  )
+  dataset <- .adoc_add_isoyearweek(dataset, skeleton, type)
 
   for (i in seq_along(diagnoses_or_operations_or_cods_or_cancer)) {
-    nam <- names(diagnoses_or_operations_or_cods_or_cancer)[i]
-
-    dataset[, (nam) := FALSE]
-    dataset[, XXX_EXCLUDE := FALSE]
-
-    for (ii in variables_containing_codes) {
-      col_vals <- dataset[[ii]]
-      if (!is.character(col_vals)) {
-        col_vals <- as.character(col_vals)
-      }
-      for (iii in diagnoses_or_operations_or_cods_or_cancer[[i]]) {
-        # check to see if it is an EXCLUSION factor or not
-        if (startsWith(iii, "!")) {
-          iii <- sub("!", "", iii, fixed = TRUE)
-          rows <- which(startsWith(col_vals, iii))
-          if (length(rows)) {
-            data.table::set(dataset, i = rows, j = "XXX_EXCLUDE", value = TRUE)
-          }
-        } else {
-          rows <- which(startsWith(col_vals, iii))
-          if (length(rows)) {
-            data.table::set(dataset, i = rows, j = nam, value = TRUE)
-          }
-        }
-      }
-    }
-    dataset[, (nam) := get(nam) == TRUE & XXX_EXCLUDE == FALSE]
-    dataset[, XXX_EXCLUDE := NULL]
+    dataset <- .adoc_flag_codes(
+      dataset,
+      names(diagnoses_or_operations_or_cods_or_cancer)[i],
+      diagnoses_or_operations_or_cods_or_cancer[[i]],
+      variables_containing_codes
+    )
   }
 
   nam <- names(diagnoses_or_operations_or_cods_or_cancer)
@@ -817,4 +709,155 @@ add_diagnoses_or_operations_or_cods_or_cancer <- function(
   # The four wrappers return this. `.ensure_dt_alloc()` may have replaced the
   # caller's table with a grown one, and the new columns are on the grown one.
   return(invisible(skeleton))
+}
+
+# The columns of `dataset` that hold the codes of `type`. It stops on an
+# invalid `diag_type` or `cod_type`.
+.adoc_code_columns <- function(dataset, type, cod_type, diag_type) {
+  if (type == "diags") {
+    return(.adoc_diag_columns(dataset, diag_type))
+  } else if (type == "ops") {
+    return(c(
+      stringr::str_subset(names(dataset), "^OP"),
+      stringr::str_subset(names(dataset), "^op")
+    ))
+  } else if (type == "cods") {
+    return(.adoc_cod_columns(dataset, cod_type))
+  } else if (type == "cancer_without_morphology") {
+    # Cancer topography only (tumour SITE, C-codes), ignoring morphology.
+    # Searches BOTH ICD-O topography columns and unions them:
+    #   icdo10 = ICD-O/2 topography (complete back to register start)
+    #   icdo3  = ICD-O/3 topography (populated from ~2000 onward)
+    # These hold ICD-10 neoplasm site codes (e.g. C50 = breast) -- icdo10 is
+    # NOT "ICD-O edition 10". Do not confuse it for a stray ICD-O column.
+    return(c(
+      stringr::str_subset(names(dataset), "^ICDO10$"),
+      stringr::str_subset(names(dataset), "^icdo10$"),
+      stringr::str_subset(names(dataset), "^ICDO3$"),
+      stringr::str_subset(names(dataset), "^icdo3$")
+    ))
+  } else {
+    stop("", call. = FALSE)
+  }
+}
+
+# The diagnosis columns of `dataset` for `diag_type`, "both" or "main".
+.adoc_diag_columns <- function(dataset, diag_type) {
+  if (diag_type == "both") {
+    return(c(
+      stringr::str_subset(names(dataset), "^HDIA"),
+      stringr::str_subset(names(dataset), "^hdia"),
+
+      stringr::str_subset(names(dataset), "^DIA"),
+      stringr::str_subset(names(dataset), "^dia"),
+
+      stringr::str_subset(names(dataset), "^EKOD"),
+      stringr::str_subset(names(dataset), "^ekod"),
+
+      stringr::str_subset(names(dataset), "^ICD7"),
+      stringr::str_subset(names(dataset), "^icd7"),
+
+      stringr::str_subset(names(dataset), "^ICD9"),
+      stringr::str_subset(names(dataset), "^icd9")
+    ))
+  } else if (diag_type == "main") {
+    return(c(
+      stringr::str_subset(names(dataset), "^HDIA"),
+      stringr::str_subset(names(dataset), "^hdia")
+    ))
+  } else {
+    stop("invalid diag_type", call. = FALSE)
+  }
+}
+
+# The cause-of-death columns of `dataset` for `cod_type`, "both",
+# "underlying" or "multiple".
+.adoc_cod_columns <- function(dataset, cod_type) {
+  variables_containing_codes_multiple <- c(
+    stringr::str_subset(names(dataset), "^MORSAK"),
+    stringr::str_subset(names(dataset), "^morsak")
+  )
+  variables_containing_codes_underlying <- c(
+    stringr::str_subset(names(dataset), "^ULORSAK"),
+    stringr::str_subset(names(dataset), "^ulorsak")
+  )
+  if (cod_type == "both") {
+    return(c(
+      variables_containing_codes_multiple,
+      variables_containing_codes_underlying
+    ))
+  } else if (cod_type == "underlying") {
+    return(c(variables_containing_codes_underlying))
+  } else if (cod_type == "multiple") {
+    return(c(variables_containing_codes_multiple))
+  } else {
+    stop("invalid cod_type", call. = FALSE)
+  }
+}
+
+# Add the `isoyearweek` of each row of `dataset`: the date of death for
+# "cods", the date of the visit for every other type. A row before the first
+# week of `skeleton` gets its year and "-**". Returns `dataset`, because `:=`
+# MAY replace the table with a grown one.
+.adoc_add_isoyearweek <- function(dataset, skeleton, type) {
+  isoyearweek <- indatum <- is_isoyear <- dodsdat <- NULL
+  if (type == "cods") {
+    dataset[, isoyearweek := cstime::date_to_isoyearweek_c(dodsdat)]
+    min_isoyearweek <- skeleton[is_isoyear == FALSE, min(isoyearweek)]
+    dataset[
+      isoyearweek < min_isoyearweek,
+      isoyearweek := paste0(cstime::date_to_isoyear_c(dodsdat), "-**")
+    ]
+  } else {
+    dataset[, isoyearweek := cstime::date_to_isoyearweek_c(indatum)]
+    min_isoyearweek <- skeleton[is_isoyear == FALSE, min(isoyearweek)]
+    dataset[
+      isoyearweek < min_isoyearweek,
+      isoyearweek := paste0(cstime::date_to_isoyear_c(indatum), "-**")
+    ]
+  }
+  return(dataset)
+}
+
+# Add the logical column `nam` to `dataset`: TRUE where a column of
+# `variables_containing_codes` starts with a code of `codes`, and no column
+# starts with an exclusion code, a code with a leading "!". Returns `dataset`,
+# because `:=` MAY replace the table with a grown one.
+.adoc_flag_codes <- function(dataset, nam, codes, variables_containing_codes) {
+  XXX_EXCLUDE <- NULL
+  dataset[, (nam) := FALSE]
+  dataset[, XXX_EXCLUDE := FALSE]
+
+  for (ii in variables_containing_codes) {
+    col_vals <- dataset[[ii]]
+    if (!is.character(col_vals)) {
+      col_vals <- as.character(col_vals)
+    }
+    .adoc_set_code_rows(dataset, nam, codes, col_vals)
+  }
+  dataset[, (nam) := get(nam) == TRUE & XXX_EXCLUDE == FALSE]
+  dataset[, XXX_EXCLUDE := NULL]
+  return(dataset)
+}
+
+# Set `nam`, or `XXX_EXCLUDE` for an exclusion code, to TRUE on the rows where
+# `col_vals` starts with a code of `codes`. Both columns exist, so `set()`
+# changes `dataset` in place.
+.adoc_set_code_rows <- function(dataset, nam, codes, col_vals) {
+  for (iii in codes) {
+    # check to see if it is an EXCLUSION factor or not
+    if (startsWith(iii, "!")) {
+      iii <- sub("!", "", iii, fixed = TRUE)
+      rows <- which(startsWith(col_vals, iii))
+      if (length(rows)) {
+        data.table::set(dataset, i = rows, j = "XXX_EXCLUDE", value = TRUE)
+      }
+    } else {
+      rows <- which(startsWith(col_vals, iii))
+      if (length(rows)) {
+        data.table::set(dataset, i = rows, j = nam, value = TRUE)
+      }
+    }
+  }
+  return(invisible(NULL))
 }

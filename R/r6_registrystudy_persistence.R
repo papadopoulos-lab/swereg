@@ -906,49 +906,87 @@ RegistryStudy$set("private", ".commit_skeleton_manifest", function(full_run) {
 # Check a matched-set roster and pack its sets into batches. Returns one
 # data.table per batch: the roster rows of that batch, in roster row order.
 .pack_matched_sets <- function(roster, sets_per_batch, id_col, group_names) {
-  fail <- function(...) {
-    stop("set_matched_sets(): ", ..., call. = FALSE)
-  }
+  .pack_check_roster(roster, id_col, group_names)
+  .pack_check_sets_per_batch(sets_per_batch)
+  .pack_check_one_person(roster, id_col)
+
+  # Whole sets, in order of first appearance, `sets_per_batch` per batch.
+  sets <- unique(roster[["set_id"]])
+  set_batch <- ceiling(seq_along(sets) / sets_per_batch)
+  row_batch <- set_batch[match(roster[["set_id"]], sets)]
+  .pack_check_batch_repeats(roster, row_batch)
+
+  rows <- split(seq_len(nrow(roster)), row_batch)
+  out <- lapply(rows, function(i) {
+    return(roster[i])
+  })
+  names(out) <- as.character(seq_along(out))
+  return(out)
+}
+
+# Stop with the message of `$set_matched_sets()`.
+.pack_fail <- function(...) {
+  stop("set_matched_sets(): ", ..., call. = FALSE)
+}
+
+# Stop unless `roster` is a data.table with rows, the columns of a roster and
+# no NA in its key columns, and `group_names` leaves the roster group free.
+.pack_check_roster <- function(roster, id_col, group_names) {
   if (.ROSTER_GROUP %in% group_names) {
-    fail(
+    .pack_fail(
       "`group_names` holds \"",
       .ROSTER_GROUP,
       "\", the rawbatch group that the roster rows use. Rename that group."
     )
   }
   if (!data.table::is.data.table(roster) || nrow(roster) == 0L) {
-    fail("`roster` must be a data.table with at least one row.")
+    .pack_fail("`roster` must be a data.table with at least one row.")
   }
   required <- c(id_col, "set_id", "role", "skeleton_id")
   absent <- setdiff(required, names(roster))
   if (length(absent) > 0L) {
-    fail("`roster` has no column ", paste(absent, collapse = ", "), ".")
+    .pack_fail("`roster` has no column ", paste(absent, collapse = ", "), ".")
   }
   if (!is.character(roster[["role"]])) {
-    fail("the `role` column must be character.")
+    .pack_fail("the `role` column must be character.")
   }
   for (col in c(id_col, "set_id", "skeleton_id")) {
     if (anyNA(roster[[col]])) {
-      fail("the `", col, "` column holds NA.")
+      .pack_fail("the `", col, "` column holds NA.")
     }
   }
-  if (
+  return(invisible(NULL))
+}
+
+# Stop unless `sets_per_batch` is one positive whole number.
+.pack_check_sets_per_batch <- function(sets_per_batch) {
+  if (.pack_bad_sets_per_batch(sets_per_batch)) {
+    .pack_fail("`sets_per_batch` must be one positive whole number.")
+  }
+  return(invisible(NULL))
+}
+
+# TRUE unless `sets_per_batch` is one positive whole number. The checks run in
+# order and stop at the first TRUE.
+.pack_bad_sets_per_batch <- function(sets_per_batch) {
+  return(
     !is.numeric(sets_per_batch) ||
       length(sets_per_batch) != 1L ||
       is.na(sets_per_batch) ||
       sets_per_batch < 1 ||
       sets_per_batch != round(sets_per_batch)
-  ) {
-    fail("`sets_per_batch` must be one positive whole number.")
-  }
+  )
+}
 
+# Stop when one skeleton_id of `roster` maps to more than one person.
+.pack_check_one_person <- function(roster, id_col) {
   pairs <- unique(data.table::data.table(
     skeleton_id = roster[["skeleton_id"]],
     id = roster[[id_col]]
   ))
   dup <- anyDuplicated(pairs[["skeleton_id"]])
   if (dup > 0L) {
-    fail(
+    .pack_fail(
       "skeleton_id ",
       pairs[["skeleton_id"]][dup],
       " maps to more than one ",
@@ -956,18 +994,17 @@ RegistryStudy$set("private", ".commit_skeleton_manifest", function(full_run) {
       ". One skeleton_id MUST map to one person."
     )
   }
+  return(invisible(NULL))
+}
 
-  # Whole sets, in order of first appearance, `sets_per_batch` per batch.
-  sets <- unique(roster[["set_id"]])
-  set_batch <- ceiling(seq_along(sets) / sets_per_batch)
-  row_batch <- set_batch[match(roster[["set_id"]], sets)]
-
+# Stop when a skeleton_id of `roster` repeats within one batch of `row_batch`.
+.pack_check_batch_repeats <- function(roster, row_batch) {
   dup <- anyDuplicated(data.table::data.table(
     batch = row_batch,
     skeleton_id = roster[["skeleton_id"]]
   ))
   if (dup > 0L) {
-    fail(
+    .pack_fail(
       "skeleton_id ",
       roster[["skeleton_id"]][dup],
       " is in batch ",
@@ -976,13 +1013,7 @@ RegistryStudy$set("private", ".commit_skeleton_manifest", function(full_run) {
       "within one."
     )
   }
-
-  rows <- split(seq_len(nrow(roster)), row_batch)
-  out <- lapply(rows, function(i) {
-    return(roster[i])
-  })
-  names(out) <- as.character(seq_along(out))
-  return(out)
+  return(invisible(NULL))
 }
 
 # TRUE when every skeleton_id equals its person ID, and the ID column of every

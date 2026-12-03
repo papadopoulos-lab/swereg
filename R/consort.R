@@ -747,107 +747,26 @@
     return(NULL)
   }
 
-  fmt <- function(x) format(x, big.mark = ",")
-  esc <- function(s) {
-    s <- gsub("'", "", s, fixed = TRUE)
-    s <- gsub("\"", "", s, fixed = TRUE)
-    return(s)
-  }
-  display_crit <- function(k) {
-    if (length(criterion_labels) > 0L && k %in% names(criterion_labels)) {
-      return(esc(criterion_labels[[k]]))
-    } else {
-      return(esc(k))
-    }
-  }
-  # For bullet-list rendering: `criterion_labels` entries may contain a
-  # literal "\n(window)" suffix (for box-label use). Flatten that onto a
-  # single line for the bullet list by replacing the 2-char sequence
-  # backslash-n with a space.
-  display_crit_inline <- function(k) {
-    return(gsub("\\n", " ", display_crit(k), fixed = TRUE))
-  }
-  # Split "Name (description)" at the first " (" into two lines so long
-  # enrollment titles don't force the top node to blow out horizontally.
-  split_label <- function(s) {
-    s <- esc(s)
-    idx <- regexpr(" \\(", s)
-    if (idx[[1L]] > 0L) {
-      name <- substr(s, 1L, idx[[1L]] - 1L)
-      desc <- substr(s, idx[[1L]] + 1L, nchar(s))
-      return(paste(c(name, desc), collapse = "\\n"))
-    } else {
-      return(s)
-    }
-  }
-
-  int_lbl <- esc(intervention_label %||% "intervention")
-  cmp_lbl <- esc(comparator_label %||% "comparator")
-
-  lines <- character()
-  add <- function(...) lines <<- c(lines, sprintf(...))
-
-  add("digraph CONSORT_%s {", gsub("[^a-zA-Z0-9]", "_", eid))
-  add("  rankdir = TB; splines = ortho; nodesep = 0.4; ranksep = 0.5;")
-  add(
-    "  node [shape = box, fontname = 'Helvetica', fontsize = 10, margin = '0.2,0.1', width = %.1f];",
-    box_width
+  # The intervention and the comparator label, each as given.
+  arms <- list(
+    .consort_esc(intervention_label %||% "intervention"),
+    .consort_esc(comparator_label %||% "comparator")
   )
-  add("  edge [arrowsize = 0.7];")
-
-  # Title
-  add(
-    "  title [label = '%s', shape = plaintext, fontsize = 13];",
-    split_label(label)
-  )
-  add("  title -> n1 [style = invis];")
+  lines <- .consort_dot_head(eid, box_width, label)
 
   # Eligibility cascade (start + exclusion steps from the flow).
   elig <- flow[kind %in% c("start", "exclusion")]
-  first <- elig[1L]
-  add(
-    "  n1 [label = '%s\\n%s persons\\n%s person-trials'];",
-    display_crit(as.character(first$step)),
-    fmt(first$n_persons),
-    fmt(first$n_person_trials)
+  lines <- c(
+    lines,
+    .consort_dot_eligibility(
+      elig,
+      arms,
+      box_width,
+      criterion_labels,
+      inclusion_steps
+    )
   )
-  prev_node <- "n1"
-
-  # Lump every criterion into one red bullet-list box, under the three
-  # CONSORT 2010 headings: "Not meeting inclusion criteria", "Meeting
-  # exclusion criteria" and "Other reasons". `.consort_excluded_label()`
-  # reads the first group from `inclusion_steps` and never from a prefix.
-  if (nrow(elig) > 1L) {
-    excl_label <- .consort_excluded_label(
-      elig = elig,
-      labels_inline = display_crit_inline,
-      inclusion_steps = inclusion_steps,
-      fmt = fmt
-    )
-    add(
-      "  e1 [label = '%s', style = filled, fillcolor = '#FDEAEA', width = %.1f];",
-      excl_label,
-      box_width * 1.4
-    )
-
-    # n2: eligible cohort (final eligibility row). n_intervention /
-    # n_comparator are person-trial counts, surfaced as person-trials.
-    last <- elig[nrow(elig)]
-    add(
-      "  n2 [label = 'Eligible cohort\\n%s persons\\n%s person-trials\\n(%s: %s person-trials, %s: %s person-trials)'];",
-      fmt(last$n_persons),
-      fmt(last$n_person_trials),
-      int_lbl,
-      fmt(last$n_intervention),
-      cmp_lbl,
-      fmt(last$n_comparator)
-    )
-
-    add("  n1 -> e1 [constraint = false];")
-    add("  {rank = same; n1; e1}")
-    add("  n1 -> n2;")
-    prev_node <- "n2"
-  }
+  prev_node <- if (nrow(elig) > 1L) "n2" else "n1"
 
   # The comparator draw: distinct (non-red) selection box. The draw is sampling,
   # not exclusion. The box names the sampling scheme and the enrollment period
@@ -855,107 +774,270 @@
   # for matching on a covariate, or for matching on the week.
   sel <- flow[kind == "selection"]
   if (nrow(sel) > 0L) {
-    s <- sel[1L]
-    stratum <- if (is.null(period_width) || length(period_width) == 0L) {
-      ""
-    } else if (
-      is.na(as.integer(period_width)[1]) ||
-        as.integer(period_width)[1] <= 1L
-    ) {
-      "\\nincidence density sampling, stratified by the entry week"
-    } else {
-      sprintf(
-        "\\nincidence density sampling, stratified by the %d-week enrollment period",
-        as.integer(period_width)[1]
-      )
-    }
-    add(
-      "  drawn [label = 'Enrolled after the comparator draw%s\\n%s person-trials\\n(%s: %s person-trials, %s: %s person-trials)', style = filled, fillcolor = '#E8F4FD'];",
-      stratum,
-      fmt(s$n_person_trials),
-      int_lbl,
-      fmt(s$n_intervention),
-      cmp_lbl,
-      fmt(s$n_comparator)
-    )
-    add("  %s -> drawn;", prev_node)
+    lines <- c(lines, .consort_dot_draw(sel[1L], arms, period_width, prev_node))
     prev_node <- "drawn"
-  }
-
-  # A censoring side box on the vertical edge below `prev_node`. An invisible
-  # point on that edge holds the box, so the box sits between the box above
-  # and the box below. Neither side box is part of the red "Excluded" box.
-  side_box <- function(row, node, split) {
-    counts <- if (
-      !is.na(row$change_intervention) && !is.na(row$change_comparator)
-    ) {
-      sprintf(
-        "\\n(%s: %s person-trials, %s: %s person-trials)",
-        int_lbl,
-        fmt(row$change_intervention),
-        cmp_lbl,
-        fmt(row$change_comparator)
-      )
-    } else {
-      ""
-    }
-    add(
-      "  %s [label = '%s\\n%s person-trials%s', style = 'filled,dashed', fillcolor = '#FFF4E0', width = %.1f];",
-      node,
-      sub(": ", ":\\n", esc(row$change_kind), fixed = TRUE),
-      fmt(row$change_person_trials),
-      counts,
-      box_width * 1.4
-    )
-    add("  %s [shape = point, width = 0.01, label = ''];", split)
-    add("  %s -> %s [arrowhead = none];", prev_node, split)
-    add("  %s -> %s [constraint = false];", split, node)
-    add("  {rank = same; %s; %s}", split, node)
-    prev_node <<- split
-    return(invisible(NULL))
   }
 
   # The trials that enter at or after the administrative end. The row exists
   # only when the count is not zero.
   itt <- flow[kind == "itt_analysis"]
   if (nrow(itt) > 0L && !is.na(itt$change_person_trials[1L])) {
-    side_box(itt[1L], "admin_end", "admin_split")
+    lines <- c(
+      lines,
+      .consort_dot_side_box(
+        itt[1L],
+        "admin_end",
+        "admin_split",
+        prev_node,
+        arms,
+        box_width
+      )
+    )
+    prev_node <- "admin_split"
   }
 
-  # Per-protocol analysis dataset: distinct (non-red) terminal box. The
-  # person-trials that deviate at time zero get their own side box on the edge
-  # into it: the intention-to-treat analysis keeps them.
   ana <- flow[kind == "analysis"]
   if (nrow(ana) > 0L) {
-    a <- ana[1L]
-    if (!is.na(a$change_person_trials)) {
-      side_box(a, "deviated", "tz_split")
-    }
-    # Show the per-arm split when the worker recorded it; otherwise total.
-    ana_label <- if (!is.na(a$n_intervention) && !is.na(a$n_comparator)) {
-      sprintf(
-        "Analysis dataset (per-protocol)\\n%s person-trials\\n(%s: %s person-trials, %s: %s person-trials)",
-        fmt(a$n_person_trials),
-        int_lbl,
-        fmt(a$n_intervention),
-        cmp_lbl,
-        fmt(a$n_comparator)
-      )
-    } else {
-      sprintf(
-        "Analysis dataset (per-protocol)\\n%s person-trials",
-        fmt(a$n_person_trials)
-      )
-    }
-    add(
-      "  analysis [label = '%s', style = filled, fillcolor = '#EAF6EA'];",
-      ana_label
-    )
-    add("  %s -> analysis;", prev_node)
+    lines <- c(lines, .consort_dot_analysis(ana[1L], arms, box_width, prev_node))
   }
 
-  add("}")
+  lines <- c(lines, sprintf("}"))
   return(paste(lines, collapse = "\n"))
+}
+
+# The counts of a CONSORT box, with a thousands separator.
+.consort_fmt <- function(x) format(x, big.mark = ",")
+
+# `s` without single and double quotes, which would end a DOT label.
+.consort_esc <- function(s) {
+  s <- gsub("'", "", s, fixed = TRUE)
+  s <- gsub("\"", "", s, fixed = TRUE)
+  return(s)
+}
+
+# The display label of criterion `k`: its entry in `criterion_labels`, or `k`.
+.consort_display_crit <- function(k, criterion_labels) {
+  if (length(criterion_labels) > 0L && k %in% names(criterion_labels)) {
+    return(.consort_esc(criterion_labels[[k]]))
+  } else {
+    return(.consort_esc(k))
+  }
+}
+
+# Split "Name (description)" at the first " (" into two lines so long
+# enrollment titles don't force the top node to blow out horizontally.
+.consort_split_label <- function(s) {
+  s <- .consort_esc(s)
+  idx <- regexpr(" \\(", s)
+  if (idx[[1L]] > 0L) {
+    name <- substr(s, 1L, idx[[1L]] - 1L)
+    desc <- substr(s, idx[[1L]] + 1L, nchar(s))
+    return(paste(c(name, desc), collapse = "\\n"))
+  } else {
+    return(s)
+  }
+}
+
+# The opening lines of the DOT graph: the graph, node and edge defaults and
+# the title.
+.consort_dot_head <- function(eid, box_width, label) {
+  return(c(
+    sprintf("digraph CONSORT_%s {", gsub("[^a-zA-Z0-9]", "_", eid)),
+    sprintf("  rankdir = TB; splines = ortho; nodesep = 0.4; ranksep = 0.5;"),
+    sprintf(
+      "  node [shape = box, fontname = 'Helvetica', fontsize = 10, margin = '0.2,0.1', width = %.1f];",
+      box_width
+    ),
+    sprintf("  edge [arrowsize = 0.7];"),
+    # Title
+    sprintf(
+      "  title [label = '%s', shape = plaintext, fontsize = 13];",
+      .consort_split_label(label)
+    ),
+    sprintf("  title -> n1 [style = invis];")
+  ))
+}
+
+# The eligibility boxes: n1 for the first row of `elig`, and, when `elig`
+# holds more than one row, the red excluded box e1 and the eligible cohort n2.
+# `arms` is a list of the intervention and the comparator label.
+.consort_dot_eligibility <- function(
+  elig,
+  arms,
+  box_width,
+  criterion_labels,
+  inclusion_steps
+) {
+  first <- elig[1L]
+  lines <- sprintf(
+    "  n1 [label = '%s\\n%s persons\\n%s person-trials'];",
+    .consort_display_crit(as.character(first$step), criterion_labels),
+    .consort_fmt(first$n_persons),
+    .consort_fmt(first$n_person_trials)
+  )
+  if (nrow(elig) <= 1L) {
+    return(lines)
+  }
+
+  # Lump every criterion into one red bullet-list box, under the three
+  # CONSORT 2010 headings: "Not meeting inclusion criteria", "Meeting
+  # exclusion criteria" and "Other reasons". `.consort_excluded_label()`
+  # reads the first group from `inclusion_steps` and never from a prefix.
+  # For bullet-list rendering: `criterion_labels` entries may contain a
+  # literal "\n(window)" suffix (for box-label use). Flatten that onto a
+  # single line for the bullet list by replacing the 2-char sequence
+  # backslash-n with a space.
+  excl_label <- .consort_excluded_label(
+    elig = elig,
+    labels_inline = function(k) {
+      return(gsub(
+        "\\n",
+        " ",
+        .consort_display_crit(k, criterion_labels),
+        fixed = TRUE
+      ))
+    },
+    inclusion_steps = inclusion_steps,
+    fmt = .consort_fmt
+  )
+
+  e1 <- sprintf(
+    "  e1 [label = '%s', style = filled, fillcolor = '#FDEAEA', width = %.1f];",
+    excl_label,
+    box_width * 1.4
+  )
+
+  # n2: eligible cohort (final eligibility row). n_intervention /
+  # n_comparator are person-trial counts, surfaced as person-trials.
+  last <- elig[nrow(elig)]
+  return(c(
+    lines,
+    e1,
+    sprintf(
+      "  n2 [label = 'Eligible cohort\\n%s persons\\n%s person-trials\\n(%s: %s person-trials, %s: %s person-trials)'];",
+      .consort_fmt(last$n_persons),
+      .consort_fmt(last$n_person_trials),
+      arms[[1L]],
+      .consort_fmt(last$n_intervention),
+      arms[[2L]],
+      .consort_fmt(last$n_comparator)
+    ),
+    sprintf("  n1 -> e1 [constraint = false];"),
+    sprintf("  {rank = same; n1; e1}"),
+    sprintf("  n1 -> n2;")
+  ))
+}
+
+# The second line of the comparator-draw box: the sampling scheme and the
+# stratum, from `period_width`. Empty when `period_width` is NULL or empty.
+.consort_draw_stratum <- function(period_width) {
+  if (is.null(period_width) || length(period_width) == 0L) {
+    return("")
+  } else if (
+    is.na(as.integer(period_width)[1]) ||
+      as.integer(period_width)[1] <= 1L
+  ) {
+    return("\\nincidence density sampling, stratified by the entry week")
+  } else {
+    return(sprintf(
+      "\\nincidence density sampling, stratified by the %d-week enrollment period",
+      as.integer(period_width)[1]
+    ))
+  }
+}
+
+# The comparator-draw box for the selection row `s`, and its edge from
+# `prev_node`.
+.consort_dot_draw <- function(s, arms, period_width, prev_node) {
+  stratum <- .consort_draw_stratum(period_width)
+  return(c(
+    sprintf(
+      "  drawn [label = 'Enrolled after the comparator draw%s\\n%s person-trials\\n(%s: %s person-trials, %s: %s person-trials)', style = filled, fillcolor = '#E8F4FD'];",
+      stratum,
+      .consort_fmt(s$n_person_trials),
+      arms[[1L]],
+      .consort_fmt(s$n_intervention),
+      arms[[2L]],
+      .consort_fmt(s$n_comparator)
+    ),
+    sprintf("  %s -> drawn;", prev_node)
+  ))
+}
+
+# A censoring side box on the vertical edge below `prev_node`. An invisible
+# point on that edge holds the box, so the box sits between the box above
+# and the box below. Neither side box is part of the red "Excluded" box. The
+# caller continues the graph from `split`.
+.consort_dot_side_box <- function(row, node, split, prev_node, arms, box_width) {
+  counts <- if (
+    !is.na(row$change_intervention) && !is.na(row$change_comparator)
+  ) {
+    sprintf(
+      "\\n(%s: %s person-trials, %s: %s person-trials)",
+      arms[[1L]],
+      .consort_fmt(row$change_intervention),
+      arms[[2L]],
+      .consort_fmt(row$change_comparator)
+    )
+  } else {
+    ""
+  }
+  return(c(
+    sprintf(
+      "  %s [label = '%s\\n%s person-trials%s', style = 'filled,dashed', fillcolor = '#FFF4E0', width = %.1f];",
+      node,
+      sub(": ", ":\\n", .consort_esc(row$change_kind), fixed = TRUE),
+      .consort_fmt(row$change_person_trials),
+      counts,
+      box_width * 1.4
+    ),
+    sprintf("  %s [shape = point, width = 0.01, label = ''];", split),
+    sprintf("  %s -> %s [arrowhead = none];", prev_node, split),
+    sprintf("  %s -> %s [constraint = false];", split, node),
+    sprintf("  {rank = same; %s; %s}", split, node)
+  ))
+}
+
+# Per-protocol analysis dataset: distinct (non-red) terminal box. The
+# person-trials that deviate at time zero get their own side box on the edge
+# into it: the intention-to-treat analysis keeps them.
+.consort_dot_analysis <- function(a, arms, box_width, prev_node) {
+  lines <- character()
+  if (!is.na(a$change_person_trials)) {
+    lines <- .consort_dot_side_box(
+      a,
+      "deviated",
+      "tz_split",
+      prev_node,
+      arms,
+      box_width
+    )
+    prev_node <- "tz_split"
+  }
+  # Show the per-arm split when the worker recorded it; otherwise total.
+  ana_label <- if (!is.na(a$n_intervention) && !is.na(a$n_comparator)) {
+    sprintf(
+      "Analysis dataset (per-protocol)\\n%s person-trials\\n(%s: %s person-trials, %s: %s person-trials)",
+      .consort_fmt(a$n_person_trials),
+      arms[[1L]],
+      .consort_fmt(a$n_intervention),
+      arms[[2L]],
+      .consort_fmt(a$n_comparator)
+    )
+  } else {
+    sprintf(
+      "Analysis dataset (per-protocol)\\n%s person-trials",
+      .consort_fmt(a$n_person_trials)
+    )
+  }
+  return(c(
+    lines,
+    sprintf(
+      "  analysis [label = '%s', style = filled, fillcolor = '#EAF6EA'];",
+      ana_label
+    ),
+    sprintf("  %s -> analysis;", prev_node)
+  ))
 }
 
 

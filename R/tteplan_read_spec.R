@@ -820,60 +820,71 @@ tteplan_read_spec <- function(spec_path) {
 #' @noRd
 .tte_design_key_problems <- function(spec, missing) {
   out <- paste0(missing, " is missing.", recycle0 = TRUE)
-  show <- function(v) {
-    if (is.null(v)) {
-      return("no value")
-    }
-    if (is.list(v)) {
-      return("a list")
-    }
-    if (is.character(v)) {
-      return(paste0("\"", v, "\"", collapse = ", "))
-    }
-    return(paste(format(v), collapse = ", "))
-  }
   if ("period_width" %in% names(spec)) {
-    v <- spec[["period_width"]]
-    whole <- is.numeric(v) &&
-      length(v) == 1L &&
-      is.finite(v) &&
-      v == round(v) &&
-      v <= .Machine$integer.max
-    if (!whole) {
-      out <- c(
-        out,
-        paste0(
-          "period_width MUST be one whole number of weeks. It holds: ",
-          show(v),
-          "."
-        )
-      )
-    } else if (v < 1) {
-      out <- c(
-        out,
-        paste0("period_width MUST be at least 1. It holds: ", show(v), ".")
-      )
-    }
+    out <- c(out, .tte_period_width_problem(spec[["period_width"]]))
   }
   if ("admin_censoring_isoyearweek" %in% names(spec)) {
-    v <- spec[["admin_censoring_isoyearweek"]]
-    ok <- is.character(v) &&
-      length(v) == 1L &&
-      !is.na(v) &&
-      grepl(.TTE_ISOYEARWEEK_PATTERN, v)
-    if (!ok) {
-      out <- c(
-        out,
-        paste0(
-          "admin_censoring_isoyearweek MUST be one string YYYY-WW, with the ",
-          "week from 01 to 53. It holds: ",
-          show(v),
-          "."
-        )
-      )
-    }
+    out <- c(
+      out,
+      .tte_admin_censoring_problem(spec[["admin_censoring_isoyearweek"]])
+    )
   }
   return(out)
+}
+
+# The value `v` of a design key, as a problem sentence shows it.
+.tte_design_key_show <- function(v) {
+  if (is.null(v)) {
+    return("no value")
+  }
+  if (is.list(v)) {
+    return("a list")
+  }
+  if (is.character(v)) {
+    return(paste0("\"", v, "\"", collapse = ", "))
+  }
+  return(paste(format(v), collapse = ", "))
+}
+
+# The problem of the `period_width` value `v`, or an empty vector.
+.tte_period_width_problem <- function(v) {
+  whole <- is.numeric(v) &&
+    length(v) == 1L &&
+    is.finite(v) &&
+    v == round(v) &&
+    v <= .Machine$integer.max
+  if (!whole) {
+    return(paste0(
+      "period_width MUST be one whole number of weeks. It holds: ",
+      .tte_design_key_show(v),
+      "."
+    ))
+  } else if (v < 1) {
+    return(paste0(
+      "period_width MUST be at least 1. It holds: ",
+      .tte_design_key_show(v),
+      "."
+    ))
+  }
+  return(character())
+}
+
+# The problem of the `admin_censoring_isoyearweek` value `v`, or an empty
+# vector.
+.tte_admin_censoring_problem <- function(v) {
+  ok <- is.character(v) &&
+    length(v) == 1L &&
+    !is.na(v) &&
+    grepl(.TTE_ISOYEARWEEK_PATTERN, v)
+  if (!ok) {
+    return(paste0(
+      "admin_censoring_isoyearweek MUST be one string YYYY-WW, with the ",
+      "week from 01 to 53. It holds: ",
+      .tte_design_key_show(v),
+      "."
+    ))
+  }
+  return(character())
 }
 
 

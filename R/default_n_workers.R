@@ -89,15 +89,7 @@ default_n_workers <- function(stage = NULL) {
   # mutate state or clear the manifest before their own `n_workers <= 1L` check
   # trips on it. So it must be rejected BEFORE coercion, like every other bad
   # value, to keep the "a rejected count changes nothing" invariant true.
-  if (
-    !is.numeric(n_workers) ||
-      length(n_workers) != 1L ||
-      is.na(n_workers) ||
-      !is.finite(n_workers) ||
-      n_workers < 1L ||
-      !isTRUE(n_workers == floor(n_workers)) ||
-      n_workers > .Machine$integer.max
-  ) {
+  if (.n_workers_not_number(n_workers) || .n_workers_out_of_range(n_workers)) {
     stop(
       what,
       ": n_workers must be a single whole number in [1, ",
@@ -108,6 +100,27 @@ default_n_workers <- function(stage = NULL) {
     )
   }
   return(as.integer(n_workers))
+}
+
+# TRUE when `n_workers` is not one finite number. The checks run in order and
+# stop at the first TRUE, so a later check never sees a vector or an NA.
+.n_workers_not_number <- function(n_workers) {
+  return(
+    !is.numeric(n_workers) ||
+      length(n_workers) != 1L ||
+      is.na(n_workers) ||
+      !is.finite(n_workers)
+  )
+}
+
+# TRUE when the finite number `n_workers` is below 1, is not whole, or is above
+# `.Machine$integer.max`.
+.n_workers_out_of_range <- function(n_workers) {
+  return(
+    n_workers < 1L ||
+      !isTRUE(n_workers == floor(n_workers)) ||
+      n_workers > .Machine$integer.max
+  )
 }
 
 .default_n_workers_impl <- function(stage = NULL) {
