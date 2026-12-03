@@ -147,7 +147,6 @@ Other skeleton_pipeline:
 \code{\link{Skeleton}}
 }
 \concept{skeleton_pipeline}
-\keyword{internal}
 \section{Public fields}{
   \if{html}{\out{<div class="r6-fields">}}
   \describe{

@@ -167,7 +167,6 @@
 #'   mechanism; [add_diagnoses], [add_cods], [add_rx] for common `fn`
 #'   choices in `$register_codes()`.
 #' @family skeleton_pipeline
-#' @keywords internal
 #' @export
 RegistryStudy <- R6::R6Class(
   "RegistryStudy",
