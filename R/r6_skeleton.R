@@ -403,78 +403,22 @@ Skeleton <- R6::R6Class(
       stored <- self$randvars_state
       new_names <- names(randvars_fns)
       old_names <- names(stored)
-      n <- max(length(new_names), length(old_names))
-
-      # Find the divergence point
-      diverge_at <- NA_integer_
-      if (n > 0L) {
-        for (i in seq_len(n)) {
-          if (i > length(new_names) || i > length(old_names)) {
-            diverge_at <- i; break
-          }
-          if (!identical(new_names[[i]], old_names[[i]])) {
-            diverge_at <- i; break
-          }
-          if (!identical(
-            stored[[old_names[[i]]]]$fn_hash,
-            unname(randvars_hashes[[new_names[[i]]]])
-          )) {
-            diverge_at <- i; break
-          }
-        }
-      }
+      diverge_at <- .randvars_diverge_at(
+        stored, new_names, old_names, randvars_hashes
+      )
       if (is.na(diverge_at)) return(invisible(self))
 
       # Rewind: drop stored columns of every step from diverge_at forward
       if (diverge_at <= length(old_names)) {
-        for (j in diverge_at:length(old_names)) {
-          old_nm <- old_names[[j]]
-          cols <- stored[[old_nm]]$added_columns
-          cols_present <- intersect(cols, names(self$data))
-          if (length(cols_present)) self$data[, (cols_present) := NULL]
-          self$randvars_state[[old_nm]] <- NULL
-        }
+        .randvars_rewind(self, stored, old_names, diverge_at)
       }
 
       # Replay: run current steps from diverge_at forward.
-      #
-      # The user fn is expected to mutate `self$data` in place via
-      # data.table `:=` semantics, but real-world fns sometimes FILTER
-      # rows with `skeleton <- skeleton[cond]`, which rebinds the local
-      # variable to a NEW data.table that the caller never sees unless
-      # we capture the return value. We accept either form: if the fn
-      # returns a data.table, we rebind `self$data` to it; otherwise we
-      # assume the mutation happened in place.
       if (diverge_at <= length(new_names)) {
-        batch_data <- batch_data_loader()
-        for (j in diverge_at:length(new_names)) {
-          new_nm <- new_names[[j]]
-          fn <- randvars_fns[[new_nm]]
-          before <- copy(names(self$data))
-          nrow_before <- nrow(self$data)
-          result <- fn(self$data, batch_data, config)
-          if (data.table::is.data.table(result)) {
-            self$data <- result
-          }
-          # Row count check, per step, after the rebind and before the
-          # provenance record. `new_nm` is in hand here, so the error can
-          # name the step the user has to edit. A stop here also leaves
-          # `self$randvars_state` without an entry for a step that never
-          # completed.
-          if (nrow(self$data) != nrow_before) {
-            stop(
-              "$register_randvars(\"", new_nm, "\") changed skeleton row ",
-              "count: before = ", nrow_before, ", after = ", nrow(self$data),
-              ". A randvars step MUST NOT change the row count. ",
-              .row_deletion_guidance(),
-              call. = FALSE
-            )
-          }
-          self$randvars_state[[new_nm]] <- list(
-            fn_hash       = unname(randvars_hashes[[new_nm]]),
-            added_columns = setdiff(names(self$data), before)
-          )
-        }
+        .randvars_replay(
+          self, randvars_fns, randvars_hashes, batch_data_loader, config,
+          new_names, diverge_at
+        )
       }
 
       return(invisible(self))
@@ -528,3 +472,91 @@ Skeleton <- R6::R6Class(
     .schema_version = NULL
   )
 )
+
+
+#' The first step where the stored and the current randvars sequences differ
+#'
+#' @return The position of the first name or hash that differs, or the
+#'   first position past the end of the shorter sequence. `NA_integer_` when
+#'   the two sequences match.
+#' @noRd
+.randvars_diverge_at <- function(stored, new_names, old_names, randvars_hashes) {
+  n <- max(length(new_names), length(old_names))
+  if (n == 0L) return(NA_integer_)
+  for (i in seq_len(n)) {
+    if (i > length(new_names) || i > length(old_names)) return(i)
+    if (!identical(new_names[[i]], old_names[[i]])) return(i)
+    if (!identical(
+      stored[[old_names[[i]]]]$fn_hash,
+      unname(randvars_hashes[[new_names[[i]]]])
+    )) {
+      return(i)
+    }
+  }
+  return(NA_integer_)
+}
+
+#' Drop the stored columns of every randvars step from `diverge_at` forward
+#'
+#' Changes `sk$data` in place and removes the steps from
+#' `sk$randvars_state`.
+#' @param sk The `Skeleton`.
+#' @noRd
+.randvars_rewind <- function(sk, stored, old_names, diverge_at) {
+  for (j in diverge_at:length(old_names)) {
+    old_nm <- old_names[[j]]
+    cols <- stored[[old_nm]]$added_columns
+    cols_present <- intersect(cols, names(sk$data))
+    if (length(cols_present)) sk$data[, (cols_present) := NULL]
+    sk$randvars_state[[old_nm]] <- NULL
+  }
+  return(invisible(NULL))
+}
+
+#' Run the current randvars steps from `diverge_at` forward
+#'
+#' A step MAY change `sk$data` in place with `:=`. A step MAY also return a
+#' new data.table, for example after `skeleton <- skeleton[cond]`, and
+#' `sk$data` then becomes that table. Any other return value is ignored.
+#' @param sk The `Skeleton`.
+#' @noRd
+.randvars_replay <- function(
+  sk,
+  randvars_fns,
+  randvars_hashes,
+  batch_data_loader,
+  config,
+  new_names,
+  diverge_at
+) {
+  batch_data <- batch_data_loader()
+  for (j in diverge_at:length(new_names)) {
+    new_nm <- new_names[[j]]
+    fn <- randvars_fns[[new_nm]]
+    before <- copy(names(sk$data))
+    nrow_before <- nrow(sk$data)
+    result <- fn(sk$data, batch_data, config)
+    if (data.table::is.data.table(result)) {
+      sk$data <- result
+    }
+    # Row count check, per step, after the rebind and before the
+    # provenance record. `new_nm` is in hand here, so the error can
+    # name the step the user has to edit. A stop here also leaves
+    # `sk$randvars_state` without an entry for a step that never
+    # completed.
+    if (nrow(sk$data) != nrow_before) {
+      stop(
+        "$register_randvars(\"", new_nm, "\") changed skeleton row ",
+        "count: before = ", nrow_before, ", after = ", nrow(sk$data),
+        ". A randvars step MUST NOT change the row count. ",
+        .row_deletion_guidance(),
+        call. = FALSE
+      )
+    }
+    sk$randvars_state[[new_nm]] <- list(
+      fn_hash       = unname(randvars_hashes[[new_nm]]),
+      added_columns = setdiff(names(sk$data), before)
+    )
+  }
+  return(invisible(NULL))
+}

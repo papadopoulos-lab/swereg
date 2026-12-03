@@ -833,7 +833,66 @@
     return(invisible(FALSE))
   }
   min_n <- as.numeric(rule$min_n)
-  start <- .overview_head(
+  start <- .overview_rare_head(wb, sht, rule, min_n)
+  cands <- as.character(unlist(rule$candidates))
+  # The s1b decision of each condition: adjusted, or excluded.
+  dec <- plan$sparse_decision
+  decision <- .overview_rare_decision(dec, cands)
+  labels <- .overview_rare_labels(plan, cands)
+  counts <- plan$sparse_counts
+  if (!data.table::is.data.table(counts) || nrow(counts) == 0L) {
+    .overview_rare_no_counts(wb, sht, start, dec, labels, decision)
+    return(invisible(TRUE))
+  }
+  enr <- .osf_comparison_numbers(plan$spec)
+  eids <- names(enr)[names(enr) %in% counts$enrollment_id]
+  cells <- .overview_rare_cells(counts, cands, eids)
+  n_small <- cells$n_small
+  below <- !is.na(n_small) & n_small < min_n
+  d <- .overview_rare_table(
+    labels,
+    decision,
+    eids,
+    cells$shown,
+    below,
+    min_n,
+    rule
+  )
+  openxlsx::writeData(
+    wb,
+    sht,
+    d,
+    startRow = start,
+    headerStyle = openxlsx::createStyle(
+      textDecoration = "bold",
+      fgFill = .OVERVIEW_FILL[["grey"]],
+      halign = "center"
+    )
+  )
+  .overview_rare_fills(wb, sht, start, n_small, min_n, below)
+  openxlsx::addStyle(
+    wb,
+    sht,
+    openxlsx::createStyle(textDecoration = "bold"),
+    rows = start + nrow(d),
+    cols = seq_len(ncol(d)),
+    gridExpand = TRUE,
+    stack = TRUE
+  )
+  openxlsx::setColWidths(
+    wb,
+    sht,
+    cols = seq_len(ncol(d)),
+    widths = c(45, 11, rep(11, ncol(d) - 2L))
+  )
+  return(invisible(TRUE))
+}
+
+#' Write the title, note and legend of the Rare conditions sheet
+#' @return The first free row.
+#' @noRd
+.overview_rare_head <- function(wb, sht, rule, min_n) {
+  return(.overview_head(
     wb,
     sht,
     "Rare conditions by comparison: persons in the smaller arm who hold each condition at baseline",
@@ -852,17 +911,25 @@
       ),
       c("lightgreen", "orange", "red")
     )
-  )
-  cands <- as.character(unlist(rule$candidates))
-  # The s1b decision of each condition: adjusted, or excluded.
-  dec <- plan$sparse_decision
+  ))
+}
+
+#' The s1b decision of each candidate condition, or "" where none is held
+#' @noRd
+.overview_rare_decision <- function(dec, cands) {
   decision <- if (data.table::is.data.table(dec)) {
     as.character(dec$decision[match(cands, dec$variable)])
   } else {
     rep(NA_character_, length(cands))
   }
   decision[is.na(decision)] <- ""
-  labels <- vapply(
+  return(decision)
+}
+
+#' The confounder name of each candidate variable, or the variable itself
+#' @noRd
+.overview_rare_labels <- function(plan, cands) {
+  return(vapply(
     cands,
     function(v) {
       for (cf in plan$spec$confounders) {
@@ -873,27 +940,35 @@
       return(v)
     },
     character(1)
+  ))
+}
+
+#' Write the Rare conditions sheet of a plan that holds no counts
+#' @noRd
+.overview_rare_no_counts <- function(wb, sht, start, dec, labels, decision) {
+  openxlsx::writeData(
+    wb,
+    sht,
+    "(no counts per comparison: rerun s1 with swereg 27.3.13 or later)",
+    startRow = start
   )
-  counts <- plan$sparse_counts
-  if (!data.table::is.data.table(counts) || nrow(counts) == 0L) {
+  if (data.table::is.data.table(dec)) {
     openxlsx::writeData(
       wb,
       sht,
-      "(no counts per comparison: rerun s1 with swereg 27.3.13 or later)",
-      startRow = start
+      data.frame(Condition = unname(labels), Decision = decision),
+      startRow = start + 2L
     )
-    if (data.table::is.data.table(dec)) {
-      openxlsx::writeData(
-        wb,
-        sht,
-        data.frame(Condition = unname(labels), Decision = decision),
-        startRow = start + 2L
-      )
-    }
-    return(invisible(TRUE))
   }
-  enr <- .osf_comparison_numbers(plan$spec)
-  eids <- names(enr)[names(enr) %in% counts$enrollment_id]
+  return(invisible(NULL))
+}
+
+#' The count in the smaller arm of each condition and comparison
+#'
+#' @return A list of `shown`, the cell text, and `n_small`, the count. Both
+#'   are matrices with one row per condition and one column per comparison.
+#' @noRd
+.overview_rare_cells <- function(counts, cands, eids) {
   shown <- matrix("", length(cands), length(eids))
   n_small <- matrix(NA_real_, length(cands), length(eids))
   for (i in seq_along(cands)) {
@@ -916,7 +991,20 @@
       shown[i, j] <- paste0(.coverage_count(s), if (nc < ni) " c" else "")
     }
   }
-  below <- !is.na(n_small) & n_small < min_n
+  return(list(shown = shown, n_small = n_small))
+}
+
+#' The table of the Rare conditions sheet, with its total row
+#' @noRd
+.overview_rare_table <- function(
+  labels,
+  decision,
+  eids,
+  shown,
+  below,
+  min_n,
+  rule
+) {
   d <- data.frame(
     Condition = unname(labels),
     Decision = decision,
@@ -940,18 +1028,12 @@
   )
   names(tot) <- names(d)
   tot[[ncol(tot)]] <- NA
-  d <- rbind(d, tot)
-  openxlsx::writeData(
-    wb,
-    sht,
-    d,
-    startRow = start,
-    headerStyle = openxlsx::createStyle(
-      textDecoration = "bold",
-      fgFill = .OVERVIEW_FILL[["grey"]],
-      halign = "center"
-    )
-  )
+  return(rbind(d, tot))
+}
+
+#' Fill the count cells of the Rare conditions sheet by band
+#' @noRd
+.overview_rare_fills <- function(wb, sht, start, n_small, min_n, below) {
   for (f in c("lightgreen", "orange", "red")) {
     hit <- switch(
       f,
@@ -964,22 +1046,7 @@
       .overview_fill(wb, sht, cbind(start + w[, 1L], 2L + w[, 2L]), f)
     }
   }
-  openxlsx::addStyle(
-    wb,
-    sht,
-    openxlsx::createStyle(textDecoration = "bold"),
-    rows = start + nrow(d),
-    cols = seq_len(ncol(d)),
-    gridExpand = TRUE,
-    stack = TRUE
-  )
-  openxlsx::setColWidths(
-    wb,
-    sht,
-    cols = seq_len(ncol(d)),
-    widths = c(45, 11, rep(11, ncol(d) - 2L))
-  )
-  return(invisible(TRUE))
+  return(invisible(NULL))
 }
 
 
@@ -1021,44 +1088,15 @@
   rows <- list()
   for (eid in names(baselines)) {
     for (slot in names(panels)) {
-      t1 <- baselines[[eid]][[slot]]
-      if (is.null(t1) || nrow(t1) == 0L) {
-        next
-      }
-      t1 <- data.table::as.data.table(t1)
-      nm <- names(t1)
-      fixed <- c("Variable", "Level", "Overall", "SMD", "smd_numeric")
-      arms <- setdiff(nm, fixed)
-      if (length(arms) != 2L) {
-        next
-      }
-      # The writer orders the arm columns comparator, then intervention.
-      cmp <- .overview_split_cell(t1[[arms[1L]]])
-      int <- .overview_split_cell(t1[[arms[2L]]])
-      var <- as.character(t1$Variable)
-      for (i in seq_along(var)) {
-        if ((is.na(var[i]) || !nzchar(var[i])) && i > 1L) var[i] <- var[i - 1L]
-      }
-      smd <- if ("smd_numeric" %in% nm) {
-        as.numeric(t1$smd_numeric)
-      } else {
-        suppressWarnings(as.numeric(t1$SMD))
-      }
-      rows[[length(rows) + 1L]] <- data.frame(
-        Enrollment = eid,
-        `Short name` = .enrollment_label(plan, eid),
-        File = panels[[slot]],
-        Covariate = var,
-        Level = as.character(t1$Level),
-        Intervention = int$value,
-        `Intervention %` = suppressWarnings(as.numeric(int$pct)),
-        Comparator = cmp$value,
-        `Comparator %` = suppressWarnings(as.numeric(cmp$pct)),
-        SMD = round(smd, 3),
-        smd_raw = smd,
-        check.names = FALSE,
-        stringsAsFactors = FALSE
+      row <- .overview_table1_rows(
+        plan,
+        eid,
+        panels[[slot]],
+        baselines[[eid]][[slot]]
       )
+      if (!is.null(row)) {
+        rows[[length(rows) + 1L]] <- row
+      }
     }
   }
   if (length(rows) == 0L) {
@@ -1078,15 +1116,7 @@
     tableStyle = "TableStyleLight1",
     withFilter = TRUE
   )
-  for (f in c("orange", "red")) {
-    hit <- which(
-      !is.na(smd_raw) &
-        if (f == "red") smd_raw >= 0.2 else smd_raw >= 0.1 & smd_raw < 0.2
-    )
-    if (length(hit) > 0L) {
-      .overview_fill(wb, sht, cbind(start + hit, ncol(d)), f)
-    }
-  }
+  .overview_table1_fills(wb, sht, start, smd_raw, ncol(d))
   openxlsx::setColWidths(
     wb,
     sht,
@@ -1094,5 +1124,75 @@
     widths = c(11, 40, 16, 30, 26, 14, 10, 14, 10, 8)
   )
   openxlsx::freezePane(wb, sht, firstActiveRow = start + 1L)
+  return(invisible(NULL))
+}
+
+#' The rows of one Table 1 panel of one enrollment
+#'
+#' @param file The label of the panel in the File column.
+#' @param t1 The panel, or `NULL`.
+#' @return A data frame, or `NULL` for an empty panel or a panel that does
+#'   not hold exactly two arm columns.
+#' @noRd
+.overview_table1_rows <- function(plan, eid, file, t1) {
+  if (is.null(t1) || nrow(t1) == 0L) {
+    return(NULL)
+  }
+  t1 <- data.table::as.data.table(t1)
+  nm <- names(t1)
+  fixed <- c("Variable", "Level", "Overall", "SMD", "smd_numeric")
+  arms <- setdiff(nm, fixed)
+  if (length(arms) != 2L) {
+    return(NULL)
+  }
+  # The writer orders the arm columns comparator, then intervention.
+  cmp <- .overview_split_cell(t1[[arms[1L]]])
+  int <- .overview_split_cell(t1[[arms[2L]]])
+  var <- .overview_fill_down(as.character(t1$Variable))
+  smd <- if ("smd_numeric" %in% nm) {
+    as.numeric(t1$smd_numeric)
+  } else {
+    suppressWarnings(as.numeric(t1$SMD))
+  }
+  return(data.frame(
+    Enrollment = eid,
+    `Short name` = .enrollment_label(plan, eid),
+    File = file,
+    Covariate = var,
+    Level = as.character(t1$Level),
+    Intervention = int$value,
+    `Intervention %` = suppressWarnings(as.numeric(int$pct)),
+    Comparator = cmp$value,
+    `Comparator %` = suppressWarnings(as.numeric(cmp$pct)),
+    SMD = round(smd, 3),
+    smd_raw = smd,
+    check.names = FALSE,
+    stringsAsFactors = FALSE
+  ))
+}
+
+#' Fill each missing or empty element after the first with the one before
+#' @noRd
+.overview_fill_down <- function(var) {
+  for (i in seq_along(var)) {
+    if ((is.na(var[i]) || !nzchar(var[i])) && i > 1L) var[i] <- var[i - 1L]
+  }
+  return(var)
+}
+
+#' Fill the SMD cells of the Table 1 sheet by band
+#'
+#' @param col The column of the SMD in the sheet.
+#' @noRd
+.overview_table1_fills <- function(wb, sht, start, smd_raw, col) {
+  for (f in c("orange", "red")) {
+    hit <- which(
+      !is.na(smd_raw) &
+        if (f == "red") smd_raw >= 0.2 else smd_raw >= 0.1 & smd_raw < 0.2
+    )
+    if (length(hit) > 0L) {
+      .overview_fill(wb, sht, cbind(start + hit, col), f)
+    }
+  }
   return(invisible(NULL))
 }
