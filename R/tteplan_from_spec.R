@@ -273,8 +273,6 @@ tteplan_from_spec_and_registrystudy <- function(
 #' @return The plan, invisibly. The plan is changed in place.
 #' @noRd
 .tteplan_add_spec_etts <- function(plan, spec) {
-  treatment_impl <- comparator_to_intervention_ratio <- seed <- NULL
-
   # Extract confounder variable names
   confounder_vars <- vapply(
     spec$confounders,
@@ -303,71 +301,15 @@ tteplan_from_spec_and_registrystudy <- function(
     ))
   }
 
-  # One ETT per outcome and follow-up of one enrollment, then the treatment
-  # implementation on every ETT of that enrollment.
   add_enrollment <- function(enrollment, follow_ups) {
-    # Extract age range from additional_inclusion
-    age_min <- NULL
-    age_max <- NULL
-    age_group <- NULL
-    if (!is.null(enrollment$additional_inclusion)) {
-      for (ae in enrollment$additional_inclusion) {
-        if (identical(ae$type, "age_range")) {
-          age_min <- ae$min
-          age_max <- ae$max
-          age_group <- paste0(ae$min, "_", ae$max)
-        }
-      }
-    }
-    if (is.null(age_min) || is.null(age_max)) {
-      stop(
-        "Enrollment '",
-        enrollment$id,
-        "' has no age_range in additional_inclusion",
-        call. = FALSE
-      )
-    }
-    # `only_enrollments` can leave an enrollment without a horizon.
-    if (length(follow_ups) == 0L) {
-      return(invisible(NULL))
-    }
-
-    for (outcome in spec$outcomes) {
-      for (fu in follow_ups) {
-        plan$add_one_ett(
-          enrollment_id = enrollment$id,
-          outcome_var = outcome$implementation$variable_combined,
-          outcome_name = outcome$name,
-          follow_up = fu$weeks,
-          confounder_vars = confounder_vars,
-          subgroup_vars = subgroup_vars,
-          time_treatment_var = "rd_intervention",
-          eligible_var = "eligible",
-          observed_var = enrollment$observed_var,
-          intervention_tolerance_weeks = enrollment$intervention_tolerance_weeks,
-          comparator_tolerance_weeks = enrollment$comparator_tolerance_weeks,
-          argset = list(
-            age_group = age_group,
-            age_min = age_min,
-            age_max = age_max,
-            outcome_description = outcome$description %||% NA_character_,
-            outcome_role = outcome$role %||% NA_character_
-          ),
-          feasibility_horizon = isTRUE(fu$feasibility_horizon)
-        )
-      }
-    }
-
-    # Store treatment implementation in the ETT for this enrollment
-    impl <- enrollment$treatment$implementation
-    rows <- plan$ett$enrollment_id == enrollment$id
-    plan$ett[rows, treatment_impl := list(list(impl))]
-    plan$ett[
-      rows,
-      comparator_to_intervention_ratio := impl$comparator_to_intervention_ratio
-    ]
-    plan$ett[rows, seed := impl$seed]
-    return(invisible(NULL))
+    return(.tteplan_add_enrollment_etts(
+      plan,
+      spec,
+      enrollment,
+      follow_ups,
+      confounder_vars,
+      subgroup_vars
+    ))
   }
 
   for (enrollment in spec$enrollments) {
@@ -389,6 +331,107 @@ tteplan_from_spec_and_registrystudy <- function(
   }
 
   return(invisible(plan))
+}
+
+
+#' Add the ETTs of one enrollment to a plan
+#'
+#' One ETT per outcome and follow-up of the enrollment, then the treatment
+#' implementation on every ETT of that enrollment.
+#'
+#' @param plan A [TTEPlan]. It is changed in place.
+#' @param spec A spec list from [tteplan_read_spec()].
+#' @param enrollment One entry of `spec$enrollments`.
+#' @param follow_ups The follow-up horizons of the enrollment to add.
+#' @param confounder_vars,subgroup_vars The confounder and subgroup variable
+#'   names of the spec.
+#' @return `invisible(NULL)`.
+#' @noRd
+.tteplan_add_enrollment_etts <- function(
+  plan,
+  spec,
+  enrollment,
+  follow_ups,
+  confounder_vars,
+  subgroup_vars
+) {
+  treatment_impl <- comparator_to_intervention_ratio <- seed <- NULL
+
+  age <- .tteplan_enrollment_age_range(enrollment)
+  # `only_enrollments` can leave an enrollment without a horizon.
+  if (length(follow_ups) == 0L) {
+    return(invisible(NULL))
+  }
+
+  for (outcome in spec$outcomes) {
+    for (fu in follow_ups) {
+      plan$add_one_ett(
+        enrollment_id = enrollment$id,
+        outcome_var = outcome$implementation$variable_combined,
+        outcome_name = outcome$name,
+        follow_up = fu$weeks,
+        confounder_vars = confounder_vars,
+        subgroup_vars = subgroup_vars,
+        time_treatment_var = "rd_intervention",
+        eligible_var = "eligible",
+        observed_var = enrollment$observed_var,
+        intervention_tolerance_weeks = enrollment$intervention_tolerance_weeks,
+        comparator_tolerance_weeks = enrollment$comparator_tolerance_weeks,
+        argset = list(
+          age_group = age$group,
+          age_min = age$min,
+          age_max = age$max,
+          outcome_description = outcome$description %||% NA_character_,
+          outcome_role = outcome$role %||% NA_character_
+        ),
+        feasibility_horizon = isTRUE(fu$feasibility_horizon)
+      )
+    }
+  }
+
+  # Store treatment implementation in the ETT for this enrollment
+  impl <- enrollment$treatment$implementation
+  rows <- plan$ett$enrollment_id == enrollment$id
+  plan$ett[rows, treatment_impl := list(list(impl))]
+  plan$ett[
+    rows,
+    comparator_to_intervention_ratio := impl$comparator_to_intervention_ratio
+  ]
+  plan$ett[rows, seed := impl$seed]
+  return(invisible(NULL))
+}
+
+
+#' The age range of an enrollment
+#'
+#' @param enrollment One entry of `spec$enrollments`.
+#' @return A list of `min`, `max` and `group`, `"<min>_<max>"`, from the last
+#'   `age_range` entry of `additional_inclusion`. Stops when the enrollment
+#'   has none.
+#' @noRd
+.tteplan_enrollment_age_range <- function(enrollment) {
+  # Extract age range from additional_inclusion
+  age_min <- NULL
+  age_max <- NULL
+  age_group <- NULL
+  if (!is.null(enrollment$additional_inclusion)) {
+    for (ae in enrollment$additional_inclusion) {
+      if (identical(ae$type, "age_range")) {
+        age_min <- ae$min
+        age_max <- ae$max
+        age_group <- paste0(ae$min, "_", ae$max)
+      }
+    }
+  }
+  if (is.null(age_min) || is.null(age_max)) {
+    stop(
+      "Enrollment '",
+      enrollment$id,
+      "' has no age_range in additional_inclusion",
+      call. = FALSE
+    )
+  }
+  return(list(min = age_min, max = age_max, group = age_group))
 }
 
 

@@ -957,48 +957,13 @@ utils::globalVariables("..keep_cols")
   design <- self$design
   data <- self$data
 
-  if (!weight_col %in% names(data)) {
-    stop("weight_col '", weight_col, "' not found in data", call. = FALSE)
-  }
-  if (!"event" %in% names(data)) {
-    stop(
-      "'event' column not found. Run $s4_prepare_for_analysis() first.",
-      call. = FALSE
-    )
-  }
+  .tte_survival_check_columns(data, weight_col)
 
   tvar <- design$treatment_var
   time_var <- design$tstop_var
 
-  # Validate analytic inputs loudly: a single NA weight/event otherwise
-  # silently poisons every downstream survival value via cumprod().
-  w <- data[[weight_col]]
-  if (!is.numeric(w) || anyNA(w) || any(!is.finite(w)) || any(w < 0)) {
-    stop(
-      "weight_col '",
-      weight_col,
-      "' must be numeric, finite, non-missing and non-negative",
-      call. = FALSE
-    )
-  }
-  if (anyNA(data$event) || !all(data$event %in% c(0L, 1L))) {
-    stop("'event' must be a non-missing 0/1 indicator", call. = FALSE)
-  }
-  # An NA arm would form a third curve of its own, and one arm gives no
-  # contrast to draw.
-  tv <- data[[tvar]]
-  if (anyNA(tv)) {
-    stop("treatment '", tvar, "' must be non-missing", call. = FALSE)
-  }
-  if (length(unique(tv)) < 2L) {
-    stop(
-      "treatment '",
-      tvar,
-      "' must have both arms; the data has only ",
-      paste(unique(tv), collapse = ", "),
-      call. = FALSE
-    )
-  }
+  .tte_survival_check_values(data, weight_col)
+  .tte_survival_check_arms(data, tvar)
 
   # Weighted discrete-time hazard per arm and reporting time. The weight is
   # applied to each at-risk row exactly as in $rates()/$irr(), so the curve
@@ -1058,6 +1023,112 @@ utils::globalVariables("..keep_cols")
     return(curve[])
   }
 
+  curve <- .tte_survival_save_plot(
+    curve,
+    tvar,
+    time_var,
+    save_path,
+    title,
+    subtitle,
+    ylim,
+    arm_labels,
+    scale
+  )
+  return(invisible(curve[]))
+}
+
+
+#' Refuse a survival-curve panel without the weight or the event column
+#'
+#' @param data The person-week panel of a `TTEEnrollment`.
+#' @param weight_col Character(1), the weight column.
+#' @return `invisible(NULL)`, called for the error.
+#' @noRd
+.tte_survival_check_columns <- function(data, weight_col) {
+  if (!weight_col %in% names(data)) {
+    stop("weight_col '", weight_col, "' not found in data", call. = FALSE)
+  }
+  if (!"event" %in% names(data)) {
+    stop(
+      "'event' column not found. Run $s4_prepare_for_analysis() first.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Refuse a bad weight or event of a survival-curve panel
+#'
+#' @param data The person-week panel of a `TTEEnrollment`.
+#' @param weight_col Character(1), the weight column.
+#' @return `invisible(NULL)`, called for the error.
+#' @noRd
+.tte_survival_check_values <- function(data, weight_col) {
+  # Validate analytic inputs loudly: a single NA weight/event otherwise
+  # silently poisons every downstream survival value via cumprod().
+  w <- data[[weight_col]]
+  if (!is.numeric(w) || anyNA(w) || any(!is.finite(w)) || any(w < 0)) {
+    stop(
+      "weight_col '",
+      weight_col,
+      "' must be numeric, finite, non-missing and non-negative",
+      call. = FALSE
+    )
+  }
+  if (anyNA(data$event) || !all(data$event %in% c(0L, 1L))) {
+    stop("'event' must be a non-missing 0/1 indicator", call. = FALSE)
+  }
+  return(invisible(NULL))
+}
+
+
+#' Refuse a survival-curve panel without two arms
+#'
+#' @param data The person-week panel of a `TTEEnrollment`.
+#' @param tvar Character(1), the treatment column.
+#' @return `invisible(NULL)`, called for the error.
+#' @noRd
+.tte_survival_check_arms <- function(data, tvar) {
+  # An NA arm would form a third curve of its own, and one arm gives no
+  # contrast to draw.
+  tv <- data[[tvar]]
+  if (anyNA(tv)) {
+    stop("treatment '", tvar, "' must be non-missing", call. = FALSE)
+  }
+  if (length(unique(tv)) < 2L) {
+    stop(
+      "treatment '",
+      tvar,
+      "' must have both arms; the data has only ",
+      paste(unique(tv), collapse = ", "),
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Draw a survival curve and save the plot
+#'
+#' @param curve The curve of `.tte_est_survival_curve()`.
+#' @param tvar Character(1), the treatment column.
+#' @param time_var Character(1), the time column.
+#' @inheritParams .tte_est_survival_curve
+#' @return `curve` with the column `group`, the legend label of each arm.
+#' @noRd
+.tte_survival_save_plot <- function(
+  curve,
+  tvar,
+  time_var,
+  save_path,
+  title,
+  subtitle,
+  ylim,
+  arm_labels,
+  scale
+) {
+  group <- NULL
   tv <- curve[[tvar]]
   if (!is.logical(tv) && !all(tv %in% c(0L, 1L))) {
     stop(
@@ -1088,7 +1159,7 @@ utils::globalVariables("..keep_cols")
   )
 
   ggplot2::ggsave(save_path, q, width = 8, height = 6, dpi = 300)
-  return(invisible(curve[]))
+  return(curve)
 }
 
 

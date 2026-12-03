@@ -954,23 +954,7 @@ tteplan_read_spec <- function(spec_path) {
   # `[[` is exact. `$min` would partial-match a longer key.
   bounds <- list(min = ai[["min"]], max = ai[["max"]])
   for (key in names(bounds)) {
-    x <- bounds[[key]]
-    if (is.null(x)) {
-      stop(label, " is missing '", key, "'.", call. = FALSE)
-    }
-    if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x != round(x)) {
-      stop(
-        label,
-        " has ",
-        key,
-        " '",
-        paste(x, collapse = ", "),
-        "'. ",
-        key,
-        " MUST be one whole number, an ISO year such as 2008.",
-        call. = FALSE
-      )
-    }
+    .tte_check_isoyear_bound(bounds[[key]], key, label)
   }
   if (bounds$min > bounds$max) {
     stop(
@@ -983,6 +967,47 @@ tteplan_read_spec <- function(spec_path) {
       call. = FALSE
     )
   }
+  .tte_check_isoyear_inside(bounds, label, global_isoyears)
+  return(invisible(NULL))
+}
+
+
+#' Refuse an `isoyear_range` bound that is not one whole number
+#'
+#' @param x The value of the bound.
+#' @param key `"min"` or `"max"`.
+#' @param label The entry's label, for the error message.
+#' @return `invisible(NULL)`, called for the error.
+#' @noRd
+.tte_check_isoyear_bound <- function(x, key, label) {
+  if (is.null(x)) {
+    stop(label, " is missing '", key, "'.", call. = FALSE)
+  }
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x != round(x)) {
+    stop(
+      label,
+      " has ",
+      key,
+      " '",
+      paste(x, collapse = ", "),
+      "'. ",
+      key,
+      " MUST be one whole number, an ISO year such as 2008.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Refuse an `isoyear_range` that is not inside the global ISO years
+#'
+#' @param bounds A list of the whole numbers `min` and `max`.
+#' @param label The entry's label, for the error message.
+#' @param global_isoyears The global `inclusion_criteria$isoyears`.
+#' @return `invisible(NULL)`, called for the error.
+#' @noRd
+.tte_check_isoyear_inside <- function(bounds, label, global_isoyears) {
   if (
     length(global_isoyears) != 2L ||
       bounds$min < global_isoyears[1] ||

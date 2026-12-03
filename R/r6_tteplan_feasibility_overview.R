@@ -146,124 +146,55 @@
   enr_ids <- unique(c(names(enr), unique(ett$enrollment_id)))
   enr_ids <- enr_ids[enr_ids %in% ett$enrollment_id]
   years <- setdiff(names(tab), c("Outcome", "#", "Comparison"))
-  outcome <- tab$Outcome
-  for (i in seq_along(outcome)) {
-    if (is.na(outcome[i]) && i > 1L) {
-      outcome[i] <- outcome[i - 1L]
-    }
-  }
+  outcome <- .overview_fill_down(tab$Outcome)
   outcomes <- unique(outcome)
   pivot <- function(src) {
-    res <- lapply(outcomes, function(o) {
-      m <- matrix(NA_character_, length(enr_ids), length(years))
-      rows <- which(outcome == o)
-      for (r in rows) {
-        m[src[["#"]][r], ] <- as.character(unlist(src[r, years]))
-      }
-      return(m)
-    })
-    names(res) <- outcomes
-    return(res)
+    return(.overview_pivot(src, outcome, outcomes, length(enr_ids), years))
   }
   cut <- pivot(tab)
   yn <- pivot(tab_yn)
-  # An exempt comparison shows the verdict of the rule, and its name says
-  # that s3 reports it anyway.
-  cmp_names <- vapply(
-    enr_ids,
-    function(e) {
-      label <- .enrollment_label(plan, e)
-      if (.tte_enrollment_rule_exempt(plan$spec, e)) {
-        label <- paste0(label, " (exempt)")
-      }
-      return(label)
-    },
-    character(1)
-  )
+  cmp_names <- .overview_comparison_names(plan, enr_ids)
   # The row of each comparison, then one row per subgroup level. `level_of`
   # holds the pivoted cuts of one subgroup level, built once per level.
-  ids <- character(0)
-  nms <- character(0)
-  take <- list()
-  level_of <- list()
+  state <- list(
+    ids = character(0),
+    nms = character(0),
+    take = list(),
+    level_of = list()
+  )
   # The cells of a `missing` row: no record, so no cut.
   na_rows <- lapply(stats::setNames(nm = outcomes), function(o) {
     return(matrix("n/a", 1L, length(years)))
   })
-  sg <- function(x) {
-    return(if (is.list(x)) x[["subgroups"]] else NULL)
-  }
   for (r in seq_along(enr_ids)) {
-    ids <- c(ids, enr_ids[r])
-    nms <- c(nms, cmp_names[[r]])
-    take[[length(take) + 1L]] <- list(cut = cut, yn = yn, row = r)
+    state$ids <- c(state$ids, enr_ids[r])
+    state$nms <- c(state$nms, cmp_names[[r]])
+    state$take[[length(state$take) + 1L]] <- list(cut = cut, yn = yn, row = r)
     recs <- records[intersect(
       ett$ett_id[ett$enrollment_id == enr_ids[r]],
       names(records)
     )]
-    for (sv in unique(unlist(lapply(recs, function(x) names(sg(x)))))) {
-      lvs <- unique(unlist(lapply(recs, function(x) names(sg(x)[[sv]]))))
-      for (lv in lvs) {
-        key <- paste(sv, lv, sep = "\r")
-        if (is.null(level_of[[key]])) {
-          lw <- .minimum_events_wide(
-            plan,
-            lapply(records, function(x) {
-              return(.tte_horizon_level_of(sg(x)[[sv]], lv))
-            })
-          )
-          level_of[[key]] <- list(cut = pivot(lw$cut), yn = pivot(lw$yn))
-        }
-        ids <- c(ids, "")
-        nms <- c(
-          nms,
-          .tte_subgroup_row_label(cmp_names[[r]], plan$spec, sv, lv)
-        )
-        take[[length(take) + 1L]] <- c(level_of[[key]], list(row = r))
-      }
-      sc <- subgroup_counts[[enr_ids[r]]]
-      if (
-        data.table::is.data.table(sc) &&
-          any(sc$variable == sv & sc$level == .SUBGROUP_MISSING_LEVEL)
-      ) {
-        ids <- c(ids, "")
-        nms <- c(
-          nms,
-          .tte_subgroup_row_label(
-            cmp_names[[r]],
-            plan$spec,
-            sv,
-            .SUBGROUP_MISSING_LEVEL
-          )
-        )
-        take[[length(take) + 1L]] <- list(
-          cut = na_rows,
-          yn = na_rows,
-          row = 1L,
-          missing = TRUE
-        )
-      }
-    }
-  }
-  stack <- function(what) {
-    res <- lapply(outcomes, function(o) {
-      rows <- lapply(take, function(t) t[[what]][[o]][t$row, , drop = FALSE])
-      return(do.call(
-        rbind,
-        c(list(matrix(NA_character_, 0L, length(years))), rows)
-      ))
-    })
-    names(res) <- outcomes
-    return(res)
+    state <- .overview_comparison_rows(
+      state,
+      plan,
+      records,
+      recs,
+      subgroup_counts,
+      enr_ids[r],
+      cmp_names[[r]],
+      r,
+      pivot,
+      na_rows
+    )
   }
   return(list(
-    ids = ids,
-    names = stats::setNames(nms, ids),
+    ids = state$ids,
+    names = stats::setNames(state$nms, state$ids),
     outcomes = outcomes,
     years = years,
-    cut = stack("cut"),
-    yn = stack("yn"),
-    missing = vapply(take, function(t) isTRUE(t$missing), logical(1))
+    cut = .overview_stack(state$take, "cut", outcomes, years),
+    yn = .overview_stack(state$take, "yn", outcomes, years),
+    missing = vapply(state$take, function(t) isTRUE(t$missing), logical(1))
   ))
 }
 

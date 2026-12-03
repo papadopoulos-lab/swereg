@@ -149,26 +149,8 @@
     return(invisible(NULL))
   }
 
-  # Meta-only refresh: skeleton work already on disk is still valid;
-  # only the meta is stale. Two things put it here: a registered
-  # population spec missing from its population_aggregations, and a
-  # missing `randvars_counts`. Reload the skeleton from disk, rewrite
-  # the meta from it -- skip framework / randvars / codes entirely.
-  #
-  # The framework does not run on this path, so it reports no removals.
-  # Carry forward what the previous meta held, or the rewrite drops a
-  # count that no later run can recompute.
   if (pipeline_ok) {
-    sk <- study$load_skeleton(i)
-    if (is.null(sk)) {
-      stop(
-        "Meta-only refresh requested for batch ",
-        i,
-        " but skeleton file is missing on disk.",
-        call. = FALSE
-      )
-    }
-    .write_skeleton_meta(study, sk, meta$framework_removals)
+    sk <- .process_one_batch_refresh_meta(study, i, meta)
     return(invisible(sk))
   }
 
@@ -194,68 +176,17 @@
   # under the old order reads NULL, and its randvars columns hold whatever
   # the steps computed with no code column in sight. Only a fresh base
   # replays them against the code columns.
-  if (
-    is.null(sk) ||
-      !identical(sk$framework_fn_hash, framework_hash) ||
-      !identical(sk$trim_fn_hash, trim_hash) ||
-      !identical(sk$phase_order, phase_order)
-  ) {
-    bd <- load_bd()
-    base_dt <- study$framework_fn(bd, study)
-    if (!data.table::is.data.table(base_dt)) {
-      stop(
-        "framework_fn must return a data.table; got ",
-        paste(class(base_dt), collapse = "/"),
-        " for batch ",
-        i,
-        call. = FALSE
-      )
-    }
-    # The framework MAY report what each of its steps removed, as a
-    # `framework_removals` attribute on the table it returns.
-    # `$compute_summary()` sums it across batches.
-    #
-    # Take the attribute off the table. A data.table attribute survives
-    # every later phase, so leaving it there writes the table into every
-    # skeleton_*.qs2 as well, where nothing reads it.
-    framework_removals <- attr(base_dt, "framework_removals", exact = TRUE)
-    data.table::setattr(base_dt, "framework_removals", NULL)
-    if (!is.null(framework_removals)) {
-      .check_framework_removals(framework_removals, i)
-    }
-
-    sk <- Skeleton$new(data = base_dt, batch_number = i)
-    sk$framework_fn_hash <- framework_hash
-    sk$trim_fn_hash <- trim_hash
-    sk$phase_order <- phase_order
-    # New base -> phase-2 and phase-3 state must re-apply
-    sk$applied_registry <- list()
-    sk$randvars_state <- list()
-
-    # Phase 1b: trim. This is the one declared place that may delete
-    # skeleton rows. It runs on the fresh base, after the framework and
-    # before the code registry. Every code entry then sees the row set
-    # the trim leaves behind.
-    #
-    # It sits INSIDE the rebuild block on purpose. The gate above
-    # rebuilds whenever the trim's identity changes, so a fresh base is
-    # the only input the trim ever sees. Move it outside this block and
-    # an unrelated code edit re-runs it against data it already trimmed.
-    # Any trim that is not a pure predicate filter then deletes more
-    # rows on every such edit.
-    if (!is.null(study$trim_fn)) {
-      trimmed <- study$trim_fn(sk$data, bd, study)
-      if (!data.table::is.data.table(trimmed)) {
-        stop(
-          "trim_fn must return a data.table; got ",
-          paste(class(trimmed), collapse = "/"),
-          " for batch ",
-          i,
-          call. = FALSE
-        )
-      }
-      sk$data <- trimmed
-    }
+  if (.skeleton_needs_rebuild(sk, framework_hash, trim_hash, phase_order)) {
+    rebuilt <- .process_one_batch_rebuild(
+      study,
+      i,
+      load_bd(),
+      framework_hash,
+      trim_hash,
+      phase_order
+    )
+    sk <- rebuilt$sk
+    framework_removals <- rebuilt$framework_removals
   }
 
   # Phase 2: codes. Incremental per-entry sync. It runs BEFORE randvars,
@@ -285,6 +216,114 @@
 
   study$save_skeleton(sk, framework_removals = framework_removals)
   return(invisible(sk))
+}
+
+# Meta-only refresh: skeleton work already on disk is still valid; only the
+# meta is stale. Two things put `.process_one_batch()` here: a registered
+# population spec missing from its population_aggregations, and a missing
+# `randvars_counts`. Reload the skeleton from disk, rewrite the meta from it --
+# skip framework / randvars / codes entirely.
+#
+# The framework does not run on this path, so it reports no removals. Carry
+# forward what the previous meta held, or the rewrite drops a count that no
+# later run can recompute. Returns the skeleton.
+.process_one_batch_refresh_meta <- function(study, i, meta) {
+  sk <- study$load_skeleton(i)
+  if (is.null(sk)) {
+    stop(
+      "Meta-only refresh requested for batch ",
+      i,
+      " but skeleton file is missing on disk.",
+      call. = FALSE
+    )
+  }
+  .write_skeleton_meta(study, sk, meta$framework_removals)
+  return(sk)
+}
+
+# Whether `.process_one_batch()` builds a fresh base: no skeleton yet, or a
+# framework, trim or phase-order hash that differs from the skeleton's.
+.skeleton_needs_rebuild <- function(
+  sk,
+  framework_hash,
+  trim_hash,
+  phase_order
+) {
+  return(
+    is.null(sk) ||
+      !identical(sk$framework_fn_hash, framework_hash) ||
+      !identical(sk$trim_fn_hash, trim_hash) ||
+      !identical(sk$phase_order, phase_order)
+  )
+}
+
+# The fresh base of `.process_one_batch()`: the framework, then the trim.
+# Returns a list of the new skeleton `sk` and the `framework_removals` that
+# the framework reported, or `NULL`.
+.process_one_batch_rebuild <- function(
+  study,
+  i,
+  bd,
+  framework_hash,
+  trim_hash,
+  phase_order
+) {
+  base_dt <- study$framework_fn(bd, study)
+  if (!data.table::is.data.table(base_dt)) {
+    stop(
+      "framework_fn must return a data.table; got ",
+      paste(class(base_dt), collapse = "/"),
+      " for batch ",
+      i,
+      call. = FALSE
+    )
+  }
+  # The framework MAY report what each of its steps removed, as a
+  # `framework_removals` attribute on the table it returns.
+  # `$compute_summary()` sums it across batches.
+  #
+  # Take the attribute off the table. A data.table attribute survives
+  # every later phase, so leaving it there writes the table into every
+  # skeleton_*.qs2 as well, where nothing reads it.
+  framework_removals <- attr(base_dt, "framework_removals", exact = TRUE)
+  data.table::setattr(base_dt, "framework_removals", NULL)
+  if (!is.null(framework_removals)) {
+    .check_framework_removals(framework_removals, i)
+  }
+
+  sk <- Skeleton$new(data = base_dt, batch_number = i)
+  sk$framework_fn_hash <- framework_hash
+  sk$trim_fn_hash <- trim_hash
+  sk$phase_order <- phase_order
+  # New base -> phase-2 and phase-3 state must re-apply
+  sk$applied_registry <- list()
+  sk$randvars_state <- list()
+
+  # Phase 1b: trim. This is the one declared place that may delete
+  # skeleton rows. It runs on the fresh base, after the framework and
+  # before the code registry. Every code entry then sees the row set
+  # the trim leaves behind.
+  #
+  # It sits INSIDE the rebuild block on purpose. The gate above
+  # rebuilds whenever the trim's identity changes, so a fresh base is
+  # the only input the trim ever sees. Move it outside this block and
+  # an unrelated code edit re-runs it against data it already trimmed.
+  # Any trim that is not a pure predicate filter then deletes more
+  # rows on every such edit.
+  if (!is.null(study$trim_fn)) {
+    trimmed <- study$trim_fn(sk$data, bd, study)
+    if (!data.table::is.data.table(trimmed)) {
+      stop(
+        "trim_fn must return a data.table; got ",
+        paste(class(trimmed), collapse = "/"),
+        " for batch ",
+        i,
+        call. = FALSE
+      )
+    }
+    sk$data <- trimmed
+  }
+  return(list(sk = sk, framework_removals = framework_removals))
 }
 
 # Stop on a `framework_removals` attribute that `$compute_summary()` cannot

@@ -632,43 +632,92 @@
 #'   and `source`, a sentence that says which summary the counts come from.
 #' @noRd
 .tte_coverage_raw <- function(plan, summary_columns = NULL) {
-  n_persons <- flag <- rare_rule <- NULL
   built_at <- NA
   source <- ""
   if (is.null(summary_columns)) {
-    frozen <- plan$skeleton_summary
-    live <- .tte_live_skeleton_summary(plan)
-    live_at <- live$meta$built_at %||% NA
-    if (!is.null(frozen$columns)) {
-      summary_columns <- frozen$columns
-      built_at <- frozen$built_at %||% NA
-      source <- "From the skeleton summary that s1 froze"
-      if (isFALSE(frozen$is_complete)) {
-        source <- paste0(
-          source,
-          ". That summary was incomplete when s1 froze it: a reclean was ",
-          "running, so some counts may be missing"
-        )
-      }
-      if (!is.na(live_at) && !is.na(built_at) && live_at > built_at) {
-        source <- paste0(
-          source,
-          ". A newer summary is on disk, built ",
-          format(live_at, "%Y-%m-%d %H:%M"),
-          ": a reclean ran after s1, so these counts may not match the ",
-          "current skeletons"
-        )
-      }
-    } else if (!is.null(live$columns)) {
-      summary_columns <- live$columns
-      built_at <- live_at
-      source <- "From the live skeleton summary: s1 froze none"
-    }
+    found <- .tte_coverage_summary(plan)
+    summary_columns <- found$columns
+    built_at <- found$built_at
+    source <- found$source
   }
   tab <- .tte_spec_columns(plan$spec)
   if (is.null(summary_columns) || nrow(tab) == 0L) {
     return(list(table = NULL, built_at = built_at, source = source))
   }
+  tab <- .tte_coverage_flags(tab, summary_columns)
+  tab <- .tte_coverage_rare_rule(tab, plan)
+  return(list(table = tab, built_at = built_at, source = source))
+}
+
+
+#' The skeleton summary that the coverage counts come from
+#'
+#' @param plan A TTEPlan.
+#' @return A list of three elements:
+#'   - `columns`: the `columns` table of the summary that s1 froze in
+#'     `plan$skeleton_summary`, else of the live summary, else `NULL`.
+#'   - `built_at`: the time that summary was built, or `NA`.
+#'   - `source`: the sentence of `.tte_coverage_raw()`, or `""`.
+#' @noRd
+.tte_coverage_summary <- function(plan) {
+  columns <- NULL
+  built_at <- NA
+  source <- ""
+  frozen <- plan$skeleton_summary
+  live <- .tte_live_skeleton_summary(plan)
+  live_at <- live$meta$built_at %||% NA
+  if (!is.null(frozen$columns)) {
+    columns <- frozen$columns
+    built_at <- frozen$built_at %||% NA
+    source <- .tte_coverage_frozen_source(frozen, built_at, live_at)
+  } else if (!is.null(live$columns)) {
+    columns <- live$columns
+    built_at <- live_at
+    source <- "From the live skeleton summary: s1 froze none"
+  }
+  return(list(columns = columns, built_at = built_at, source = source))
+}
+
+
+#' The source sentence of a frozen skeleton summary
+#'
+#' @param frozen The skeleton summary that s1 froze.
+#' @param built_at The time `frozen` was built, or `NA`.
+#' @param live_at The time the live summary was built, or `NA`.
+#' @return A character scalar. It says when the frozen summary was
+#'   incomplete, and when a newer summary is on disk.
+#' @noRd
+.tte_coverage_frozen_source <- function(frozen, built_at, live_at) {
+  source <- "From the skeleton summary that s1 froze"
+  if (isFALSE(frozen$is_complete)) {
+    source <- paste0(
+      source,
+      ". That summary was incomplete when s1 froze it: a reclean was ",
+      "running, so some counts may be missing"
+    )
+  }
+  if (!is.na(live_at) && !is.na(built_at) && live_at > built_at) {
+    source <- paste0(
+      source,
+      ". A newer summary is on disk, built ",
+      format(live_at, "%Y-%m-%d %H:%M"),
+      ": a reclean ran after s1, so these counts may not match the ",
+      "current skeletons"
+    )
+  }
+  return(source)
+}
+
+
+#' Add the person counts and their flags to the coverage table
+#'
+#' @param tab The table of `.tte_spec_columns()`.
+#' @param summary_columns The `columns` table of a skeleton summary.
+#' @return `tab` with `n_persons` (`NA` when the summary does not count the
+#'   column) and `flag`.
+#' @noRd
+.tte_coverage_flags <- function(tab, summary_columns) {
+  n_persons <- flag <- NULL
   counts <- stats::setNames(
     as.numeric(summary_columns$n_persons_with),
     as.character(summary_columns$column_name)
@@ -695,38 +744,65 @@
       )
     )
   ]
-  # The rare-condition rule turns a candidate into an exclusion when its
-  # smallest arm holds fewer than min_n persons. A candidate held by fewer
-  # than min_n persons in the whole dataset always becomes one.
+  return(tab)
+}
+
+
+#' Add the rare-condition rule to the coverage table
+#'
+#' The rare-condition rule turns a candidate into an exclusion when its
+#' smallest arm holds fewer than min_n persons. A candidate held by fewer
+#' than min_n persons in the whole dataset always becomes one.
+#'
+#' @param tab The table of `.tte_coverage_flags()`.
+#' @param plan A TTEPlan.
+#' @return `tab` with `rare_rule`.
+#' @noRd
+.tte_coverage_rare_rule <- function(tab, plan) {
+  rare_rule <- NULL
   min_n <- plan$spec$rare_condition_rule$min_n
   dec <- plan$sparse_decision
   tab[, rare_rule := ""]
   if (!is.null(min_n)) {
     for (v in unique(tab$variable[grepl("rare-condition", tab$role)])) {
       i <- which(tab$variable == v & grepl("rare-condition", tab$role))
-      tot <- sum(tab$n_persons[i], na.rm = TRUE)
-      txt <- if (all(!is.na(tab$n_persons[i])) && tot == 0) {
-        "Becomes an exclusion that removes nobody"
-      } else if (all(!is.na(tab$n_persons[i])) && tot < min_n) {
-        paste0(
-          "Certain exclusion: fewer than ",
-          min_n,
-          " persons in the whole dataset"
-        )
-      } else {
-        "Decided at s1b from the eligible population"
-      }
-      if (data.table::is.data.table(dec) && v %in% dec$variable) {
-        txt <- paste0(
-          txt,
-          "; s1b decision: ",
-          dec$decision[match(v, dec$variable)]
-        )
-      }
+      txt <- .tte_coverage_rare_text(tab$n_persons[i], min_n, v, dec)
       tab[i, rare_rule := txt]
     }
   }
-  return(list(table = tab, built_at = built_at, source = source))
+  return(tab)
+}
+
+
+#' The rare-condition rule text of one candidate
+#'
+#' @param n The person counts of the rows of the candidate.
+#' @param min_n The `min_n` of the rare-condition rule.
+#' @param v The variable of the candidate.
+#' @param dec The s1b decisions of the plan, or `NULL`.
+#' @return A character scalar.
+#' @noRd
+.tte_coverage_rare_text <- function(n, min_n, v, dec) {
+  tot <- sum(n, na.rm = TRUE)
+  txt <- if (all(!is.na(n)) && tot == 0) {
+    "Becomes an exclusion that removes nobody"
+  } else if (all(!is.na(n)) && tot < min_n) {
+    paste0(
+      "Certain exclusion: fewer than ",
+      min_n,
+      " persons in the whole dataset"
+    )
+  } else {
+    "Decided at s1b from the eligible population"
+  }
+  if (data.table::is.data.table(dec) && v %in% dec$variable) {
+    txt <- paste0(
+      txt,
+      "; s1b decision: ",
+      dec$decision[match(v, dec$variable)]
+    )
+  }
+  return(txt)
 }
 
 

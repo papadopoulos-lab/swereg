@@ -1026,20 +1026,10 @@ tteplan_check_spec <- function(spec_path) {
     return(list())
   }
   value <- spec[[key]]
-  if (
-    is.numeric(value) &&
-      length(value) == 1L &&
-      is.finite(value) &&
-      value > 0 &&
-      value == round(value)
-  ) {
+  if (.tte_is_whole_positive_weeks(value)) {
     return(list())
   }
-  shown <- if (is.atomic(value) && length(value) == 1L && is.na(value)) {
-    "NA"
-  } else {
-    .tte_spec_value_show(value)
-  }
+  shown <- .tte_feasibility_follow_up_shown(value)
   return(list(list(
     path = paste0("$/", key),
     message = paste0(
@@ -1053,6 +1043,37 @@ tteplan_check_spec <- function(spec_path) {
       ": 260."
     )
   )))
+}
+
+
+#' Whether a value is one positive whole number of weeks
+#'
+#' @param value The value of `feasibility_follow_up_weeks`.
+#' @return `TRUE` for one finite number above 0 with no fraction, and
+#'   otherwise `FALSE`.
+#' @noRd
+.tte_is_whole_positive_weeks <- function(value) {
+  return(
+    is.numeric(value) &&
+      length(value) == 1L &&
+      is.finite(value) &&
+      value > 0 &&
+      value == round(value)
+  )
+}
+
+
+#' The text of a bad `feasibility_follow_up_weeks` value in the message
+#'
+#' @param value The bad value.
+#' @return `"NA"` for one missing value, and otherwise the text of
+#'   `.tte_spec_value_show()`.
+#' @noRd
+.tte_feasibility_follow_up_shown <- function(value) {
+  if (is.atomic(value) && length(value) == 1L && is.na(value)) {
+    return("NA")
+  }
+  return(.tte_spec_value_show(value))
 }
 
 
