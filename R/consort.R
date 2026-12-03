@@ -235,9 +235,6 @@
   itt_n_intervention = NULL,
   itt_n_comparator = NULL
 ) {
-  n_persons <- n_person_trials <- n_intervention <- n_comparator <-
-    criterion <- change_persons <- change_person_trials <- change_kind <-
-      change_intervention <- change_comparator <- kind <- NULL # nolint
   if (is.null(ec) || is.null(ec$attrition) || nrow(ec$attrition) == 0L) {
     return(NULL)
   }
@@ -257,22 +254,9 @@
 
   # The comparator draw: all intervention person-trials plus the drawn
   # comparator person-trials. Selection, not exclusion; n_persons is NA.
-  if (!is.null(ec$matching)) {
-    n_int <- sum(ec$matching$n_intervention_enrolled, na.rm = TRUE)
-    n_cmp <- sum(ec$matching$n_comparator_enrolled, na.rm = TRUE)
-    if ((n_int + n_cmp) > 0L) {
-      flow <- rbind(
-        flow,
-        data.table::data.table(
-          step = "enrolled_after_comparator_draw",
-          kind = "selection",
-          n_persons = NA_real_,
-          n_person_trials = as.numeric(n_int + n_cmp),
-          n_intervention = as.numeric(n_int),
-          n_comparator = as.numeric(n_cmp)
-        )
-      )
-    }
+  draw <- .flow_draw_row(ec$matching)
+  if (!is.null(draw)) {
+    flow <- rbind(flow, draw)
   }
 
   # The intention-to-treat analysis set, as its own row only when it is
@@ -280,54 +264,163 @@
   # after the administrative end.
   # A missing count, such as an emulated trial whose intention-to-treat
   # result is absent, leaves the two groups together in the analysis step.
-  above <- flow[nrow(flow)]
-  itt_known <- length(itt_n_intervention) == 1L &&
-    length(itt_n_comparator) == 1L &&
-    !is.na(itt_n_intervention) &&
-    !is.na(itt_n_comparator)
-  if (itt_known) {
-    if (
-      !isTRUE(above$n_intervention == itt_n_intervention) ||
-        !isTRUE(above$n_comparator == itt_n_comparator)
-    ) {
-      flow <- rbind(
-        flow,
-        data.table::data.table(
-          step = "analysis_dataset_itt",
-          kind = "itt_analysis",
-          n_persons = NA_real_,
-          n_person_trials = as.numeric(itt_n_intervention + itt_n_comparator),
-          n_intervention = as.numeric(itt_n_intervention),
-          n_comparator = as.numeric(itt_n_comparator)
-        )
-      )
-    }
+  itt_known <- .flow_itt_known(itt_n_intervention, itt_n_comparator)
+  itt <- .flow_itt_row(
+    flow[nrow(flow)],
+    itt_known,
+    itt_n_intervention,
+    itt_n_comparator
+  )
+  if (!is.null(itt)) {
+    flow <- rbind(flow, itt)
   }
 
   # Per-protocol analysis dataset. With the intention-to-treat count, the step
   # before it removes only the person-trials that deviate at time zero.
-  if (!is.null(analysis_n) && is.numeric(analysis_n) && analysis_n > 0L) {
+  if (.flow_analysis_known(analysis_n)) {
     flow <- rbind(
       flow,
-      data.table::data.table(
-        step = "analysis_dataset",
-        kind = "analysis",
-        n_persons = NA_real_,
-        n_person_trials = as.numeric(analysis_n),
-        n_intervention = if (is.null(analysis_n_intervention)) {
-          NA_real_
-        } else {
-          as.numeric(analysis_n_intervention)
-        },
-        n_comparator = if (is.null(analysis_n_comparator)) {
-          NA_real_
-        } else {
-          as.numeric(analysis_n_comparator)
-        }
+      .flow_analysis_row(
+        analysis_n,
+        analysis_n_intervention,
+        analysis_n_comparator
       )
     )
   }
 
+  return(.flow_add_changes(flow, itt_known))
+}
+
+
+#' The comparator-draw row of the cohort flow.
+#'
+#' @param matching The `$matching` block of the enrollment counts, or `NULL`.
+#' @return A one-row data.table of kind `selection`. `NULL` when `matching`
+#'   is `NULL` or holds no person-trial.
+#' @noRd
+.flow_draw_row <- function(matching) {
+  if (is.null(matching)) {
+    return(NULL)
+  }
+  n_int <- sum(matching$n_intervention_enrolled, na.rm = TRUE)
+  n_cmp <- sum(matching$n_comparator_enrolled, na.rm = TRUE)
+  if ((n_int + n_cmp) > 0L) {
+    return(data.table::data.table(
+      step = "enrolled_after_comparator_draw",
+      kind = "selection",
+      n_persons = NA_real_,
+      n_person_trials = as.numeric(n_int + n_cmp),
+      n_intervention = as.numeric(n_int),
+      n_comparator = as.numeric(n_cmp)
+    ))
+  }
+  return(NULL)
+}
+
+
+#' Whether both intention-to-treat arm counts are known.
+#'
+#' @param itt_n_intervention,itt_n_comparator The arm counts, or `NULL`.
+#' @return `TRUE` when each count is one value that is not NA.
+#' @noRd
+.flow_itt_known <- function(itt_n_intervention, itt_n_comparator) {
+  return(
+    length(itt_n_intervention) == 1L &&
+      length(itt_n_comparator) == 1L &&
+      !is.na(itt_n_intervention) &&
+      !is.na(itt_n_comparator)
+  )
+}
+
+
+#' The intention-to-treat analysis row of the cohort flow.
+#'
+#' @param above The last row of the flow so far.
+#' @param itt_known Logical(1), from `.flow_itt_known()`.
+#' @param itt_n_intervention,itt_n_comparator The arm counts.
+#' @return A one-row data.table of kind `itt_analysis`. `NULL` when a count
+#'   is unknown, or when both counts equal the arm counts of `above`.
+#' @noRd
+.flow_itt_row <- function(
+  above,
+  itt_known,
+  itt_n_intervention,
+  itt_n_comparator
+) {
+  if (!itt_known) {
+    return(NULL)
+  }
+  if (
+    !isTRUE(above$n_intervention == itt_n_intervention) ||
+      !isTRUE(above$n_comparator == itt_n_comparator)
+  ) {
+    return(data.table::data.table(
+      step = "analysis_dataset_itt",
+      kind = "itt_analysis",
+      n_persons = NA_real_,
+      n_person_trials = as.numeric(itt_n_intervention + itt_n_comparator),
+      n_intervention = as.numeric(itt_n_intervention),
+      n_comparator = as.numeric(itt_n_comparator)
+    ))
+  }
+  return(NULL)
+}
+
+
+#' Whether the per-protocol analysis-set size is known.
+#'
+#' @param analysis_n The size, or `NULL`.
+#' @return `TRUE` when `analysis_n` is numeric and above 0.
+#' @noRd
+.flow_analysis_known <- function(analysis_n) {
+  return(!is.null(analysis_n) && is.numeric(analysis_n) && analysis_n > 0L)
+}
+
+
+#' The per-protocol analysis row of the cohort flow.
+#'
+#' @param analysis_n Numeric(1), the per-protocol analysis-set size.
+#' @param analysis_n_intervention,analysis_n_comparator The arm counts, or
+#'   `NULL`. A `NULL` count becomes NA.
+#' @return A one-row data.table of kind `analysis`.
+#' @noRd
+.flow_analysis_row <- function(
+  analysis_n,
+  analysis_n_intervention,
+  analysis_n_comparator
+) {
+  return(data.table::data.table(
+    step = "analysis_dataset",
+    kind = "analysis",
+    n_persons = NA_real_,
+    n_person_trials = as.numeric(analysis_n),
+    n_intervention = if (is.null(analysis_n_intervention)) {
+      NA_real_
+    } else {
+      as.numeric(analysis_n_intervention)
+    },
+    n_comparator = if (is.null(analysis_n_comparator)) {
+      NA_real_
+    } else {
+      as.numeric(analysis_n_comparator)
+    }
+  ))
+}
+
+
+#' Add the per-step reductions to the cohort flow.
+#'
+#' Each reduction is the change from the remaining counts of the previous
+#' step. `change_kind` names the reduction of each step kind.
+#'
+#' @param flow The flow rows of `.build_cohort_flow()`.
+#' @param itt_known Logical(1), from `.flow_itt_known()`.
+#' @return `flow` with the five change columns, by reference.
+#' @noRd
+.flow_add_changes <- function(flow, itt_known) {
+  n_persons <- n_person_trials <- n_intervention <- n_comparator <-
+    criterion <- change_persons <- change_person_trials <- change_kind <-
+      change_intervention <- change_comparator <- kind <- NULL # nolint
   # Per-step reduction from the previous step's remaining counts.
   n_pt <- flow$n_person_trials
   n_p <- flow$n_persons

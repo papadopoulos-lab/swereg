@@ -95,13 +95,7 @@
 #' @noRd
 .tte_mde_check_level <- function(v, nm) {
   if (identical(nm, "power")) {
-    if (
-      !is.numeric(v) ||
-        length(v) != 1L ||
-        !is.finite(v) ||
-        v < 0.5 ||
-        v >= 1
-    ) {
+    if (.tte_mde_power_bad(v)) {
       stop(
         "`power` must be a single finite number with 0.5 <= power < 1.",
         call. = FALSE
@@ -109,7 +103,7 @@
     }
     return(invisible(v))
   }
-  if (!is.numeric(v) || length(v) != 1L || is.na(v) || v <= 0 || v >= 1) {
+  if (.tte_mde_level_bad(v)) {
     stop(
       "`",
       nm,
@@ -118,4 +112,31 @@
     )
   }
   return(invisible(v))
+}
+
+
+#' Whether a power value is outside its accepted range.
+#'
+#' @param v The value to check.
+#' @return `TRUE` when `v` is not a single finite number with
+#'   `0.5 <= v < 1`.
+#' @noRd
+.tte_mde_power_bad <- function(v) {
+  return(
+    !is.numeric(v) ||
+      length(v) != 1L ||
+      !is.finite(v) ||
+      v < 0.5 ||
+      v >= 1
+  )
+}
+
+
+#' Whether a confidence level is outside its accepted range.
+#'
+#' @param v The value to check.
+#' @return `TRUE` when `v` is not a single number strictly between 0 and 1.
+#' @noRd
+.tte_mde_level_bad <- function(v) {
+  return(!is.numeric(v) || length(v) != 1L || is.na(v) || v <= 0 || v >= 1)
 }
