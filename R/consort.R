@@ -1097,38 +1097,14 @@
 #' @noRd
 .tte_inclusion_labels <- function(spec, enr, fmt_line) {
   out <- character()
-  ics <- as.list(spec[["inclusion_criteria"]][["criteria"]] %||% list())
-  for (ai in (enr$additional_inclusion %||% list())) {
-    if (isTRUE(.tte_entry_type(ai) %in% .TTE_INCLUSION_RULE_TYPES)) {
-      ics <- c(ics, list(ai))
+  for (ic in .tte_inclusion_label_rules(spec, enr)) {
+    lab <- .tte_inclusion_rule_label(ic, fmt_line)
+    if (!is.null(lab)) {
+      out[lab$col] <- lab$value
     }
-  }
-  for (ic in ics) {
-    impl <- ic$implementation
-    sv <- impl$source_variable_combined
-    ww <- impl$window_weeks
-    # An unnormalized spec carries neither. `.tte_eligible_col_name()` would
-    # then build a name the skeleton never holds.
-    if (is.null(sv) || !nzchar(sv) || !is.numeric(ww) || length(ww) != 1L) {
-      next
-    }
-    col <- .tte_eligible_col_name(.tte_entry_type(ic), impl)
-    out[col] <- fmt_line(
-      ic$name %||% .tte_washout_prose(impl) %||% sv,
-      .format_window_label(window = impl$window, window_weeks = ww)
-    )
   }
   # The column name is the one `tteplan_apply_exclusions()` writes.
-  for (ai in (enr$additional_inclusion %||% list())) {
-    if (identical(.tte_entry_type(ai), "isoyear_range")) {
-      col <- .tte_isoyear_range_col_name(ai)
-      out[col] <- fmt_line(
-        "Outside of enrollment study years",
-        sprintf("%s - %s", ai$min, ai$max)
-      )
-    }
-  }
-  return(out)
+  return(.tte_isoyear_range_labels(out, enr, fmt_line))
 }
 
 

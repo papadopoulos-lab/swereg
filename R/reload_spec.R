@@ -830,28 +830,8 @@
 #' @return `old`, with the cosmetic fields replaced.
 #' @noRd
 .copy_cosmetic_spec_fields <- function(old, new) {
-  for (k in c("title", "description", "principal_investigator", "design")) {
-    if (!identical(old$study[[k]], new$study[[k]])) {
-      old$study[[k]] <- new$study[[k]]
-    }
-  }
-  for (k in c("date", "status")) {
-    a <- old$study$implementation[[k]]
-    b <- new$study$implementation[[k]]
-    if (!identical(a, b)) {
-      old$study$implementation[[k]] <- b
-    }
-  }
-
-  old_out <- old$outcomes %||% list()
-  new_out <- new$outcomes %||% list()
-  for (i in seq_len(min(length(old_out), length(new_out)))) {
-    for (k in c("name", "description", "role")) {
-      if (!identical(old_out[[i]][[k]], new_out[[i]][[k]])) {
-        old$outcomes[[i]][[k]] <- new_out[[i]][[k]]
-      }
-    }
-  }
+  old <- .copy_cosmetic_study_fields(old, new)
+  old <- .copy_cosmetic_outcome_fields(old, new)
 
   old$confounders <- .copy_by_var(
     old$confounders,
@@ -874,6 +854,50 @@
     old[["min_expected_events_per_arm_per_year"]] <- b
   }
 
+  return(old)
+}
+
+
+#' Copy the cosmetic `study` fields of `new` into `old`
+#'
+#' These are paths 1 and 2 of `.copy_cosmetic_spec_fields()`.
+#'
+#' @return `old`, with the cosmetic `study` fields replaced.
+#' @noRd
+.copy_cosmetic_study_fields <- function(old, new) {
+  for (k in c("title", "description", "principal_investigator", "design")) {
+    if (!identical(old$study[[k]], new$study[[k]])) {
+      old$study[[k]] <- new$study[[k]]
+    }
+  }
+  for (k in c("date", "status")) {
+    a <- old$study$implementation[[k]]
+    b <- new$study$implementation[[k]]
+    if (!identical(a, b)) {
+      old$study$implementation[[k]] <- b
+    }
+  }
+  return(old)
+}
+
+
+#' Copy the cosmetic outcome fields of `new` into `old`
+#'
+#' This is path 3 of `.copy_cosmetic_spec_fields()`. It matches an outcome
+#' by position.
+#'
+#' @return `old`, with the cosmetic outcome fields replaced.
+#' @noRd
+.copy_cosmetic_outcome_fields <- function(old, new) {
+  old_out <- old$outcomes %||% list()
+  new_out <- new$outcomes %||% list()
+  for (i in seq_len(min(length(old_out), length(new_out)))) {
+    for (k in c("name", "description", "role")) {
+      if (!identical(old_out[[i]][[k]], new_out[[i]][[k]])) {
+        old$outcomes[[i]][[k]] <- new_out[[i]][[k]]
+      }
+    }
+  }
   return(old)
 }
 

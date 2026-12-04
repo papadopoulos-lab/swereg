@@ -136,8 +136,32 @@
 #' @return A list with `lookup` (environment or NULL) and `fmt_var` (function).
 #' @noRd
 .build_code_lookup <- function(plan, colorize = FALSE) {
+  code_lookup <- .code_lookup_env(plan$code_registry)
+
+  # Resolve combined variable names (e.g., "osd_c__can_c")
+  .resolve_combined <- .code_lookup_resolver(code_lookup)
+
+  if (colorize) {
+    fmt_one <- .code_lookup_fmt_ansi(code_lookup, .resolve_combined)
+  } else {
+    fmt_one <- .code_lookup_fmt_plain(code_lookup, .resolve_combined)
+  }
+  fmt_var <- function(var) {
+    return(paste(vapply(var, fmt_one, character(1)), collapse = " + "))
+  }
+
+  return(list(lookup = code_lookup, fmt_var = fmt_var))
+}
+
+
+#' The code lookup environment of a code registry
+#'
+#' @param st The `code_registry` of a plan, or `NULL`.
+#' @return An environment that maps each generated column to
+#'   `"<codes> (<label>)"`, or `NULL` when the registry has no row.
+#' @noRd
+.code_lookup_env <- function(st) {
   code_lookup <- NULL
-  st <- plan$code_registry
   if (!is.null(st) && nrow(st) > 0) {
     code_lookup <- new.env(parent = emptyenv())
     for (i in seq_len(nrow(st))) {
@@ -147,9 +171,18 @@
       }
     }
   }
+  return(code_lookup)
+}
 
-  # Resolve combined variable names (e.g., "osd_c__can_c")
-  .resolve_combined <- function(var) {
+
+#' The resolver of combined variable names, such as "osd_c__can_c"
+#'
+#' @param code_lookup The environment from `.code_lookup_env()`, or `NULL`.
+#' @return A function of one name. It returns the codes of the parts joined
+#'   with " + ", or `NULL` for a name with one part.
+#' @noRd
+.code_lookup_resolver <- function(code_lookup) {
+  return(function(var) {
     if (is.null(code_lookup)) {
       return(NULL)
     }
@@ -165,46 +198,54 @@
       character(1)
     )
     return(paste(infos, collapse = " + "))
-  }
+  })
+}
 
-  if (colorize) {
-    cyan <- function(x) paste0("\033[36m", x, "\033[0m")
-    magenta <- function(x) paste0("\033[95m", x, "\033[0m")
-    green <- function(x) paste0("\033[92m", x, "\033[0m")
-    fmt_one <- function(v) {
-      if (is.null(code_lookup)) {
-        return(v)
-      }
-      info <- code_lookup[[v]]
-      if (is.null(info)) {
-        info <- .resolve_combined(v)
-      }
-      if (!is.null(info)) {
-        return(paste0(cyan(v), " <- ", magenta(info)))
-      } else {
-        return(green(v))
-      }
-    }
-    fmt_var <- function(var) {
-      return(paste(vapply(var, fmt_one, character(1)), collapse = " + "))
-    }
-  } else {
-    fmt_one <- function(v) {
-      if (is.null(code_lookup)) {
-        return(v)
-      }
-      info <- code_lookup[[v]]
-      if (is.null(info)) {
-        info <- .resolve_combined(v)
-      }
-      if (!is.null(info)) return(paste0(v, " <- ", info)) else return(v)
-    }
-    fmt_var <- function(var) {
-      return(paste(vapply(var, fmt_one, character(1)), collapse = " + "))
-    }
-  }
 
-  return(list(lookup = code_lookup, fmt_var = fmt_var))
+#' The formatter of one variable name, with ANSI colour escapes
+#'
+#' @param code_lookup The environment from `.code_lookup_env()`, or `NULL`.
+#' @param resolve The resolver from `.code_lookup_resolver()`.
+#' @return A function of one name.
+#' @noRd
+.code_lookup_fmt_ansi <- function(code_lookup, resolve) {
+  cyan <- function(x) paste0("\033[36m", x, "\033[0m")
+  magenta <- function(x) paste0("\033[95m", x, "\033[0m")
+  green <- function(x) paste0("\033[92m", x, "\033[0m")
+  return(function(v) {
+    if (is.null(code_lookup)) {
+      return(v)
+    }
+    info <- code_lookup[[v]]
+    if (is.null(info)) {
+      info <- resolve(v)
+    }
+    if (!is.null(info)) {
+      return(paste0(cyan(v), " <- ", magenta(info)))
+    } else {
+      return(green(v))
+    }
+  })
+}
+
+
+#' The formatter of one variable name, as plain text
+#'
+#' @param code_lookup The environment from `.code_lookup_env()`, or `NULL`.
+#' @param resolve The resolver from `.code_lookup_resolver()`.
+#' @return A function of one name.
+#' @noRd
+.code_lookup_fmt_plain <- function(code_lookup, resolve) {
+  return(function(v) {
+    if (is.null(code_lookup)) {
+      return(v)
+    }
+    info <- code_lookup[[v]]
+    if (is.null(info)) {
+      info <- resolve(v)
+    }
+    if (!is.null(info)) return(paste0(v, " <- ", info)) else return(v)
+  })
 }
 
 #' @noRd

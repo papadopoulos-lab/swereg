@@ -71,46 +71,20 @@
   id_var,
   n_follow_up_intervals
 ) {
-  dv_pid <- dv_week <- dv_run <- dv_start <- NULL # nolint
-  dv_len <- dv_hit <- q_week <- NULL # nolint
-
   tx_col <- design$time_treatment_var
-  # Without an observation encoding swereg cannot tell an absent week from a
-  # week outside the study, so it cannot report a gap. Phase 8 gates landmark
-  # qualification on the same field, and the two MUST agree.
-  if (is.null(design$observed_var)) {
-    return(NULL)
-  }
-  if (is.null(tx_col) || !tx_col %in% names(data_enrolled)) {
-    return(NULL)
-  }
-  if (!"isoyearweek" %in% names(data_enrolled)) {
-    return(NULL)
-  }
-  if (nrow(entry_dt) == 0L) {
+  if (!.tte_deviation_readable(design, tx_col, data_enrolled, entry_dt)) {
     return(NULL)
   }
 
   period_width <- as.integer(design$period_width)
   span <- as.integer(n_follow_up_intervals) * period_width
 
-  # --- the observed weekly assessments -------------------------------------
-  # A row that fails the observation test is dropped here, so a week is
-  # present in `w` if and only if the person was under observation in it. The
-  # `row_presence` sentinel keeps every row, because the caller has already
-  # deleted the unobserved ones.
-  observed_col <- .tte_observed_column(design$observed_var)
-  week_index <- .tte_week_index0(data_enrolled[["isoyearweek"]])
-  keep <- !is.na(week_index)
-  if (!is.null(observed_col)) {
-    keep <- keep & .tte_is_true(data_enrolled[[observed_col]])
-  }
-  w <- data.table::data.table(
-    dv_pid = data_enrolled[[person_id_col]][keep],
-    dv_week = week_index[keep],
-    dv_tx = data_enrolled[[tx_col]][keep]
+  w <- .tte_deviation_observed_weeks(
+    data_enrolled,
+    design,
+    person_id_col,
+    tx_col
   )
-  data.table::setkeyv(w, c("dv_pid", "dv_week"))
 
   # --- the person-trials ---------------------------------------------------
   # Time zero of a person-trial is the first week after its enrollment period.
@@ -131,57 +105,16 @@
     if (length(idx) == 0L) {
       next
     }
-    k <- as.integer(
-      if (this_arm) {
-        design$intervention_tolerance_weeks
-      } else {
-        design$comparator_tolerance_weeks
-      }
+    hit <- .tte_deviation_arm_hits(
+      w,
+      design,
+      this_arm,
+      entry_dt[[".tte_person_id"]][idx],
+      lm_week[idx]
     )
-
-    # Concordance for the intervention arm is `TRUE`, and for the comparator
-    # arm it is `FALSE`. Every other value, `NA` included, is discordant.
-    is_disc <- if (this_arm) {
-      !.tte_is_true(w[["dv_tx"]])
-    } else {
-      !.tte_is_false(w[["dv_tx"]])
+    if (!is.null(hit)) {
+      stop_week[idx] <- pmin(stop_week[idx], hit, na.rm = TRUE)
     }
-    dw <- unique(w[is_disc, list(dv_pid, dv_week)], by = c("dv_pid", "dv_week"))
-    if (nrow(dw) == 0L) {
-      next
-    }
-    data.table::setkeyv(dw, c("dv_pid", "dv_week"))
-
-    # A run starts at a discordant week whose previous week is not the week
-    # before it. That covers a concordant week and an absent week alike,
-    # because neither reaches `dw`.
-    dw[,
-      dv_start := {
-        prev <- data.table::shift(dv_week)
-        is.na(prev) | prev != dv_week - 1L
-      },
-      by = dv_pid
-    ]
-    # The first discordant week of every person starts a run, so the running
-    # sum never joins two people.
-    dw[, dv_run := cumsum(dv_start)]
-    dw[, dv_len := seq_len(.N), by = dv_run]
-
-    # A week qualifies when the run ending there is at least `k + 1` weeks
-    # long. The boundary is the left edge of the earliest qualifying week
-    # that is at or after `L + k`, which is the earliest week whose whole run
-    # of `k + 1` sits inside follow-up. Follow-up stops at the start of that
-    # week, so the week itself is not per-protocol follow-up.
-    qk <- dw[dv_len >= k + 1L, list(dv_pid, dv_week)]
-    if (nrow(qk) == 0L) {
-      next
-    }
-    data.table::setkeyv(qk, c("dv_pid", "dv_week"))
-    qk[, dv_hit := dv_week]
-    q <- data.table::data.table(dv_pid = entry_dt[[".tte_person_id"]][idx])
-    q[, q_week := lm_week[idx] + k]
-    hit <- qk[q, on = c("dv_pid", dv_week = "q_week"), roll = -Inf, dv_hit]
-    stop_week[idx] <- pmin(stop_week[idx], hit, na.rm = TRUE)
   }
 
   # --- the boundary, counted from the landmark -----------------------------
@@ -192,6 +125,138 @@
   data.table::set(out, j = id_var, value = entry_dt[[id_var]])
   data.table::setkeyv(out, id_var)
   return(out[])
+}
+
+
+#' Whether the design and the data support the weekly read of deviation
+#'
+#' @param design A [TTEDesign].
+#' @param tx_col Character, the time-varying treatment column of `design`.
+#' @param data_enrolled,entry_dt As for `.tte_deviation_boundary()`.
+#' @return `TRUE` when `.tte_deviation_boundary()` can read a boundary.
+#' @noRd
+.tte_deviation_readable <- function(design, tx_col, data_enrolled, entry_dt) {
+  # Without an observation encoding swereg cannot tell an absent week from a
+  # week outside the study, so it cannot report a gap. Phase 8 gates landmark
+  # qualification on the same field, and the two MUST agree.
+  if (is.null(design$observed_var)) {
+    return(FALSE)
+  }
+  if (is.null(tx_col) || !tx_col %in% names(data_enrolled)) {
+    return(FALSE)
+  }
+  if (!"isoyearweek" %in% names(data_enrolled)) {
+    return(FALSE)
+  }
+  if (nrow(entry_dt) == 0L) {
+    return(FALSE)
+  }
+  return(TRUE)
+}
+
+
+#' The observed weekly assessments of the enrolled persons
+#'
+#' A row that fails the observation test is dropped here. So a week is
+#' present in the result if and only if the person was under observation in
+#' it. The `row_presence` sentinel keeps every row, because the caller has
+#' already deleted the unobserved ones.
+#'
+#' @param data_enrolled,design,person_id_col As for
+#'   `.tte_deviation_boundary()`.
+#' @param tx_col Character, the time-varying treatment column of `design`.
+#' @return A data.table with `dv_pid`, `dv_week` and `dv_tx`, keyed by
+#'   `dv_pid` and `dv_week`.
+#' @noRd
+.tte_deviation_observed_weeks <- function(
+  data_enrolled,
+  design,
+  person_id_col,
+  tx_col
+) {
+  observed_col <- .tte_observed_column(design$observed_var)
+  week_index <- .tte_week_index0(data_enrolled[["isoyearweek"]])
+  keep <- !is.na(week_index)
+  if (!is.null(observed_col)) {
+    keep <- keep & .tte_is_true(data_enrolled[[observed_col]])
+  }
+  w <- data.table::data.table(
+    dv_pid = data_enrolled[[person_id_col]][keep],
+    dv_week = week_index[keep],
+    dv_tx = data_enrolled[[tx_col]][keep]
+  )
+  data.table::setkeyv(w, c("dv_pid", "dv_week"))
+  return(w)
+}
+
+
+#' The first qualifying deviation week of each person-trial of one arm
+#'
+#' @param w The observed weekly assessments, from
+#'   `.tte_deviation_observed_weeks()`.
+#' @param design A [TTEDesign].
+#' @param this_arm `TRUE` for the intervention arm, `FALSE` for the
+#'   comparator arm.
+#' @param pid The person of each person-trial of the arm.
+#' @param lm_week The 0-based time-zero week of each person-trial of the arm.
+#' @return An integer vector with one element per person-trial, `NA` where
+#'   the person-trial has no qualifying week. `NULL` when the arm has no
+#'   discordant week or no qualifying run.
+#' @noRd
+.tte_deviation_arm_hits <- function(w, design, this_arm, pid, lm_week) {
+  dv_pid <- dv_week <- dv_run <- dv_start <- NULL # nolint
+  dv_len <- dv_hit <- q_week <- NULL # nolint
+
+  k <- as.integer(
+    if (this_arm) {
+      design$intervention_tolerance_weeks
+    } else {
+      design$comparator_tolerance_weeks
+    }
+  )
+
+  # Concordance for the intervention arm is `TRUE`, and for the comparator
+  # arm it is `FALSE`. Every other value, `NA` included, is discordant.
+  is_disc <- if (this_arm) {
+    !.tte_is_true(w[["dv_tx"]])
+  } else {
+    !.tte_is_false(w[["dv_tx"]])
+  }
+  dw <- unique(w[is_disc, list(dv_pid, dv_week)], by = c("dv_pid", "dv_week"))
+  if (nrow(dw) == 0L) {
+    return(NULL)
+  }
+  data.table::setkeyv(dw, c("dv_pid", "dv_week"))
+
+  # A run starts at a discordant week whose previous week is not the week
+  # before it. That covers a concordant week and an absent week alike,
+  # because neither reaches `dw`.
+  dw[,
+    dv_start := {
+      prev <- data.table::shift(dv_week)
+      is.na(prev) | prev != dv_week - 1L
+    },
+    by = dv_pid
+  ]
+  # The first discordant week of every person starts a run, so the running
+  # sum never joins two people.
+  dw[, dv_run := cumsum(dv_start)]
+  dw[, dv_len := seq_len(.N), by = dv_run]
+
+  # A week qualifies when the run ending there is at least `k + 1` weeks
+  # long. The boundary is the left edge of the earliest qualifying week
+  # that is at or after `L + k`, which is the earliest week whose whole run
+  # of `k + 1` sits inside follow-up. Follow-up stops at the start of that
+  # week, so the week itself is not per-protocol follow-up.
+  qk <- dw[dv_len >= k + 1L, list(dv_pid, dv_week)]
+  if (nrow(qk) == 0L) {
+    return(NULL)
+  }
+  data.table::setkeyv(qk, c("dv_pid", "dv_week"))
+  qk[, dv_hit := dv_week]
+  q <- data.table::data.table(dv_pid = pid)
+  q[, q_week := lm_week + k]
+  return(qk[q, on = c("dv_pid", dv_week = "q_week"), roll = -Inf, dv_hit])
 }
 
 

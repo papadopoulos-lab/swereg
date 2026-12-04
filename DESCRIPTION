@@ -83,6 +83,7 @@ Collate:
     'code_identity.R'
     'compute_summary.R'
     'consort.R'
+    'consort_inclusion.R'
     'create_skeleton.R'
     'data.R'
     'data_transformations.R'

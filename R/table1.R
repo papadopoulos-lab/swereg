@@ -157,17 +157,44 @@
   if (k != length(p1) || k < 2L) return(NA_real_)
   if (anyNA(p0) || anyNA(p1)) return(NA_real_)
   if (k == 2L) {
-    pe <- p1[1]
-    pc <- p0[1]
-    denom <- sqrt((pe * (1 - pe) + pc * (1 - pc)) / 2)
-    if (!is.finite(denom) || denom == 0) return(NA_real_)
-    return(abs(pe - pc) / denom)
+    return(.t1_smd_two_level(p0, p1))
   }
+  return(.t1_smd_multi_level(p0, p1, k))
+}
+
+
+#' Binary SMD: the standard two-proportion form, read on the first level.
+#' @noRd
+.t1_smd_two_level <- function(p0, p1) {
+  pe <- p1[1]
+  pc <- p0[1]
+  denom <- sqrt((pe * (1 - pe) + pc * (1 - pc)) / 2)
+  if (!is.finite(denom) || denom == 0) return(NA_real_)
+  return(abs(pe - pc) / denom)
+}
+
+
+#' Multi-level SMD: the multivariate form of Yang & Dalton (2012) over the
+#' first `k - 1` levels.
+#' @noRd
+.t1_smd_multi_level <- function(p0, p1, k) {
   dp <- (p1 - p0)[-k]
   S1 <- diag(p1[-k], nrow = k - 1L) - tcrossprod(p1[-k])
   S0 <- diag(p0[-k], nrow = k - 1L) - tcrossprod(p0[-k])
   S <- (S1 + S0) / 2
-  S_inv <- tryCatch(
+  S_inv <- .t1_smd_cov_inverse(S)
+  if (is.null(S_inv)) return(NA_real_)
+  val <- as.numeric(t(dp) %*% S_inv %*% dp)
+  if (!is.finite(val) || val < 0) return(NA_real_)
+  return(sqrt(val))
+}
+
+
+#' The inverse of the average covariance matrix. A singular matrix takes the
+#' Moore-Penrose pseudoinverse, or `NULL` when MASS is not installed.
+#' @noRd
+.t1_smd_cov_inverse <- function(S) {
+  return(tryCatch(
     solve(S),
     error = function(e) {
       if (requireNamespace("MASS", quietly = TRUE)) {
@@ -176,11 +203,7 @@
         return(NULL)
       }
     }
-  )
-  if (is.null(S_inv)) return(NA_real_)
-  val <- as.numeric(t(dp) %*% S_inv %*% dp)
-  if (!is.finite(val) || val < 0) return(NA_real_)
-  return(sqrt(val))
+  ))
 }
 
 
