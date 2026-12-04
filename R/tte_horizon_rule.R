@@ -1062,41 +1062,68 @@
   s <- paste0("subgroup_", subgroup_var, "_", estimand)
   v <- res[[s]]
   if (data.table::is.data.table(v) && nrow(v) > 0L) {
-    v <- data.table::copy(v)
-    lev <- as.character(v[["level"]])
-    rows <- which(lev %in% fail)
-    # `.tte_est_irr_by_subgroup()` puts the whole-cohort row first and names
-    # it "all". A level that is also named "all" keeps its own row.
-    rows <- rows[!(rows == 1L & identical(lev[1L], "all"))]
-    ratio_cols <- c("IRR", "IRR_lower", "IRR_upper", "IRR_pvalue")
-    for (nm in intersect(ratio_cols, names(v))) {
-      data.table::set(v, i = rows, j = nm, value = NA_real_)
-    }
-    if ("irr_estimable" %in% names(v)) {
-      data.table::set(v, i = rows, j = "irr_estimable", value = FALSE)
-    }
-    for (a in c("em_pvalue", "ratio_of_irrs")) {
-      if (!is.null(attr(v, a))) data.table::setattr(v, a, NA_real_)
-    }
-    res[[s]] <- v
+    res[[s]] <- .tte_horizon_subgroup_withhold_levels(v, fail)
   }
   e <- paste0("emtest_", subgroup_var, "_", estimand)
   em <- res[[e]]
   if (is.list(em) && !isTRUE(em$skipped)) {
-    for (nm in c("p_value", "ratio_of_irrs", "ratio_lower", "ratio_upper")) {
-      if (!is.null(em[[nm]])) em[[nm]] <- NA_real_
-    }
-    ic <- em$interaction_coefs
-    if (data.table::is.data.table(ic) && nrow(ic) > 0L) {
-      ic <- data.table::copy(ic)
-      for (nm in intersect(c("estimate", "se", "p"), names(ic))) {
-        data.table::set(ic, j = nm, value = NA_real_)
-      }
-      em$interaction_coefs <- ic
-    }
-    res[[e]] <- em
+    res[[e]] <- .tte_horizon_subgroup_withhold_emtest(em)
   }
   return(res)
+}
+
+
+#' Withhold the failing levels of one stratified subgroup table
+#'
+#' @param v The stratified table, a data.table with one or more rows. The
+#'   function changes a copy.
+#' @param fail Character, the failing levels.
+#' @return The copy. In the rows of the failing levels, the ratio columns are
+#'   `NA` and `irr_estimable` is `FALSE`. A first row named `"all"` keeps its
+#'   values. The `em_pvalue` and `ratio_of_irrs` attributes are `NA` where
+#'   present.
+#' @noRd
+.tte_horizon_subgroup_withhold_levels <- function(v, fail) {
+  v <- data.table::copy(v)
+  lev <- as.character(v[["level"]])
+  rows <- which(lev %in% fail)
+  # `.tte_est_irr_by_subgroup()` puts the whole-cohort row first and names
+  # it "all". A level that is also named "all" keeps its own row.
+  rows <- rows[!(rows == 1L & identical(lev[1L], "all"))]
+  ratio_cols <- c("IRR", "IRR_lower", "IRR_upper", "IRR_pvalue")
+  for (nm in intersect(ratio_cols, names(v))) {
+    data.table::set(v, i = rows, j = nm, value = NA_real_)
+  }
+  if ("irr_estimable" %in% names(v)) {
+    data.table::set(v, i = rows, j = "irr_estimable", value = FALSE)
+  }
+  for (a in c("em_pvalue", "ratio_of_irrs")) {
+    if (!is.null(attr(v, a))) data.table::setattr(v, a, NA_real_)
+  }
+  return(v)
+}
+
+
+#' Withhold the interaction test of one subgroup variable
+#'
+#' @param em The `emtest_*` slot, a list that is not skipped.
+#' @return `em`. Each of `p_value`, `ratio_of_irrs`, `ratio_lower` and
+#'   `ratio_upper` that is present is `NA`. A non-empty `interaction_coefs`
+#'   table is a copy with `estimate`, `se` and `p` set to `NA`.
+#' @noRd
+.tte_horizon_subgroup_withhold_emtest <- function(em) {
+  for (nm in c("p_value", "ratio_of_irrs", "ratio_lower", "ratio_upper")) {
+    if (!is.null(em[[nm]])) em[[nm]] <- NA_real_
+  }
+  ic <- em$interaction_coefs
+  if (data.table::is.data.table(ic) && nrow(ic) > 0L) {
+    ic <- data.table::copy(ic)
+    for (nm in intersect(c("estimate", "se", "p"), names(ic))) {
+      data.table::set(ic, j = nm, value = NA_real_)
+    }
+    em$interaction_coefs <- ic
+  }
+  return(em)
 }
 
 

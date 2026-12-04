@@ -64,6 +64,242 @@
   return(invisible(n))
 }
 
+#' Stop when the plan has no ETTs or no spec
+#'
+#' s1 calls it before it changes a field of the plan.
+#'
+#' @param self The TTEPlan.
+#' @return `NULL`, invisibly.
+#' @noRd
+.s1_assert_plan_ready <- function(self) {
+  if (is.null(self$ett) || nrow(self$ett) == 0) {
+    stop(
+      "plan has no ETTs. Use $add_one_ett() to add ETTs first.",
+      call. = FALSE
+    )
+  }
+  if (is.null(self$spec)) {
+    stop(
+      "plan has no spec. ",
+      "Create the plan with tteplan_from_spec_and_registrystudy().",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+#' Create the s1 output directory and return its absolute path
+#'
+#' batchit refuses a declared output with a relative path. The function
+#' creates the directory first, because `normalizePath(mustWork = FALSE)`
+#' returns a relative path unchanged when the path does not exist.
+#'
+#' @param output_dir The output directory of s1.
+#' @return Character(1), the absolute path.
+#' @noRd
+.s1_output_dir_abs <- function(output_dir) {
+  if (!dir.exists(output_dir)) {
+    dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
+  }
+  out_abs <- normalizePath(output_dir, mustWork = FALSE)
+  if (!grepl("^(/|~|[A-Za-z]:[/\\\\]|\\\\\\\\)", out_abs)) {
+    stop(
+      "s1_generate_enrollments_and_ipw(): output_dir did not resolve to an ",
+      "absolute path (declared outputs must be absolute): ",
+      out_abs,
+      call. = FALSE
+    )
+  }
+  return(out_abs)
+}
+
+#' The work items of s1a and their declared outputs
+#'
+#' One item per skeleton file. Each item reads one skeleton for every
+#' enrollment.
+#'
+#' @param files The skeleton files.
+#' @param all_es The enrollment specs, one per enrollment.
+#' @param spec The spec of the plan.
+#' @param copies The value of `.tte_copies_to_drop()`.
+#' @param work_dir The absolute s1 work directory.
+#' @param enrollment_ids The enrollment ids.
+#' @return A list with `items` and `outputs`, named by item id.
+#' @noRd
+.s1a_items <- function(files, all_es, spec, copies, work_dir, enrollment_ids) {
+  skel_basenames <- basename(files)
+  items <- lapply(seq_along(files), function(j) {
+    return(list(
+      file_path = files[j],
+      enrollment_specs = all_es,
+      spec = spec,
+      drop_ids = copies$drop[[skel_basenames[j]]]
+    ))
+  })
+  # Stable ids: the skeleton each scout reads, prefixed with the sub-step
+  # so a failure among the Loop 1 dispatches says which one died.
+  names(items) <- paste0("s1a_", skel_basenames)
+  # Every file this item will write, declared here and NOWHERE ELSE: 2 x
+  # n_enrollments per skeleton. `work_dir` is absolute (.s1_work_dir()),
+  # which batchit's atomic commit requires. The worker never sees
+  # `work_dir` -- it asks for these names back through
+  # .batch_where_to_write_output().
+  outputs <- lapply(skel_basenames, function(bn) {
+    return(.s1a_outputs_for_skeleton(work_dir, enrollment_ids, bn))
+  })
+  names(outputs) <- names(items)
+  return(list(items = items, outputs = outputs))
+}
+
+#' The work items of s1d and their declared outputs
+#'
+#' One item per pair of enrollment and skeleton file.
+#'
+#' @inheritParams .s1a_items
+#' @return A list with `items` and `outputs`, named by item id.
+#' @noRd
+.s1d_items <- function(all_es, enrollment_ids, files, spec, work_dir, copies) {
+  skel_basenames <- basename(files)
+  items <- list()
+  outputs <- list()
+  for (i in seq_along(enrollment_ids)) {
+    eid <- enrollment_ids[i]
+    es <- all_es[[i]]
+    for (j in seq_along(files)) {
+      # Named at construction: the id ("s1d_<enrollment>__<skeleton>") is
+      # what a failure among 39k panel builds reports, so it must say
+      # exactly which (enrollment, skeleton) pair died, and which stage.
+      id <- sprintf("s1d_%s__%s", eid, skel_basenames[j])
+      items[[id]] <- list(
+        enrollment_spec = es,
+        file_path = files[j],
+        spec = spec,
+        work_dir = work_dir,
+        drop_ids = copies$drop[[skel_basenames[j]]]
+      )
+      # The panel chunk the worker's return value commits to. `work_dir` is
+      # absolute (.s1_work_dir()), which batchit's atomic commit requires.
+      outputs[[id]] <- c(
+        panel = .s1d_panel_path(work_dir, eid, skel_basenames[j])
+      )
+    }
+  }
+  return(list(items = items, outputs = outputs))
+}
+
+#' Dispatch the items of one parallel s1 sub-step, when there are items
+#'
+#' @param symbol Character(1), the worker function of the sub-step.
+#' @param items,outputs The work items and their declared outputs.
+#' @param style The batchit commit style.
+#' @param n_workers The number of concurrent subprocesses.
+#' @param dev_path Path to a local swereg dev copy, or `NULL`.
+#' @param p The progressor of the sub-step.
+#' @param label Character(1), the sub-step.
+#' @return `NULL`, invisibly.
+#' @noRd
+.s1_dispatch_nonempty <- function(
+  symbol,
+  items,
+  outputs,
+  style,
+  n_workers,
+  dev_path,
+  p,
+  label
+) {
+  if (length(items) > 0L) {
+    .batch_run_and_write(
+      target = .batch_target("swereg", symbol),
+      items = items,
+      outputs = outputs,
+      style = style,
+      n_workers = n_workers,
+      dev_path = dev_path,
+      p = p,
+      label = label
+    )
+  }
+  return(invisible(NULL))
+}
+
+#' Dispatch s1e, one enrollment at a time
+#'
+#' @param all_es The enrollment specs, one per enrollment.
+#' @param enrollment_ids The enrollment ids.
+#' @param spec The spec of the plan.
+#' @param work_dir The absolute s1 work directory.
+#' @param skel_basenames The base names of the skeleton files.
+#' @param impute_fn,stabilize The arguments of s1.
+#' @param ett_loop1 The table with one row per enrollment and its file names.
+#' @param out_abs The absolute output directory.
+#' @param dev_path Path to a local swereg dev copy, or `NULL`.
+#' @param p The progressor of s1e.
+#' @return `NULL`, invisibly.
+#' @noRd
+.s1e_dispatch <- function(
+  all_es,
+  enrollment_ids,
+  spec,
+  work_dir,
+  skel_basenames,
+  impute_fn,
+  stabilize,
+  ett_loop1,
+  out_abs,
+  dev_path,
+  p
+) {
+  n_enr <- length(enrollment_ids)
+  for (i in seq_len(n_enr)) {
+    eid <- enrollment_ids[i]
+    id <- sprintf("s1e_%s", eid)
+    s1e_items <- list(list(
+      enrollment_spec = all_es[[i]],
+      spec = spec,
+      work_dir = work_dir,
+      skel_basenames = skel_basenames,
+      impute_fn = impute_fn,
+      stabilize = stabilize
+    ))
+    names(s1e_items) <- id
+    # Declared-output commit, `staged_writer` style. The worker writes
+    # each of its two outputs to .batch_where_to_write_output("raw" /
+    # "imp") -- staging paths in the final directories -- and batchit
+    # renames BOTH into place only once the item has returned. The two
+    # writes are separated by imputation, IPW estimation and weight
+    # truncation on a multi-GB panel, i.e. minutes; before this, a crash
+    # in that window left `file_raw` committed with `file_imp` absent, and
+    # nothing downstream could tell.
+    #
+    # `style = "return"` WOULD BE INCORRECT HERE, not merely slower. DO
+    # NOT "simplify" this. TTEEnrollment is R6 wrapping a data.table, and
+    # `$s2_ipw()` mutates that data.table BY REFERENCE
+    # (R/r6_tteenrollment.R). So a returned `list(raw = trial, imp =
+    # trial)` would be two references to the SAME post-mutation object,
+    # and `file_raw` would silently contain the imputed, IPW'd panel
+    # instead of the raw one. `$clone(deep = TRUE)` does not rescue it
+    # either: TTEEnrollment defines no `deep_clone` private method, so R6
+    # copies the binding, not the data.table.
+    s1e_outputs <- list(c(
+      raw = file.path(out_abs, ett_loop1$file_raw[i]),
+      imp = file.path(out_abs, ett_loop1$file_imp[i])
+    ))
+    names(s1e_outputs) <- id
+    .batch_run_and_write(
+      target = .batch_target("swereg", ".s1e_worker"),
+      items = s1e_items,
+      outputs = s1e_outputs,
+      style = "staged_writer",
+      n_workers = 1L,
+      dev_path = dev_path,
+      p = p,
+      label = "s1e"
+    )
+  }
+  return(invisible(NULL))
+}
+
 #' @include r6_tteplan.R
 #' @description Loop 1: Create trial panels from skeleton files and compute IPW.
 #'
@@ -176,19 +412,7 @@ TTEPlan$set(
     # In both staged_writer cases the parent declares every path and the
     # worker names outputs only, so a parent/worker drift is a loud child
     # failure rather than a file written where nothing will read it.
-    if (is.null(self$ett) || nrow(self$ett) == 0) {
-      stop(
-        "plan has no ETTs. Use $add_one_ett() to add ETTs first.",
-        call. = FALSE
-      )
-    }
-    if (is.null(self$spec)) {
-      stop(
-        "plan has no spec. ",
-        "Create the plan with tteplan_from_spec_and_registrystudy().",
-        call. = FALSE
-      )
-    }
+    .s1_assert_plan_ready(self)
     # s1 clears the run id before any other plan field or file changes, and
     # sets it as the last statement below. s2 and s3 stop while it is absent,
     # so a run that fails after s1b never pairs the new decision with old
@@ -212,18 +436,7 @@ TTEPlan$set(
     # it is persisted to self$output_dir just below and s3_analyze falls back
     # to that field, so normalizing it would change what a saved plan reports
     # across a save/load.
-    if (!dir.exists(output_dir)) {
-      dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
-    }
-    out_abs <- normalizePath(output_dir, mustWork = FALSE)
-    if (!grepl("^(/|~|[A-Za-z]:[/\\\\]|\\\\\\\\)", out_abs)) {
-      stop(
-        "s1_generate_enrollments_and_ipw(): output_dir did not resolve to an ",
-        "absolute path (declared outputs must be absolute): ",
-        out_abs,
-        call. = FALSE
-      )
-    }
+    out_abs <- .s1_output_dir_abs(output_dir)
 
     self$output_dir <- output_dir
     spec <- self$spec
@@ -318,39 +531,18 @@ TTEPlan$set(
       copies$n_dropped
     ))
     p_s1a <- progressr::progressor(steps = length(files))
-    s1a_items <- lapply(seq_along(files), function(j) {
-      return(list(
-        file_path = files[j],
-        enrollment_specs = all_es,
-        spec = spec,
-        drop_ids = copies$drop[[skel_basenames[j]]]
-      ))
-    })
-    # Stable ids: the skeleton each scout reads, prefixed with the sub-step
-    # so a failure among the Loop 1 dispatches says which one died.
-    names(s1a_items) <- paste0("s1a_", skel_basenames)
-    # Every file this item will write, declared here and NOWHERE ELSE: 2 x
-    # n_enrollments per skeleton. `work_dir` is absolute (.s1_work_dir()),
-    # which batchit's atomic commit requires. The worker never sees
-    # `work_dir` -- it asks for these names back through
-    # .batch_where_to_write_output().
-    s1a_outputs <- lapply(skel_basenames, function(bn) {
-      return(.s1a_outputs_for_skeleton(work_dir, enrollment_ids, bn))
-    })
-    names(s1a_outputs) <- names(s1a_items)
-    if (length(s1a_items) > 0L) {
-      .batch_run_and_write(
-        target = .batch_target("swereg", ".s1a_worker_multi"),
-        items = s1a_items,
-        outputs = s1a_outputs,
-        style = "staged_writer",
-        n_workers = n_workers,
-        dev_path = swereg_dev_path,
-        p = p_s1a,
-        label = "s1a"
-      )
-    }
-    rm(s1a_items, s1a_outputs)
+    s1a <- .s1a_items(files, all_es, spec, copies, work_dir, enrollment_ids)
+    .s1_dispatch_nonempty(
+      ".s1a_worker_multi",
+      s1a$items,
+      s1a$outputs,
+      "staged_writer",
+      n_workers,
+      swereg_dev_path,
+      p_s1a,
+      "s1a"
+    )
+    rm(s1a)
 
     # ====================================================================
     # s1b -- the rare_condition_rule decision (single subworker, once per study)
@@ -462,44 +654,19 @@ TTEPlan$set(
       n_workers
     ))
     s1d_steps <- n_enr * length(files)
-    s1d_items <- list()
-    s1d_outputs <- list()
-    for (i in seq_len(n_enr)) {
-      eid <- enrollment_ids[i]
-      es <- all_es[[i]]
-      for (j in seq_along(files)) {
-        # Named at construction: the id ("s1d_<enrollment>__<skeleton>") is
-        # what a failure among 39k panel builds reports, so it must say
-        # exactly which (enrollment, skeleton) pair died, and which stage.
-        id <- sprintf("s1d_%s__%s", eid, skel_basenames[j])
-        s1d_items[[id]] <- list(
-          enrollment_spec = es,
-          file_path = files[j],
-          spec = spec,
-          work_dir = work_dir,
-          drop_ids = copies$drop[[skel_basenames[j]]]
-        )
-        # The panel chunk the worker's return value commits to. `work_dir` is
-        # absolute (.s1_work_dir()), which batchit's atomic commit requires.
-        s1d_outputs[[id]] <- c(
-          panel = .s1d_panel_path(work_dir, eid, skel_basenames[j])
-        )
-      }
-    }
+    s1d <- .s1d_items(all_es, enrollment_ids, files, spec, work_dir, copies)
     p_s1d <- progressr::progressor(steps = s1d_steps)
-    if (length(s1d_items) > 0L) {
-      .batch_run_and_write(
-        target = .batch_target("swereg", ".s1d_worker"),
-        items = s1d_items,
-        outputs = s1d_outputs,
-        style = "return",
-        n_workers = n_workers,
-        dev_path = swereg_dev_path,
-        p = p_s1d,
-        label = "s1d"
-      )
-    }
-    rm(s1d_items, s1d_outputs)
+    .s1_dispatch_nonempty(
+      ".s1d_worker",
+      s1d$items,
+      s1d$outputs,
+      "return",
+      n_workers,
+      swereg_dev_path,
+      p_s1d,
+      "s1d"
+    )
+    rm(s1d)
 
     # ====================================================================
     # s1e -- per enrollment (single subworker each, run sequentially)
@@ -509,52 +676,19 @@ TTEPlan$set(
       n_enr
     ))
     p_s1e <- progressr::progressor(steps = n_enr)
-    for (i in seq_len(n_enr)) {
-      eid <- enrollment_ids[i]
-      id <- sprintf("s1e_%s", eid)
-      s1e_items <- list(list(
-        enrollment_spec = all_es[[i]],
-        spec = spec,
-        work_dir = work_dir,
-        skel_basenames = skel_basenames,
-        impute_fn = impute_fn,
-        stabilize = stabilize
-      ))
-      names(s1e_items) <- id
-      # Declared-output commit, `staged_writer` style. The worker writes
-      # each of its two outputs to .batch_where_to_write_output("raw" /
-      # "imp") -- staging paths in the final directories -- and batchit
-      # renames BOTH into place only once the item has returned. The two
-      # writes are separated by imputation, IPW estimation and weight
-      # truncation on a multi-GB panel, i.e. minutes; before this, a crash
-      # in that window left `file_raw` committed with `file_imp` absent, and
-      # nothing downstream could tell.
-      #
-      # `style = "return"` WOULD BE INCORRECT HERE, not merely slower. DO
-      # NOT "simplify" this. TTEEnrollment is R6 wrapping a data.table, and
-      # `$s2_ipw()` mutates that data.table BY REFERENCE
-      # (R/r6_tteenrollment.R). So a returned `list(raw = trial, imp =
-      # trial)` would be two references to the SAME post-mutation object,
-      # and `file_raw` would silently contain the imputed, IPW'd panel
-      # instead of the raw one. `$clone(deep = TRUE)` does not rescue it
-      # either: TTEEnrollment defines no `deep_clone` private method, so R6
-      # copies the binding, not the data.table.
-      s1e_outputs <- list(c(
-        raw = file.path(out_abs, ett_loop1$file_raw[i]),
-        imp = file.path(out_abs, ett_loop1$file_imp[i])
-      ))
-      names(s1e_outputs) <- id
-      .batch_run_and_write(
-        target = .batch_target("swereg", ".s1e_worker"),
-        items = s1e_items,
-        outputs = s1e_outputs,
-        style = "staged_writer",
-        n_workers = 1L,
-        dev_path = swereg_dev_path,
-        p = p_s1e,
-        label = "s1e"
-      )
-    }
+    .s1e_dispatch(
+      all_es,
+      enrollment_ids,
+      spec,
+      work_dir,
+      skel_basenames,
+      impute_fn,
+      stabilize,
+      ett_loop1,
+      out_abs,
+      swereg_dev_path,
+      p_s1e
+    )
 
     # All sub-steps complete -- remove the work directory. This is the helper
     # the pre-run clear uses. The count, the size and the duration reach the

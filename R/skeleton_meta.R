@@ -120,6 +120,78 @@
   return(list(counts = out, skipped = skipped))
 }
 
+# The row and person counts of a skeleton and the ranges of its weeks and
+# years, in the field order of the meta sidecar. A skeleton without the
+# `is_isoyear` column counts no weekly and no annual row.
+.skeleton_meta_shape <- function(d, ids) {
+  has_isoyear_flag <- "is_isoyear" %in% names(d)
+  is_weekly <- if (has_isoyear_flag) !d$is_isoyear else rep(FALSE, nrow(d))
+  is_annual <- if (has_isoyear_flag) d$is_isoyear else rep(FALSE, nrow(d))
+  weekly_iyw <- if (has_isoyear_flag && "isoyearweek" %in% names(d)) {
+    d$isoyearweek[is_weekly]
+  } else {
+    character(0)
+  }
+  annual_iy <- if (has_isoyear_flag && "isoyear" %in% names(d)) {
+    d$isoyear[is_annual]
+  } else {
+    integer(0)
+  }
+  counts <- list(
+    n_rows = nrow(d),
+    n_rows_weekly = as.integer(sum(is_weekly)),
+    n_rows_annual = as.integer(sum(is_annual))
+  )
+  counts <- c(counts, .skeleton_meta_persons(ids, is_weekly, is_annual))
+  return(c(counts, .skeleton_meta_ranges(weekly_iyw, annual_iy)))
+}
+
+# The number of distinct persons in all rows, in the weekly rows and in the
+# annual rows. A skeleton without an `id` column has `NA` persons in all rows
+# and 0 in the weekly and the annual rows.
+.skeleton_meta_persons <- function(ids, is_weekly, is_annual) {
+  return(list(
+    n_persons = if (is.null(ids)) NA_integer_ else data.table::uniqueN(ids),
+    n_persons_weekly = if (is.null(ids) || !any(is_weekly)) {
+      0L
+    } else {
+      data.table::uniqueN(ids[is_weekly])
+    },
+    n_persons_annual = if (is.null(ids) || !any(is_annual)) {
+      0L
+    } else {
+      data.table::uniqueN(ids[is_annual])
+    }
+  ))
+}
+
+# The first and last ISO week of the weekly rows and the first and last ISO
+# year of the annual rows. An empty set gives `NA`.
+.skeleton_meta_ranges <- function(weekly_iyw, annual_iy) {
+  return(list(
+    weekly_min_isoyearweek = if (length(weekly_iyw) == 0L) {
+      NA_character_
+    } else {
+      min(weekly_iyw, na.rm = TRUE)
+    },
+    weekly_max_isoyearweek = if (length(weekly_iyw) == 0L) {
+      NA_character_
+    } else {
+      max(weekly_iyw, na.rm = TRUE)
+    },
+    annual_min_isoyear = if (length(annual_iy) == 0L) {
+      NA_integer_
+    } else {
+      as.integer(min(annual_iy, na.rm = TRUE))
+    },
+    annual_max_isoyear = if (length(annual_iy) == 0L) {
+      NA_integer_
+    } else {
+      as.integer(max(annual_iy, na.rm = TRUE))
+    }
+  ))
+}
+
 # Build the meta sidecar payload from a fully-built skeleton + the per-batch
 # code-check accumulator snapshot. Stored next to the skeleton file as
 # meta_%05d.qs2 by RegistryStudy$save_skeleton(). The meta-only fast path
@@ -140,20 +212,6 @@
   # skeleton -- not the skeleton's own row-key.
   d <- sk$data
   ids <- d[["id"]]
-  has_isoyear_flag <- "is_isoyear" %in% names(d)
-  is_weekly <- if (has_isoyear_flag) !d$is_isoyear else rep(FALSE, nrow(d))
-  is_annual <- if (has_isoyear_flag) d$is_isoyear else rep(FALSE, nrow(d))
-  weekly_iyw <- if (has_isoyear_flag && "isoyearweek" %in% names(d)) {
-    d$isoyearweek[is_weekly]
-  } else {
-    character(0)
-  }
-  annual_iy <- if (has_isoyear_flag && "isoyear" %in% names(d)) {
-    d$isoyear[is_annual]
-  } else {
-    integer(0)
-  }
-
   meta <- list(
     schema_version = .REGISTRY_STUDY_SCHEMA_VERSION,
     swereg_version = as.character(utils::packageVersion("swereg")),
@@ -161,46 +219,18 @@
     trim_fn_hash = sk$trim_fn_hash,
     phase_order = sk$phase_order,
     randvars_state = sk$randvars_state,
-    applied_registry = sk$applied_registry,
-    n_rows = nrow(d),
-    n_rows_weekly = as.integer(sum(is_weekly)),
-    n_rows_annual = as.integer(sum(is_annual)),
-    n_persons = if (is.null(ids)) NA_integer_ else data.table::uniqueN(ids),
-    n_persons_weekly = if (is.null(ids) || !any(is_weekly)) {
-      0L
-    } else {
-      data.table::uniqueN(ids[is_weekly])
-    },
-    n_persons_annual = if (is.null(ids) || !any(is_annual)) {
-      0L
-    } else {
-      data.table::uniqueN(ids[is_annual])
-    },
-    weekly_min_isoyearweek = if (length(weekly_iyw) == 0L) {
-      NA_character_
-    } else {
-      min(weekly_iyw, na.rm = TRUE)
-    },
-    weekly_max_isoyearweek = if (length(weekly_iyw) == 0L) {
-      NA_character_
-    } else {
-      max(weekly_iyw, na.rm = TRUE)
-    },
-    annual_min_isoyear = if (length(annual_iy) == 0L) {
-      NA_integer_
-    } else {
-      as.integer(min(annual_iy, na.rm = TRUE))
-    },
-    annual_max_isoyear = if (length(annual_iy) == 0L) {
-      NA_integer_
-    } else {
-      as.integer(max(annual_iy, na.rm = TRUE))
-    },
-    population_aggregations = .compute_population_aggregations(
-      d,
-      population_by_specs
-    ),
-    built_at = Sys.time()
+    applied_registry = sk$applied_registry
+  )
+  meta <- c(meta, .skeleton_meta_shape(d, ids))
+  meta <- c(
+    meta,
+    list(
+      population_aggregations = .compute_population_aggregations(
+        d,
+        population_by_specs
+      ),
+      built_at = Sys.time()
+    )
   )
 
   # Three optional fields. Each one is written only when it carries
