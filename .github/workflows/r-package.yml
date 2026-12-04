@@ -18,15 +18,23 @@ jobs:
       # The shared workflow takes the distro of the P3M URL from the codename of the runner.
       cran-snapshot: "2026-07-23"
 
-      # 21 is the exact measured ceiling in R/ today. Two expressions are at 21
+      # 19 is the exact measured ceiling in R/ today. Ten expressions are at 19
       # against lintr's default of 15:
-      #   - .protocol_specification() in R/protocol_table.R
-      #   - .tte_arm_sizes() in R/r6_tteplan_feasibility_coverage.R
-      # 47 expressions in all exceed that default, as dev/cc36_check.R reports
+      #   - .sync_code_registry() in R/code_identity.R
+      #   - .protocol_context() in R/protocol_table.R
+      #   - .compute_randvars_counts() in R/skeleton_meta.R
+      #   - .tte_est_effect_modification_test() in R/tte_estimation.R
+      #   - .tte_tolerance_weeks() in R/tte_observed_var.R
+      #   - .render_survival_curve() in R/tte_survival_render.R
+      #   - .tte_enrollment_family_problems() in R/tteplan_check_spec.R
+      #   - tteplan_load() in R/tteplan_load.R
+      #   - .tte_check_sparse_rule() in R/tteplan_s1b_sparse.R
+      #   - .sensitivity_row_fmt() in R/tteplan_sensitivity_sheet.R
+      # 39 expressions in all exceed that default, as dev/cc36_check.R reports
       # them. Do not round this number up. The gate permits today's worst case
-      # and fails on any increase. An expression MUST NOT grow past 21.
+      # and fails on any increase. An expression MUST NOT grow past 19.
       #
       # This number cannot detect its own staleness. The gate checks every
       # lint-allowlist entry for staleness. It has no such check here, so
-      # re-measure the ceiling whenever one of those 47 expressions changes.
-      max-cyclocomp: 21
+      # re-measure the ceiling whenever one of those 39 expressions changes.
+      max-cyclocomp: 19

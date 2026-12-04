@@ -202,15 +202,7 @@ tteplan_osf_text <- function(
 #'   entry without a window.
 #' @noRd
 .osf_window <- function(impl) {
-  w <- impl[["window"]]
-  if (
-    is.character(w) &&
-      !w %in%
-        c("lifetime_before_baseline", "lifetime_before_and_after_baseline")
-  ) {
-    w <- impl[["window_weeks"]]
-  }
-  w <- w %||% impl[["window_weeks"]]
+  w <- .osf_window_value(impl)
   if (is.null(w)) {
     return(NULL)
   }
@@ -223,6 +215,39 @@ tteplan_osf_text <- function(
   ) {
     return("at any time before baseline")
   }
+  return(.osf_window_weeks(w))
+}
+
+
+#' The window of an `implementation` list, before it becomes a phrase
+#'
+#' A `window` string other than the two lifetime windows gives way to
+#' `window_weeks`, and so does an absent `window`.
+#'
+#' @param impl An `implementation` list.
+#' @return One of the two lifetime strings, a number of weeks, or `NULL`.
+#' @noRd
+.osf_window_value <- function(impl) {
+  w <- impl[["window"]]
+  if (
+    is.character(w) &&
+      !w %in%
+        c("lifetime_before_baseline", "lifetime_before_and_after_baseline")
+  ) {
+    w <- impl[["window_weeks"]]
+  }
+  return(w %||% impl[["window_weeks"]])
+}
+
+
+#' A window of a finite number of weeks, as a phrase
+#'
+#' A whole number of years of 1 or more reads in years.
+#'
+#' @param w The number of weeks.
+#' @return A phrase such as "in the 2 years before baseline".
+#' @noRd
+.osf_window_weeks <- function(w) {
   w <- as.numeric(w)
   years <- w / 52
   if (years >= 1 && years == round(years)) {

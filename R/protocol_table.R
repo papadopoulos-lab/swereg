@@ -423,84 +423,7 @@
   outcome <- ctx$outcome
   derived <- switch(
     key,
-    eligibility_criteria = {
-      out <- character()
-      iso <- spec[["inclusion_criteria"]][["isoyears"]]
-      if (!is.null(iso)) {
-        out <- c(
-          out,
-          paste0("Study period: ISO years ", paste(iso, collapse = " to "))
-        )
-      }
-      # `inclusion_criteria` is a fixed container: the `isoyears` pair,
-      # handled above, and a `criteria` list. Every entry in `criteria`
-      # restricts the cohort of every enrollment, so it belongs in the
-      # eligibility cell of every protocol sheet.
-      for (ic in spec[["inclusion_criteria"]][["criteria"]] %||% list()) {
-        out <- c(out, paste0("Include: ", .protocol_value(ic[["name"]])))
-      }
-      for (ec in spec[["exclusion_criteria"]]) {
-        out <- c(out, paste0("Exclude: ", .protocol_value(ec[["name"]])))
-      }
-      for (ai in enrollment[["additional_inclusion"]]) {
-        if (identical(ai[["type"]], "age_range")) {
-          out <- c(
-            out,
-            paste0(
-              "Include (enrollment ",
-              ctx$enrollment_id,
-              "): age ",
-              .protocol_value(ai[["min"]]),
-              " to ",
-              .protocol_value(ai[["max"]])
-            )
-          )
-        } else if (identical(ai[["type"]], "isoyear_range")) {
-          out <- c(
-            out,
-            paste0(
-              "Include (enrollment ",
-              ctx$enrollment_id,
-              "): ISO years ",
-              .protocol_value(ai[["min"]]),
-              " to ",
-              .protocol_value(ai[["max"]])
-            )
-          )
-        } else {
-          # A washout with no name of its own still states its rule. With a
-          # treatment name, the rule names the treatment variable by it.
-          # The value keeps its spec text, as `.tte_washout_prose()` writes it.
-          tx_name <- .protocol_treatment_name(enrollment)
-          rule <- if (length(tx_name) == 0L) {
-            .tte_washout_prose(ai[["implementation"]])
-          } else {
-            .protocol_washout_rule(ai, tx_name, NULL)
-          }
-          out <- c(
-            out,
-            paste0(
-              "Include (enrollment ",
-              ctx$enrollment_id,
-              "): ",
-              .protocol_value(ai[["name"]] %||% rule)
-            )
-          )
-        }
-      }
-      for (ae in enrollment[["additional_exclusion"]]) {
-        out <- c(
-          out,
-          paste0(
-            "Exclude (enrollment ",
-            ctx$enrollment_id,
-            "): ",
-            .protocol_value(ae[["name"]])
-          )
-        )
-      }
-      c(out, ctx$sparse_specification)
-    },
+    eligibility_criteria = .protocol_spec_eligibility(spec, ctx),
     treatment_strategies = {
       tx <- enrollment[["treatment"]]
       arms <- tx[["arms"]]
@@ -534,36 +457,138 @@
       },
       outcome[["description"]]
     ),
-    follow_up_period = {
-      labels <- vapply(
-        spec[["follow_up"]],
-        function(f) {
-          label <- as.character(
-            f[["label"]] %||% paste0(f[["weeks"]], " weeks")
-          )
-          scope <- .tte_follow_up_scope(f, " (only ")
-          return(if (nzchar(scope)) paste0(label, scope, ")") else label)
-        },
-        character(1)
-      )
-      c(
-        "Start: time zero, which the emulation column defines",
-        paste0("Horizons in the spec: ", paste(labels, collapse = ", ")),
-        paste0(
-          "This protocol describes the ",
-          if (nzchar(ctx$follow_up_label)) {
-            ctx$follow_up_label
-          } else {
-            paste0(ctx$follow_up_weeks, " week")
-          },
-          " horizon"
-        )
-      )
-    },
+    follow_up_period = .protocol_spec_follow_up(spec, ctx),
     character()
   )
   authored <- spec[["target_trial"]][[key]][["specification"]]
   return(.protocol_lines(c(derived, authored)))
+}
+
+
+#' The derived eligibility lines of the "Specification" cell
+#'
+#' @param spec Parsed spec list.
+#' @param ctx Context list, from `.protocol_context()`.
+#' @return A character vector, one element per line.
+#' @noRd
+.protocol_spec_eligibility <- function(spec, ctx) {
+  enrollment <- ctx$enrollment
+  out <- character()
+  iso <- spec[["inclusion_criteria"]][["isoyears"]]
+  if (!is.null(iso)) {
+    out <- c(
+      out,
+      paste0("Study period: ISO years ", paste(iso, collapse = " to "))
+    )
+  }
+  # `inclusion_criteria` is a fixed container: the `isoyears` pair,
+  # handled above, and a `criteria` list. Every entry in `criteria`
+  # restricts the cohort of every enrollment, so it belongs in the
+  # eligibility cell of every protocol sheet.
+  for (ic in spec[["inclusion_criteria"]][["criteria"]] %||% list()) {
+    out <- c(out, paste0("Include: ", .protocol_value(ic[["name"]])))
+  }
+  for (ec in spec[["exclusion_criteria"]]) {
+    out <- c(out, paste0("Exclude: ", .protocol_value(ec[["name"]])))
+  }
+  for (ai in enrollment[["additional_inclusion"]]) {
+    out <- c(out, .protocol_spec_inclusion_line(ai, enrollment, ctx))
+  }
+  for (ae in enrollment[["additional_exclusion"]]) {
+    out <- c(
+      out,
+      paste0(
+        "Exclude (enrollment ",
+        ctx$enrollment_id,
+        "): ",
+        .protocol_value(ae[["name"]])
+      )
+    )
+  }
+  return(c(out, ctx$sparse_specification))
+}
+
+
+#' One additional inclusion criterion of an enrollment, as a line
+#'
+#' An age range and an ISO year range state their limits. Every other entry
+#' states its name, or its washout rule when it has no name.
+#'
+#' @param ai One entry of `additional_inclusion`.
+#' @param enrollment The enrollment entry of the spec.
+#' @param ctx Context list, from `.protocol_context()`.
+#' @return A length-1 character string.
+#' @noRd
+.protocol_spec_inclusion_line <- function(ai, enrollment, ctx) {
+  if (identical(ai[["type"]], "age_range")) {
+    return(paste0(
+      "Include (enrollment ",
+      ctx$enrollment_id,
+      "): age ",
+      .protocol_value(ai[["min"]]),
+      " to ",
+      .protocol_value(ai[["max"]])
+    ))
+  }
+  if (identical(ai[["type"]], "isoyear_range")) {
+    return(paste0(
+      "Include (enrollment ",
+      ctx$enrollment_id,
+      "): ISO years ",
+      .protocol_value(ai[["min"]]),
+      " to ",
+      .protocol_value(ai[["max"]])
+    ))
+  }
+  # A washout with no name of its own still states its rule. With a
+  # treatment name, the rule names the treatment variable by it.
+  # The value keeps its spec text, as `.tte_washout_prose()` writes it.
+  tx_name <- .protocol_treatment_name(enrollment)
+  rule <- if (length(tx_name) == 0L) {
+    .tte_washout_prose(ai[["implementation"]])
+  } else {
+    .protocol_washout_rule(ai, tx_name, NULL)
+  }
+  return(paste0(
+    "Include (enrollment ",
+    ctx$enrollment_id,
+    "): ",
+    .protocol_value(ai[["name"]] %||% rule)
+  ))
+}
+
+
+#' The derived follow-up lines of the "Specification" cell
+#'
+#' @param spec Parsed spec list.
+#' @param ctx Context list, from `.protocol_context()`.
+#' @return A character vector, one element per line.
+#' @noRd
+.protocol_spec_follow_up <- function(spec, ctx) {
+  labels <- vapply(
+    spec[["follow_up"]],
+    function(f) {
+      label <- as.character(
+        f[["label"]] %||% paste0(f[["weeks"]], " weeks")
+      )
+      scope <- .tte_follow_up_scope(f, " (only ")
+      return(if (nzchar(scope)) paste0(label, scope, ")") else label)
+    },
+    character(1)
+  )
+  return(c(
+    "Start: time zero, which the emulation column defines",
+    paste0("Horizons in the spec: ", paste(labels, collapse = ", ")),
+    paste0(
+      "This protocol describes the ",
+      if (nzchar(ctx$follow_up_label)) {
+        ctx$follow_up_label
+      } else {
+        paste0(ctx$follow_up_weeks, " week")
+      },
+      " horizon"
+    )
+  ))
 }
 
 

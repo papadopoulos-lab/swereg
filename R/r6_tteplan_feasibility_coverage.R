@@ -62,52 +62,74 @@
     ),
     keyby = enrollment_id
   ]
-  enr_spec <- function(eid) {
-    for (enr in plan$spec$enrollments) {
-      if (isTRUE(enr$id == eid)) {
-        return(enr)
-      }
-    }
-    return(NULL)
-  }
-  rows <- lapply(seq_len(nrow(agg)), function(i) {
-    eid <- agg$enrollment_id[i]
-    enr <- enr_spec(eid)
-    arms <- .lookup_arm_labels(plan$spec, eid)
-    ratio <- enr$treatment$implementation$comparator_to_intervention_ratio
-    ratio <- if (is.null(ratio)) NA_real_ else as.numeric(ratio)
-    n_int <- agg$n_intervention_eligible[i]
-    n_cmp <- agg$n_comparator_eligible[i]
-    rarer <- n_int > 0 && n_cmp < n_int
-    short <- !rarer && n_int > 0 && is.finite(ratio) && n_cmp < ratio * n_int
-    flag <- if (rarer) {
-      .ARM_SIZE_FLAGS[["rarer"]]
-    } else if (short) {
-      .ARM_SIZE_FLAGS[["short"]]
-    } else {
-      ""
-    }
-    return(data.table::data.table(
-      enrollment_id = eid,
-      comparison = .enrollment_label(plan, eid),
-      intervention = if (is.null(arms)) {
-        NA_character_
-      } else {
-        arms[["intervention"]]
-      },
-      comparator = if (is.null(arms)) NA_character_ else arms[["comparator"]],
-      n_intervention_eligible = n_int,
-      n_comparator_eligible = n_cmp,
-      ratio_eligible = if (n_int > 0) round(n_cmp / n_int, 2) else NA_real_,
-      ratio_target = ratio,
-      n_intervention_enrolled = agg$n_intervention_enrolled[i],
-      n_comparator_enrolled = agg$n_comparator_enrolled[i],
-      comparator_rarer = rarer,
-      comparator_short = short,
-      flag = flag
-    ))
-  })
+  rows <- lapply(
+    seq_len(nrow(agg)),
+    function(i) .tte_arm_size_row(plan, agg, i)
+  )
   return(data.table::rbindlist(c(list(empty), rows), use.names = TRUE))
+}
+
+
+#' The spec entry of one enrollment, for the arm-size table
+#'
+#' @param plan A TTEPlan.
+#' @param eid Character(1), an enrollment id.
+#' @return The first entry of `plan$spec$enrollments` whose `id` is `eid`, or
+#'   `NULL` when none is.
+#' @noRd
+.tte_arm_size_enrollment <- function(plan, eid) {
+  for (enr in plan$spec$enrollments) {
+    if (isTRUE(enr$id == eid)) {
+      return(enr)
+    }
+  }
+  return(NULL)
+}
+
+
+#' One enrollment of the arm-size table
+#'
+#' @param plan A TTEPlan.
+#' @param agg The summed counts per enrollment, keyed by `enrollment_id`.
+#' @param i Integer(1), the row of `agg`.
+#' @return A one-row data.table with the columns of `.tte_arm_sizes()`.
+#' @noRd
+.tte_arm_size_row <- function(plan, agg, i) {
+  eid <- agg$enrollment_id[i]
+  enr <- .tte_arm_size_enrollment(plan, eid)
+  arms <- .lookup_arm_labels(plan$spec, eid)
+  ratio <- enr$treatment$implementation$comparator_to_intervention_ratio
+  ratio <- if (is.null(ratio)) NA_real_ else as.numeric(ratio)
+  n_int <- agg$n_intervention_eligible[i]
+  n_cmp <- agg$n_comparator_eligible[i]
+  rarer <- n_int > 0 && n_cmp < n_int
+  short <- !rarer && n_int > 0 && is.finite(ratio) && n_cmp < ratio * n_int
+  flag <- if (rarer) {
+    .ARM_SIZE_FLAGS[["rarer"]]
+  } else if (short) {
+    .ARM_SIZE_FLAGS[["short"]]
+  } else {
+    ""
+  }
+  return(data.table::data.table(
+    enrollment_id = eid,
+    comparison = .enrollment_label(plan, eid),
+    intervention = if (is.null(arms)) {
+      NA_character_
+    } else {
+      arms[["intervention"]]
+    },
+    comparator = if (is.null(arms)) NA_character_ else arms[["comparator"]],
+    n_intervention_eligible = n_int,
+    n_comparator_eligible = n_cmp,
+    ratio_eligible = if (n_int > 0) round(n_cmp / n_int, 2) else NA_real_,
+    ratio_target = ratio,
+    n_intervention_enrolled = agg$n_intervention_enrolled[i],
+    n_comparator_enrolled = agg$n_comparator_enrolled[i],
+    comparator_rarer = rarer,
+    comparator_short = short,
+    flag = flag
+  ))
 }
 
 

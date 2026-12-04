@@ -458,6 +458,8 @@ test_that("no consumer reads a result slot directly", {
     ".write_effect_modification",
     ".write_combined_baseline",
     ".build_forest_df",
+    # The helper that `.build_forest_df()` calls for each emulated trial.
+    ".forest_df_row",
     ".plan_cohort_counts",
     ".write_attrition_sheet",
     ".format_enrollment_summary",

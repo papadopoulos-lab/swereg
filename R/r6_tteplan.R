@@ -263,39 +263,7 @@ TTEPlan <- R6::R6Class(
       global_max_isoyearweek,
       ett = NULL
     ) {
-      if (length(project_prefix) != 1) {
-        stop("project_prefix must be length 1", call. = FALSE)
-      }
-      if (length(skeleton_files) == 0) {
-        stop("skeleton_files cannot be empty", call. = FALSE)
-      }
-      if (!is.null(ett)) {
-        if (!data.table::is.data.table(ett)) {
-          stop("ett must be a data.table or NULL", call. = FALSE)
-        }
-        if (nrow(ett) > 0) {
-          required_cols <- c(
-            "enrollment_id",
-            "outcome_var",
-            "follow_up",
-            "age_min",
-            "age_max",
-            "confounder_vars",
-            "person_id_var",
-            "treatment_var"
-          )
-          missing <- setdiff(required_cols, names(ett))
-          if (length(missing) > 0) {
-            stop(
-              paste(
-                "ett missing required columns:",
-                paste(missing, collapse = ", ")
-              ),
-              call. = FALSE
-            )
-          }
-        }
-      }
+      .tte_plan_check_new(project_prefix, skeleton_files, ett)
 
       self$project_prefix <- project_prefix
       self$skeleton_files <- skeleton_files
@@ -461,6 +429,53 @@ TTEPlan <- R6::R6Class(
     .schema_version = NULL
   )
 )
+
+
+#' Check the arguments of `TTEPlan$new()`
+#'
+#' Stops when `project_prefix` is not of length 1, when `skeleton_files` is
+#' empty, or when `ett` is not `NULL` and not a data.table. A non-empty `ett`
+#' MUST hold the eight columns that the plan reads.
+#'
+#' @param project_prefix,skeleton_files,ett The arguments of `$new()`.
+#' @return `NULL`, invisibly.
+#' @noRd
+.tte_plan_check_new <- function(project_prefix, skeleton_files, ett) {
+  if (length(project_prefix) != 1) {
+    stop("project_prefix must be length 1", call. = FALSE)
+  }
+  if (length(skeleton_files) == 0) {
+    stop("skeleton_files cannot be empty", call. = FALSE)
+  }
+  if (!is.null(ett)) {
+    if (!data.table::is.data.table(ett)) {
+      stop("ett must be a data.table or NULL", call. = FALSE)
+    }
+    if (nrow(ett) > 0) {
+      required_cols <- c(
+        "enrollment_id",
+        "outcome_var",
+        "follow_up",
+        "age_min",
+        "age_max",
+        "confounder_vars",
+        "person_id_var",
+        "treatment_var"
+      )
+      missing <- setdiff(required_cols, names(ett))
+      if (length(missing) > 0) {
+        stop(
+          paste(
+            "ett missing required columns:",
+            paste(missing, collapse = ", ")
+          ),
+          call. = FALSE
+        )
+      }
+    }
+  }
+  return(invisible(NULL))
+}
 
 
 #' The ETTs a plan reports

@@ -519,55 +519,6 @@
   horizon_rule = NULL,
   follow_up = NULL
 ) {
-  safe_call <- function(expr_fn, label) {
-    return(tryCatch(
-      expr_fn(),
-      error = function(e) {
-        warning(
-          label,
-          " failed for ",
-          ett_id,
-          ": ",
-          conditionMessage(e),
-          call. = FALSE
-        )
-        return(list(skipped = TRUE, reason = conditionMessage(e)))
-      }
-    ))
-  }
-
-  # The horizon record of the estimand on `weight_col`. The `risk_difference`
-  # and `horizon` methods both compute it here, so a feasibility-horizon ETT
-  # and every other ETT get the record from the same call.
-  horizon_of <- function() {
-    design <- enrollment$design
-    return(.tte_horizon_record(
-      enrollment$data,
-      weight_col,
-      follow_up,
-      horizon_rule,
-      design$treatment_var,
-      design$tstart_var,
-      design$tstop_var
-    ))
-  }
-  # The per-level records of one subgroup variable, as one named slot.
-  subgroup_horizon_of <- function(sv) {
-    design <- enrollment$design
-    return(setNames(
-      list(.tte_horizon_subgroup_records(
-        enrollment$data,
-        sv,
-        weight_col,
-        follow_up,
-        horizon_rule,
-        design$treatment_var,
-        design$tstart_var,
-        design$tstop_var
-      )),
-      .tte_horizon_subgroup_slot(sv, estimand)
-    ))
-  }
   # The estimand of `weight_col` and the suffix of its slots. This table names
   # both intention-to-treat weights, so neither falls into the per-protocol
   # rule. That rule gives `analysis_weight_pp_trunc` the suffix `pp_trunc`
@@ -580,20 +531,21 @@
   } else {
     sub("^analysis_weight_", "", weight_col)
   }
-  horizon_slot <- paste0("horizon_", estimand)
 
   # Always return a named list so the caller can merge with:
   #   for (k in names(res)) self$results_ett[[eid]][[k]] <- res[[k]]
   if (method == "summary_and_rates") {
     return(list(
       summary = enrollment$summary(),
-      rates_pp_trunc = safe_call(
+      rates_pp_trunc = .s3_safe_call(
         \() enrollment$rates(weight_col = "analysis_weight_pp_trunc"),
-        "rates_pp_trunc"
+        "rates_pp_trunc",
+        ett_id
       ),
-      rates_pp = safe_call(
+      rates_pp = .s3_safe_call(
         \() enrollment$rates(weight_col = "analysis_weight_pp"),
-        "rates_pp"
+        "rates_pp",
+        ett_id
       )
     ))
   } else if (method == "irr") {
@@ -609,9 +561,10 @@
     # there. The ratio alone cannot separate an empty arm from a real effect.
     return(setNames(
       list(.s3_mark_irr_estimable(
-        safe_call(
+        .s3_safe_call(
           \() enrollment$irr(weight_col = weight_col, conf_level = conf_level),
-          slot
+          slot,
+          ett_id
         )
       )),
       slot
@@ -621,96 +574,50 @@
     # ipw -> rates_itt_untrunc.
     slot <- paste0("rates_", slot_suffix)
     return(setNames(
-      list(safe_call(\() enrollment$rates(weight_col = weight_col), slot)),
+      list(.s3_safe_call(
+        \() enrollment$rates(weight_col = weight_col),
+        slot,
+        ett_id
+      )),
       slot
     ))
   } else if (method == "risk_difference") {
-    # The absolute scale. ITT weights on ipw_trunc -> rd_itt, and on ipw ->
-    # rd_itt_untrunc. PP weights on analysis_weight_pp_trunc -> rd_pp_trunc,
-    # and on analysis_weight_pp -> rd_pp. Nothing gates this branch: the item
-    # builder emits it for every ETT, and the export path only formats what it
-    # stores.
-    slot <- paste0("rd_", slot_suffix)
-    # The minimum-events rule, OUTSIDE `safe_call()`. An error here stops the
-    # item, and the item error stops `$s3_analyze()`. A skip envelope in its
-    # place would let the parent report estimates no rule has judged.
-    #
-    # Only a weight of `.HORIZON_WEIGHTS` decides the rule. The items on
-    # analysis_weight_pp and ipw compute no record and return none. Their
-    # record would otherwise replace the record of the truncated weight
-    # whenever the parent merged it later.
-    horizon <- NULL
-    if (!is.null(horizon_rule) && weight_col %in% .HORIZON_WEIGHTS) {
-      horizon <- horizon_of()
-    }
-    curve <- safe_call(
-      \() {
-        # Re-wrapped under the CURRENT class. A serialized R6 object keeps
-        # the method bindings it was saved with. So an analysis file from an
-        # earlier release carries no $risk_difference() at all. `own_data`
-        # skips the defensive copy, which here is the whole panel.
-        enr <- TTEEnrollment$new(
-          enrollment$data,
-          enrollment$design,
-          data_level = "trial",
-          own_data = TRUE
-        )
-        return(enr$risk_difference(
-          weight_col = weight_col,
-          n_boot = .S3_RD_N_BOOT,
-          seed = .S3_RD_SEED,
-          conf_level = conf_level
-        ))
-      },
-      slot
-    )
-    out <- .s3_rd_result(slot, curve, ett_id, enrollment$design$tstop_var)
-    if (!is.null(horizon)) {
-      out[[horizon_slot]] <- horizon
-    }
-    return(out)
+    return(.s3_dispatch_risk_difference(
+      enrollment,
+      weight_col,
+      ett_id,
+      conf_level,
+      horizon_rule,
+      follow_up,
+      estimand,
+      slot_suffix
+    ))
   } else if (method == "horizon") {
-    # A feasibility-horizon ETT: the horizon record of one estimand and no
-    # estimate. Outside `safe_call()` for the reason above. ITT weights ->
-    # horizon_itt; PP weights -> horizon_pp.
-    if (is.null(horizon_rule)) {
-      stop(
-        "The horizon method of ",
-        ett_id,
-        " needs the minimum-events rule, and the item carries none.",
-        call. = FALSE
-      )
-    }
-    # The per-level records of every subgroup variable in `subgroup_var`. A
-    # part-year ETT takes the per-level decisions of this ETT.
-    out <- setNames(list(horizon_of()), horizon_slot)
-    for (sv in subgroup_var) {
-      out <- c(out, subgroup_horizon_of(sv))
-    }
-    return(out)
+    return(.s3_dispatch_horizon_only(
+      enrollment,
+      weight_col,
+      ett_id,
+      subgroup_var,
+      horizon_rule,
+      follow_up,
+      estimand
+    ))
   } else if (method == "irr_by_subgroup") {
-    # Stratified IRRs within subgroup_var; slot e.g. subgroup_rd_sex_pp / _itt.
-    # s3 calls it on the truncated weight of each estimand only.
-    slot <- paste0("subgroup_", subgroup_var, "_", estimand)
-    out <- setNames(
-      list(safe_call(
-        \() enrollment$irr_by_subgroup(weight_col, subgroup_var, conf_level),
-        slot
-      )),
-      slot
-    )
-    # The per-level records of the rule, OUTSIDE `safe_call()`, for the
-    # reason the risk-difference item gives. The parent withholds each level
-    # that fails, in `.s3_apply_horizon_rule()`.
-    if (!is.null(horizon_rule) && weight_col %in% .HORIZON_WEIGHTS) {
-      out <- c(out, subgroup_horizon_of(subgroup_var))
-    }
-    return(out)
+    return(.s3_dispatch_irr_by_subgroup(
+      enrollment,
+      weight_col,
+      ett_id,
+      subgroup_var,
+      conf_level,
+      horizon_rule,
+      follow_up,
+      estimand
+    ))
   } else if (method == "effect_modification_test") {
     # Interaction Wald test; slot e.g. emtest_rd_sex_pp / _itt.
     slot <- paste0("emtest_", subgroup_var, "_", estimand)
     return(setNames(
-      list(safe_call(
+      list(.s3_safe_call(
         \() {
           return(enrollment$effect_modification_test(
             weight_col,
@@ -718,11 +625,273 @@
             conf_level
           ))
         },
-        slot
+        slot,
+        ett_id
       )),
       slot
     ))
   } else {
     stop("Unknown method: ", method, call. = FALSE)
   }
+}
+
+#' Run one s3 estimate, and turn an error into a skip envelope.
+#'
+#' @param expr_fn A function of no arguments that computes the estimate.
+#' @param label Character(1), the slot name, for the warning.
+#' @param ett_id Character(1), the ETT id, for the warning.
+#' @return The value of `expr_fn()`. On an error, a warning and the list
+#'   `list(skipped = TRUE, reason = <message>)`.
+#' @noRd
+.s3_safe_call <- function(expr_fn, label, ett_id) {
+  return(tryCatch(
+    expr_fn(),
+    error = function(e) {
+      warning(
+        label,
+        " failed for ",
+        ett_id,
+        ": ",
+        conditionMessage(e),
+        call. = FALSE
+      )
+      return(list(skipped = TRUE, reason = conditionMessage(e)))
+    }
+  ))
+}
+
+#' The horizon record of the estimand of one s3 item.
+#'
+#' The `risk_difference` and `horizon` methods both compute it here, so a
+#' feasibility-horizon ETT and every other ETT get the record from the same
+#' call.
+#'
+#' @param enrollment,weight_col,horizon_rule,follow_up The arguments of
+#'   `.s3_ett_dispatch()`.
+#' @return The record of `.tte_horizon_record()`.
+#' @noRd
+.s3_dispatch_horizon_record <- function(
+  enrollment,
+  weight_col,
+  follow_up,
+  horizon_rule
+) {
+  design <- enrollment$design
+  return(.tte_horizon_record(
+    enrollment$data,
+    weight_col,
+    follow_up,
+    horizon_rule,
+    design$treatment_var,
+    design$tstart_var,
+    design$tstop_var
+  ))
+}
+
+#' The per-level horizon records of one subgroup variable, as one named slot.
+#'
+#' @param enrollment,weight_col,horizon_rule,follow_up The arguments of
+#'   `.s3_ett_dispatch()`.
+#' @param sv Character(1), the subgroup variable.
+#' @param estimand Character(1), `"itt"` or `"pp"`.
+#' @return A named list of one element.
+#' @noRd
+.s3_dispatch_subgroup_records <- function(
+  enrollment,
+  sv,
+  weight_col,
+  follow_up,
+  horizon_rule,
+  estimand
+) {
+  design <- enrollment$design
+  return(setNames(
+    list(.tte_horizon_subgroup_records(
+      enrollment$data,
+      sv,
+      weight_col,
+      follow_up,
+      horizon_rule,
+      design$treatment_var,
+      design$tstart_var,
+      design$tstop_var
+    )),
+    .tte_horizon_subgroup_slot(sv, estimand)
+  ))
+}
+
+#' The `risk_difference` method of `.s3_ett_dispatch()`.
+#'
+#' @param enrollment,weight_col,ett_id,conf_level,horizon_rule,follow_up The
+#'   arguments of `.s3_ett_dispatch()`.
+#' @param estimand Character(1), `"itt"` or `"pp"`.
+#' @param slot_suffix Character(1), the suffix of the slots of the weight.
+#' @return A named list of result slots.
+#' @noRd
+.s3_dispatch_risk_difference <- function(
+  enrollment,
+  weight_col,
+  ett_id,
+  conf_level,
+  horizon_rule,
+  follow_up,
+  estimand,
+  slot_suffix
+) {
+  # The absolute scale. ITT weights on ipw_trunc -> rd_itt, and on ipw ->
+  # rd_itt_untrunc. PP weights on analysis_weight_pp_trunc -> rd_pp_trunc,
+  # and on analysis_weight_pp -> rd_pp. Nothing gates this branch: the item
+  # builder emits it for every ETT, and the export path only formats what it
+  # stores.
+  slot <- paste0("rd_", slot_suffix)
+  # The minimum-events rule, OUTSIDE `.s3_safe_call()`. An error here stops
+  # the item, and the item error stops `$s3_analyze()`. A skip envelope in its
+  # place would let the parent report estimates no rule has judged.
+  #
+  # Only a weight of `.HORIZON_WEIGHTS` decides the rule. The items on
+  # analysis_weight_pp and ipw compute no record and return none. Their
+  # record would otherwise replace the record of the truncated weight
+  # whenever the parent merged it later.
+  horizon <- NULL
+  if (!is.null(horizon_rule) && weight_col %in% .HORIZON_WEIGHTS) {
+    horizon <- .s3_dispatch_horizon_record(
+      enrollment,
+      weight_col,
+      follow_up,
+      horizon_rule
+    )
+  }
+  curve <- .s3_safe_call(
+    \() {
+      # Re-wrapped under the CURRENT class. A serialized R6 object keeps
+      # the method bindings it was saved with. So an analysis file from an
+      # earlier release carries no $risk_difference() at all. `own_data`
+      # skips the defensive copy, which here is the whole panel.
+      enr <- TTEEnrollment$new(
+        enrollment$data,
+        enrollment$design,
+        data_level = "trial",
+        own_data = TRUE
+      )
+      return(enr$risk_difference(
+        weight_col = weight_col,
+        n_boot = .S3_RD_N_BOOT,
+        seed = .S3_RD_SEED,
+        conf_level = conf_level
+      ))
+    },
+    slot,
+    ett_id
+  )
+  out <- .s3_rd_result(slot, curve, ett_id, enrollment$design$tstop_var)
+  if (!is.null(horizon)) {
+    out[[paste0("horizon_", estimand)]] <- horizon
+  }
+  return(out)
+}
+
+#' The `horizon` method of `.s3_ett_dispatch()`.
+#'
+#' A feasibility-horizon ETT: the horizon record of one estimand and no
+#' estimate. ITT weights give `horizon_itt` and PP weights give `horizon_pp`.
+#'
+#' @param enrollment,weight_col,ett_id,subgroup_var,horizon_rule,follow_up The
+#'   arguments of `.s3_ett_dispatch()`.
+#' @param estimand Character(1), `"itt"` or `"pp"`.
+#' @return A named list of result slots.
+#' @noRd
+.s3_dispatch_horizon_only <- function(
+  enrollment,
+  weight_col,
+  ett_id,
+  subgroup_var,
+  horizon_rule,
+  follow_up,
+  estimand
+) {
+  # Outside `.s3_safe_call()`, for the reason that
+  # `.s3_dispatch_risk_difference()` gives.
+  if (is.null(horizon_rule)) {
+    stop(
+      "The horizon method of ",
+      ett_id,
+      " needs the minimum-events rule, and the item carries none.",
+      call. = FALSE
+    )
+  }
+  # The per-level records of every subgroup variable in `subgroup_var`. A
+  # part-year ETT takes the per-level decisions of this ETT.
+  out <- setNames(
+    list(.s3_dispatch_horizon_record(
+      enrollment,
+      weight_col,
+      follow_up,
+      horizon_rule
+    )),
+    paste0("horizon_", estimand)
+  )
+  for (sv in subgroup_var) {
+    out <- c(
+      out,
+      .s3_dispatch_subgroup_records(
+        enrollment,
+        sv,
+        weight_col,
+        follow_up,
+        horizon_rule,
+        estimand
+      )
+    )
+  }
+  return(out)
+}
+
+#' The `irr_by_subgroup` method of `.s3_ett_dispatch()`.
+#'
+#' Stratified IRRs within `subgroup_var`, in a slot such as
+#' `subgroup_rd_sex_pp`. s3 calls it on the truncated weight of each estimand
+#' only.
+#'
+#' @param enrollment,weight_col,ett_id,subgroup_var,conf_level The arguments of
+#'   `.s3_ett_dispatch()`.
+#' @param horizon_rule,follow_up The arguments of `.s3_ett_dispatch()`.
+#' @param estimand Character(1), `"itt"` or `"pp"`.
+#' @return A named list of result slots.
+#' @noRd
+.s3_dispatch_irr_by_subgroup <- function(
+  enrollment,
+  weight_col,
+  ett_id,
+  subgroup_var,
+  conf_level,
+  horizon_rule,
+  follow_up,
+  estimand
+) {
+  slot <- paste0("subgroup_", subgroup_var, "_", estimand)
+  out <- setNames(
+    list(.s3_safe_call(
+      \() enrollment$irr_by_subgroup(weight_col, subgroup_var, conf_level),
+      slot,
+      ett_id
+    )),
+    slot
+  )
+  # The per-level records of the rule, OUTSIDE `.s3_safe_call()`, for the
+  # reason that `.s3_dispatch_risk_difference()` gives. The parent withholds
+  # each level that fails, in `.s3_apply_horizon_rule()`.
+  if (!is.null(horizon_rule) && weight_col %in% .HORIZON_WEIGHTS) {
+    out <- c(
+      out,
+      .s3_dispatch_subgroup_records(
+        enrollment,
+        subgroup_var,
+        weight_col,
+        follow_up,
+        horizon_rule,
+        estimand
+      )
+    )
+  }
+  return(out)
 }

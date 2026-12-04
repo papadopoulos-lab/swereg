@@ -6,6 +6,9 @@
 # note sits at the top of `R/forest_plot.R`.
 # =============================================================================
 
+# `.forest_df_row()` filters a data.table by the column `ett_id`.
+utils::globalVariables("ett_id")
+
 #' Read the estimand and the weighting a result slot name stands for.
 #'
 #' `$s3_analyze()` names its slots `<measure>_<combination>`, and
@@ -116,55 +119,10 @@
     NULL
   }
 
-  rows <- lapply(keep, function(eid) {
-    row <- est[ett_id == eid]
-    if (nrow(row) == 0L) {
-      return(NULL)
-    }
-    row <- row[1L]
-    # No stored ratio, or a stored ratio with no interval columns, no forest
-    # row. See the note above the function.
-    if (!isTRUE(row$irr_stored) || !isTRUE(row$irr_interval_stored)) {
-      return(NULL)
-    }
-
-    # `outcome_description` is spec-driven and lives on the ETT grid.
-    reported <- .plan_ett_reported(plan)
-    ett_row <- reported[ett_id == eid][1]
-    outcome_description <- if (
-      nrow(ett_row) > 0L && "outcome_description" %in% names(reported)
-    ) {
-      ett_row$outcome_description
-    } else {
-      NA_character_
-    }
-
-    grp <- if (!is.null(group_lookup)) group_lookup[[eid]] else NA_character_
-    return(data.table::data.table(
-      ett_id = eid,
-      enrollment_id = row$enrollment_id,
-      enrollment_name = row$enrollment_name,
-      outcome_name = row$outcome_name,
-      outcome_description = outcome_description,
-      outcome_role = row$outcome_role,
-      follow_up = as.integer(row$follow_up),
-      intervention_name = row$intervention_name,
-      comparator_name = row$comparator_name,
-      group_label = as.character(grp),
-      events_intervention = row$events_int,
-      py_intervention = row$py_int,
-      rate_intervention = row$rate_int,
-      events_comparator = row$events_cmp,
-      py_comparator = row$py_cmp,
-      rate_comparator = row$rate_cmp,
-      irr = row$irr,
-      lo = row$irr_lo,
-      hi = row$irr_hi,
-      pvalue = row$irr_pvalue,
-      irr_estimable = row$irr_estimable,
-      horizon_status = row$horizon_status
-    ))
-  })
+  rows <- lapply(
+    keep,
+    function(eid) .forest_df_row(plan, est, eid, group_lookup)
+  )
   rows <- Filter(Negate(is.null), rows)
   if (length(rows) == 0L) {
     return(NULL)
@@ -176,6 +134,67 @@
     out <- out[match(order_keep, ett_id)]
   }
   return(out)
+}
+
+
+#' One forest row: the stored estimate of one emulated trial
+#'
+#' @param plan A TTEPlan.
+#' @param est The `$get_estimates()` rows of one estimand and weighting.
+#' @param eid Character(1), the ETT id.
+#' @param group_lookup A named character vector from ETT id to group label, or
+#'   `NULL`.
+#' @return A one-row data.table, or `NULL` when the trial has no stored rate
+#'   ratio with an interval.
+#' @noRd
+.forest_df_row <- function(plan, est, eid, group_lookup) {
+  row <- est[ett_id == eid]
+  if (nrow(row) == 0L) {
+    return(NULL)
+  }
+  row <- row[1L]
+  # No stored ratio, or a stored ratio with no interval columns, no forest
+  # row. See the note above `.build_forest_df()`.
+  if (!isTRUE(row$irr_stored) || !isTRUE(row$irr_interval_stored)) {
+    return(NULL)
+  }
+
+  # `outcome_description` is spec-driven and lives on the ETT grid.
+  reported <- .plan_ett_reported(plan)
+  ett_row <- reported[ett_id == eid][1]
+  outcome_description <- if (
+    nrow(ett_row) > 0L && "outcome_description" %in% names(reported)
+  ) {
+    ett_row$outcome_description
+  } else {
+    NA_character_
+  }
+
+  grp <- if (!is.null(group_lookup)) group_lookup[[eid]] else NA_character_
+  return(data.table::data.table(
+    ett_id = eid,
+    enrollment_id = row$enrollment_id,
+    enrollment_name = row$enrollment_name,
+    outcome_name = row$outcome_name,
+    outcome_description = outcome_description,
+    outcome_role = row$outcome_role,
+    follow_up = as.integer(row$follow_up),
+    intervention_name = row$intervention_name,
+    comparator_name = row$comparator_name,
+    group_label = as.character(grp),
+    events_intervention = row$events_int,
+    py_intervention = row$py_int,
+    rate_intervention = row$rate_int,
+    events_comparator = row$events_cmp,
+    py_comparator = row$py_cmp,
+    rate_comparator = row$rate_cmp,
+    irr = row$irr,
+    lo = row$irr_lo,
+    hi = row$irr_hi,
+    pvalue = row$irr_pvalue,
+    irr_estimable = row$irr_estimable,
+    horizon_status = row$horizon_status
+  ))
 }
 
 

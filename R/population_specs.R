@@ -27,9 +27,7 @@
   }
   for (i in seq_along(specs)) {
     s <- specs[[i]]
-    if (
-      !is.character(s) || length(s) == 0L || any(is.na(s)) || any(!nzchar(s))
-    ) {
+    if (.population_spec_invalid(s)) {
       stop(
         "population_by_specs[[",
         i,
@@ -41,6 +39,14 @@
   # Deduplicate by canonical key
   keys <- vapply(specs, .population_spec_key, character(1))
   return(unname(specs[!duplicated(keys)]))
+}
+
+# TRUE when one population by-spec is not a non-empty character vector with
+# no NA and no empty entries.
+.population_spec_invalid <- function(s) {
+  return(
+    !is.character(s) || length(s) == 0L || any(is.na(s)) || any(!nzchar(s))
+  )
 }
 
 # Compute one batch's per-spec aggregation. Each spec produces a small

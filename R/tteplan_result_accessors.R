@@ -591,85 +591,13 @@
   tz_deviated <- .acc_slot(res, "n_trials_deviated_time_zero")
 
   rows <- lapply(.ACC_ESTIMATE_SLOTS, function(combo) {
-    tz_row <- if (identical(combo$estimand, "pp")) tz_deviated else NULL
-    # The horizon record of the estimand. Both weightings of one estimand
-    # share it, because the decision of the estimand covers both.
-    horizon <- .acc_slot(res, paste0("horizon_", combo$estimand))
-    rates_value <- .acc_slot(res, combo$rates)
-    irr_value <- .acc_slot(res, combo$irr)
-    rd_row <- .acc_slot(res, combo$rd)
-    # No slot, no row. A row of identifiers with nothing measured under them
-    # reports a combination nobody computed, and the reader cannot tell it from
-    # one that failed.
-    if (is.null(rates_value) && is.null(irr_value) && is.null(rd_row)) {
-      return(NULL)
-    }
-    rates <- .acc_rates_arms(rates_value)
-    return(data.table::data.table(
-      ett_id = as.character(ett_id),
-      enrollment_id = labels$enrollment_id,
-      enrollment_name = labels$enrollment_name,
-      outcome_var = labels$outcome_var,
-      outcome_name = labels$outcome_name,
-      outcome_role = labels$outcome_role,
-      follow_up = labels$follow_up,
-      age_group = labels$age_group,
-      intervention_name = labels$intervention_name,
-      comparator_name = labels$comparator_name,
-      estimand = combo$estimand,
-      weights = combo$weights,
-      n_events = n_events,
-      rates_stored = rates$stored,
-      events_int = rates$events_int,
-      py_int = rates$py_int,
-      rate_int = rates$rate_int,
-      events_cmp = rates$events_cmp,
-      py_cmp = rates$py_cmp,
-      rate_cmp = rates$rate_cmp,
-      events_unweighted_int = rates$events_unweighted_int,
-      py_unweighted_int = rates$py_unweighted_int,
-      events_unweighted_cmp = rates$events_unweighted_cmp,
-      py_unweighted_cmp = rates$py_unweighted_cmp,
-      n_trials_int = rates$n_trials_int,
-      n_trials_cmp = rates$n_trials_cmp,
-      n_trials_deviated_time_zero_int = .acc_num1(tz_row, "intervention"),
-      n_trials_deviated_time_zero_cmp = .acc_num1(tz_row, "comparator"),
-      persons_event_int = .acc_num1(
-        rd_row,
-        "n_persons_with_event_intervention"
-      ),
-      persons_event_cmp = .acc_num1(rd_row, "n_persons_with_event_comparator"),
-      irr = .acc_num1(irr_value, "IRR"),
-      irr_lo = .acc_num1(irr_value, "IRR_lower"),
-      irr_hi = .acc_num1(irr_value, "IRR_upper"),
-      irr_pvalue = .acc_num1(irr_value, "IRR_pvalue"),
-      irr_estimable = .acc_lgl1(irr_value, "irr_estimable"),
-      irr_stored = !is.null(irr_value),
-      irr_interval_stored = !is.null(irr_value) &&
-        all(c("IRR_lower", "IRR_upper") %in% names(irr_value)),
-      rd_stored = data.table::is.data.table(rd_row) && nrow(rd_row) > 0L,
-      rd = .acc_num1(rd_row, "rd"),
-      rd_lo = .acc_num1(rd_row, "rd_lo"),
-      rd_hi = .acc_num1(rd_row, "rd_hi"),
-      interval_status = .acc_chr1(rd_row, "interval_status"),
-      nnt = .acc_num1(rd_row, "nnt"),
-      nnt_lo = .acc_num1(rd_row, "nnt_lo"),
-      nnt_hi = .acc_num1(rd_row, "nnt_hi"),
-      nnt_direction = .acc_chr1(rd_row, "nnt_direction"),
-      n_boot = .acc_num1(rd_row, "n_boot"),
-      seed = .acc_num1(rd_row, "seed"),
-      conf_level = .acc_num1(rd_row, "conf_level"),
-      # An exempt ETT is reported to its full follow-up, whatever the rule
-      # decided. The record keeps the computed horizon for the rule
-      # diagnostic of `$get_horizon_windows()`.
-      horizon_reportable_weeks = if (
-        is.list(horizon) && isTRUE(horizon$exempt)
-      ) {
-        .acc_num1(horizon, "follow_up")
-      } else {
-        .acc_num1(horizon, "reportable_weeks")
-      },
-      horizon_status = .acc_chr1(horizon, "status")
+    return(.acc_estimate_combo_row(
+      combo,
+      res,
+      ett_id,
+      labels,
+      n_events,
+      tz_deviated
     ))
   })
   rows <- Filter(Negate(is.null), rows)
@@ -701,6 +629,116 @@
     ))
   }
   return(data.table::rbindlist(rows, use.names = TRUE))
+}
+
+
+#' The estimate row of one estimand and weighting combination of one ETT
+#'
+#' @param combo One element of `.ACC_ESTIMATE_SLOTS`.
+#' @param res The stored result of the ETT.
+#' @param ett_id Character(1), the ETT id.
+#' @param labels The labels of the ETT, from `.acc_ett_labels()`.
+#' @param n_events The stored number of events of the ETT.
+#' @param tz_deviated The stored time-zero deviation counts of the ETT.
+#' @return A one-row data.table, or `NULL` when the result holds none of the
+#'   three slots of the combination.
+#' @noRd
+.acc_estimate_combo_row <- function(
+  combo,
+  res,
+  ett_id,
+  labels,
+  n_events,
+  tz_deviated
+) {
+  tz_row <- if (identical(combo$estimand, "pp")) tz_deviated else NULL
+  # The horizon record of the estimand. Both weightings of one estimand
+  # share it, because the decision of the estimand covers both.
+  horizon <- .acc_slot(res, paste0("horizon_", combo$estimand))
+  rates_value <- .acc_slot(res, combo$rates)
+  irr_value <- .acc_slot(res, combo$irr)
+  rd_row <- .acc_slot(res, combo$rd)
+  # No slot, no row. A row of identifiers with nothing measured under them
+  # reports a combination nobody computed, and the reader cannot tell it from
+  # one that failed.
+  if (is.null(rates_value) && is.null(irr_value) && is.null(rd_row)) {
+    return(NULL)
+  }
+  rates <- .acc_rates_arms(rates_value)
+  return(data.table::data.table(
+    ett_id = as.character(ett_id),
+    enrollment_id = labels$enrollment_id,
+    enrollment_name = labels$enrollment_name,
+    outcome_var = labels$outcome_var,
+    outcome_name = labels$outcome_name,
+    outcome_role = labels$outcome_role,
+    follow_up = labels$follow_up,
+    age_group = labels$age_group,
+    intervention_name = labels$intervention_name,
+    comparator_name = labels$comparator_name,
+    estimand = combo$estimand,
+    weights = combo$weights,
+    n_events = n_events,
+    rates_stored = rates$stored,
+    events_int = rates$events_int,
+    py_int = rates$py_int,
+    rate_int = rates$rate_int,
+    events_cmp = rates$events_cmp,
+    py_cmp = rates$py_cmp,
+    rate_cmp = rates$rate_cmp,
+    events_unweighted_int = rates$events_unweighted_int,
+    py_unweighted_int = rates$py_unweighted_int,
+    events_unweighted_cmp = rates$events_unweighted_cmp,
+    py_unweighted_cmp = rates$py_unweighted_cmp,
+    n_trials_int = rates$n_trials_int,
+    n_trials_cmp = rates$n_trials_cmp,
+    n_trials_deviated_time_zero_int = .acc_num1(tz_row, "intervention"),
+    n_trials_deviated_time_zero_cmp = .acc_num1(tz_row, "comparator"),
+    persons_event_int = .acc_num1(
+      rd_row,
+      "n_persons_with_event_intervention"
+    ),
+    persons_event_cmp = .acc_num1(rd_row, "n_persons_with_event_comparator"),
+    irr = .acc_num1(irr_value, "IRR"),
+    irr_lo = .acc_num1(irr_value, "IRR_lower"),
+    irr_hi = .acc_num1(irr_value, "IRR_upper"),
+    irr_pvalue = .acc_num1(irr_value, "IRR_pvalue"),
+    irr_estimable = .acc_lgl1(irr_value, "irr_estimable"),
+    irr_stored = !is.null(irr_value),
+    irr_interval_stored = !is.null(irr_value) &&
+      all(c("IRR_lower", "IRR_upper") %in% names(irr_value)),
+    rd_stored = data.table::is.data.table(rd_row) && nrow(rd_row) > 0L,
+    rd = .acc_num1(rd_row, "rd"),
+    rd_lo = .acc_num1(rd_row, "rd_lo"),
+    rd_hi = .acc_num1(rd_row, "rd_hi"),
+    interval_status = .acc_chr1(rd_row, "interval_status"),
+    nnt = .acc_num1(rd_row, "nnt"),
+    nnt_lo = .acc_num1(rd_row, "nnt_lo"),
+    nnt_hi = .acc_num1(rd_row, "nnt_hi"),
+    nnt_direction = .acc_chr1(rd_row, "nnt_direction"),
+    n_boot = .acc_num1(rd_row, "n_boot"),
+    seed = .acc_num1(rd_row, "seed"),
+    conf_level = .acc_num1(rd_row, "conf_level"),
+    horizon_reportable_weeks = .acc_horizon_reportable(horizon),
+    horizon_status = .acc_chr1(horizon, "status")
+  ))
+}
+
+
+#' The reportable horizon of a stored horizon record, in weeks
+#'
+#' An exempt ETT is reported to its full follow-up, whatever the rule
+#' decided. The record keeps the computed horizon for the rule diagnostic of
+#' `$get_horizon_windows()`.
+#'
+#' @param horizon A stored horizon record, or `NULL`.
+#' @return A number, or `NA`.
+#' @noRd
+.acc_horizon_reportable <- function(horizon) {
+  if (is.list(horizon) && isTRUE(horizon$exempt)) {
+    return(.acc_num1(horizon, "follow_up"))
+  }
+  return(.acc_num1(horizon, "reportable_weeks"))
 }
 
 
