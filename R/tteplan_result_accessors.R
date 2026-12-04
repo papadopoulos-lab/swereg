@@ -1326,13 +1326,10 @@
     if (is.null(res) || eid %in% feasibility_ids) {
       next
     }
-    for (sv in as.character(unlist(ett$subgroup_vars[[i]]))) {
-      for (est in names(.TTE_ESTIMANDS)) {
-        if (!is.list(res[[.tte_horizon_subgroup_slot(sv, est)]])) {
-          absent <- c(absent, paste0(eid, " (", sv, ", ", est, ")"))
-        }
-      }
-    }
+    absent <- c(
+      absent,
+      .tte_subgroup_slots_absent(res, eid, ett$subgroup_vars[[i]])
+    )
   }
   if (length(absent) > 0L) {
     stop(
@@ -1348,6 +1345,27 @@
     )
   }
   return(invisible(TRUE))
+}
+
+
+#' The per-level slots that one stored ETT result lacks
+#'
+#' @param res The stored result of one ETT.
+#' @param eid Character(1), its ETT id.
+#' @param subgroup_vars The `subgroup_vars` entry of the ETT.
+#' @return Character vector, one `"<eid> (<variable>, <estimand>)"` for each
+#'   subgroup variable and estimand whose slot holds no list.
+#' @noRd
+.tte_subgroup_slots_absent <- function(res, eid, subgroup_vars) {
+  absent <- character(0)
+  for (sv in as.character(unlist(subgroup_vars))) {
+    for (est in names(.TTE_ESTIMANDS)) {
+      if (!is.list(res[[.tte_horizon_subgroup_slot(sv, est)]])) {
+        absent <- c(absent, paste0(eid, " (", sv, ", ", est, ")"))
+      }
+    }
+  }
+  return(absent)
 }
 
 

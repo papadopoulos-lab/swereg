@@ -735,32 +735,7 @@ TTEEnrollment$set(
     upper = 0.99,
     suffix = "_trunc"
   ) {
-    if (!data.table::is.data.table(data)) {
-      stop("data must be a data.table", call. = FALSE)
-    }
-    if (!is.character(weight_cols) || length(weight_cols) == 0) {
-      stop("weight_cols must be a non-empty character vector", call. = FALSE)
-    }
-    missing_cols <- setdiff(weight_cols, names(data))
-    if (length(missing_cols) > 0) {
-      stop(
-        "Columns not found in data: ",
-        paste(missing_cols, collapse = ", "),
-        call. = FALSE
-      )
-    }
-    if (
-      !is.numeric(lower) ||
-        !is.numeric(upper) ||
-        lower < 0 ||
-        upper > 1 ||
-        lower >= upper
-    ) {
-      stop(
-        "lower and upper must be numeric with 0 <= lower < upper <= 1",
-        call. = FALSE
-      )
-    }
+    .tte_check_truncation_args(data, weight_cols, lower, upper)
 
     for (col in weight_cols) {
       bounds <- stats::quantile(data[[col]], c(lower, upper), na.rm = TRUE)
@@ -771,3 +746,46 @@ TTEEnrollment$set(
     return(data)
   }
 )
+
+
+#' Stop unless the arguments of `$.truncate_weights()` are valid
+#'
+#' @param data,weight_cols,lower,upper As for `$.truncate_weights()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.tte_check_truncation_args <- function(data, weight_cols, lower, upper) {
+  if (!data.table::is.data.table(data)) {
+    stop("data must be a data.table", call. = FALSE)
+  }
+  if (!is.character(weight_cols) || length(weight_cols) == 0) {
+    stop("weight_cols must be a non-empty character vector", call. = FALSE)
+  }
+  missing_cols <- setdiff(weight_cols, names(data))
+  if (length(missing_cols) > 0) {
+    stop(
+      "Columns not found in data: ",
+      paste(missing_cols, collapse = ", "),
+      call. = FALSE
+    )
+  }
+  if (!.tte_truncation_bounds_ok(lower, upper)) {
+    stop(
+      "lower and upper must be numeric with 0 <= lower < upper <= 1",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Are the truncation bounds numeric with 0 <= lower < upper <= 1?
+#'
+#' @param lower,upper As for `$.truncate_weights()`.
+#' @return `TRUE` or `FALSE`. A comparison that gives `NA` gives `NA`.
+#' @noRd
+.tte_truncation_bounds_ok <- function(lower, upper) {
+  if (!is.numeric(lower) || !is.numeric(upper)) {
+    return(FALSE)
+  }
+  return(!(lower < 0 || upper > 1 || lower >= upper))
+}

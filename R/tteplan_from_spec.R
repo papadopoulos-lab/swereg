@@ -92,33 +92,7 @@ tteplan_from_spec_and_registrystudy <- function(
   dir_tteplan_cp <- CandidatePath$new(candidate_dir_tteplan, "dir_tteplan")
   dir_results_cp <- CandidatePath$new(candidate_dir_results, "dir_results")
 
-  # Read the spec YAML from the resolved spec directory. If spec_version
-  # wasn't supplied, we don't yet know which file to read -- require it.
-  if (is.null(spec_version)) {
-    stop(
-      "`spec_version` must be supplied (e.g. \"v003\") so the spec YAML filename can be built.",
-      call. = FALSE
-    )
-  }
-  spec_dir <- dir_spec_cp$resolve()
-  spec_path <- file.path(spec_dir, filename_spec(spec_version))
-  if (!file.exists(spec_path)) {
-    stop("Spec YAML not found: ", spec_path, call. = FALSE)
-  }
-  spec <- tteplan_read_spec(spec_path)
-  yaml_version <- spec$study$implementation$version
-  if (!identical(yaml_version, spec_version)) {
-    stop(
-      "spec_version mismatch: argument was '",
-      spec_version,
-      "' but the YAML at ",
-      spec_path,
-      " has implementation.version = '",
-      yaml_version %||% "NULL",
-      "'",
-      call. = FALSE
-    )
-  }
+  spec <- .tteplan_read_spec_version(dir_spec_cp, spec_version)
 
   if (is.null(project_id)) {
     project_id <- spec$study$implementation$project_prefix
@@ -147,48 +121,11 @@ tteplan_from_spec_and_registrystudy <- function(
   # $s1_generate_enrollments_and_ipw() runs the same assertion on the
   # files it is about to read.
   .assert_skeleton_store(study, skeleton_files, check_skeletons)
-  skeleton_created_at <- NULL
-  # Extract the batch number from the first skeleton file so we can go
-  # through the study's load_skeleton() API (which unwraps Skeleton R6,
-  # falls back to legacy bare-dt files, and restores over-allocation).
-  .first_batch_number <- function(path) {
-    m <- regmatches(
-      basename(path),
-      regexec("skeleton_(\\d+)\\.qs2$", basename(path))
-    )[[1]]
-    if (length(m) < 2L) {
-      return(NA_integer_)
-    }
-    return(as.integer(m[[2]]))
-  }
-  .load_first_skeleton_dt <- function() {
-    batch_num <- .first_batch_number(skeleton_files[1])
-    if (is.na(batch_num)) {
-      # Unusual filename -- fall back to a raw qs2_read + unwrap
-      obj <- qs2_read(skeleton_files[1])
-      if (inherits(obj, "Skeleton")) {
-        return(list(data = obj$data, created_at = obj$created_at))
-      }
-      return(list(data = obj, created_at = attr(obj, "created_at")))
-    }
-    sk <- study$load_skeleton(batch_num)
-    if (is.null(sk)) {
-      stop("Skeleton file not found: ", skeleton_files[1], call. = FALSE)
-    }
-    return(list(data = sk$data, created_at = sk$created_at))
-  }
-
-  if (file.exists(skeleton_files[1])) {
-    first <- .load_first_skeleton_dt()
-    tteplan_validate_spec(spec, first$data)
-    skeleton_created_at <- first$created_at
-    rm(first)
-  } else {
-    # No skeleton is validated, so the prevalent-user check in
-    # tteplan_validate_spec() does not run. Say so, rather than let a silent
-    # build read as a clean one.
-    message("prevalent-user check skipped: no skeleton loaded")
-  }
+  skeleton_created_at <- .tteplan_validate_first_skeleton(
+    study,
+    skeleton_files,
+    spec
+  )
 
   # Both design values come from the spec, and only from the spec.
   plan <- TTEPlan$new(
@@ -212,20 +149,7 @@ tteplan_from_spec_and_registrystudy <- function(
     as.integer(n_skeleton_files)
   }
 
-  if (!is.null(study$expected_skeleton_file_count)) {
-    plan$expected_skeleton_file_count <- study$expected_skeleton_file_count
-  }
-  if (is.function(study$summary_table)) {
-    plan$code_registry <- study$summary_table()
-  }
-  # Distinct persons, not distinct skeleton IDs: on a matched-set study one
-  # person can hold several skeleton IDs.
-  n_persons <- .tte_study_n_persons(study)
-  if (!is.null(n_persons)) {
-    plan$expected_n_ids <- n_persons
-  } else if (!is.null(study$n_ids)) {
-    plan$expected_n_ids <- study$n_ids
-  }
+  .tteplan_copy_study_counts(plan, study)
 
   # Provenance timestamps
   plan$registry_study_created_at <- study$created_at
@@ -246,6 +170,146 @@ tteplan_from_spec_and_registrystudy <- function(
   }
 
   return(plan)
+}
+
+
+#' Read the spec YAML of one version from the spec directory
+#'
+#' @param dir_spec_cp The [CandidatePath] of the spec directory.
+#' @param spec_version Character(1), the version, or `NULL`.
+#' @return The spec list from [tteplan_read_spec()]. The function stops when
+#'   `spec_version` is `NULL`, when the file does not exist, or when the
+#'   version of the YAML is not `spec_version`.
+#' @noRd
+.tteplan_read_spec_version <- function(dir_spec_cp, spec_version) {
+  # Read the spec YAML from the resolved spec directory. If spec_version
+  # wasn't supplied, we don't yet know which file to read -- require it.
+  if (is.null(spec_version)) {
+    stop(
+      "`spec_version` must be supplied (e.g. \"v003\") so the spec YAML filename can be built.",
+      call. = FALSE
+    )
+  }
+  spec_dir <- dir_spec_cp$resolve()
+  spec_path <- file.path(spec_dir, filename_spec(spec_version))
+  if (!file.exists(spec_path)) {
+    stop("Spec YAML not found: ", spec_path, call. = FALSE)
+  }
+  spec <- tteplan_read_spec(spec_path)
+  yaml_version <- spec$study$implementation$version
+  if (!identical(yaml_version, spec_version)) {
+    stop(
+      "spec_version mismatch: argument was '",
+      spec_version,
+      "' but the YAML at ",
+      spec_path,
+      " has implementation.version = '",
+      yaml_version %||% "NULL",
+      "'",
+      call. = FALSE
+    )
+  }
+  return(spec)
+}
+
+
+#' The batch number in the name of a skeleton file
+#'
+#' @param path Character(1), the path of a skeleton file.
+#' @return Integer(1), the `<n>` of `skeleton_<n>.qs2`, or `NA` for any other
+#'   name.
+#' @noRd
+.tteplan_skeleton_batch_number <- function(path) {
+  m <- regmatches(
+    basename(path),
+    regexec("skeleton_(\\d+)\\.qs2$", basename(path))
+  )[[1]]
+  if (length(m) < 2L) {
+    return(NA_integer_)
+  }
+  return(as.integer(m[[2]]))
+}
+
+
+#' The data and the creation time of the first skeleton file
+#'
+#' The function reads the file through `study$load_skeleton()`, which unwraps
+#' a Skeleton, reads a legacy data.table file and restores the
+#' over-allocation. A file with another name than `skeleton_<n>.qs2` is read
+#' with `qs2_read()`.
+#'
+#' @param study The study of [tteplan_from_spec_and_registrystudy()].
+#' @param skeleton_files Character vector of skeleton files.
+#' @return A list with `data` and `created_at`.
+#' @noRd
+.tteplan_load_first_skeleton <- function(study, skeleton_files) {
+  batch_num <- .tteplan_skeleton_batch_number(skeleton_files[1])
+  if (is.na(batch_num)) {
+    # Unusual filename -- fall back to a raw qs2_read + unwrap
+    obj <- qs2_read(skeleton_files[1])
+    if (inherits(obj, "Skeleton")) {
+      return(list(data = obj$data, created_at = obj$created_at))
+    }
+    return(list(data = obj, created_at = attr(obj, "created_at")))
+  }
+  sk <- study$load_skeleton(batch_num)
+  if (is.null(sk)) {
+    stop("Skeleton file not found: ", skeleton_files[1], call. = FALSE)
+  }
+  return(list(data = sk$data, created_at = sk$created_at))
+}
+
+
+#' Validate the spec on the first skeleton file
+#'
+#' When the first skeleton file exists, the function runs
+#' [tteplan_validate_spec()] on its data. When the file does not exist, it
+#' gives the message `prevalent-user check skipped: no skeleton loaded`.
+#'
+#' @param study The study of [tteplan_from_spec_and_registrystudy()].
+#' @param skeleton_files Character vector of skeleton files.
+#' @param spec The spec list.
+#' @return The creation time of the first skeleton file, or `NULL`.
+#' @noRd
+.tteplan_validate_first_skeleton <- function(study, skeleton_files, spec) {
+  skeleton_created_at <- NULL
+  if (file.exists(skeleton_files[1])) {
+    first <- .tteplan_load_first_skeleton(study, skeleton_files)
+    tteplan_validate_spec(spec, first$data)
+    skeleton_created_at <- first$created_at
+    rm(first)
+  } else {
+    # No skeleton is validated, so the prevalent-user check in
+    # tteplan_validate_spec() does not run. Say so, rather than let a silent
+    # build read as a clean one.
+    message("prevalent-user check skipped: no skeleton loaded")
+  }
+  return(skeleton_created_at)
+}
+
+
+#' Copy the expected counts and the code registry of a study to a plan
+#'
+#' @param plan A [TTEPlan]. The function changes it in place.
+#' @param study The study of [tteplan_from_spec_and_registrystudy()].
+#' @return `invisible(NULL)`.
+#' @noRd
+.tteplan_copy_study_counts <- function(plan, study) {
+  if (!is.null(study$expected_skeleton_file_count)) {
+    plan$expected_skeleton_file_count <- study$expected_skeleton_file_count
+  }
+  if (is.function(study$summary_table)) {
+    plan$code_registry <- study$summary_table()
+  }
+  # Distinct persons, not distinct skeleton IDs: on a matched-set study one
+  # person can hold several skeleton IDs.
+  n_persons <- .tte_study_n_persons(study)
+  if (!is.null(n_persons)) {
+    plan$expected_n_ids <- n_persons
+  } else if (!is.null(study$n_ids)) {
+    plan$expected_n_ids <- study$n_ids
+  }
+  return(invisible(NULL))
 }
 
 

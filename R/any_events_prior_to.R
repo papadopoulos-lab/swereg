@@ -177,15 +177,7 @@ any_events_prior_to <- function(x, window_excluding_wk0 = 104L, isoyearweek) {
 #' @return Logical vector of the same length as `x`.
 #' @noRd
 .any_prior_in_spans <- function(x, window_excluding_wk0, first, last) {
-  w <- window_excluding_wk0
-  if (!is.numeric(w) || length(w) != 1L || is.na(w) || w < 0 ||
-    (is.finite(w) && w != round(w))) {
-    stop(
-      "window_excluding_wk0 MUST be one whole number of weeks, 0 or more, ",
-      "or Inf for a lifetime window",
-      call. = FALSE
-    )
-  }
+  .any_prior_check_window(window_excluding_wk0)
   n <- length(x)
   if (n == 0L) {
     return(logical(0))
@@ -213,4 +205,37 @@ any_events_prior_to <- function(x, window_excluding_wk0 = 104L, isoyearweek) {
     out[!out & cn[idx] > cn[lo]] <- NA
   }
   return(out)
+}
+
+
+#' Stop unless a window is one whole number of weeks
+#'
+#' @param w The `window_excluding_wk0` of `.any_prior_in_spans()`.
+#' @return `invisible(NULL)`.
+#' @noRd
+.any_prior_check_window <- function(w) {
+  if (!.any_prior_window_ok(w)) {
+    stop(
+      "window_excluding_wk0 MUST be one whole number of weeks, 0 or more, ",
+      "or Inf for a lifetime window",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Is a window one whole number of weeks, 0 or more, or Inf?
+#'
+#' @param w The `window_excluding_wk0` of `.any_prior_in_spans()`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.any_prior_window_ok <- function(w) {
+  if (!is.numeric(w) || length(w) != 1L || is.na(w)) {
+    return(FALSE)
+  }
+  if (w < 0) {
+    return(FALSE)
+  }
+  return(!(is.finite(w) && w != round(w)))
 }

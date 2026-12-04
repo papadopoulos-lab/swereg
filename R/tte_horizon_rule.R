@@ -762,21 +762,7 @@
   # Pass 1, then pass 2. The source of a part-year ETT is never part-year.
   for (eid in c(ett_ids[!part], ett_ids[part])) {
     res <- results_ett[[eid]]
-    for (est in names(.TTE_ESTIMANDS)) {
-      rec <- res[[paste0("horizon_", est)]]
-      if (!is.list(rec) || !is.logical(rec$withheld) || is.na(rec$withheld)) {
-        stop(
-          "s3_analyze(): ETT ",
-          eid,
-          " has no decision of the minimum-events rule for the ",
-          .TTE_ESTIMANDS[[est]],
-          " estimand. Its risk-difference worker failed or was skipped, ",
-          "so its estimates cannot be reported. Fix the cause and rerun ",
-          "$s3_analyze().",
-          call. = FALSE
-        )
-      }
-    }
+    .s3_assert_horizon_decided(res, eid)
     src <- sources[[eid]]
     src_res <- if (is.null(src)) NULL else results_ett[[src$ett_id]]
     if (!is.null(src)) {
@@ -788,18 +774,59 @@
         "s3_analyze()"
       )
     }
-    res$horizon_itt <- .tte_horizon_follow_pp(res$horizon_pp, res$horizon_itt)
-    for (est in names(.TTE_ESTIMANDS)) {
-      rec <- res[[paste0("horizon_", est)]]
-      if (rec$withheld && !isTRUE(rec$exempt)) {
-        res <- .tte_horizon_withhold(res, est, rec)
-      }
-    }
+    res <- .s3_withhold_ett_estimands(res)
     # The per-level rule, after the rule of the whole ETT.
     res <- .s3_apply_subgroup_rule(res, eid, src, src_res, "s3_analyze()")
     results_ett[[eid]] <- res
   }
   return(results_ett)
+}
+
+
+#' Stop when one ETT result has no horizon decision for an estimand
+#'
+#' @param res The stored result of one ETT.
+#' @param eid Character(1), its ETT id, for the message.
+#' @return `invisible(NULL)`.
+#' @noRd
+.s3_assert_horizon_decided <- function(res, eid) {
+  for (est in names(.TTE_ESTIMANDS)) {
+    rec <- res[[paste0("horizon_", est)]]
+    if (!is.list(rec) || !is.logical(rec$withheld) || is.na(rec$withheld)) {
+      stop(
+        "s3_analyze(): ETT ",
+        eid,
+        " has no decision of the minimum-events rule for the ",
+        .TTE_ESTIMANDS[[est]],
+        " estimand. Its risk-difference worker failed or was skipped, ",
+        "so its estimates cannot be reported. Fix the cause and rerun ",
+        "$s3_analyze().",
+        call. = FALSE
+      )
+    }
+  }
+  return(invisible(NULL))
+}
+
+
+#' Withhold each estimand of one ETT result that the rule withholds
+#'
+#' The intention-to-treat record first takes the per-protocol decision,
+#' through `.tte_horizon_follow_pp()`. An exempt record withholds nothing.
+#'
+#' @param res The stored result of one ETT, with a decision for each
+#'   estimand.
+#' @return `res`, with every withheld estimand withheld.
+#' @noRd
+.s3_withhold_ett_estimands <- function(res) {
+  res$horizon_itt <- .tte_horizon_follow_pp(res$horizon_pp, res$horizon_itt)
+  for (est in names(.TTE_ESTIMANDS)) {
+    rec <- res[[paste0("horizon_", est)]]
+    if (rec$withheld && !isTRUE(rec$exempt)) {
+      res <- .tte_horizon_withhold(res, est, rec)
+    }
+  }
+  return(res)
 }
 
 
