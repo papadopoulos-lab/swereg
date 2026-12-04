@@ -114,40 +114,71 @@
       next
     }
     on_sheet[i] <- TRUE
-    fmt <- .sensitivity_row_fmt(m, "")
-    irr <- fmt[["IRR"]]
-    ci <- fmt[["95% CI"]]
-    if (isTRUE(m$withheld)) {
-      out$irr_ci[i] <- "NE"
-    } else if (!is.na(irr)) {
-      out$irr_ci[i] <- if (is.na(ci)) irr else paste0(irr, " (", ci, ")")
-    }
-    out$py_int[i] <- fmt[["PY (int)"]]
-    out$py_cmp[i] <- fmt[["PY (cmp)"]]
+    out <- .summary_irr_fill(out, i, m)
     rd_cells[[i]] <- .rd_sheet_cells(rd_row)
   }
   if (!.results_has_rd(rd_cells[on_sheet])) {
     return(out)
   }
   for (i in which(on_sheet)) {
-    cells <- rd_cells[[i]]
-    if (is.finite(cells[[1]]) && is.finite(cells[[2]])) {
-      out$events[i] <- paste(
-        .summary_count(cells[[1]]),
-        "/",
-        .summary_count(cells[[2]])
-      )
-    }
-    # A risk difference with a point and no interval, as where an arm has no
-    # event, reads `NE`, as a withheld one does and as on the forest figure.
-    if (isTRUE(attr(cells, "withheld"))) {
-      out$rd[i] <- "NE"
-    } else if (is.finite(cells[[3]])) {
-      out$rd[i] <- if (is.na(cells[[4]])) {
-        "NE"
-      } else {
-        paste0(.summary_signed(cells[[3]]), " (", cells[[4]], ")")
-      }
+    out <- .summary_rd_fill(out, i, rd_cells[[i]])
+  }
+  return(out)
+}
+
+
+#' The ratio and person-year cells of one ETT, in `.summary_estimand_cells()`
+#'
+#' A ratio that the minimum-events rule withheld reads `NE`.
+#'
+#' @param out The cells, as `.summary_estimand_cells()` returns them.
+#' @param i The position of the ETT.
+#' @param m The measurements of the ETT, from
+#'   `.sensitivity_row_measurements()`.
+#' @return `out`, with the ratio cell and the person-years of the ETT set.
+#' @noRd
+.summary_irr_fill <- function(out, i, m) {
+  fmt <- .sensitivity_row_fmt(m, "")
+  irr <- fmt[["IRR"]]
+  ci <- fmt[["95% CI"]]
+  if (isTRUE(m$withheld)) {
+    out$irr_ci[i] <- "NE"
+  } else if (!is.na(irr)) {
+    out$irr_ci[i] <- if (is.na(ci)) irr else paste0(irr, " (", ci, ")")
+  }
+  out$py_int[i] <- fmt[["PY (int)"]]
+  out$py_cmp[i] <- fmt[["PY (cmp)"]]
+  return(out)
+}
+
+
+#' The event and risk-difference cells of one ETT, in
+#' `.summary_estimand_cells()`
+#'
+#' @param out The cells, as `.summary_estimand_cells()` returns them.
+#' @param i The position of the ETT.
+#' @param cells The risk-difference cells of the ETT, from
+#'   `.rd_sheet_cells()`.
+#' @return `out`, with the event counts and the risk difference of the ETT
+#'   set.
+#' @noRd
+.summary_rd_fill <- function(out, i, cells) {
+  if (is.finite(cells[[1]]) && is.finite(cells[[2]])) {
+    out$events[i] <- paste(
+      .summary_count(cells[[1]]),
+      "/",
+      .summary_count(cells[[2]])
+    )
+  }
+  # A risk difference with a point and no interval, as where an arm has no
+  # event, reads `NE`, as a withheld one does and as on the forest figure.
+  if (isTRUE(attr(cells, "withheld"))) {
+    out$rd[i] <- "NE"
+  } else if (is.finite(cells[[3]])) {
+    out$rd[i] <- if (is.na(cells[[4]])) {
+      "NE"
+    } else {
+      paste0(.summary_signed(cells[[3]]), " (", cells[[4]], ")")
     }
   }
   return(out)

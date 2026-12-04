@@ -461,12 +461,7 @@ TTEPlan$set(
   "public",
   "recompute_baselines",
   function(output_dir = NULL, enrollment_ids = NULL, force = FALSE) {
-    if (is.null(output_dir)) {
-      output_dir <- self$output_dir
-    }
-    if (is.null(output_dir)) {
-      stop("output_dir is not set. Pass it as an argument.", call. = FALSE)
-    }
+    output_dir <- .rb_output_dir(self, output_dir)
     if (
       is.null(self$results_enrollment) ||
         length(self$results_enrollment) == 0L
@@ -502,65 +497,14 @@ TTEPlan$set(
       # `adherence`, and it is recomputed too. A stored `adherence = NULL`
       # is present, so it does not count. `.baseline_panel_is_stale()` stays
       # the panel rule, unchanged.
-      if (
-        !force &&
-          !.baseline_panel_is_stale(prev) &&
-          !.tte_adherence_missing(prev)
-      ) {
+      if (.rb_panel_current(prev, force)) {
         n_skipped <- n_skipped + 1L
         next
       }
-      enr_rows <- ett[ett$enrollment_id == eid]
-      if (nrow(enr_rows) == 0L) {
+      new_result <- .rb_new_result(self, eid, prev, ett, output_dir)
+      if (is.null(new_result)) {
         next
       }
-      analysis_files <- file.path(output_dir, enr_rows$file_analysis)
-      present <- file.exists(analysis_files)
-      if (!any(present)) {
-        warning(
-          "No analysis files found on disk for enrollment ",
-          eid,
-          call. = FALSE
-        )
-        next
-      }
-      analysis_files <- analysis_files[present]
-      sizes <- file.size(analysis_files)
-      smallest <- which.min(sizes)
-      analysis_path <- analysis_files[smallest]
-      raw_path <- file.path(output_dir, enr_rows$file_raw[1])
-      new_result <- .s3_enrollment_worker(
-        analysis_path = analysis_path,
-        raw_path = raw_path,
-        enrollment_id = eid,
-        n_threads = data.table::getDTthreads(),
-        arm_labels = .lookup_arm_labels(self$spec, eid)
-      )
-      # Carry forward every field the worker did not return. The key is
-      # ABSENCE from `new_result`, not `NA` in it. `fill_summary` is the field
-      # this protects. s1 measures it and the s3 worker never sees it.
-      # `$export_tables()` reads it for the "Table S1 Missing data" sheet.
-      if (!is.null(prev)) {
-        for (k in setdiff(names(prev), names(new_result))) {
-          new_result[[k]] <- prev[[k]]
-        }
-      }
-      # This version ran the recompute, so it replaces the carried s3 stamp.
-      # `swereg_version_s2` comes back from the worker, read off the file.
-      # A stamp carried forward keeps every version it holds, in the form s3
-      # stores.
-      if (!is.null(new_result[["swereg_version_s2"]])) {
-        new_result[["swereg_version_s2"]] <- .s2_version_union(
-          new_result[["swereg_version_s2"]]
-        )
-      }
-      new_result[["swereg_version_s3"]] <- as.character(utils::packageVersion(
-        "swereg"
-      ))
-      # The panel now comes from the analysis file of the current s1 and s2
-      # runs, so it takes their stamps, as s3 sets them.
-      new_result[["s1_run_id"]] <- self$s1_run_id
-      new_result[["s2_run_id"]] <- .tte_s2_run_of(enr_rows[present][smallest])
       self$results_enrollment[[eid]] <- new_result
       n_recomputed <- n_recomputed + 1L
     }
@@ -574,3 +518,109 @@ TTEPlan$set(
     return(invisible(self))
   }
 )
+
+
+#' The directory of the analysis files of `$recompute_baselines()`
+#'
+#' @param self The plan.
+#' @param output_dir The argument of the method, or `NULL` for
+#'   `self$output_dir`.
+#' @return The directory. Stops when neither one is set.
+#' @noRd
+.rb_output_dir <- function(self, output_dir) {
+  if (is.null(output_dir)) {
+    output_dir <- self$output_dir
+  }
+  if (is.null(output_dir)) {
+    stop("output_dir is not set. Pass it as an argument.", call. = FALSE)
+  }
+  return(output_dir)
+}
+
+
+#' Whether `$recompute_baselines()` skips the stored result of an enrollment
+#'
+#' The result is current when `force` is `FALSE`, its baseline panel is not
+#' stale, and it holds the adherence table.
+#'
+#' @param prev The stored result of the enrollment, or `NULL`.
+#' @param force The `force` argument of the method.
+#' @return `TRUE` when the method skips the enrollment.
+#' @noRd
+.rb_panel_current <- function(prev, force) {
+  return(
+    !force &&
+      !.baseline_panel_is_stale(prev) &&
+      !.tte_adherence_missing(prev)
+  )
+}
+
+
+#' The refreshed baseline result of one enrollment in `$recompute_baselines()`
+#'
+#' Runs the s3 enrollment worker on the smallest analysis file of the
+#' enrollment. The result keeps every field of `prev` that the worker did not
+#' return. It takes the stamps of this version and of the s1 and s2 runs.
+#'
+#' @param self The plan.
+#' @param eid The enrollment id.
+#' @param prev The stored result of the enrollment, or `NULL`.
+#' @param ett The reported ETTs of the plan.
+#' @param output_dir The directory of the analysis files.
+#' @return The new result, or `NULL` when the enrollment has no reported ETT
+#'   or no analysis file on disk. The second case warns.
+#' @noRd
+.rb_new_result <- function(self, eid, prev, ett, output_dir) {
+  enr_rows <- ett[ett$enrollment_id == eid]
+  if (nrow(enr_rows) == 0L) {
+    return(NULL)
+  }
+  analysis_files <- file.path(output_dir, enr_rows$file_analysis)
+  present <- file.exists(analysis_files)
+  if (!any(present)) {
+    warning(
+      "No analysis files found on disk for enrollment ",
+      eid,
+      call. = FALSE
+    )
+    return(NULL)
+  }
+  analysis_files <- analysis_files[present]
+  sizes <- file.size(analysis_files)
+  smallest <- which.min(sizes)
+  analysis_path <- analysis_files[smallest]
+  raw_path <- file.path(output_dir, enr_rows$file_raw[1])
+  new_result <- .s3_enrollment_worker(
+    analysis_path = analysis_path,
+    raw_path = raw_path,
+    enrollment_id = eid,
+    n_threads = data.table::getDTthreads(),
+    arm_labels = .lookup_arm_labels(self$spec, eid)
+  )
+  # Carry forward every field the worker did not return. The key is
+  # ABSENCE from `new_result`, not `NA` in it. `fill_summary` is the field
+  # this protects. s1 measures it and the s3 worker never sees it.
+  # `$export_tables()` reads it for the "Table S1 Missing data" sheet.
+  if (!is.null(prev)) {
+    for (k in setdiff(names(prev), names(new_result))) {
+      new_result[[k]] <- prev[[k]]
+    }
+  }
+  # This version ran the recompute, so it replaces the carried s3 stamp.
+  # `swereg_version_s2` comes back from the worker, read off the file.
+  # A stamp carried forward keeps every version it holds, in the form s3
+  # stores.
+  if (!is.null(new_result[["swereg_version_s2"]])) {
+    new_result[["swereg_version_s2"]] <- .s2_version_union(
+      new_result[["swereg_version_s2"]]
+    )
+  }
+  new_result[["swereg_version_s3"]] <- as.character(utils::packageVersion(
+    "swereg"
+  ))
+  # The panel now comes from the analysis file of the current s1 and s2
+  # runs, so it takes their stamps, as s3 sets them.
+  new_result[["s1_run_id"]] <- self$s1_run_id
+  new_result[["s2_run_id"]] <- .tte_s2_run_of(enr_rows[present][smallest])
+  return(new_result)
+}

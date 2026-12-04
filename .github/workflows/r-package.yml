@@ -18,20 +18,18 @@ jobs:
       # The shared workflow takes the distro of the P3M URL from the codename of the runner.
       cran-snapshot: "2026-07-23"
 
-      # 24 is the exact measured ceiling in R/ today. Seven expressions are at 24
+      # 23 is the exact measured ceiling in R/ today. Five expressions are at 23
       # against lintr's default of 15:
-      #   - TTEPlan$s3_feasibility() in R/r6_tteplan_feasibility.R
-      #   - TTEPlan$recompute_baselines() in R/r6_tteplan_results.R
-      #   - .ds_diff_enrollments() in R/reload_spec.R
-      #   - .tte_est_irr_by_subgroup() in R/tte_estimation.R
-      #   - .tte_enrollment_exempt_problems() in R/tteplan_check_spec.R
-      #   - .tte_canonical_needed_cols() in R/tteplan_s1a_worker.R
-      #   - .summary_estimand_cells() in R/tteplan_summary_sheet.R
-      # 64 expressions in all exceed that default, as dev/cc36_check.R reports
+      #   - .any_prior_in_spans() in R/any_events_prior_to.R
+      #   - the private TTEEnrollment$.truncate_weights() in R/r6_tteenrollment_weighting.R
+      #   - .s3_apply_horizon_rule() in R/tte_horizon_rule.R
+      #   - tteplan_from_spec_and_registrystudy() in R/tteplan_from_spec.R
+      #   - .tte_assert_subgroup_records_present() in R/tteplan_result_accessors.R
+      # 57 expressions in all exceed that default, as dev/cc36_check.R reports
       # them. Do not round this number up. The gate permits today's worst case
-      # and fails on any increase. An expression MUST NOT grow past 24.
+      # and fails on any increase. An expression MUST NOT grow past 23.
       #
       # This number cannot detect its own staleness. The gate checks every
       # lint-allowlist entry for staleness. It has no such check here, so
-      # re-measure the ceiling whenever one of those 64 expressions changes.
-      max-cyclocomp: 24
+      # re-measure the ceiling whenever one of those 57 expressions changes.
+      max-cyclocomp: 23

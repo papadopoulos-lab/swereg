@@ -97,20 +97,95 @@
 # registry diagnosis/medication flags that no enrollment touches).
 .tte_canonical_needed_cols <- function(spec, enrollment_specs, all_cols) {
   needed <- c("id", "isoyearweek", "isoyear")
-  add_source <- function(impl) {
-    if (!is.null(impl$source_variable)) {
-      needed <<- c(needed, impl$source_variable)
-    }
-    if (
-      !is.null(impl$source_variable_combined) &&
-        impl$source_variable_combined %in% all_cols
-    ) {
-      needed <<- c(needed, impl$source_variable_combined)
-    }
-    if (!is.null(impl$variable)) {
-      return(needed <<- c(needed, impl$variable))
-    }
+  needed <- .tte_needed_enrollment_cols(needed, enrollment_specs)
+  for (enr in spec$enrollments) {
+    needed <- .tte_needed_rule_cols(
+      needed,
+      enr$additional_inclusion %||% list(),
+      all_cols
+    )
+    needed <- .tte_needed_rule_cols(
+      needed,
+      enr$additional_exclusion %||% list(),
+      all_cols
+    )
   }
+  # The global inclusion criteria. `.tte_build_exclusion_specs()` reads its
+  # source variable from the skeleton, and this function ends with an
+  # `intersect()` against the columns the canonical holds. A source variable
+  # missing here is therefore dropped in silence, and the eligibility filter
+  # then sees no column at all.
+  needed <- .tte_needed_rule_cols(
+    needed,
+    spec[["inclusion_criteria"]][["criteria"]] %||% list(),
+    all_cols
+  )
+  needed <- .tte_needed_rule_cols(
+    needed,
+    spec$exclusion_criteria %||% list(),
+    all_cols
+  )
+  needed <- .tte_needed_rule_cols(
+    needed,
+    spec$confounders %||% list(),
+    all_cols
+  )
+  needed <- .tte_needed_rule_cols(needed, spec$outcomes %||% list(), all_cols)
+  return(intersect(unique(needed), all_cols))
+}
+
+
+#' The source columns of a list of rules, in `.tte_canonical_needed_cols()`
+#'
+#' @param needed The columns found so far.
+#' @param rules A list of rules, each with an `implementation` block.
+#' @param all_cols The columns of the skeleton.
+#' @return `needed`, with the columns of each rule added, in list order.
+#' @noRd
+.tte_needed_rule_cols <- function(needed, rules, all_cols) {
+  for (rule in rules) {
+    needed <- .tte_needed_add_source(needed, rule$implementation, all_cols)
+  }
+  return(needed)
+}
+
+
+#' The source columns of one rule, in `.tte_canonical_needed_cols()`
+#'
+#' Adds the source variable, the combined source variable when the skeleton
+#' holds it, and the variable of the implementation of one rule, in that
+#' order.
+#'
+#' @param needed The columns found so far.
+#' @param impl The `implementation` block of one rule, or `NULL`.
+#' @param all_cols The columns of the skeleton.
+#' @return `needed`, with the columns of the rule added.
+#' @noRd
+.tte_needed_add_source <- function(needed, impl, all_cols) {
+  if (!is.null(impl$source_variable)) {
+    needed <- c(needed, impl$source_variable)
+  }
+  if (
+    !is.null(impl$source_variable_combined) &&
+      impl$source_variable_combined %in% all_cols
+  ) {
+    needed <- c(needed, impl$source_variable_combined)
+  }
+  if (!is.null(impl$variable)) {
+    needed <- c(needed, impl$variable)
+  }
+  return(needed)
+}
+
+
+#' The treatment and observation columns, in `.tte_canonical_needed_cols()`
+#'
+#' @param needed The columns found so far.
+#' @param enrollment_specs The enrollment specs of the batch.
+#' @return `needed`, with the treatment variable and the observation column
+#'   of each enrollment added.
+#' @noRd
+.tte_needed_enrollment_cols <- function(needed, enrollment_specs) {
   for (es in enrollment_specs) {
     if (!is.null(es$treatment_impl$variable)) {
       needed <- c(needed, es$treatment_impl$variable)
@@ -120,32 +195,7 @@
     # the cache allow-list at all.
     needed <- c(needed, .tte_observed_column(es$design$observed_var))
   }
-  for (enr in spec$enrollments) {
-    for (ae in enr$additional_inclusion %||% list()) {
-      add_source(ae$implementation)
-    }
-    for (ec in enr$additional_exclusion %||% list()) {
-      add_source(ec$implementation)
-    }
-  }
-  # The global inclusion criteria. `.tte_build_exclusion_specs()` reads its
-  # source variable from the skeleton, and this function ends with an
-  # `intersect()` against the columns the canonical holds. A source variable
-  # missing here is therefore dropped in silence, and the eligibility filter
-  # then sees no column at all.
-  for (ic in spec[["inclusion_criteria"]][["criteria"]] %||% list()) {
-    add_source(ic$implementation)
-  }
-  for (ec in spec$exclusion_criteria %||% list()) {
-    add_source(ec$implementation)
-  }
-  for (conf in spec$confounders %||% list()) {
-    add_source(conf$implementation)
-  }
-  for (out in spec$outcomes %||% list()) {
-    add_source(out$implementation)
-  }
-  return(intersect(unique(needed), all_cols))
+  return(needed)
 }
 
 # --- internal: multi-enrollment scout worker (sub-step s1a) -----------------

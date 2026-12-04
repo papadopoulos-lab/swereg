@@ -146,7 +146,7 @@
   enr_ids <- unique(c(names(enr), unique(ett$enrollment_id)))
   enr_ids <- enr_ids[enr_ids %in% ett$enrollment_id]
   years <- setdiff(names(tab), c("Outcome", "#", "Comparison"))
-  outcome <- .overview_fill_down(tab$Outcome)
+  outcome <- .overview_fill_down_na(tab$Outcome)
   outcomes <- unique(outcome)
   pivot <- function(src) {
     return(.overview_pivot(src, outcome, outcomes, length(enr_ids), years))

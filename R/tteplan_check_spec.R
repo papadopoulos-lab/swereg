@@ -948,14 +948,10 @@ tteplan_check_spec <- function(spec_path) {
       next
     }
     value <- e[[key]]
-    if (is.logical(value) && length(value) == 1L && !is.na(value)) {
+    if (.tte_exempt_value_ok(value)) {
       next
     }
-    shown <- if (is.atomic(value) && length(value) == 1L && is.na(value)) {
-      "NA"
-    } else {
-      .tte_spec_value_show(value)
-    }
+    shown <- .tte_exempt_value_show(value)
     found <- c(
       found,
       list(list(
@@ -977,6 +973,30 @@ tteplan_check_spec <- function(spec_path) {
     )
   }
   return(found)
+}
+
+
+#' Whether a `minimum_events_rule_exempt` value is one logical
+#'
+#' @param value The value of the key.
+#' @return `TRUE` for one logical that is not `NA`, else `FALSE`.
+#' @noRd
+.tte_exempt_value_ok <- function(value) {
+  return(is.logical(value) && length(value) == 1L && !is.na(value))
+}
+
+
+#' A `minimum_events_rule_exempt` value as the problem message shows it
+#'
+#' @param value The value of the key.
+#' @return `"NA"` for one atomic `NA`, else the text of
+#'   `.tte_spec_value_show()`.
+#' @noRd
+.tte_exempt_value_show <- function(value) {
+  if (is.atomic(value) && length(value) == 1L && is.na(value)) {
+    return("NA")
+  }
+  return(.tte_spec_value_show(value))
 }
 
 

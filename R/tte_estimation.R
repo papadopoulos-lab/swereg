@@ -768,10 +768,77 @@ utils::globalVariables("..keep_cols")
   # Local bindings (avoid R CMD check NSE notes)
   event <- NULL # nolint
 
+  .tte_irr_sg_check(self, weight_col, subgroup_var)
+  design <- self$design
+  data <- self$data
+
+  treatment_var <- design$treatment_var
+  # Split on the baseline level. See .tte_subgroup_col().
+  sg_col <- .tte_subgroup_col(data, subgroup_var)
+  n_na <- data[is.na(get(sg_col)), .N]
+  d <- data[!is.na(get(sg_col))]
+  sg_levels <- sort(unique(d[[sg_col]]))
+  if (length(sg_levels) < 2L) {
+    stop(
+      "subgroup_var '",
+      subgroup_var,
+      "' must have >= 2 non-NA levels.",
+      call. = FALSE
+    )
+  }
+
+  fit_one <- function(subset, level_label) {
+    return(.tte_irr_sg_fit(
+      subset,
+      level_label,
+      treatment_var,
+      weight_col,
+      design,
+      conf_level
+    ))
+  }
+  rows <- list(fit_one(data, "all"))
+  for (lv in sg_levels) {
+    rows[[length(rows) + 1L]] <- fit_one(
+      d[get(sg_col) == lv],
+      as.character(lv)
+    )
+  }
+  out <- data.table::rbindlist(rows)
+
+  emt <- tryCatch(
+    self$effect_modification_test(weight_col, subgroup_var, conf_level),
+    error = function(e) NULL
+  )
+  data.table::setattr(
+    out,
+    "em_pvalue",
+    if (is.null(emt)) NA_real_ else emt$p_value
+  )
+  data.table::setattr(
+    out,
+    "ratio_of_irrs",
+    if (is.null(emt)) NA_real_ else emt$ratio_of_irrs
+  )
+  data.table::setattr(out, "n_na_subgroup", n_na)
+  data.table::setattr(out, "swereg_type", "irr_by_subgroup")
+  return(out)
+}
+
+
+#' The input checks of `.tte_est_irr_by_subgroup()`
+#'
+#' Stops unless the data is at the trial level and holds the weight column,
+#' the subgroup variable and the event column. A weight of the inverse
+#' probability of treatment alone stops after per-protocol censoring.
+#'
+#' @inheritParams .tte_est_irr_by_subgroup
+#' @return `NULL`, invisibly.
+#' @noRd
+.tte_irr_sg_check <- function(self, weight_col, subgroup_var) {
   if (self$data_level != "trial") {
     stop("irr_by_subgroup() requires trial level data.", call. = FALSE)
   }
-  design <- self$design
   data <- self$data
   if (!weight_col %in% names(data)) {
     stop("weight_col '", weight_col, "' not found in data", call. = FALSE)
@@ -801,118 +868,107 @@ utils::globalVariables("..keep_cols")
       call. = FALSE
     )
   }
+  return(invisible(NULL))
+}
 
-  treatment_var <- design$treatment_var
-  # Split on the baseline level. See .tte_subgroup_col().
-  sg_col <- .tte_subgroup_col(data, subgroup_var)
-  n_na <- data[is.na(get(sg_col)), .N]
-  d <- data[!is.na(get(sg_col))]
-  sg_levels <- sort(unique(d[[sg_col]]))
-  if (length(sg_levels) < 2L) {
-    stop(
-      "subgroup_var '",
-      subgroup_var,
-      "' must have >= 2 non-NA levels.",
+
+#' The row of a stratum with no fit, in `.tte_est_irr_by_subgroup()`
+#'
+#' @param level_label The label of the stratum.
+#' @param ev_n The event counts by arm, or `NULL` for `NA` counts.
+#' @return A data.table with one row and `NA` estimates.
+#' @noRd
+.tte_irr_sg_na_row <- function(level_label, ev_n = NULL) {
+  if (is.null(ev_n)) {
+    ev_n <- list(intervention = NA_real_, comparator = NA_real_)
+  }
+  return(data.table::data.table(
+    level = level_label,
+    IRR = NA_real_,
+    IRR_lower = NA_real_,
+    IRR_upper = NA_real_,
+    IRR_pvalue = NA_real_,
+    warn = TRUE,
+    events_intervention = ev_n$intervention,
+    events_comparator = ev_n$comparator,
+    model_formula = NA_character_
+  ))
+}
+
+
+#' The fit of one stratum, in `.tte_est_irr_by_subgroup()`
+#'
+#' A stratum needs both treatment arms and at least one event in each arm.
+#' Zero events in one arm causes separation, so the function checks it before
+#' the fit. A stratum that fails the check, or whose fit fails, warns and
+#' gives the row of `.tte_irr_sg_na_row()`.
+#'
+#' @param subset The rows of the stratum.
+#' @param level_label The label of the stratum.
+#' @param treatment_var The treatment column of the design.
+#' @param design The design of the enrollment.
+#' @inheritParams .tte_est_irr_by_subgroup
+#' @return A data.table with one row.
+#' @noRd
+.tte_irr_sg_fit <- function(
+  subset,
+  level_label,
+  treatment_var,
+  weight_col,
+  design,
+  conf_level
+) {
+  # Need both treatment arms AND >= 1 event in EACH arm. Zero events in
+  # one arm causes separation (infinite IRR), not a clean error, so
+  # preflight it rather than relying on the fit to fail.
+  ev_by_arm <- subset[,
+    sum(event, na.rm = TRUE),
+    by = c(treatment_var)
+  ]
+  if (nrow(ev_by_arm) < 2L || any(ev_by_arm$V1 == 0L)) {
+    warning(
+      "irr_by_subgroup: stratum '",
+      level_label,
+      "' has no events in one or both treatment arms; returning NA.",
       call. = FALSE
     )
-  }
-
-  na_row <- function(level_label, ev_n = NULL) {
-    if (is.null(ev_n)) {
-      ev_n <- list(intervention = NA_real_, comparator = NA_real_)
-    }
-    return(data.table::data.table(
-      level = level_label,
-      IRR = NA_real_,
-      IRR_lower = NA_real_,
-      IRR_upper = NA_real_,
-      IRR_pvalue = NA_real_,
-      warn = TRUE,
-      events_intervention = ev_n$intervention,
-      events_comparator = ev_n$comparator,
-      model_formula = NA_character_
+    return(.tte_irr_sg_na_row(
+      level_label,
+      .tte_arm_event_counts(ev_by_arm, treatment_var)
     ))
   }
-  fit_one <- function(subset, level_label) {
-    # Need both treatment arms AND >= 1 event in EACH arm. Zero events in
-    # one arm causes separation (infinite IRR), not a clean error, so
-    # preflight it rather than relying on the fit to fail.
-    ev_by_arm <- subset[,
-      sum(event, na.rm = TRUE),
-      by = c(treatment_var)
-    ]
-    if (nrow(ev_by_arm) < 2L || any(ev_by_arm$V1 == 0L)) {
+  r <- tryCatch(
+    .tte_fit_irr(subset, weight_col, design, conf_level),
+    error = function(e) {
       warning(
-        "irr_by_subgroup: stratum '",
+        "irr_by_subgroup: fit failed for stratum '",
         level_label,
-        "' has no events in one or both treatment arms; returning NA.",
+        "': ",
+        conditionMessage(e),
         call. = FALSE
       )
-      return(na_row(
-        level_label,
-        .tte_arm_event_counts(ev_by_arm, treatment_var)
-      ))
+      return(NULL)
     }
-    r <- tryCatch(
-      .tte_fit_irr(subset, weight_col, design, conf_level),
-      error = function(e) {
-        warning(
-          "irr_by_subgroup: fit failed for stratum '",
-          level_label,
-          "': ",
-          conditionMessage(e),
-          call. = FALSE
-        )
-        return(NULL)
-      }
-    )
-    if (is.null(r)) {
-      return(na_row(level_label))
-    }
-    # Each row names its own fit. `.tte_fit_irr()` counts the distinct values
-    # of the time terms in the rows it fits, so a stratum can take a different
-    # time term from the whole cohort. The NA row of `.tte_fit_irr()` names
-    # no formula.
-    mf <- attr(r, "model_formula")
-    return(data.table::data.table(
-      level = level_label,
-      IRR = r$IRR,
-      IRR_lower = r$IRR_lower,
-      IRR_upper = r$IRR_upper,
-      IRR_pvalue = r$IRR_pvalue,
-      warn = r$warn,
-      events_intervention = r$events_intervention,
-      events_comparator = r$events_comparator,
-      model_formula = if (is.null(mf)) NA_character_ else deparse1(mf)
-    ))
+  )
+  if (is.null(r)) {
+    return(.tte_irr_sg_na_row(level_label))
   }
-
-  rows <- list(fit_one(data, "all"))
-  for (lv in sg_levels) {
-    rows[[length(rows) + 1L]] <- fit_one(
-      d[get(sg_col) == lv],
-      as.character(lv)
-    )
-  }
-  out <- data.table::rbindlist(rows)
-
-  emt <- tryCatch(
-    self$effect_modification_test(weight_col, subgroup_var, conf_level),
-    error = function(e) NULL
-  )
-  data.table::setattr(
-    out,
-    "em_pvalue",
-    if (is.null(emt)) NA_real_ else emt$p_value
-  )
-  data.table::setattr(
-    out,
-    "ratio_of_irrs",
-    if (is.null(emt)) NA_real_ else emt$ratio_of_irrs
-  )
-  data.table::setattr(out, "n_na_subgroup", n_na)
-  data.table::setattr(out, "swereg_type", "irr_by_subgroup")
-  return(out)
+  # Each row names its own fit. `.tte_fit_irr()` counts the distinct values
+  # of the time terms in the rows it fits, so a stratum can take a different
+  # time term from the whole cohort. The NA row of `.tte_fit_irr()` names
+  # no formula.
+  mf <- attr(r, "model_formula")
+  return(data.table::data.table(
+    level = level_label,
+    IRR = r$IRR,
+    IRR_lower = r$IRR_lower,
+    IRR_upper = r$IRR_upper,
+    IRR_pvalue = r$IRR_pvalue,
+    warn = r$warn,
+    events_intervention = r$events_intervention,
+    events_comparator = r$events_comparator,
+    model_formula = if (is.null(mf)) NA_character_ else deparse1(mf)
+  ))
 }
 
 

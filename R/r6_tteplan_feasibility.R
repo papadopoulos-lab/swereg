@@ -197,40 +197,9 @@ TTEPlan$set(
 
     # One item per ETT and estimand. The file, the weight, the follow-up and
     # the rule come from the resolver that `$s3_analyze()` calls.
-    items <- list()
-    item_map <- list()
-    for (i in seq_len(nrow(ett))) {
-      r <- .tte_s3_resolve_ett(ett, i, output_dir, horizon_rule, self$spec)
-      sg_vars <- if ("subgroup_vars" %in% names(ett)) {
-        as.character(unlist(ett$subgroup_vars[[i]]))
-      } else {
-        character(0)
-      }
-      for (est in names(r$estimands)) {
-        # The per-protocol item also judges each subgroup level. The
-        # intention-to-treat estimate follows the per-protocol decision.
-        items[[length(items) + 1L]] <- list(
-          analysis_path = r$estimands[[est]]$path,
-          ett_id = r$ett_id,
-          n_threads = n_threads,
-          weight_col = r$estimands[[est]]$weight,
-          follow_up = r$follow_up,
-          horizon_rule = r$rule,
-          subgroup_vars = if (est == "pp") sg_vars else character(0)
-        )
-        item_map[[length(item_map) + 1L]] <- list(
-          ett_id = r$ett_id,
-          estimand = est
-        )
-      }
-    }
-    names(items) <- vapply(
-      item_map,
-      function(m) {
-        return(paste(m$ett_id, m$estimand, sep = "__"))
-      },
-      character(1)
-    )
+    built <- .s3f_items(ett, output_dir, horizon_rule, self$spec, n_threads)
+    items <- built$items
+    item_map <- built$item_map
 
     # One baseline item per enrollment, as s3 builds it.
     enr_ids <- unique(ett$enrollment_id)
@@ -262,62 +231,10 @@ TTEPlan$set(
       names(baselines) <- enr_ids
     }
 
-    records <- list()
-    for (j in seq_along(item_map)) {
-      m <- item_map[[j]]
-      rec <- recs[[j]]
-      if (!is.list(rec) || !is.logical(rec$withheld) || is.na(rec$withheld)) {
-        stop(
-          where,
-          ": ETT ",
-          m$ett_id,
-          " has no decision of the minimum-events rule for the ",
-          .TTE_ESTIMANDS[[m$estimand]],
-          " estimand. Its worker failed. Fix the cause and rerun ",
-          "$s3_feasibility().",
-          call. = FALSE
-        )
-      }
-      if (is.null(records[[m$ett_id]])) {
-        records[[m$ett_id]] <- list()
-      }
-      records[[m$ett_id]][[m$estimand]] <- rec
-    }
-
+    records <- .s3f_records(recs, item_map, where)
     # A part-year ETT takes the per-protocol decision of its source ETT, as
-    # in `$s3_analyze()`. Pass 1 covers every other ETT, and pass 2 the
-    # part-year ETTs.
-    sources <- .tte_horizon_sources(ett)
-    part <- names(records) %in% names(sources)
-    for (eid in c(names(records)[!part], names(records)[part])) {
-      src <- sources[[eid]]
-      if (!is.null(src)) {
-        records[[eid]]$pp <- .tte_horizon_from_source(
-          records[[eid]]$pp,
-          records[[src$ett_id]]$pp,
-          eid,
-          src,
-          where
-        )
-        # Each subgroup level takes the decision of the same level of the
-        # source, as in `$s3_analyze()`.
-        for (sv in names(records[[eid]]$pp$subgroups)) {
-          records[[eid]]$pp$subgroups[[sv]] <-
-            .tte_horizon_subgroup_from_source(
-              records[[eid]]$pp$subgroups[[sv]],
-              records[[src$ett_id]]$pp$subgroups[[sv]],
-              eid,
-              src,
-              sv,
-              where
-            )
-        }
-      }
-      records[[eid]]$itt <- .tte_horizon_follow_pp(
-        records[[eid]]$pp,
-        records[[eid]]$itt
-      )
-    }
+    # in `$s3_analyze()`.
+    records <- .s3f_apply_sources(records, ett, where)
 
     self$feasibility <- list(
       records = records,
@@ -337,6 +254,140 @@ TTEPlan$set(
     return(invisible(self))
   }
 )
+
+
+#' The worker items of `$s3_feasibility()`
+#'
+#' Builds one item per ETT and estimand. The per-protocol item also holds the
+#' subgroup variables of the ETT.
+#'
+#' @param ett The ETT table of the plan.
+#' @param output_dir The directory of the analysis files.
+#' @param horizon_rule The minimum-events rule of the spec.
+#' @param spec The spec of the plan.
+#' @param n_threads The data.table threads of each worker.
+#' @return A list: `items`, named `<ett_id>__<estimand>`, and `item_map`,
+#'   which holds the ETT id and the estimand of each item.
+#' @noRd
+.s3f_items <- function(ett, output_dir, horizon_rule, spec, n_threads) {
+  items <- list()
+  item_map <- list()
+  for (i in seq_len(nrow(ett))) {
+    r <- .tte_s3_resolve_ett(ett, i, output_dir, horizon_rule, spec)
+    sg_vars <- if ("subgroup_vars" %in% names(ett)) {
+      as.character(unlist(ett$subgroup_vars[[i]]))
+    } else {
+      character(0)
+    }
+    for (est in names(r$estimands)) {
+      # The per-protocol item also judges each subgroup level. The
+      # intention-to-treat estimate follows the per-protocol decision.
+      items[[length(items) + 1L]] <- list(
+        analysis_path = r$estimands[[est]]$path,
+        ett_id = r$ett_id,
+        n_threads = n_threads,
+        weight_col = r$estimands[[est]]$weight,
+        follow_up = r$follow_up,
+        horizon_rule = r$rule,
+        subgroup_vars = if (est == "pp") sg_vars else character(0)
+      )
+      item_map[[length(item_map) + 1L]] <- list(
+        ett_id = r$ett_id,
+        estimand = est
+      )
+    }
+  }
+  names(items) <- vapply(
+    item_map,
+    function(m) {
+      return(paste(m$ett_id, m$estimand, sep = "__"))
+    },
+    character(1)
+  )
+  return(list(items = items, item_map = item_map))
+}
+
+
+#' The records of `$s3_feasibility()`, by ETT and estimand
+#'
+#' Stops when a worker returned no decision of the minimum-events rule.
+#'
+#' @param recs The worker results, in the order of `item_map`.
+#' @param item_map The ETT id and the estimand of each item.
+#' @param where The name of the method, for the error message.
+#' @return A list keyed by ETT id, then by estimand.
+#' @noRd
+.s3f_records <- function(recs, item_map, where) {
+  records <- list()
+  for (j in seq_along(item_map)) {
+    m <- item_map[[j]]
+    rec <- recs[[j]]
+    if (!is.list(rec) || !is.logical(rec$withheld) || is.na(rec$withheld)) {
+      stop(
+        where,
+        ": ETT ",
+        m$ett_id,
+        " has no decision of the minimum-events rule for the ",
+        .TTE_ESTIMANDS[[m$estimand]],
+        " estimand. Its worker failed. Fix the cause and rerun ",
+        "$s3_feasibility().",
+        call. = FALSE
+      )
+    }
+    if (is.null(records[[m$ett_id]])) {
+      records[[m$ett_id]] <- list()
+    }
+    records[[m$ett_id]][[m$estimand]] <- rec
+  }
+  return(records)
+}
+
+
+#' The source decisions of the part-year ETTs in `$s3_feasibility()`
+#'
+#' A part-year ETT takes the per-protocol decision of its source ETT, as in
+#' `$s3_analyze()`. Pass 1 covers every other ETT, and pass 2 the part-year
+#' ETTs. The intention-to-treat record follows the per-protocol decision.
+#'
+#' @param records The records, keyed by ETT id, then by estimand.
+#' @param ett The ETT table of the plan.
+#' @param where The name of the method, for the error message.
+#' @return `records`, with the decisions applied.
+#' @noRd
+.s3f_apply_sources <- function(records, ett, where) {
+  sources <- .tte_horizon_sources(ett)
+  part <- names(records) %in% names(sources)
+  for (eid in c(names(records)[!part], names(records)[part])) {
+    src <- sources[[eid]]
+    if (!is.null(src)) {
+      records[[eid]]$pp <- .tte_horizon_from_source(
+        records[[eid]]$pp,
+        records[[src$ett_id]]$pp,
+        eid,
+        src,
+        where
+      )
+      # Each subgroup level takes the decision of the same level of the
+      # source, as in `$s3_analyze()`.
+      for (sv in names(records[[eid]]$pp$subgroups)) {
+        records[[eid]]$pp$subgroups[[sv]] <-
+          .tte_horizon_subgroup_from_source(
+            records[[eid]]$pp$subgroups[[sv]],
+            records[[src$ett_id]]$pp$subgroups[[sv]],
+            eid,
+            src,
+            sv,
+            where
+          )
+      }
+    }
+    records[[eid]]$itt <- .tte_horizon_follow_pp(
+      records[[eid]]$pp,
+      records[[eid]]$itt
+    )
+  }
+  return(records)
+}
 
 
 #' Worker of `$s3_feasibility()`: the decision of one ETT and one estimand

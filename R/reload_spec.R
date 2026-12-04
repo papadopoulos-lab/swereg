@@ -434,126 +434,176 @@
       ps(sprintf("enrollments[%s]", id), "<present>", "<removed>")
       next
     }
-    if (!identical(o_old$additional_inclusion, o_new$additional_inclusion)) {
-      ps(
-        sprintf("enrollments[%s]$additional_inclusion", id),
-        "<changed>",
-        "<changed>"
-      )
-    }
-    if (!identical(o_old$additional_exclusion, o_new$additional_exclusion)) {
-      ps(
-        sprintf("enrollments[%s]$additional_exclusion", id),
-        "<changed>",
-        "<changed>"
-      )
-    }
-    if (
-      !identical(o_old$treatment$implementation, o_new$treatment$implementation)
-    ) {
-      ps(
-        sprintf("enrollments[%s]$treatment$implementation", id),
-        "<changed>",
-        "<changed>"
-      )
-    }
-    # The observation encoding and both arm tolerances are structural. Each
-    # one changes who is enrolled and when they are censored, so a cached run
-    # cannot be refreshed with the new value.
-    if (!identical(o_old$observed_var, o_new$observed_var)) {
-      ps(
-        sprintf("enrollments[%s]$observed_var", id),
-        .ds_observed_var(o_old$observed_var),
-        .ds_observed_var(o_new$observed_var)
-      )
-    }
-    for (k in c(
-      "intervention_tolerance_weeks",
-      "comparator_tolerance_weeks"
-    )) {
-      # A plan saved before the observation contract carries no tolerance at
-      # all. Read that as the default of 0 weeks, which is what it meant, so
-      # an upgrade alone does not report a structural change.
-      a <- o_old[[k]] %||% 0L
-      b <- o_new[[k]] %||% 0L
-      if (!identical(a, b)) {
-        ps(sprintf("enrollments[%s]$%s", id, k), a, b)
-      }
-    }
-    if (!identical(o_old$name, o_new$name)) {
-      pc(sprintf("enrollments[%s]$name", id), o_old$name, o_new$name)
-    }
-    if (!identical(o_old[["family"]], o_new[["family"]])) {
-      pc(
-        sprintf("enrollments[%s]$family", id),
-        o_old[["family"]],
-        o_new[["family"]]
-      )
-    }
-    a <- isTRUE(o_old[["minimum_events_rule_exempt"]])
-    b <- isTRUE(o_new[["minimum_events_rule_exempt"]])
-    if (!identical(a, b)) {
-      pc(
-        sprintf("enrollments[%s]$minimum_events_rule_exempt", id),
-        a,
-        paste0(b, " (rerun $s3_analyze(); s1 and s2 output stays valid)")
-      )
-    }
-    if (!identical(o_old$treatment$description, o_new$treatment$description)) {
-      pc(
-        sprintf("enrollments[%s]$treatment$description", id),
-        o_old$treatment$description,
-        o_new$treatment$description
-      )
-    }
-    if (!identical(o_old$treatment[["name"]], o_new$treatment[["name"]])) {
-      pc(
-        sprintf("enrollments[%s]$treatment$name", id),
-        o_old$treatment[["name"]],
-        o_new$treatment[["name"]]
-      )
-    }
-    arm_keys <- c("intervention", "comparator")
-    for (k in arm_keys) {
-      a <- o_old$treatment$arms[[k]]
-      b <- o_new$treatment$arms[[k]]
-      if (!identical(a, b)) {
-        pc(sprintf("enrollments[%s]$treatment$arms$%s", id, k), a, b)
-      }
-    }
-    .ds_residual(
-      o_old$treatment$arms,
-      o_new$treatment$arms,
-      arm_keys,
-      sprintf("enrollments[%s]$treatment$arms$", id),
-      ps
-    )
-    .ds_residual(
-      o_old$treatment,
-      o_new$treatment,
-      c("arms", "description", "implementation", "name"),
-      sprintf("enrollments[%s]$treatment$", id),
-      ps
-    )
-    .ds_residual(
-      o_old,
-      o_new,
-      c(
-        "id",
-        "name",
-        "family",
-        "minimum_events_rule_exempt",
-        "observed_var",
-        "intervention_tolerance_weeks",
-        "comparator_tolerance_weeks",
-        "additional_inclusion",
-        "additional_exclusion",
-        "treatment"
-      ),
-      sprintf("enrollments[%s]$", id),
-      ps
+    .ds_diff_enrollment_structural(id, o_old, o_new, ps)
+    .ds_diff_enrollment_cosmetic(id, o_old, o_new, pc)
+    .ds_diff_enrollment_residual(id, o_old, o_new, ps)
+  }
+  return(invisible(NULL))
+}
+
+
+#' The structural differences of one enrollment, in `.ds_diff_enrollments()`
+#'
+#' The additional inclusion and exclusion, the treatment implementation, the
+#' observation encoding and both arm tolerances. Each one changes who is
+#' enrolled or when they are censored.
+#'
+#' @param id The enrollment id.
+#' @param o_old,o_new The old and the new enrollment.
+#' @param ps The function that records a structural difference.
+#' @return `NULL`, invisibly.
+#' @noRd
+.ds_diff_enrollment_structural <- function(id, o_old, o_new, ps) {
+  if (!identical(o_old$additional_inclusion, o_new$additional_inclusion)) {
+    ps(
+      sprintf("enrollments[%s]$additional_inclusion", id),
+      "<changed>",
+      "<changed>"
     )
   }
+  if (!identical(o_old$additional_exclusion, o_new$additional_exclusion)) {
+    ps(
+      sprintf("enrollments[%s]$additional_exclusion", id),
+      "<changed>",
+      "<changed>"
+    )
+  }
+  if (
+    !identical(o_old$treatment$implementation, o_new$treatment$implementation)
+  ) {
+    ps(
+      sprintf("enrollments[%s]$treatment$implementation", id),
+      "<changed>",
+      "<changed>"
+    )
+  }
+  # The observation encoding and both arm tolerances are structural. Each
+  # one changes who is enrolled and when they are censored, so a cached run
+  # cannot be refreshed with the new value.
+  if (!identical(o_old$observed_var, o_new$observed_var)) {
+    ps(
+      sprintf("enrollments[%s]$observed_var", id),
+      .ds_observed_var(o_old$observed_var),
+      .ds_observed_var(o_new$observed_var)
+    )
+  }
+  for (k in c(
+    "intervention_tolerance_weeks",
+    "comparator_tolerance_weeks"
+  )) {
+    # A plan saved before the observation contract carries no tolerance at
+    # all. Read that as the default of 0 weeks, which is what it meant, so
+    # an upgrade alone does not report a structural change.
+    a <- o_old[[k]] %||% 0L
+    b <- o_new[[k]] %||% 0L
+    if (!identical(a, b)) {
+      ps(sprintf("enrollments[%s]$%s", id, k), a, b)
+    }
+  }
+  return(invisible(NULL))
+}
+
+
+#' The cosmetic differences of one enrollment, in `.ds_diff_enrollments()`
+#'
+#' The labels of the enrollment, its minimum-events exemption and the labels
+#' of its treatment and arms.
+#'
+#' @param id The enrollment id.
+#' @param o_old,o_new The old and the new enrollment.
+#' @param pc The function that records a cosmetic difference.
+#' @return `NULL`, invisibly.
+#' @noRd
+.ds_diff_enrollment_cosmetic <- function(id, o_old, o_new, pc) {
+  if (!identical(o_old$name, o_new$name)) {
+    pc(sprintf("enrollments[%s]$name", id), o_old$name, o_new$name)
+  }
+  if (!identical(o_old[["family"]], o_new[["family"]])) {
+    pc(
+      sprintf("enrollments[%s]$family", id),
+      o_old[["family"]],
+      o_new[["family"]]
+    )
+  }
+  a <- isTRUE(o_old[["minimum_events_rule_exempt"]])
+  b <- isTRUE(o_new[["minimum_events_rule_exempt"]])
+  if (!identical(a, b)) {
+    pc(
+      sprintf("enrollments[%s]$minimum_events_rule_exempt", id),
+      a,
+      paste0(b, " (rerun $s3_analyze(); s1 and s2 output stays valid)")
+    )
+  }
+  if (!identical(o_old$treatment$description, o_new$treatment$description)) {
+    pc(
+      sprintf("enrollments[%s]$treatment$description", id),
+      o_old$treatment$description,
+      o_new$treatment$description
+    )
+  }
+  if (!identical(o_old$treatment[["name"]], o_new$treatment[["name"]])) {
+    pc(
+      sprintf("enrollments[%s]$treatment$name", id),
+      o_old$treatment[["name"]],
+      o_new$treatment[["name"]]
+    )
+  }
+  arm_keys <- c("intervention", "comparator")
+  for (k in arm_keys) {
+    a <- o_old$treatment$arms[[k]]
+    b <- o_new$treatment$arms[[k]]
+    if (!identical(a, b)) {
+      pc(sprintf("enrollments[%s]$treatment$arms$%s", id, k), a, b)
+    }
+  }
+  return(invisible(NULL))
+}
+
+
+#' The unclassified differences of one enrollment, in `.ds_diff_enrollments()`
+#'
+#' Each key that no rule classifies is a structural difference: under the
+#' arms, under the treatment, and under the enrollment.
+#'
+#' @param id The enrollment id.
+#' @param o_old,o_new The old and the new enrollment.
+#' @param ps The function that records a structural difference.
+#' @return `NULL`, invisibly.
+#' @noRd
+.ds_diff_enrollment_residual <- function(id, o_old, o_new, ps) {
+  arm_keys <- c("intervention", "comparator")
+  .ds_residual(
+    o_old$treatment$arms,
+    o_new$treatment$arms,
+    arm_keys,
+    sprintf("enrollments[%s]$treatment$arms$", id),
+    ps
+  )
+  .ds_residual(
+    o_old$treatment,
+    o_new$treatment,
+    c("arms", "description", "implementation", "name"),
+    sprintf("enrollments[%s]$treatment$", id),
+    ps
+  )
+  .ds_residual(
+    o_old,
+    o_new,
+    c(
+      "id",
+      "name",
+      "family",
+      "minimum_events_rule_exempt",
+      "observed_var",
+      "intervention_tolerance_weeks",
+      "comparator_tolerance_weeks",
+      "additional_inclusion",
+      "additional_exclusion",
+      "treatment"
+    ),
+    sprintf("enrollments[%s]$", id),
+    ps
+  )
   return(invisible(NULL))
 }
 

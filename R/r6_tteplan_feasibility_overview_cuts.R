@@ -8,7 +8,7 @@
 #' @return `outcome`, with each `NA` after the first row replaced by the
 #'   value of the row above.
 #' @noRd
-.overview_fill_down <- function(outcome) {
+.overview_fill_down_na <- function(outcome) {
   for (i in seq_along(outcome)) {
     if (is.na(outcome[i]) && i > 1L) {
       outcome[i] <- outcome[i - 1L]
