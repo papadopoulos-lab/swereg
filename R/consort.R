@@ -1555,13 +1555,7 @@
 ) {
   .require_consort_stack(eid)
 
-  arms <- .lookup_arm_labels(plan$spec, eid)
-  intervention_label <- if (!is.null(arms)) {
-    arms[["intervention"]]
-  } else {
-    "intervention"
-  }
-  comparator_label <- if (!is.null(arms)) arms[["comparator"]] else "comparator"
+  arm_labels <- .consort_sidecar_arm_labels(.lookup_arm_labels(plan$spec, eid))
   observed_crits <- if (!is.null(ec$attrition)) {
     unique(as.character(ec$attrition$criterion))
   } else {
@@ -1574,40 +1568,21 @@
   )
   # Which steps head the "Not meeting inclusion criteria" group. The spec says
   # it; a column-name prefix does not.
-  enr <- NULL
-  for (e in (plan$spec$enrollments %||% list())) {
-    if (isTRUE(e$id == eid)) {
-      enr <- e
-      break
-    }
-  }
+  enr <- .consort_sidecar_enrollment(plan$spec$enrollments, eid)
 
   # Single source of truth: the diagram and the attrition sheet both render
   # from this one flow. `NULL` baselines when the stage has not run.
   baselines <- tryCatch(plan$get_baselines(), error = function(e) NULL)
   flow <- .plan_cohort_flow(plan, eid, ec = ec, baselines = baselines)
 
-  dot <- tryCatch(
-    .build_consort_dot(
-      flow = flow,
-      eid = eid,
-      label = label,
-      intervention_label = intervention_label,
-      comparator_label = comparator_label,
-      criterion_labels = criterion_labels,
-      inclusion_steps = .tte_inclusion_step_names(plan$spec, enr),
-      period_width = plan$period_width
-    ),
-    error = function(e) {
-      warning(
-        "CONSORT DOT build failed for enrollment ",
-        eid,
-        ": ",
-        conditionMessage(e),
-        call. = FALSE
-      )
-      return(NULL)
-    }
+  dot <- .consort_sidecar_dot(
+    flow = flow,
+    eid = eid,
+    label = label,
+    arm_labels = arm_labels,
+    criterion_labels = criterion_labels,
+    inclusion_steps = .tte_inclusion_step_names(plan$spec, enr),
+    period_width = plan$period_width
   )
   if (is.null(dot)) {
     return(NULL)
@@ -1628,6 +1603,75 @@
   png_path <- file.path(output_dir, paste0(img_basename, ".png"))
   pdf_path <- file.path(output_dir, paste0(img_basename, ".pdf"))
 
+  if (!.consort_sidecar_render(dot, png_path, pdf_path, eid)) {
+    return(NULL)
+  }
+
+  return(invisible(list(png = png_path, pdf = pdf_path)))
+}
+
+# The arm labels of the CONSORT diagram, from the result of
+# `.lookup_arm_labels()`. Without arm labels the labels are "intervention" and
+# "comparator".
+.consort_sidecar_arm_labels <- function(arms) {
+  intervention_label <- if (!is.null(arms)) {
+    arms[["intervention"]]
+  } else {
+    "intervention"
+  }
+  comparator_label <- if (!is.null(arms)) arms[["comparator"]] else "comparator"
+  return(list(intervention = intervention_label, comparator = comparator_label))
+}
+
+# The first spec enrollment whose `id` is `eid`, or NULL.
+.consort_sidecar_enrollment <- function(enrollments, eid) {
+  for (e in (enrollments %||% list())) {
+    if (isTRUE(e$id == eid)) {
+      return(e)
+    }
+  }
+  return(NULL)
+}
+
+# The Graphviz DOT text of the CONSORT diagram. A build that stops gives a
+# warning that names `eid`, and the function returns NULL.
+.consort_sidecar_dot <- function(
+  flow,
+  eid,
+  label,
+  arm_labels,
+  criterion_labels,
+  inclusion_steps,
+  period_width
+) {
+  return(tryCatch(
+    .build_consort_dot(
+      flow = flow,
+      eid = eid,
+      label = label,
+      intervention_label = arm_labels$intervention,
+      comparator_label = arm_labels$comparator,
+      criterion_labels = criterion_labels,
+      inclusion_steps = inclusion_steps,
+      period_width = period_width
+    ),
+    error = function(e) {
+      warning(
+        "CONSORT DOT build failed for enrollment ",
+        eid,
+        ": ",
+        conditionMessage(e),
+        call. = FALSE
+      )
+      return(NULL)
+    }
+  ))
+}
+
+# Renders `dot` to the PNG file `png_path` and the PDF file `pdf_path`.
+# Returns TRUE when both render. A render that stops gives a warning that
+# names `eid`, and the function returns FALSE.
+.consort_sidecar_render <- function(dot, png_path, pdf_path, eid) {
   rendered <- tryCatch(
     {
       g <- DiagrammeR::grViz(dot)
@@ -1647,11 +1691,7 @@
       return(FALSE)
     }
   )
-  if (!isTRUE(rendered)) {
-    return(NULL)
-  }
-
-  return(invisible(list(png = png_path, pdf = pdf_path)))
+  return(isTRUE(rendered))
 }
 
 # (Legacy `.write_consort_flowchart()` and `.write_consort_text()` helpers

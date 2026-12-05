@@ -19,7 +19,7 @@
   last <- overall[nrow(overall)]
   baselines <- plan$get_baselines()
   n_baseline <- .baseline_count(baselines, eid, "n_baseline")
-  fmt <- function(x) format(x, big.mark = ",")
+  fmt <- .enrollment_summary_fmt
   parts <- c(
     sprintf(
       "Cohort: %s unique persons contributed %s sequential trial enrollments (intervention: %s / comparator: %s person-trials).",
@@ -32,20 +32,7 @@
   # The true post-draw count comes from the `matching` counts slot (enrolled
   # intervention + comparator person-trials), NOT from n_baseline.
   if (!is.null(ec$matching)) {
-    m <- ec$matching
-    n_int <- sum(m$n_intervention_enrolled, na.rm = TRUE)
-    n_cmp <- sum(m$n_comparator_enrolled, na.rm = TRUE)
-    if ((n_int + n_cmp) > 0L) {
-      parts <- c(
-        parts,
-        sprintf(
-          "After the comparator draw: %s person-trials entered baseline (intervention: %s / comparator: %s).",
-          fmt(n_int + n_cmp),
-          fmt(n_int),
-          fmt(n_cmp)
-        )
-      )
-    }
+    parts <- c(parts, .enrollment_summary_draw_sentence(ec$matching))
   }
   # n_baseline is the per-protocol analysis dataset. It holds the enrolled
   # person-trials minus those that deviate from the assigned strategy at time
@@ -66,33 +53,63 @@
       .plan_cohort_flow(plan, eid, ec = ec, baselines = baselines),
       has_draw = !is.null(ec$matching)
     )
-    for (k in seq_len(NROW(steps))) {
-      r <- steps[k]
-      lab <- .flow_label_parts(r$change_kind)
-      arms <- if (
-        !is.na(r$change_intervention) && !is.na(r$change_comparator)
-      ) {
-        sprintf(
-          " (intervention: %s / comparator: %s)",
-          fmt(r$change_intervention),
-          fmt(r$change_comparator)
-        )
-      } else {
-        ""
-      }
-      parts <- c(
-        parts,
-        sprintf(
-          "%s: %s person-trials%s. %s.",
-          lab[["head"]],
-          fmt(r$change_person_trials),
-          arms,
-          lab[["tail"]]
-        )
-      )
-    }
+    parts <- c(parts, .enrollment_summary_step_sentences(steps))
   }
   return(paste(parts, collapse = " "))
+}
+
+# A count of the enrollment summary, with a comma as the thousands mark.
+.enrollment_summary_fmt <- function(x) format(x, big.mark = ",")
+
+# The sentence of the enrollment summary on the person-trials that entered
+# baseline after the comparator draw. `m` is the `matching` counts slot.
+# Returns NULL when no person-trial is enrolled.
+.enrollment_summary_draw_sentence <- function(m) {
+  fmt <- .enrollment_summary_fmt
+  n_int <- sum(m$n_intervention_enrolled, na.rm = TRUE)
+  n_cmp <- sum(m$n_comparator_enrolled, na.rm = TRUE)
+  if ((n_int + n_cmp) > 0L) {
+    return(sprintf(
+      "After the comparator draw: %s person-trials entered baseline (intervention: %s / comparator: %s).",
+      fmt(n_int + n_cmp),
+      fmt(n_int),
+      fmt(n_cmp)
+    ))
+  }
+  return(NULL)
+}
+
+# One sentence of the enrollment summary for each step after the draw, in
+# the order of `steps`. A step gives its counts per arm when it has both.
+.enrollment_summary_step_sentences <- function(steps) {
+  fmt <- .enrollment_summary_fmt
+  out <- character()
+  for (k in seq_len(NROW(steps))) {
+    r <- steps[k]
+    lab <- .flow_label_parts(r$change_kind)
+    arms <- if (
+      !is.na(r$change_intervention) && !is.na(r$change_comparator)
+    ) {
+      sprintf(
+        " (intervention: %s / comparator: %s)",
+        fmt(r$change_intervention),
+        fmt(r$change_comparator)
+      )
+    } else {
+      ""
+    }
+    out <- c(
+      out,
+      sprintf(
+        "%s: %s person-trials%s. %s.",
+        lab[["head"]],
+        fmt(r$change_person_trials),
+        arms,
+        lab[["tail"]]
+      )
+    )
+  }
+  return(out)
 }
 
 

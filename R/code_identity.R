@@ -128,40 +128,53 @@
   # Pass 1: primary fingerprints.
   for (i in seq_len(n)) {
     reg <- code_registry[[i]]
-    if (!identical(reg$kind %||% "primary", "derived")) {
+    if (!.code_registry_entry_is_derived(reg)) {
       fps[i] <- .fingerprint_entry(reg)
     }
   }
   # Pass 2: derived fingerprints, folding in upstream primary fps.
   for (i in seq_len(n)) {
-    reg <- code_registry[[i]]
-    if (!identical(reg$kind %||% "primary", "derived")) {
-      next
+    if (.code_registry_entry_is_derived(code_registry[[i]])) {
+      fps[i] <- .code_registry_derived_fingerprint(code_registry, fps, i)
     }
-    upstream <- character()
-    for (j in seq_len(i - 1L)) {
-      pri <- code_registry[[j]]
-      if (identical(pri$kind %||% "primary", "derived")) {
-        next
-      }
-      prefixes <- c(names(pri$groups), pri$combine_as)
-      prefixes <- prefixes[!is.null(prefixes) & nzchar(prefixes)]
-      if (any(prefixes %in% reg$from)) {
-        upstream <- c(upstream, fps[j])
-      }
-    }
-    fps[i] <- digest::digest(
-      list(
-        kind = "derived",
-        codes = reg$codes,
-        from = reg$from,
-        as = reg$as,
-        upstream = upstream
-      ),
-      algo = "xxhash64"
-    )
   }
   return(fps)
+}
+
+# TRUE when a code registry entry is derived. An entry without `kind` is
+# primary.
+.code_registry_entry_is_derived <- function(reg) {
+  return(identical(reg$kind %||% "primary", "derived"))
+}
+
+# The fingerprint of the derived entry `i` of `code_registry`. `fps` holds the
+# pass-1 fingerprint of each primary entry. The fingerprint folds in the
+# fingerprint of each earlier primary entry whose output prefix entry `i`
+# reads.
+.code_registry_derived_fingerprint <- function(code_registry, fps, i) {
+  reg <- code_registry[[i]]
+  upstream <- character()
+  for (j in seq_len(i - 1L)) {
+    pri <- code_registry[[j]]
+    if (.code_registry_entry_is_derived(pri)) {
+      next
+    }
+    prefixes <- c(names(pri$groups), pri$combine_as)
+    prefixes <- prefixes[!is.null(prefixes) & nzchar(prefixes)]
+    if (any(prefixes %in% reg$from)) {
+      upstream <- c(upstream, fps[j])
+    }
+  }
+  return(digest::digest(
+    list(
+      kind = "derived",
+      codes = reg$codes,
+      from = reg$from,
+      as = reg$as,
+      upstream = upstream
+    ),
+    algo = "xxhash64"
+  ))
 }
 
 # One hash per registered phase-3 step, named by step name and in registration

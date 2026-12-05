@@ -463,6 +463,10 @@ test_that("no consumer reads a result slot directly", {
     ".plan_cohort_counts",
     ".write_attrition_sheet",
     ".format_enrollment_summary",
+    # The helpers that `.format_enrollment_summary()` calls for its sentences.
+    ".enrollment_summary_fmt",
+    ".enrollment_summary_draw_sentence",
+    ".enrollment_summary_step_sentences",
     ".plan_print_spec_summary",
     ".plan_print_target_checklist",
     ".plan_excel_spec_summary",

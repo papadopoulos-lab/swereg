@@ -28,30 +28,12 @@
       )
     )
   }
-
-  # An absent timestamp prints as an empty cell. `format(NA, "%Y-%m-%d")` reads
-  # the format string as the `trim` argument of `format.default()` and stops
-  # with `invalid 'trim' argument`, so a plan built without a RegistryStudy
-  # could not export at all.
-  fmt_time <- function(x) {
-    if (is.null(x) || length(x) == 0L || !inherits(x, c("POSIXct", "Date"))) {
-      return(NA_character_)
-    }
-    return(format(x, "%Y-%m-%d %H:%M:%S"))
-  }
+  fmt_time <- .provenance_fmt_time
 
   add("Exported at", format(.export_timestamp(), "%Y-%m-%d %H:%M:%S"))
   add("Project", plan$project_prefix)
   if (!is.null(spec)) {
-    add("Study title", spec$study$title)
-    add("Principal investigator", spec$study$principal_investigator)
-    if (!is.null(impl$version)) {
-      add("Spec version", impl$version)
-    }
-    if (!is.null(impl$date)) {
-      add("Spec date", impl$date)
-    }
-    if (!is.null(impl$status)) add("Spec status", impl$status)
+    .provenance_add_spec_rows(add, spec, impl)
   }
   add("", "")
   add("RegistryStudy created", fmt_time(plan$registry_study_created_at))
@@ -80,14 +62,7 @@
   add("data.table version", as.character(utils::packageVersion("data.table")))
 
   if (!is.null(plan$spec_reloaded_at)) {
-    add("", "")
-    add("Spec reloaded at", format(plan$spec_reloaded_at, "%Y-%m-%d %H:%M:%S"))
-    if (length(plan$spec_reload_skipped_diffs) > 0L) {
-      add(
-        "Spec reload - skipped (structural)",
-        paste(plan$spec_reload_skipped_diffs, collapse = "; ")
-      )
-    }
+    .provenance_add_reload_rows(add, plan)
   }
 
   dt <- data.table::rbindlist(rows)
@@ -105,6 +80,48 @@
     cols = 1:2,
     widths = c(30, 60)
   ))
+}
+
+# A time stamp of the Provenance sheet. An absent timestamp prints as an empty
+# cell. `format(NA, "%Y-%m-%d")` reads the format string as the `trim`
+# argument of `format.default()` and stops with `invalid 'trim' argument`, so
+# a plan built without a RegistryStudy could not export at all.
+.provenance_fmt_time <- function(x) {
+  if (is.null(x) || length(x) == 0L || !inherits(x, c("POSIXct", "Date"))) {
+    return(NA_character_)
+  }
+  return(format(x, "%Y-%m-%d %H:%M:%S"))
+}
+
+# The spec rows of the Provenance sheet. `add` is the row writer of
+# `.write_provenance()`. The version, date and status rows appear only when
+# `impl` has them.
+.provenance_add_spec_rows <- function(add, spec, impl) {
+  add("Study title", spec$study$title)
+  add("Principal investigator", spec$study$principal_investigator)
+  if (!is.null(impl$version)) {
+    add("Spec version", impl$version)
+  }
+  if (!is.null(impl$date)) {
+    add("Spec date", impl$date)
+  }
+  if (!is.null(impl$status)) add("Spec status", impl$status)
+  return(invisible(NULL))
+}
+
+# The spec reload rows of the Provenance sheet. `add` is the row writer of
+# `.write_provenance()`. The skipped-changes row appears only when the reload
+# skipped a structural change.
+.provenance_add_reload_rows <- function(add, plan) {
+  add("", "")
+  add("Spec reloaded at", format(plan$spec_reloaded_at, "%Y-%m-%d %H:%M:%S"))
+  if (length(plan$spec_reload_skipped_diffs) > 0L) {
+    add(
+      "Spec reload - skipped (structural)",
+      paste(plan$spec_reload_skipped_diffs, collapse = "; ")
+    )
+  }
+  return(invisible(NULL))
 }
 
 #' Render a global inclusion criterion's window for a human reader

@@ -298,18 +298,7 @@
   if (is.null(meta)) {
     return(FALSE)
   }
-  if (!identical(meta$schema_version, .REGISTRY_STUDY_SCHEMA_VERSION)) {
-    return(FALSE)
-  }
-  if (!identical(meta$framework_fn_hash, framework_hash)) {
-    return(FALSE)
-  }
-
-  # A meta written before the trim phase existed has no trim_fn_hash, so
-  # this reads NULL. The current hash is never NULL: a study with no trim
-  # carries .TRIM_NONE. So a pre-trim meta always falls through to the
-  # slow path and the base is rebuilt once.
-  if (!identical(meta$trim_fn_hash, trim_hash)) {
+  if (!.meta_matches_pipeline_hashes(meta, framework_hash, trim_hash)) {
     return(FALSE)
   }
 
@@ -322,7 +311,41 @@
   if (!identical(meta$phase_order, phase_order)) {
     return(FALSE)
   }
+  if (!.meta_matches_randvars(meta, randvars_hashes)) {
+    return(FALSE)
+  }
 
+  # Code registry fingerprints: compare as character vectors. Empty list's
+  # names() is NULL; empty fingerprint set is character(0); coerce both
+  # to character(0) before comparing.
+  stored_fp <- names(meta$applied_registry) %||% character(0)
+  if (!identical(stored_fp, unname(as.character(current_fps)))) {
+    return(FALSE)
+  }
+
+  return(TRUE)
+}
+
+# TRUE when the meta entry has the current schema version, framework hash and
+# trim hash. Each comparison runs only when the one before it matches.
+.meta_matches_pipeline_hashes <- function(meta, framework_hash, trim_hash) {
+  if (!identical(meta$schema_version, .REGISTRY_STUDY_SCHEMA_VERSION)) {
+    return(FALSE)
+  }
+  if (!identical(meta$framework_fn_hash, framework_hash)) {
+    return(FALSE)
+  }
+
+  # A meta written before the trim phase existed has no trim_fn_hash, so
+  # this reads NULL. The current hash is never NULL: a study with no trim
+  # carries .TRIM_NONE. So a pre-trim meta always falls through to the
+  # slow path and the base is rebuilt once.
+  return(identical(meta$trim_fn_hash, trim_hash))
+}
+
+# TRUE when the randvars hashes of the meta entry match `randvars_hashes`, in
+# values and in names.
+.meta_matches_randvars <- function(meta, randvars_hashes) {
   # Randvars: compare values + names. Empty cases need to compare as
   # empty regardless of representation (NULL list vs named character(0)).
   stored_randvars_hashes <- vapply(
@@ -338,22 +361,8 @@
   ) {
     return(FALSE)
   }
-  if (
-    !identical(
-      names(meta$randvars_state) %||% character(0),
-      names(randvars_hashes) %||% character(0)
-    )
-  ) {
-    return(FALSE)
-  }
-
-  # Code registry fingerprints: compare as character vectors. Empty list's
-  # names() is NULL; empty fingerprint set is character(0); coerce both
-  # to character(0) before comparing.
-  stored_fp <- names(meta$applied_registry) %||% character(0)
-  if (!identical(stored_fp, unname(as.character(current_fps)))) {
-    return(FALSE)
-  }
-
-  return(TRUE)
+  return(identical(
+    names(meta$randvars_state) %||% character(0),
+    names(randvars_hashes) %||% character(0)
+  ))
 }

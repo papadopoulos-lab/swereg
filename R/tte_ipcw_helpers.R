@@ -232,20 +232,7 @@
     paste0(cause_col, " ~ ", rhs, " + offset(log(person_weeks))"),
     env = topenv()
   )
-  # Every variable the formula reads, inside a transformed term too. Logical,
-  # integer and factor columns stay as they are.
-  char_cols <- intersect(all.vars(model_formula), names(fit_data))
-  char_cols <- char_cols[vapply(
-    char_cols,
-    function(v) is.character(fit_data[[v]]),
-    logical(1)
-  )]
-  if (length(char_cols) > 0L) {
-    fit_data <- data.table::copy(fit_data)
-    for (v in char_cols) {
-      data.table::set(fit_data, j = v, value = factor(fit_data[[v]]))
-    }
-  }
+  fit_data <- .tte_ipcw_factor_char_cols(fit_data, model_formula)
   what <- paste0("the ", cause, " ", role, " model for ", label)
   counts <- paste0(
     "  rows: ",
@@ -257,37 +244,13 @@
     "\n"
   )
   fit_with <- function(discrete) {
-    return(tryCatch(
-      if (use_gam) {
-        mgcv::bam(
-          model_formula,
-          data = fit_data,
-          family = stats::binomial(link = "cloglog"),
-          discrete = discrete
-        )
-      } else {
-        stats::glm(
-          model_formula,
-          data = fit_data,
-          family = stats::binomial(link = "cloglog")
-        )
-      },
-      error = function(e) {
-        stop(
-          "s6_ipcw_pp() cannot fit ",
-          what,
-          ".\n",
-          "  formula: ",
-          deparse1(model_formula),
-          "\n",
-          counts,
-          "  the model reported: ",
-          conditionMessage(e),
-          "\n",
-          "swereg substitutes no marginal censoring rate here.",
-          call. = FALSE
-        )
-      }
+    return(.tte_ipcw_fit_model(
+      model_formula,
+      fit_data,
+      use_gam,
+      discrete,
+      what,
+      counts
     ))
   }
   predict_q <- function(fit) {
@@ -316,6 +279,79 @@
     fit <- fit_with(discrete = FALSE)
     q <- predict_q(fit)
   }
+  .tte_ipcw_check_q(q, what, model_formula, counts)
+  return(list(q = q, formula = model_formula, fit = fit_used))
+}
+
+# `fit_data` with every character column that `model_formula` reads turned
+# into a `factor()` with default levels. The function changes a copy, and
+# returns `fit_data` itself when no such column exists. Every variable the
+# formula reads counts, inside a transformed term too. Logical, integer and
+# factor columns stay as they are.
+.tte_ipcw_factor_char_cols <- function(fit_data, model_formula) {
+  char_cols <- intersect(all.vars(model_formula), names(fit_data))
+  char_cols <- char_cols[vapply(
+    char_cols,
+    function(v) is.character(fit_data[[v]]),
+    logical(1)
+  )]
+  if (length(char_cols) > 0L) {
+    fit_data <- data.table::copy(fit_data)
+    for (v in char_cols) {
+      data.table::set(fit_data, j = v, value = factor(fit_data[[v]]))
+    }
+  }
+  return(fit_data)
+}
+
+# One fit of a censoring model: `mgcv::bam()` when `use_gam` is TRUE, else
+# `stats::glm()`. A fit that stops gives an error that names `what`, the
+# formula and `counts`.
+.tte_ipcw_fit_model <- function(
+  model_formula,
+  fit_data,
+  use_gam,
+  discrete,
+  what,
+  counts
+) {
+  return(tryCatch(
+    if (use_gam) {
+      mgcv::bam(
+        model_formula,
+        data = fit_data,
+        family = stats::binomial(link = "cloglog"),
+        discrete = discrete
+      )
+    } else {
+      stats::glm(
+        model_formula,
+        data = fit_data,
+        family = stats::binomial(link = "cloglog")
+      )
+    },
+    error = function(e) {
+      stop(
+        "s6_ipcw_pp() cannot fit ",
+        what,
+        ".\n",
+        "  formula: ",
+        deparse1(model_formula),
+        "\n",
+        counts,
+        "  the model reported: ",
+        conditionMessage(e),
+        "\n",
+        "swereg substitutes no marginal censoring rate here.",
+        call. = FALSE
+      )
+    }
+  ))
+}
+
+# Stops when an uncensoring probability in `q` is missing, not finite or not
+# positive. Returns NULL invisibly otherwise.
+.tte_ipcw_check_q <- function(q, what, model_formula, counts) {
   if (anyNA(q) || any(!is.finite(q)) || any(q <= 0)) {
     stop(
       "s6_ipcw_pp() fitted ",
@@ -335,7 +371,7 @@
       call. = FALSE
     )
   }
-  return(list(q = q, formula = model_formula, fit = fit_used))
+  return(invisible(NULL))
 }
 
 #' Name the columns that one censoring fit receives.
