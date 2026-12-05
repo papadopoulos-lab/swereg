@@ -834,10 +834,7 @@ tteplan_check_spec <- function(spec_path) {
   found <- list()
   for (i in which(has_family)) {
     value <- enrollments[[i]][["family"]]
-    ok <- is.character(value) &&
-      length(value) == 1L &&
-      !is.na(value) &&
-      nzchar(trimws(value))
+    ok <- .tte_family_value_ok(value)
     if (!ok) {
       found <- c(
         found,
@@ -872,6 +869,24 @@ tteplan_check_spec <- function(spec_path) {
     )
   }
   return(found)
+}
+
+
+#' Whether a `family` value is one non-empty character string
+#'
+#' The test of `.tte_enrollment_family_problems()`. A string of blanks is
+#' empty.
+#'
+#' @param value A parsed YAML value.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.tte_family_value_ok <- function(value) {
+  return(
+    is.character(value) &&
+      length(value) == 1L &&
+      !is.na(value) &&
+      nzchar(trimws(value))
+  )
 }
 
 

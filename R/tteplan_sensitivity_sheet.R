@@ -286,17 +286,7 @@
     # See `.tte_irr_estimable()` for why a ratio of exactly 0 is inestimable
     # rather than zero.
     irr_estimable <- .tte_irr_estimable_stored(m$irr, m$irr_estimable)
-    ci <- if (
-      irr_estimable &&
-        is.finite(m$lo) &&
-        is.finite(m$hi) &&
-        m$lo > 0 &&
-        m$hi > 0
-    ) {
-      paste(.ff_irr_num(m$lo), "to", .ff_irr_num(m$hi))
-    } else {
-      NA_character_
-    }
+    ci <- .sensitivity_ci_cell(m, irr_estimable)
     cells <- list(
       as.numeric(m$events_intervention),
       as.numeric(m$py_intervention),
@@ -317,6 +307,33 @@
     }
   }
   return(setNames(cells, paste0(col_key_prefix, display_names)))
+}
+
+
+#' The interval cell of one measurement block of a sensitivity sheet
+#'
+#' A step of `.sensitivity_row_fmt()`. The cell holds the interval only when
+#' the ratio is estimable and both bounds are finite and positive.
+#'
+#' @param m One measurement block, as `.sensitivity_row_fmt()` receives it.
+#' @param irr_estimable Logical(1), the stored decision on the ratio.
+#' @return A character(1), `"<lower> to <upper>"` or `NA_character_`.
+#' @noRd
+.sensitivity_ci_cell <- function(m, irr_estimable) {
+  # The five clauses run in order and stop at the first `FALSE`, as one `&&`
+  # chain does.
+  ok <- irr_estimable &&
+    is.finite(m$lo) &&
+    is.finite(m$hi)
+  ok <- ok &&
+    m$lo > 0 &&
+    m$hi > 0
+  ci <- if (ok) {
+    paste(.ff_irr_num(m$lo), "to", .ff_irr_num(m$hi))
+  } else {
+    NA_character_
+  }
+  return(ci)
 }
 
 

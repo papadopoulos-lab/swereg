@@ -18,23 +18,22 @@ jobs:
       # The shared workflow takes the distro of the P3M URL from the codename of the runner.
       cran-snapshot: "2026-07-23"
 
-      # 19 is the exact measured ceiling in R/ today. Ten expressions are at 19
+      # 18 is the exact measured ceiling in R/ today. Nine expressions are at 18
       # against lintr's default of 15:
-      #   - .sync_code_registry() in R/code_identity.R
-      #   - .protocol_context() in R/protocol_table.R
-      #   - .compute_randvars_counts() in R/skeleton_meta.R
-      #   - .tte_est_effect_modification_test() in R/tte_estimation.R
-      #   - .tte_tolerance_weeks() in R/tte_observed_var.R
-      #   - .render_survival_curve() in R/tte_survival_render.R
-      #   - .tte_enrollment_family_problems() in R/tteplan_check_spec.R
-      #   - tteplan_load() in R/tteplan_load.R
-      #   - .tte_check_sparse_rule() in R/tteplan_s1b_sparse.R
-      #   - .sensitivity_row_fmt() in R/tteplan_sensitivity_sheet.R
-      # 39 expressions in all exceed that default, as dev/cc36_check.R reports
+      #   - .ff_irr_ci() in R/forest_format.R
+      #   - invalidate_candidate_paths() in R/path_resolution.R
+      #   - RegistryStudy$describe_codes() in R/r6_registrystudy_report.R
+      #   - .write_arm_sizes_sheet() in R/r6_tteplan_feasibility_coverage.R
+      #   - .tte_confounder_coverage() in R/r6_tteplan_feasibility_coverage.R
+      #   - .copy_enrollment_labels() in R/reload_spec.R
+      #   - .acc_subgroups() in R/tteplan_result_accessors.R
+      #   - .tte_copies() in R/tteplan_s1_copies.R
+      #   - .tte_check_copies_agree() in R/tteplan_s1_copies.R
+      # 29 expressions in all exceed that default, as dev/cc36_check.R reports
       # them. Do not round this number up. The gate permits today's worst case
-      # and fails on any increase. An expression MUST NOT grow past 19.
+      # and fails on any increase. An expression MUST NOT grow past 18.
       #
       # This number cannot detect its own staleness. The gate checks every
       # lint-allowlist entry for staleness. It has no such check here, so
-      # re-measure the ceiling whenever one of those 39 expressions changes.
-      max-cyclocomp: 19
+      # re-measure the ceiling whenever one of those 29 expressions changes.
+      max-cyclocomp: 18

@@ -588,34 +588,7 @@ utils::globalVariables("..keep_cols")
   }
   design <- self$design
   data <- self$data
-  if (!weight_col %in% names(data)) {
-    stop("weight_col '", weight_col, "' not found in data", call. = FALSE)
-  }
-  if (!subgroup_var %in% names(data)) {
-    stop("subgroup_var '", subgroup_var, "' not found in data", call. = FALSE)
-  }
-  if (!"event" %in% names(data)) {
-    stop(
-      "'event' column not found. Run $s4_prepare_for_analysis() first.",
-      call. = FALSE
-    )
-  }
-  ipw_only_cols <- c("ipw", "ipw_trunc")
-  if (
-    weight_col %in%
-      ipw_only_cols &&
-      "prepare_outcome" %in% self$steps_completed &&
-      !identical(self$estimand, "itt")
-  ) {
-    stop(
-      "Cannot use '",
-      weight_col,
-      "' as weight_col after per-protocol censoring.\n",
-      "Use a per-protocol weight (e.g. 'analysis_weight_pp_trunc'), or ",
-      "prepare with estimand = \"itt\".",
-      call. = FALSE
-    )
-  }
+  .tte_emtest_check_columns(self, data, weight_col, subgroup_var)
 
   # Split on the baseline level. See .tte_subgroup_col().
   sg_col <- .tte_subgroup_col(data, subgroup_var)
@@ -742,6 +715,50 @@ utils::globalVariables("..keep_cols")
     ),
     model_formula = formula_int
   ))
+}
+
+
+#' Stop unless the data of an effect-modification test carry its columns
+#'
+#' The column checks of `.tte_est_effect_modification_test()`. They also
+#' refuse an IPW-only weight after per-protocol censoring.
+#'
+#' @param self A `TTEEnrollment`.
+#' @param data `self$data`.
+#' @param weight_col Character(1), the weight column.
+#' @param subgroup_var Character(1), a categorical baseline column.
+#' @return `invisible(NULL)`, called for the errors.
+#' @noRd
+.tte_emtest_check_columns <- function(self, data, weight_col, subgroup_var) {
+  if (!weight_col %in% names(data)) {
+    stop("weight_col '", weight_col, "' not found in data", call. = FALSE)
+  }
+  if (!subgroup_var %in% names(data)) {
+    stop("subgroup_var '", subgroup_var, "' not found in data", call. = FALSE)
+  }
+  if (!"event" %in% names(data)) {
+    stop(
+      "'event' column not found. Run $s4_prepare_for_analysis() first.",
+      call. = FALSE
+    )
+  }
+  ipw_only_cols <- c("ipw", "ipw_trunc")
+  if (
+    weight_col %in%
+      ipw_only_cols &&
+      "prepare_outcome" %in% self$steps_completed &&
+      !identical(self$estimand, "itt")
+  ) {
+    stop(
+      "Cannot use '",
+      weight_col,
+      "' as weight_col after per-protocol censoring.\n",
+      "Use a per-protocol weight (e.g. 'analysis_weight_pp_trunc'), or ",
+      "prepare with estimand = \"itt\".",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
 }
 
 

@@ -72,42 +72,9 @@
       names(d)
     )
     seen <- c(seen, cols)
-    counts <- list()
-    for (col in cols) {
-      v <- d[[col]]
-      if (is.logical(v)) {
-        counts[[col]] <- .count_skeleton_mask(
-          !is.na(v) & v,
-          ids,
-          is_weekly,
-          is_annual
-        )
-        next
-      }
-      # The values the column holds, never the levels a factor declares.
-      # A factor that declares 300 levels and holds 2 is a two-level
-      # column, and a declared level nothing holds is not a count.
-      levels_present <- if (is.factor(v) || is.character(v)) {
-        sort(unique(as.character(v[!is.na(v)])))
-      } else {
-        NULL
-      }
-      if (
-        is.null(levels_present) ||
-          length(levels_present) > .RANDVARS_MAX_LEVELS
-      ) {
-        skipped <- c(skipped, col)
-        next
-      }
-      for (lv in levels_present) {
-        counts[[paste0(col, "=", lv)]] <- .count_skeleton_mask(
-          !is.na(v) & v == lv,
-          ids,
-          is_weekly,
-          is_annual
-        )
-      }
-    }
+    step <- .randvars_step_counts(d, cols, ids, is_weekly, is_annual)
+    counts <- step$counts
+    skipped <- c(skipped, step$skipped)
     # `entry_label` and `entry_fingerprint` are the summary's own column
     # names, so `$compute_summary()` reads this record and an
     # `applied_registry` record through one accumulation.
@@ -118,6 +85,51 @@
     )
   }
   return(list(counts = out, skipped = skipped))
+}
+
+# The counts of the columns `cols` of one phase-3 step, for
+# `.compute_randvars_counts()`. Returns `counts`, keyed by column or by
+# `<column>=<level>`, and `skipped`, the columns with no presence to count,
+# in the order of `cols`.
+.randvars_step_counts <- function(d, cols, ids, is_weekly, is_annual) {
+  counts <- list()
+  skipped <- character(0)
+  for (col in cols) {
+    v <- d[[col]]
+    if (is.logical(v)) {
+      counts[[col]] <- .count_skeleton_mask(
+        !is.na(v) & v,
+        ids,
+        is_weekly,
+        is_annual
+      )
+      next
+    }
+    # The values the column holds, never the levels a factor declares.
+    # A factor that declares 300 levels and holds 2 is a two-level
+    # column, and a declared level nothing holds is not a count.
+    levels_present <- if (is.factor(v) || is.character(v)) {
+      sort(unique(as.character(v[!is.na(v)])))
+    } else {
+      NULL
+    }
+    if (
+      is.null(levels_present) ||
+        length(levels_present) > .RANDVARS_MAX_LEVELS
+    ) {
+      skipped <- c(skipped, col)
+      next
+    }
+    for (lv in levels_present) {
+      counts[[paste0(col, "=", lv)]] <- .count_skeleton_mask(
+        !is.na(v) & v == lv,
+        ids,
+        is_weekly,
+        is_annual
+      )
+    }
+  }
+  return(list(counts = counts, skipped = skipped))
 }
 
 # The row and person counts of a skeleton and the ranges of its weeks and

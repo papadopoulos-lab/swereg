@@ -116,45 +116,7 @@
     )
   }
 
-  decided_by <- rule[["decided_by"]]
-  if (length(decided_by) == 0L) {
-    stop(
-      "rare_condition_rule has no decided_by. Name the enrollments whose counts ",
-      "decide the rule, as in decided_by: [\"01\"]. Without it a small test ",
-      "enrollment could decide the population of the whole study.",
-      call. = FALSE
-    )
-  }
-  decided_by <- .tte_sparse_strings(decided_by, .tte_sparse_stop_unquoted)
-  if (anyNA(decided_by) || !all(nzchar(decided_by))) {
-    stop("rare_condition_rule$decided_by holds an empty id.", call. = FALSE)
-  }
-  if (anyDuplicated(decided_by) > 0L) {
-    stop(
-      "rare_condition_rule$decided_by names an enrollment twice: ",
-      paste(unique(decided_by[duplicated(decided_by)]), collapse = ", "),
-      ".",
-      call. = FALSE
-    )
-  }
-  ids <- vapply(
-    spec[["enrollments"]] %||% list(),
-    function(e) {
-      return(as.character(e[["id"]]))
-    },
-    character(1)
-  )
-  unknown <- setdiff(decided_by, ids)
-  if (length(unknown) > 0L) {
-    stop(
-      "rare_condition_rule$decided_by names an enrollment the spec does not declare: ",
-      paste(unknown, collapse = ", "),
-      ". The declared enrollment ids are: ",
-      paste(ids, collapse = ", "),
-      ".",
-      call. = FALSE
-    )
-  }
+  decided_by <- .tte_sparse_decided_by(rule[["decided_by"]], spec)
 
   min_n <- rule[["min_n"]]
   .tte_check_sparse_min_n(min_n)
@@ -203,6 +165,58 @@
     candidates = candidates
   )
   return(spec)
+}
+
+#' Validate and normalise the decided_by key of a rare_condition_rule block
+#'
+#' A step of `.tte_check_sparse_rule()`. It stops unless `decided_by` names
+#' at least one enrollment that the spec declares, with no empty and no
+#' repeated id.
+#'
+#' @param decided_by The `decided_by` value of the block.
+#' @param spec The parsed specification.
+#' @return `decided_by` as a character vector.
+#' @noRd
+.tte_sparse_decided_by <- function(decided_by, spec) {
+  if (length(decided_by) == 0L) {
+    stop(
+      "rare_condition_rule has no decided_by. Name the enrollments whose counts ",
+      "decide the rule, as in decided_by: [\"01\"]. Without it a small test ",
+      "enrollment could decide the population of the whole study.",
+      call. = FALSE
+    )
+  }
+  decided_by <- .tte_sparse_strings(decided_by, .tte_sparse_stop_unquoted)
+  if (anyNA(decided_by) || !all(nzchar(decided_by))) {
+    stop("rare_condition_rule$decided_by holds an empty id.", call. = FALSE)
+  }
+  if (anyDuplicated(decided_by) > 0L) {
+    stop(
+      "rare_condition_rule$decided_by names an enrollment twice: ",
+      paste(unique(decided_by[duplicated(decided_by)]), collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  ids <- vapply(
+    spec[["enrollments"]] %||% list(),
+    function(e) {
+      return(as.character(e[["id"]]))
+    },
+    character(1)
+  )
+  unknown <- setdiff(decided_by, ids)
+  if (length(unknown) > 0L) {
+    stop(
+      "rare_condition_rule$decided_by names an enrollment the spec does not declare: ",
+      paste(unknown, collapse = ", "),
+      ". The declared enrollment ids are: ",
+      paste(ids, collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  return(decided_by)
 }
 
 #' Stop unless min_n is one whole number from 1 to the largest R integer

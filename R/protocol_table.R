@@ -351,33 +351,13 @@
   row <- ett[idx]
 
   eid <- as.character(row$enrollment_id)
-  enrollment <- NULL
-  for (enr in spec[["enrollments"]]) {
-    if (identical(as.character(enr[["id"]]), eid)) {
-      enrollment <- enr
-      break
-    }
-  }
+  enrollment <- .protocol_context_enrollment(spec, eid)
 
   outcome_var <- as.character(row$outcome_var)
-  outcome <- NULL
-  for (out in spec[["outcomes"]]) {
-    if (
-      identical(.protocol_impl_variable(out[["implementation"]]), outcome_var)
-    ) {
-      outcome <- out
-      break
-    }
-  }
+  outcome <- .protocol_context_outcome(spec, outcome_var)
 
   weeks <- row$follow_up
-  fu_label <- ""
-  for (fu in spec[["follow_up"]]) {
-    if (isTRUE(all.equal(as.numeric(fu[["weeks"]]), as.numeric(weeks)))) {
-      fu_label <- as.character(fu[["label"]] %||% "")
-      break
-    }
-  }
+  fu_label <- .protocol_context_follow_up_label(spec, weeks)
 
   return(list(
     ett_id = as.character(row$ett_id),
@@ -404,6 +384,64 @@
     sparse_analysis = .tte_sparse_protocol_lines(plan, "analysis"),
     sparse_excluded_vars = .tte_sparse_report(plan)$excluded_vars
   ))
+}
+
+
+#' The enrollment entry of the spec whose id is `eid`
+#'
+#' @param spec Parsed spec list.
+#' @param eid Character(1), the enrollment id.
+#' @return The first entry of `spec$enrollments` with that id, or `NULL`.
+#' @noRd
+.protocol_context_enrollment <- function(spec, eid) {
+  enrollment <- NULL
+  for (enr in spec[["enrollments"]]) {
+    if (identical(as.character(enr[["id"]]), eid)) {
+      enrollment <- enr
+      break
+    }
+  }
+  return(enrollment)
+}
+
+
+#' The outcome entry of the spec whose variable is `outcome_var`
+#'
+#' @param spec Parsed spec list.
+#' @param outcome_var Character(1), the outcome column of the ETT.
+#' @return The first entry of `spec$outcomes` with that variable, or `NULL`.
+#' @noRd
+.protocol_context_outcome <- function(spec, outcome_var) {
+  outcome <- NULL
+  for (out in spec[["outcomes"]]) {
+    if (
+      identical(.protocol_impl_variable(out[["implementation"]]), outcome_var)
+    ) {
+      outcome <- out
+      break
+    }
+  }
+  return(outcome)
+}
+
+
+#' The label of the spec horizon of `weeks` weeks
+#'
+#' @param spec Parsed spec list.
+#' @param weeks The follow-up of the ETT in weeks.
+#' @return The `label` of the first `spec$follow_up` entry with that number
+#'   of weeks, as a character. `""` when that entry has no label, or when no
+#'   entry has that number of weeks.
+#' @noRd
+.protocol_context_follow_up_label <- function(spec, weeks) {
+  fu_label <- ""
+  for (fu in spec[["follow_up"]]) {
+    if (isTRUE(all.equal(as.numeric(fu[["weeks"]]), as.numeric(weeks)))) {
+      fu_label <- as.character(fu[["label"]] %||% "")
+      break
+    }
+  }
+  return(fu_label)
 }
 
 

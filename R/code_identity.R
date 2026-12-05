@@ -305,20 +305,7 @@
       # what the 2026-09-21 incident needed. A separate normalization step
       # could restore the ORDER but not the DATA, so it recorded a
       # provenance the skeleton had not actually been built with.
-      n <- max(length(current_fps), length(stored_fps))
-      diverge_at <- NA_integer_
-      if (n > 0L) {
-        for (i in seq_len(n)) {
-          if (i > length(current_fps) || i > length(stored_fps)) {
-            diverge_at <- i
-            break
-          }
-          if (!identical(current_fps[[i]], stored_fps[[i]])) {
-            diverge_at <- i
-            break
-          }
-        }
-      }
+      diverge_at <- .code_registry_diverge_at(current_fps, stored_fps)
       if (is.na(diverge_at)) {
         return(invisible(sk))
       }
@@ -341,6 +328,27 @@
         sk$apply_code_entry(registry[[i]], batch_data, id_col, current_fps[[i]])
       }
   return(invisible(sk))
+}
+
+# The first position at which the current and the stored fingerprints of
+# `.sync_code_registry()` differ. A position past the end of one list counts
+# as a difference. Returns NA_integer_ when the two lists are identical.
+.code_registry_diverge_at <- function(current_fps, stored_fps) {
+  n <- max(length(current_fps), length(stored_fps))
+  diverge_at <- NA_integer_
+  if (n > 0L) {
+    for (i in seq_len(n)) {
+      if (i > length(current_fps) || i > length(stored_fps)) {
+        diverge_at <- i
+        break
+      }
+      if (!identical(current_fps[[i]], stored_fps[[i]])) {
+        diverge_at <- i
+        break
+      }
+    }
+  }
+  return(diverge_at)
 }
 
 # The component names of a pipeline identity, in comparison order.

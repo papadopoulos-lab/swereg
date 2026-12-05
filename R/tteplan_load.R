@@ -86,29 +86,8 @@ tteplan_load <- function(path) {
   assign(".schema_version", saved_schema, envir = plan$.__enclos_env__$private)
   plan$check_version() # errors if saved_schema is too old
 
-  # Refresh skeleton_files from the embedded registrystudy so file paths are
-  # valid on the current host. Falls back to the serialized list for plans
-  # without an embedded study (legacy; blocked by check_version() above).
-  if (
-    !is.null(plan$registrystudy) &&
-      inherits(plan$registrystudy, "RegistryStudy")
-  ) {
-    files <- plan$registrystudy$skeleton_files
-    if (!is.null(plan$n_skeleton_files_limit)) {
-      files <- utils::head(files, plan$n_skeleton_files_limit)
-    }
-    plan$skeleton_files <- files
-  }
-
-  # Older cached plans did not persist output_dir. Infer it from the plan
-  # file's own directory, which is the standard layout (the plan and its
-  # companion .qs2 files sit in the same folder).
-  if (is.null(plan$output_dir) || !nzchar(plan$output_dir)) {
-    inferred_dir <- dirname(path)
-    if (dir.exists(inferred_dir)) {
-      plan$output_dir <- inferred_dir
-    }
-  }
+  .tteplan_load_skeleton_files(plan)
+  .tteplan_load_output_dir(plan, path)
 
   # Backfill enrollment counts from per-enrollment sidecar files
   if (!is.null(plan$output_dir) && dir.exists(plan$output_dir)) {
@@ -123,6 +102,52 @@ tteplan_load <- function(path) {
   }
 
   return(plan)
+}
+
+
+#' Refresh the skeleton files of a loaded plan from its embedded study
+#'
+#' A step of [tteplan_load()]. The refresh makes the file paths valid on the
+#' current host. A plan without an embedded study keeps the serialized list
+#' (legacy; blocked by `$check_version()` before this step).
+#'
+#' @param plan The new [TTEPlan], changed in place.
+#' @return `invisible(NULL)`.
+#' @noRd
+.tteplan_load_skeleton_files <- function(plan) {
+  if (
+    !is.null(plan$registrystudy) &&
+      inherits(plan$registrystudy, "RegistryStudy")
+  ) {
+    files <- plan$registrystudy$skeleton_files
+    if (!is.null(plan$n_skeleton_files_limit)) {
+      files <- utils::head(files, plan$n_skeleton_files_limit)
+    }
+    plan$skeleton_files <- files
+  }
+  return(invisible(NULL))
+}
+
+
+#' Infer the output directory of a loaded plan from its file
+#'
+#' A step of [tteplan_load()]. Older cached plans did not persist
+#' `output_dir`. The step takes the directory of the plan file, which is the
+#' standard layout: the plan and its companion .qs2 files sit in one folder.
+#' A plan with a non-empty `output_dir` keeps it.
+#'
+#' @param plan The new [TTEPlan], changed in place.
+#' @param path The path of the plan file.
+#' @return `invisible(NULL)`.
+#' @noRd
+.tteplan_load_output_dir <- function(plan, path) {
+  if (is.null(plan$output_dir) || !nzchar(plan$output_dir)) {
+    inferred_dir <- dirname(path)
+    if (dir.exists(inferred_dir)) {
+      plan$output_dir <- inferred_dir
+    }
+  }
+  return(invisible(NULL))
 }
 
 

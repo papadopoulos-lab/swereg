@@ -70,6 +70,26 @@
   ))
 }
 
+#' Whether a survival figure draws the "Not estimable" band.
+#'
+#' The test of `.render_survival_curve()`. The band is drawn when both values
+#' are single finite numbers and the horizon is below the follow-up.
+#'
+#' @param horizon_weeks Numeric(1) or `NULL`, the reportable horizon.
+#' @param follow_up Numeric(1) or `NULL`, the follow-up of the ETT in weeks.
+#' @return `TRUE` or `FALSE`, or the `NA` or the error that the `&&` chain
+#'   gives.
+#' @noRd
+.survival_band_drawn <- function(horizon_weeks, follow_up) {
+  return(
+    length(horizon_weeks) == 1L &&
+      length(follow_up) == 1L &&
+      is.finite(horizon_weeks) &&
+      is.finite(follow_up) &&
+      horizon_weeks < follow_up
+  )
+}
+
 #' Render one weighted discrete-time survival curve, with numbers at risk.
 #'
 #' Pure renderer: it takes the curve `$survival_curve()` already computed,
@@ -162,11 +182,7 @@
 
   # The minimum-events rule withheld the estimates beyond `horizon_weeks`. The
   # curves stop there, and a band marks the rest of the follow-up.
-  band <- length(horizon_weeks) == 1L &&
-    length(follow_up) == 1L &&
-    is.finite(horizon_weeks) &&
-    is.finite(follow_up) &&
-    horizon_weeks < follow_up
+  band <- .survival_band_drawn(horizon_weeks, follow_up)
   if (band) {
     pd <- pd[pd[[time_var]] <= horizon_weeks]
     # The label sits in the middle of the visible y range. A horizon of 0

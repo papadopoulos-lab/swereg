@@ -213,12 +213,7 @@
   if (is.null(x)) {
     return(0L)
   }
-  ok <- is.numeric(x) &&
-    length(x) == 1L &&
-    is.finite(x) &&
-    x >= 0 &&
-    x <= .Machine$integer.max &&
-    x == trunc(x)
+  ok <- .tte_tolerance_weeks_ok(x)
   if (!ok) {
     stop(
       context,
@@ -235,4 +230,24 @@
     )
   }
   return(as.integer(x))
+}
+
+#' Whether a tolerance is a finite, representable, non-negative whole number
+#'
+#' The test of `.tte_tolerance_weeks()`. The six clauses run in order and
+#' stop at the first `FALSE`, as one `&&` chain does.
+#'
+#' @param x The declared value, not `NULL`.
+#' @return `TRUE` or `FALSE`, or the error or `NA` that the chain gives.
+#' @noRd
+.tte_tolerance_weeks_ok <- function(x) {
+  ok <- is.numeric(x) &&
+    length(x) == 1L &&
+    is.finite(x)
+  return(
+    ok &&
+      x >= 0 &&
+      x <= .Machine$integer.max &&
+      x == trunc(x)
+  )
 }
