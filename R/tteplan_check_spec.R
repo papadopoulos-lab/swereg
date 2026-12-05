@@ -296,6 +296,44 @@ tteplan_check_spec <- function(spec_path) {
   fail <- function(msg) {
     return(list(spec = NULL, problem = msg))
   }
+  read <- .tte_check_spec_read_text(spec_path)
+  if (!is.null(read$problem)) {
+    return(fail(read$problem))
+  }
+  spec_txt <- read$text
+  if (!validUTF8(spec_txt)) {
+    return(fail(paste0(
+      "Spec file is not valid UTF-8 (re-save it as UTF-8): ",
+      spec_path
+    )))
+  }
+  Encoding(spec_txt) <- "UTF-8"
+  spec <- tryCatch(yaml::yaml.load(spec_txt), error = function(e) e)
+  if (inherits(spec, "error")) {
+    return(fail(paste0(
+      "Spec file is not valid YAML: ",
+      spec_path,
+      ": ",
+      conditionMessage(spec)
+    )))
+  }
+  return(list(spec = spec, problem = NULL))
+}
+
+
+#' Read the text of a specification file without stopping
+#'
+#' It reads the raw bytes and removes a UTF-8 byte order mark. It does not
+#' check the encoding.
+#'
+#' @param spec_path Character scalar, the path of the specification file.
+#' @return A list. `text` holds the text, or `NULL`. `problem` holds `NULL`,
+#'   or a message that says why the file cannot be read.
+#' @noRd
+.tte_check_spec_read_text <- function(spec_path) {
+  fail <- function(msg) {
+    return(list(text = NULL, problem = msg))
+  }
   if (!file.exists(spec_path)) {
     return(fail(paste0("Spec file not found: ", spec_path)))
   }
@@ -328,23 +366,7 @@ tteplan_check_spec <- function(spec_path) {
       conditionMessage(spec_txt)
     )))
   }
-  if (!validUTF8(spec_txt)) {
-    return(fail(paste0(
-      "Spec file is not valid UTF-8 (re-save it as UTF-8): ",
-      spec_path
-    )))
-  }
-  Encoding(spec_txt) <- "UTF-8"
-  spec <- tryCatch(yaml::yaml.load(spec_txt), error = function(e) e)
-  if (inherits(spec, "error")) {
-    return(fail(paste0(
-      "Spec file is not valid YAML: ",
-      spec_path,
-      ": ",
-      conditionMessage(spec)
-    )))
-  }
-  return(list(spec = spec, problem = NULL))
+  return(list(text = spec_txt, problem = NULL))
 }
 
 
@@ -416,10 +438,24 @@ tteplan_check_spec <- function(spec_path) {
 #' @return `TRUE` or `FALSE`.
 #' @noRd
 .tte_enrollment_id_ok <- function(x) {
-  if (!(is.character(x) || is.numeric(x)) || length(x) != 1L || is.na(x)) {
+  if (!.tte_enrollment_id_one_value(x)) {
     return(FALSE)
   }
   if (is.character(x) && !nzchar(trimws(x, whitespace = "[\\h\\v]"))) {
+    return(FALSE)
+  }
+  return(TRUE)
+}
+
+
+#' Whether a parsed YAML value is one character string or one number
+#'
+#' @param x A parsed YAML value.
+#' @return `TRUE` when `x` is one character string or one number and is not
+#'   `NA`, else `FALSE`.
+#' @noRd
+.tte_enrollment_id_one_value <- function(x) {
+  if (!(is.character(x) || is.numeric(x)) || length(x) != 1L || is.na(x)) {
     return(FALSE)
   }
   return(TRUE)

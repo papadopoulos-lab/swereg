@@ -17,22 +17,3 @@ jobs:
       # Pinned: RcppParallel 6.1.1 dropped a TBB symbol stringfish 0.19.0 references, so qs2 dies at dyn.load. This snapshot predates it.
       # The shared workflow takes the distro of the P3M URL from the codename of the runner.
       cran-snapshot: "2026-07-23"
-
-      # 16 is the exact measured ceiling in R/ today. Seven expressions are at
-      # 16 against lintr's default of 15:
-      #   - .s3_horizon_report() in R/tte_horizon_rule.R
-      #   - tteenrollment_rbind() in R/tteenrollment_combine.R
-      #   - .tte_check_spec_parse() in R/tteplan_check_spec.R
-      #   - .tte_enrollment_id_ok() in R/tteplan_check_spec.R
-      #   - .lookup_arm_labels() in R/tteplan_cohort_counts.R
-      #   - .osf_enrollment_code_rows() in R/tteplan_osf_text.R
-      #   - .tte_warn_prevalent_user() in R/tteplan_validate_spec.R
-      # These 7 are all the expressions over that default, as dev/cc36_check.R
-      # reports them. Do not round this number up. The gate permits today's
-      # worst case and fails on any increase. An expression MUST NOT grow past
-      # 16.
-      #
-      # This number cannot detect its own staleness. The gate checks every
-      # lint-allowlist entry for staleness. It has no such check here, so
-      # re-measure the ceiling whenever one of those 7 expressions changes.
-      max-cyclocomp: 16

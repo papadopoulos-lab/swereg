@@ -39,6 +39,46 @@ summary.TTEEnrollment <- function(object, ..., pretty = FALSE) {
 #' @family tte_methods
 #' @export
 tteenrollment_rbind <- function(trials) {
+  data_level <- .tteenrollment_rbind_data_level(trials)
+
+  design <- trials[[1]]$design
+
+  combined_data <- data.table::rbindlist(
+    lapply(trials, function(t) t$data),
+    use.names = TRUE,
+    fill = TRUE
+  )
+
+  steps <- trials[[1]]$steps_completed
+  for (t in trials[-1]) {
+    steps <- intersect(steps, t$steps_completed)
+  }
+
+  weight_cols <- unique(unlist(lapply(trials, function(t) t$weight_cols)))
+
+  estimands <- .tteenrollment_rbind_estimands(trials)
+
+  result <- TTEEnrollment$new(
+    data = combined_data,
+    design = design,
+    data_level = data_level,
+    steps_completed = steps,
+    weight_cols = weight_cols
+  )
+  if (length(estimands) == 1L) {
+    result$estimand <- estimands[[1]]
+  }
+  return(result)
+}
+
+
+#' Check the trials of `tteenrollment_rbind()` and give their data level
+#'
+#' @param trials The argument `trials` of `tteenrollment_rbind()`.
+#' @return The `data_level` of the first trial. It stops when `trials` is not
+#'   a non-empty list of `TTEEnrollment` objects with one data level.
+#' @noRd
+.tteenrollment_rbind_data_level <- function(trials) {
   if (!is.list(trials) || length(trials) == 0) {
     stop("trials must be a non-empty list", call. = FALSE)
   }
@@ -65,22 +105,17 @@ tteenrollment_rbind <- function(trials) {
       )
     }
   }
+  return(data_level)
+}
 
-  design <- trials[[1]]$design
 
-  combined_data <- data.table::rbindlist(
-    lapply(trials, function(t) t$data),
-    use.names = TRUE,
-    fill = TRUE
-  )
-
-  steps <- trials[[1]]$steps_completed
-  for (t in trials[-1]) {
-    steps <- intersect(steps, t$steps_completed)
-  }
-
-  weight_cols <- unique(unlist(lapply(trials, function(t) t$weight_cols)))
-
+#' The estimand tags of the trials of `tteenrollment_rbind()`
+#'
+#' @param trials The argument `trials` of `tteenrollment_rbind()`.
+#' @return A list of the distinct non-`NULL` estimand tags, of length 0 or 1.
+#'   It stops when the trials carry more than one tag.
+#' @noRd
+.tteenrollment_rbind_estimands <- function(trials) {
   # Preserve the estimand tag (set by s4_prepare_for_analysis). Without this,
   # a combined ITT object would lose its tag and the irr() guard would wrongly
   # block its valid IPW-only weight. Combining different estimands is an error;
@@ -96,18 +131,7 @@ tteenrollment_rbind <- function(trials) {
       call. = FALSE
     )
   }
-
-  result <- TTEEnrollment$new(
-    data = combined_data,
-    design = design,
-    data_level = data_level,
-    steps_completed = steps,
-    weight_cols = weight_cols
-  )
-  if (length(estimands) == 1L) {
-    result$estimand <- estimands[[1]]
-  }
-  return(result)
+  return(estimands)
 }
 
 

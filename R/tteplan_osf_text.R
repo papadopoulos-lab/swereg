@@ -1042,28 +1042,9 @@ tteplan_osf_text <- function(
   n_enr <- length(ctx$spec$enrollments)
   for (use in c("additional_inclusion", "additional_exclusion")) {
     label <- if (use == "additional_inclusion") "inclusion" else "exclusion"
-    entries <- list()
-    owners <- list()
-    for (enr in ctx$spec$enrollments) {
-      for (e in enr[[use]] %||% list()) {
-        if ((e$type %||% "") %in% c("age_range", "isoyear_range")) {
-          next
-        }
-        key <- paste(
-          use,
-          .osf_entry(e),
-          .protocol_impl_variable(e$implementation)
-        )
-        if (!key %in% names(entries)) {
-          entries[[key]] <- e
-          owners[[key]] <- character()
-        }
-        owners[[key]] <- c(
-          owners[[key]],
-          as.character(ctx$comparison[[as.character(enr$id)]])
-        )
-      }
-    }
+    found <- .osf_enrollment_code_entries(ctx, use)
+    entries <- found$entries
+    owners <- found$owners
     for (key in names(entries)) {
       own <- unique(owners[[key]])
       use_label <- if (length(own) == n_enr) {
@@ -1082,6 +1063,41 @@ tteplan_osf_text <- function(
     }
   }
   return(out)
+}
+
+
+#' The distinct enrollment criteria of one use that read a variable
+#'
+#' @param ctx The context of the OSF text.
+#' @param use `"additional_inclusion"` or `"additional_exclusion"`.
+#' @return A list. `entries` holds each distinct criterion by its key, and
+#'   `owners` holds, by the same key, the comparisons of the enrollments that
+#'   carry it.
+#' @noRd
+.osf_enrollment_code_entries <- function(ctx, use) {
+  entries <- list()
+  owners <- list()
+  for (enr in ctx$spec$enrollments) {
+    for (e in enr[[use]] %||% list()) {
+      if ((e$type %||% "") %in% c("age_range", "isoyear_range")) {
+        next
+      }
+      key <- paste(
+        use,
+        .osf_entry(e),
+        .protocol_impl_variable(e$implementation)
+      )
+      if (!key %in% names(entries)) {
+        entries[[key]] <- e
+        owners[[key]] <- character()
+      }
+      owners[[key]] <- c(
+        owners[[key]],
+        as.character(ctx$comparison[[as.character(enr$id)]])
+      )
+    }
+  }
+  return(list(entries = entries, owners = owners))
 }
 
 

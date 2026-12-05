@@ -1482,6 +1482,19 @@
     }
   }
   n <- length(ett_ids) * length(.TTE_ESTIMANDS)
+  .s3_horizon_report_print(hits, exempt, n)
+  return(invisible(NULL))
+}
+
+
+#' Print the lines of `.s3_horizon_report()`
+#'
+#' @param hits Character vector, one entry per withheld estimand.
+#' @param exempt Character vector, one entry per exempt estimand.
+#' @param n Integer, the number of ETT estimands of the run.
+#' @return `invisible(NULL)`.
+#' @noRd
+.s3_horizon_report_print <- function(hits, exempt, n) {
   if (length(hits) == 0L) {
     cat(sprintf(
       "s3: the minimum-events rule withheld none of %d ETT estimands.\n",

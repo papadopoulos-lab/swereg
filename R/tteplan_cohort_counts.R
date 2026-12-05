@@ -124,20 +124,27 @@
   }
   for (enr in spec$enrollments) {
     if (isTRUE(enr$id == enrollment_id)) {
-      arms <- enr$treatment$arms
-      if (is.null(arms)) {
-        return(NULL)
-      }
-      intervention <- arms$intervention
-      comparator <- arms$comparator
-      if (is.null(intervention) || is.null(comparator)) {
-        return(NULL)
-      }
-      return(c(
-        comparator = as.character(comparator),
-        intervention = as.character(intervention)
-      ))
+      return(.lookup_arm_labels_of_enrollment(enr))
     }
   }
   return(NULL)
+}
+
+#' The (comparator, intervention) arm labels of one enrollment of the spec.
+#' Returns NULL when the enrollment has no usable arm names.
+#' @noRd
+.lookup_arm_labels_of_enrollment <- function(enr) {
+  arms <- enr$treatment$arms
+  if (is.null(arms)) {
+    return(NULL)
+  }
+  intervention <- arms$intervention
+  comparator <- arms$comparator
+  if (is.null(intervention) || is.null(comparator)) {
+    return(NULL)
+  }
+  return(c(
+    comparator = as.character(comparator),
+    intervention = as.character(intervention)
+  ))
 }

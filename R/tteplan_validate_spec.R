@@ -849,61 +849,105 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
     }
     prevalent <- prevalent_at[[key]]
 
-    washouts <- .tte_washouts(spec, enr)
-    covered <- FALSE
-    parts <- character()
-    for (washout in washouts) {
-      ineligible <- .tte_washout_ineligible(skeleton, weekly, washout)
-      n_uncovered <- sum(!ineligible[prevalent])
-      if (n_uncovered == 0L) {
-        covered <- TRUE
-        break
-      }
-      parts <- c(
-        parts,
-        paste0(
-          "Washout '",
-          washout$name,
-          "' leaves ",
-          n_uncovered,
-          " uncovered."
-        )
-      )
-    }
-    if (covered) {
+    parts <- .tte_prevalent_uncovered_parts(
+      spec,
+      enr,
+      skeleton,
+      weekly,
+      prevalent
+    )
+    if (is.null(parts)) {
       next
     }
-    if (length(parts) == 0L) {
-      parts <- "No washout applies to this enrollment."
-    }
-
-    warning(
-      "enrollment '",
-      enr$id %||% enr$name,
-      "' has no new-user/washout exclusion covering its intervention level ('",
+    .tte_warn_prevalent_enrollment(
+      enr,
       tx_var,
-      "' == \"",
       tx_level,
-      "\"): prevalent users will enrol as intervention at every eligible ",
-      "trial period (prevalent-user design). If an incident-user design ",
-      "is intended, add a rule that covers that level -- either ",
-      "a finite washout window (e.g. window: 104 weeks, as in Danaei ",
-      "2013) or window: 'lifetime_before_baseline' for a never-user ",
-      "design (implementation type 'no_prior_value' or 'only_prior_value'). ",
-      "On skeleton batch ",
       skeleton_batch,
-      ", ",
-      length(prevalent),
-      " ",
-      if (length(prevalent) == 1L) "prevalent week" else "prevalent weeks",
-      " at ",
-      tx_var,
-      " == \"",
-      tx_level,
-      "\". ",
-      paste(parts, collapse = " "),
-      call. = FALSE
+      prevalent,
+      parts
     )
   }
+  return(invisible(NULL))
+}
+
+
+#' What each washout of an enrollment leaves of its prevalent weeks
+#'
+#' @param spec Parsed study specification.
+#' @param enr One enrollment of `spec`.
+#' @param skeleton The skeleton data.table.
+#' @param weekly Integer, the positions of the weekly rows of `skeleton`.
+#' @param prevalent Integer, the positions of the prevalent weeks.
+#' @return `NULL` when one washout covers every prevalent week. Else a
+#'   character vector, one sentence per washout, or one sentence that says no
+#'   washout applies.
+#' @noRd
+.tte_prevalent_uncovered_parts <- function(spec, enr, skeleton, weekly,
+                                           prevalent) {
+  washouts <- .tte_washouts(spec, enr)
+  parts <- character()
+  for (washout in washouts) {
+    ineligible <- .tte_washout_ineligible(skeleton, weekly, washout)
+    n_uncovered <- sum(!ineligible[prevalent])
+    if (n_uncovered == 0L) {
+      return(NULL)
+    }
+    parts <- c(
+      parts,
+      paste0(
+        "Washout '",
+        washout$name,
+        "' leaves ",
+        n_uncovered,
+        " uncovered."
+      )
+    )
+  }
+  if (length(parts) == 0L) {
+    parts <- "No washout applies to this enrollment."
+  }
+  return(parts)
+}
+
+
+#' Warn that no washout covers the intervention level of one enrollment
+#'
+#' @param enr One enrollment of the specification.
+#' @param tx_var,tx_level The treatment column and its intervention level.
+#' @param skeleton_batch Batch number of the skeleton, for the message.
+#' @param prevalent Integer, the positions of the prevalent weeks.
+#' @param parts Character vector, from `.tte_prevalent_uncovered_parts()`.
+#' @return `invisible(NULL)`, called for the warning.
+#' @noRd
+.tte_warn_prevalent_enrollment <- function(enr, tx_var, tx_level,
+                                           skeleton_batch, prevalent, parts) {
+  warning(
+    "enrollment '",
+    enr$id %||% enr$name,
+    "' has no new-user/washout exclusion covering its intervention level ('",
+    tx_var,
+    "' == \"",
+    tx_level,
+    "\"): prevalent users will enrol as intervention at every eligible ",
+    "trial period (prevalent-user design). If an incident-user design ",
+    "is intended, add a rule that covers that level -- either ",
+    "a finite washout window (e.g. window: 104 weeks, as in Danaei ",
+    "2013) or window: 'lifetime_before_baseline' for a never-user ",
+    "design (implementation type 'no_prior_value' or 'only_prior_value'). ",
+    "On skeleton batch ",
+    skeleton_batch,
+    ", ",
+    length(prevalent),
+    " ",
+    if (length(prevalent) == 1L) "prevalent week" else "prevalent weeks",
+    " at ",
+    tx_var,
+    " == \"",
+    tx_level,
+    "\". ",
+    paste(parts, collapse = " "),
+    call. = FALSE
+  )
   return(invisible(NULL))
 }
