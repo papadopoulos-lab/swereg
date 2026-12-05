@@ -228,13 +228,7 @@
 #' @return A character(1) percentage, with no percent sign.
 #' @noRd
 .ff_conf_pct <- function(conf_level) {
-  if (
-    length(conf_level) != 1L ||
-      !is.numeric(conf_level) ||
-      !is.finite(conf_level) ||
-      conf_level <= 0 ||
-      conf_level >= 1
-  ) {
+  if (.ff_conf_level_bad(conf_level)) {
     stop(
       "conf_level must be a single number strictly between 0 and 1",
       call. = FALSE
@@ -246,6 +240,22 @@
     scientific = FALSE,
     drop0trailing = TRUE
   ))
+}
+
+
+#' Whether a confidence level is not one number strictly between 0 and 1
+#'
+#' A helper of `.ff_conf_pct()`. The checks run in order, and each runs only
+#' when the checks before it pass.
+#'
+#' @param conf_level The confidence level to check.
+#' @return `TRUE` when `.ff_conf_pct()` MUST stop, else `FALSE`.
+#' @noRd
+.ff_conf_level_bad <- function(conf_level) {
+  if (length(conf_level) != 1L || !is.numeric(conf_level)) {
+    return(TRUE)
+  }
+  return(!is.finite(conf_level) || conf_level <= 0 || conf_level >= 1)
 }
 
 

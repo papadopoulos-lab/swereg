@@ -1061,21 +1061,9 @@
   if (is.null(w)) {
     return(NA_character_)
   }
-  if (is.character(w)) {
-    w_num <- suppressWarnings(as.numeric(w))
-    if (is.na(w_num)) {
-      return(NA_character_)
-    }
-    w <- w_num
-  }
-  if (!is.numeric(w) || is.na(w)) {
-    return(NA_character_)
-  }
-  if (is.infinite(w)) {
-    return("ever before baseline")
-  }
-  w_int <- as.integer(w)
-  return(sprintf("%d weeks before baseline", w_int))
+  # The weeks label sits in R/consort_inclusion.R, because R/consort.R is
+  # close to 1000 code lines.
+  return(.window_weeks_label(w))
 }
 
 

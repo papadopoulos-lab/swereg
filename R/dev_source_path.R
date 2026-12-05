@@ -35,27 +35,45 @@
     return(NULL)
   }
   # Must be swereg's OWN source tree: a DESCRIPTION that names the package ...
+  if (!.dev_source_names_swereg(pkg_path)) {
+    return(NULL)
+  }
+  # ... and an R/ directory holding actual .R source.
+  if (!.dev_source_has_r_files(pkg_path)) {
+    return(NULL)
+  }
+  return(pkg_path)
+}
+
+# TRUE when `pkg_path` holds a DESCRIPTION whose Package field is swereg. A
+# helper of .dev_source_root().
+.dev_source_names_swereg <- function(pkg_path) {
   desc_path <- file.path(pkg_path, "DESCRIPTION")
   if (!file.exists(desc_path)) {
-    return(NULL)
+    return(FALSE)
   }
   dev_pkg <- tryCatch(
     unname(read.dcf(desc_path, fields = "Package")[1L, 1L]),
     error = function(e) NA_character_
   )
   if (is.na(dev_pkg) || !identical(dev_pkg, "swereg")) {
-    return(NULL)
+    return(FALSE)
   }
-  # ... and an R/ directory holding actual .R source (an installed package's R/
-  # holds swereg.rdb/.rdx bytecode instead, no .R files), which load_all() needs.
+  return(TRUE)
+}
+
+# TRUE when `pkg_path` has an R/ directory holding actual .R source (an
+# installed package's R/ holds swereg.rdb/.rdx bytecode instead, no .R files),
+# which load_all() needs. A helper of .dev_source_root().
+.dev_source_has_r_files <- function(pkg_path) {
   r_dir <- file.path(pkg_path, "R")
   if (
     !dir.exists(r_dir) ||
       length(list.files(r_dir, pattern = "\\.R$")) == 0L
   ) {
-    return(NULL)
+    return(FALSE)
   }
-  return(pkg_path)
+  return(TRUE)
 }
 
 # Source root when swereg was loaded via devtools::load_all(), else NULL.

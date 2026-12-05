@@ -198,37 +198,13 @@ RegistryStudy$set(
 #' @param batch_number Integer. 1-indexed batch number.
 #' @return Named list of data.tables.
 RegistryStudy$set("public", "load_rawbatch", function(batch_number) {
-  if (batch_number < 1 || batch_number > self$n_batches) {
-    stop(
-      "batch_number must be between 1 and ",
-      self$n_batches,
-      " (got ",
-      batch_number,
-      ")",
-      call. = FALSE
-    )
-  }
+  .load_rawbatch_check_number(self, batch_number)
 
   n_threads <- data.table::getDTthreads()
   result <- list()
 
   for (g in self$group_names) {
-    fpath <- file.path(
-      self$data_rawbatch_dir,
-      sprintf("%05d_rawbatch_%s.qs2", batch_number, g)
-    )
-    if (!file.exists(fpath)) {
-      stop("Rawbatch file missing: ", fpath, call. = FALSE)
-    }
-    obj <- qs2_read(fpath, nthreads = n_threads)
-
-    if (is.list(obj) && !data.table::is.data.table(obj)) {
-      for (nm in names(obj)) {
-        result[[nm]] <- obj[[nm]]
-      }
-    } else {
-      result[[g]] <- obj
-    }
+    result <- .load_rawbatch_group(self, batch_number, g, n_threads, result)
   }
 
   if (!is.null(self$matched_set_roster)) {
@@ -241,6 +217,46 @@ RegistryStudy$set("public", "load_rawbatch", function(batch_number) {
 
   return(result)
 })
+
+# Helpers of $load_rawbatch().
+
+# Stops unless `batch_number` lies between 1 and `study$n_batches`.
+.load_rawbatch_check_number <- function(study, batch_number) {
+  if (batch_number < 1 || batch_number > study$n_batches) {
+    stop(
+      "batch_number must be between 1 and ",
+      study$n_batches,
+      " (got ",
+      batch_number,
+      ")",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+# Returns `result` with the rawbatch file of group `g` added. A file that
+# holds a list of tables adds each element under its own name. A file that
+# holds one table adds it under the group name.
+.load_rawbatch_group <- function(study, batch_number, g, n_threads, result) {
+  fpath <- file.path(
+    study$data_rawbatch_dir,
+    sprintf("%05d_rawbatch_%s.qs2", batch_number, g)
+  )
+  if (!file.exists(fpath)) {
+    stop("Rawbatch file missing: ", fpath, call. = FALSE)
+  }
+  obj <- qs2_read(fpath, nthreads = n_threads)
+
+  if (is.list(obj) && !data.table::is.data.table(obj)) {
+    for (nm in names(obj)) {
+      result[[nm]] <- obj[[nm]]
+    }
+  } else {
+    result[[g]] <- obj
+  }
+  return(result)
+}
 
 #' @description Load a skeleton file for `batch_number` as a
 #'   [Skeleton] R6 object. Returns `NULL` if the file is missing

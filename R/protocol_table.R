@@ -189,19 +189,37 @@
     length(value) == 1L &&
       identical(variable, .protocol_impl_variable(impl))
   ) {
-    for (arm in c("intervention", "comparator")) {
-      level <- impl[[paste0(arm, "_value")]]
-      label <- .protocol_entry_name(list(name = tx[["arms"]][[arm]]))
-      if (
-        !is.null(level) &&
-          !is.null(label) &&
-          identical(as.character(level), as.character(value))
-      ) {
-        return(label)
-      }
+    label <- .protocol_matching_arm_label(tx, impl, value)
+    if (!is.null(label)) {
+      return(label)
     }
   }
   return(.protocol_value(value))
+}
+
+
+#' The label of the first arm whose level is the value
+#'
+#' A helper of `.protocol_level_label()`. The intervention arm comes first.
+#'
+#' @param tx The enrollment's `treatment` list.
+#' @param impl The `implementation` list of `tx`.
+#' @param value The value, as the spec writes it. One element.
+#' @return The arm label, or `NULL` when no labelled arm has the value.
+#' @noRd
+.protocol_matching_arm_label <- function(tx, impl, value) {
+  for (arm in c("intervention", "comparator")) {
+    level <- impl[[paste0(arm, "_value")]]
+    label <- .protocol_entry_name(list(name = tx[["arms"]][[arm]]))
+    if (
+      !is.null(level) &&
+        !is.null(label) &&
+        identical(as.character(level), as.character(value))
+    ) {
+      return(label)
+    }
+  }
+  return(NULL)
 }
 
 

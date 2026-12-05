@@ -407,23 +407,7 @@ TTEEnrollment$set(
     estimate_ipcw_pp_separately_by_treatment = TRUE,
     estimate_ipcw_pp_with_gam = TRUE
   ) {
-    if (self$data_level != "trial") {
-      stop(
-        "s6_ipcw_pp() requires trial level data.\n",
-        "Current data_level: '",
-        self$data_level,
-        "'\n",
-        "Hint: Pass ratio to TTEEnrollment$new() to convert person_week data to trial level.",
-        call. = FALSE
-      )
-    }
-
-    if (!"ipw" %in% names(self$data)) {
-      stop(
-        "s6_ipcw_pp() requires 'ipw' column. Run $s2_ipw() first.",
-        call. = FALSE
-      )
-    }
+    .s6_check_trial_ipw(self)
 
     design <- self$design
     treatment_var <- design$treatment_var
@@ -433,17 +417,7 @@ TTEEnrollment$set(
     tstop_var <- design$tstop_var
     use_gam <- estimate_ipcw_pp_with_gam
 
-    needed <- c("event", "censor_loss", "censor_deviation")
-    if (
-      !all(needed %in% names(self$data)) || is.null(self$time_zero_deviation)
-    ) {
-      stop(
-        "s6_ipcw_pp() needs the columns ",
-        paste(needed, collapse = ", "),
-        " and the time-zero record. Run $s4_prepare_for_analysis() first.",
-        call. = FALSE
-      )
-    }
+    .s6_check_prepared(self)
 
     # `working_data` holds only the columns this step reads, so the copy of a
     # wide panel costs a few columns. The fits read the two cause columns,
@@ -493,13 +467,7 @@ TTEEnrollment$set(
       id_var
     )
 
-    if (use_gam && !requireNamespace("mgcv", quietly = TRUE)) {
-      stop(
-        "Package 'mgcv' is required for use_gam = TRUE. ",
-        "Install it with: install.packages('mgcv')",
-        call. = FALSE
-      )
-    }
+    .s6_require_mgcv(use_gam)
 
     # Person-time carries the offset. `s5_prepare_outcome()` writes
     # `person_weeks`, and a panel that arrives without it holds the same
@@ -521,14 +489,7 @@ TTEEnrollment$set(
     working_data[, (q_cols) := 1]
 
     tz_all <- self$time_zero_deviation
-    if (estimate_ipcw_pp_separately_by_treatment) {
-      strata <- list(
-        "the intervention arm" = TRUE,
-        "the comparator arm" = FALSE
-      )
-    } else {
-      strata <- list("the pooled cohort" = NA)
-    }
+    strata <- .s6_ipcw_strata(estimate_ipcw_pp_separately_by_treatment)
 
     # Each fit receives the columns `.tte_ipcw_model_cols()` names, and no
     # other column of `working_data`.
@@ -647,10 +608,7 @@ TTEEnrollment$set(
       "ipcw_pp_deviation",
       "ipcw_pp"
     )
-    old <- intersect(out_cols, names(self$data))
-    if (length(old) > 0L) {
-      self$data[, (old) := NULL]
-    }
+    .s6_drop_old_weights(self, out_cols)
     # The follow-up interval, not the follow-up interval stop. A zero-width row
     # shares its stop with the row before it, so a stop alone does not name one
     # row.
@@ -689,6 +647,85 @@ TTEEnrollment$set(
     return(invisible(self))
   }
 )
+
+# Helpers of the private method s6_ipcw_pp(). Each takes the enrollment as
+# `enrollment` and runs one step of the method.
+
+# Stops unless the enrollment holds trial level data with the `ipw` column.
+.s6_check_trial_ipw <- function(enrollment) {
+  if (enrollment$data_level != "trial") {
+    stop(
+      "s6_ipcw_pp() requires trial level data.\n",
+      "Current data_level: '",
+      enrollment$data_level,
+      "'\n",
+      "Hint: Pass ratio to TTEEnrollment$new() to convert person_week data to trial level.",
+      call. = FALSE
+    )
+  }
+
+  if (!"ipw" %in% names(enrollment$data)) {
+    stop(
+      "s6_ipcw_pp() requires 'ipw' column. Run $s2_ipw() first.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+# Stops unless $s4_prepare_for_analysis() wrote the event and censoring
+# columns and the time-zero record.
+.s6_check_prepared <- function(enrollment) {
+  needed <- c("event", "censor_loss", "censor_deviation")
+  if (
+    !all(needed %in% names(enrollment$data)) ||
+      is.null(enrollment$time_zero_deviation)
+  ) {
+    stop(
+      "s6_ipcw_pp() needs the columns ",
+      paste(needed, collapse = ", "),
+      " and the time-zero record. Run $s4_prepare_for_analysis() first.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+# Stops when the models use a GAM and mgcv is not installed.
+.s6_require_mgcv <- function(use_gam) {
+  if (use_gam && !requireNamespace("mgcv", quietly = TRUE)) {
+    stop(
+      "Package 'mgcv' is required for use_gam = TRUE. ",
+      "Install it with: install.packages('mgcv')",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+# The strata of the censoring models: one per arm, or the pooled cohort. The
+# value of a stratum is the treatment value of its rows, or NA for all rows.
+.s6_ipcw_strata <- function(separately_by_treatment) {
+  if (separately_by_treatment) {
+    strata <- list(
+      "the intervention arm" = TRUE,
+      "the comparator arm" = FALSE
+    )
+  } else {
+    strata <- list("the pooled cohort" = NA)
+  }
+  return(strata)
+}
+
+# Removes the weight columns `out_cols` that an earlier run left on
+# `enrollment$data`, by reference.
+.s6_drop_old_weights <- function(enrollment, out_cols) {
+  old <- intersect(out_cols, names(enrollment$data))
+  if (length(old) > 0L) {
+    enrollment$data[, (old) := NULL]
+  }
+  return(invisible(NULL))
+}
 
 # --- combine_weights: multiply IPW x IPCW into a single column ----------
 TTEEnrollment$set(

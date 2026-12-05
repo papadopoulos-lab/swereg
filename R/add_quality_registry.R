@@ -87,12 +87,7 @@ add_quality_registry <- function(
   validate_skeleton_structure(skeleton)
   validate_id_column(dataset, id_name)
 
-  if (!date_col %in% names(dataset)) {
-    stop(
-      "date_col '", date_col, "' not found in dataset.\n",
-      "Available columns: ", paste(names(dataset), collapse = ", "), call. = FALSE
-    )
-  }
+  .aqr_check_date_col(dataset, date_col)
 
   if (length(codes) == 0) {
     return(invisible(skeleton))
@@ -114,7 +109,9 @@ add_quality_registry <- function(
     if (isTRUE(expr)) {
       # Event flag: all rows are TRUE
       dataset[, (nam) := TRUE]
-    } else if (is.call(expr) || is.name(expr)) {
+    } else {
+      # Anything other than a quoted expression stops here.
+      .aqr_check_code(nam, expr)
       # Quoted expression: evaluate and coerce to logical
       result <- tryCatch(
         eval(expr, envir = dataset, enclos = parent.frame()),
@@ -129,11 +126,6 @@ add_quality_registry <- function(
       # NA → FALSE (missing = no evidence)
       result[is.na(result)] <- FALSE
       dataset[, (nam) := result]
-    } else {
-      stop(
-        "codes[['", nam, "']] must be TRUE or a quote() expression, got: ",
-        class(expr)[1], call. = FALSE
-      )
     }
   }
 
@@ -166,15 +158,76 @@ add_quality_registry <- function(
   eval(parse(text = txt))
 
   # Fill non-matched weeks with FALSE
-  for (i in nam) {
-    skeleton[is.na(get(i)), (i) := FALSE]
-  }
+  .aqr_fill_false(skeleton, nam)
 
   # Clean up temporary columns from dataset
   dataset[, isoyearweek := NULL]
+  .aqr_drop_cols(dataset, nam)
+
+  return(invisible(skeleton))
+}
+
+
+# Helpers of add_quality_registry(). None of them reads the caller's frame,
+# so the calls that capture it stay in add_quality_registry().
+
+#' Stop unless the dataset holds the date column
+#'
+#' @param dataset The quality registry data.table.
+#' @param date_col The name of the date column.
+#' @return `NULL`, invisibly.
+#' @noRd
+.aqr_check_date_col <- function(dataset, date_col) {
+  if (!date_col %in% names(dataset)) {
+    stop(
+      "date_col '", date_col, "' not found in dataset.\n",
+      "Available columns: ", paste(names(dataset), collapse = ", "), call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Stop unless one entry of `codes` is a quoted expression
+#'
+#' @param nam The name of the entry.
+#' @param expr The value of the entry, which is not `TRUE`.
+#' @return `NULL`, invisibly.
+#' @noRd
+.aqr_check_code <- function(nam, expr) {
+  if (!(is.call(expr) || is.name(expr))) {
+    stop(
+      "codes[['", nam, "']] must be TRUE or a quote() expression, got: ",
+      class(expr)[1], call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Set each new skeleton column to FALSE where the join left NA
+#'
+#' @param skeleton The skeleton data.table, changed by reference.
+#' @param nam The names of the new columns.
+#' @return `NULL`, invisibly.
+#' @noRd
+.aqr_fill_false <- function(skeleton, nam) {
+  for (i in nam) {
+    skeleton[is.na(get(i)), (i) := FALSE]
+  }
+  return(invisible(NULL))
+}
+
+
+#' Remove the temporary filter columns from the dataset
+#'
+#' @param dataset The quality registry data.table, changed by reference.
+#' @param nam The names of the temporary columns.
+#' @return `NULL`, invisibly.
+#' @noRd
+.aqr_drop_cols <- function(dataset, nam) {
   for (i in nam) {
     dataset[, (i) := NULL]
   }
-
-  return(invisible(skeleton))
+  return(invisible(NULL))
 }

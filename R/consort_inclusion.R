@@ -1,5 +1,6 @@
-# Helpers of `.tte_inclusion_labels()` in R/consort.R. They sit in this file
-# because R/consort.R is close to 1000 code lines.
+# Helpers of `.tte_inclusion_labels()` and of `.format_window_label()` in
+# R/consort.R. They sit in this file because R/consort.R is close to 1000 code
+# lines.
 
 #' The inclusion rules that one enrollment carries
 #'
@@ -64,4 +65,31 @@
     }
   }
   return(out)
+}
+
+
+#' The label of a window given in weeks
+#'
+#' A helper of `.format_window_label()` in R/consort.R. A string becomes a
+#' number first. `Inf` reads as "ever before".
+#'
+#' @param w The window in weeks, as a number or as a string. Not `NULL`.
+#' @return A length-1 character string, or `NA` when `w` is not a number.
+#' @noRd
+.window_weeks_label <- function(w) {
+  if (is.character(w)) {
+    w_num <- suppressWarnings(as.numeric(w))
+    if (is.na(w_num)) {
+      return(NA_character_)
+    }
+    w <- w_num
+  }
+  if (!is.numeric(w) || is.na(w)) {
+    return(NA_character_)
+  }
+  if (is.infinite(w)) {
+    return("ever before baseline")
+  }
+  w_int <- as.integer(w)
+  return(sprintf("%d weeks before baseline", w_int))
 }
