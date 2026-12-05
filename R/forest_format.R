@@ -142,6 +142,19 @@
   if (irr > irr_hi_bound) {
     return(sprintf(">%.0f", irr_hi_bound))
   }
+  return(.ff_irr_ci_bounds(irr, lo, hi))
+}
+
+
+#' The IRR cell of an estimable ratio below the display cap
+#'
+#' The cell shows the ratio and its interval. It shows "(no CI)" after the
+#' ratio when a bound is missing, infinite, zero or negative.
+#'
+#' @param irr,lo,hi Numeric, the ratio and its interval bounds.
+#' @return A character(1).
+#' @noRd
+.ff_irr_ci_bounds <- function(irr, lo, hi) {
   if (!is.finite(lo) || !is.finite(hi) || lo <= 0 || hi <= 0) {
     return(sprintf("%s (no CI)", .ff_irr_num(irr)))
   }

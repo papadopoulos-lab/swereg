@@ -508,10 +508,12 @@ test_that(".ff_irr_ci reads the stored estimability decision", {
   expect_identical(swereg:::.ff_irr_ci(150, 21, 1071, TRUE), ">100")
 
   # `.tte_irr_estimable()` holds the estimability rule, and `.ff_irr_ci()` does
-  # not repeat it. The 0.01 display cut-off lives in `.ff_irr_num()`.
-  src <- deparse(
-    utils::removeSource(swereg:::.ff_irr_ci)
-  )
+  # not repeat it. The 0.01 display cut-off lives in `.ff_irr_num()`. The scan
+  # also reads `.ff_irr_ci_bounds()`, the helper that formats the interval.
+  src <- unlist(lapply(
+    list(swereg:::.ff_irr_ci, swereg:::.ff_irr_ci_bounds),
+    function(f) deparse(utils::removeSource(f))
+  ))
   expect_false(any(grepl("0\\.01", src)))
 })
 

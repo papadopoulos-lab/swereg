@@ -1483,59 +1483,79 @@
   for (id in ett_ids) {
     res <- plan$results_ett[[id]]
     for (key in .acc_subgroup_keys(res)) {
-      value <- .acc_slot(res, key$subgroup_slot)
-      # The interaction test, READ from the slot the exhibit reads. Never from
-      # the attributes `$irr_by_subgroup()` attaches to `value`.
-      em <- .acc_slot(res, key$emtest_slot)
-      has_strata <- data.table::is.data.table(value) && nrow(value) > 0L
-      if (!has_strata && is.null(em)) {
-        next
+      out <- .acc_subgroup_key_rows(res, id, key)
+      if (!is.null(out)) {
+        rows[[length(rows) + 1L]] <- out
       }
-      # One `"all"` row when only the interaction test survives. Nothing names
-      # the levels, so nothing invents them.
-      level <- if (has_strata) as.character(value[["level"]]) else "all"
-      pick <- function(nm) {
-        if (has_strata) return(as.numeric(value[[nm]])) else return(NA_real_)
-      }
-      # A level row carries the status of its own record. The "all" row
-      # carries the status of the interaction test.
-      recs <- res[[.tte_horizon_subgroup_slot(key$subgroup_var, key$estimand)]]
-      status <- vapply(
-        level,
-        function(lv) {
-          return(.acc_chr1(.tte_horizon_level_of(recs, lv), "status"))
-        },
-        character(1),
-        USE.NAMES = FALSE
-      )
-      all_row <- level == "all"
-      if (has_strata) {
-        all_row <- seq_along(level) == 1L & all_row
-      }
-      status[all_row] <- .tte_horizon_subgroup_status(
-        .acc_slot(res, paste0("horizon_", key$estimand)),
-        recs
-      )
-      rows[[length(rows) + 1L]] <- data.table::data.table(
-        ett_id = as.character(id),
-        estimand = key$estimand,
-        weights = key$weights,
-        subgroup_var = key$subgroup_var,
-        subgroup_level = level,
-        strata_stored = has_strata,
-        irr = pick("IRR"),
-        irr_lo = pick("IRR_lower"),
-        irr_hi = pick("IRR_upper"),
-        irr_pvalue = pick("IRR_pvalue"),
-        em_pvalue = .acc_num1(em, "p_value"),
-        ratio_of_irrs = .acc_num1(em, "ratio_of_irrs"),
-        ratio_lo = .acc_num1(em, "ratio_lower"),
-        ratio_hi = .acc_num1(em, "ratio_upper"),
-        horizon_status = status
-      )
     }
   }
   return(.acc_bind(rows, .ACC_SCHEMA$subgroups))
+}
+
+
+#' The rows of one subgroup key of one stored ETT result
+#'
+#' `.acc_subgroups()` gives each key of `.acc_subgroup_keys()` to this
+#' function. The rows follow the four states that `.acc_subgroups()`
+#' describes.
+#'
+#' @param res The stored result of the ETT `id`.
+#' @param id The ETT id.
+#' @param key One element of `.acc_subgroup_keys(res)`.
+#' @return A data.table with the `subgroups` schema, or `NULL` when neither
+#'   the stratified result nor the interaction test is stored.
+#' @noRd
+.acc_subgroup_key_rows <- function(res, id, key) {
+  value <- .acc_slot(res, key$subgroup_slot)
+  # The interaction test, READ from the slot the exhibit reads. Never from
+  # the attributes `$irr_by_subgroup()` attaches to `value`.
+  em <- .acc_slot(res, key$emtest_slot)
+  has_strata <- data.table::is.data.table(value) && nrow(value) > 0L
+  if (!has_strata && is.null(em)) {
+    return(NULL)
+  }
+  # One `"all"` row when only the interaction test survives. Nothing names
+  # the levels, so nothing invents them.
+  level <- if (has_strata) as.character(value[["level"]]) else "all"
+  pick <- function(nm) {
+    if (has_strata) return(as.numeric(value[[nm]])) else return(NA_real_)
+  }
+  # A level row carries the status of its own record. The "all" row
+  # carries the status of the interaction test.
+  recs <- res[[.tte_horizon_subgroup_slot(key$subgroup_var, key$estimand)]]
+  status <- vapply(
+    level,
+    function(lv) {
+      return(.acc_chr1(.tte_horizon_level_of(recs, lv), "status"))
+    },
+    character(1),
+    USE.NAMES = FALSE
+  )
+  all_row <- level == "all"
+  if (has_strata) {
+    all_row <- seq_along(level) == 1L & all_row
+  }
+  status[all_row] <- .tte_horizon_subgroup_status(
+    .acc_slot(res, paste0("horizon_", key$estimand)),
+    recs
+  )
+  return(data.table::data.table(
+    ett_id = as.character(id),
+    estimand = key$estimand,
+    weights = key$weights,
+    subgroup_var = key$subgroup_var,
+    subgroup_level = level,
+    strata_stored = has_strata,
+    irr = pick("IRR"),
+    irr_lo = pick("IRR_lower"),
+    irr_hi = pick("IRR_upper"),
+    irr_pvalue = pick("IRR_pvalue"),
+    em_pvalue = .acc_num1(em, "p_value"),
+    ratio_of_irrs = .acc_num1(em, "ratio_of_irrs"),
+    ratio_lo = .acc_num1(em, "ratio_lower"),
+    ratio_hi = .acc_num1(em, "ratio_upper"),
+    horizon_status = status
+  ))
 }
 
 

@@ -770,32 +770,39 @@
     if (is.na(ni)) {
       next
     }
-    e_old <- old_enr[[oi]]
-    e_new <- new_enr[[ni]]
-    if (!identical(e_old$name, e_new$name)) {
-      e_old$name <- e_new$name
-    }
-    if (!identical(e_old[["family"]], e_new[["family"]])) {
-      e_old[["family"]] <- e_new[["family"]]
-    }
-    k <- "minimum_events_rule_exempt"
-    if (!identical(e_old[[k]], e_new[[k]])) {
-      e_old[[k]] <- e_new[[k]]
-    }
-    if (!identical(e_old$treatment$description, e_new$treatment$description)) {
-      e_old$treatment$description <- e_new$treatment$description
-    }
-    if (!identical(e_old$treatment[["name"]], e_new$treatment[["name"]])) {
-      e_old$treatment[["name"]] <- e_new$treatment[["name"]]
-    }
-    for (k in c("intervention", "comparator")) {
-      if (!identical(e_old$treatment$arms[[k]], e_new$treatment$arms[[k]])) {
-        e_old$treatment$arms[[k]] <- e_new$treatment$arms[[k]]
-      }
-    }
-    old_enr[[oi]] <- e_old
+    old_enr[[oi]] <- .copy_one_enrollment_labels(old_enr[[oi]], new_enr[[ni]])
   }
   return(old_enr)
+}
+
+
+#' Copy the label keys of the enrollment `e_new` onto the enrollment `e_old`.
+#'
+#' @return `e_old`, with each label key that differs replaced.
+#' @noRd
+.copy_one_enrollment_labels <- function(e_old, e_new) {
+  if (!identical(e_old$name, e_new$name)) {
+    e_old$name <- e_new$name
+  }
+  if (!identical(e_old[["family"]], e_new[["family"]])) {
+    e_old[["family"]] <- e_new[["family"]]
+  }
+  k <- "minimum_events_rule_exempt"
+  if (!identical(e_old[[k]], e_new[[k]])) {
+    e_old[[k]] <- e_new[[k]]
+  }
+  if (!identical(e_old$treatment$description, e_new$treatment$description)) {
+    e_old$treatment$description <- e_new$treatment$description
+  }
+  if (!identical(e_old$treatment[["name"]], e_new$treatment[["name"]])) {
+    e_old$treatment[["name"]] <- e_new$treatment[["name"]]
+  }
+  for (k in c("intervention", "comparator")) {
+    if (!identical(e_old$treatment$arms[[k]], e_new$treatment$arms[[k]])) {
+      e_old$treatment$arms[[k]] <- e_new$treatment$arms[[k]]
+    }
+  }
+  return(e_old)
 }
 
 

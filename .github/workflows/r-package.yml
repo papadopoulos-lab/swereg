@@ -18,22 +18,19 @@ jobs:
       # The shared workflow takes the distro of the P3M URL from the codename of the runner.
       cran-snapshot: "2026-07-23"
 
-      # 18 is the exact measured ceiling in R/ today. Nine expressions are at 18
+      # 17 is the exact measured ceiling in R/ today. Six expressions are at 17
       # against lintr's default of 15:
-      #   - .ff_irr_ci() in R/forest_format.R
-      #   - invalidate_candidate_paths() in R/path_resolution.R
-      #   - RegistryStudy$describe_codes() in R/r6_registrystudy_report.R
-      #   - .write_arm_sizes_sheet() in R/r6_tteplan_feasibility_coverage.R
-      #   - .tte_confounder_coverage() in R/r6_tteplan_feasibility_coverage.R
-      #   - .copy_enrollment_labels() in R/reload_spec.R
-      #   - .acc_subgroups() in R/tteplan_result_accessors.R
-      #   - .tte_copies() in R/tteplan_s1_copies.R
-      #   - .tte_check_copies_agree() in R/tteplan_s1_copies.R
-      # 29 expressions in all exceed that default, as dev/cc36_check.R reports
+      #   - .code_registry_fingerprints() in R/code_identity.R
+      #   - .render_consort_sidecars() in R/consort.R
+      #   - .meta_matches_pipeline() in R/skeleton_meta.R
+      #   - .tte_ipcw_fit_one() in R/tte_ipcw_helpers.R
+      #   - .format_enrollment_summary() in R/tteplan_attrition_sheet.R
+      #   - .write_provenance() in R/tteplan_spec_summary_sheet.R
+      # 20 expressions in all exceed that default, as dev/cc36_check.R reports
       # them. Do not round this number up. The gate permits today's worst case
-      # and fails on any increase. An expression MUST NOT grow past 18.
+      # and fails on any increase. An expression MUST NOT grow past 17.
       #
       # This number cannot detect its own staleness. The gate checks every
       # lint-allowlist entry for staleness. It has no such check here, so
-      # re-measure the ceiling whenever one of those 29 expressions changes.
-      max-cyclocomp: 18
+      # re-measure the ceiling whenever one of those 20 expressions changes.
+      max-cyclocomp: 17

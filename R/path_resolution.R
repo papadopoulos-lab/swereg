@@ -90,19 +90,28 @@ invalidate_candidate_paths <- function(obj) {
       return(invisible())
     }
 
-    env <- as.environment(x)
-    for (nm in ls(env, all.names = FALSE)) {
-      if (bindingIsActive(nm, env)) next
-      child <- tryCatch(
-        get(nm, envir = env, inherits = FALSE),
-        error = function(e) NULL
-      )
-      if (is.null(child)) next
-      if (inherits(child, "R6")) walk(child)
-    }
+    .candidate_paths_walk_fields(x, walk)
     return(invisible(NULL))
   }
 
   walk(obj)
   return(invisible(obj))
+}
+
+# The field walk of `invalidate_candidate_paths()`. Calls `walk` on each
+# public field of the R6 object `x` that holds another R6 object, in the
+# order of `ls()`. It skips an active binding, as the roxygen block of
+# `invalidate_candidate_paths()` explains, and a field that it cannot read.
+.candidate_paths_walk_fields <- function(x, walk) {
+  env <- as.environment(x)
+  for (nm in ls(env, all.names = FALSE)) {
+    if (bindingIsActive(nm, env)) next
+    child <- tryCatch(
+      get(nm, envir = env, inherits = FALSE),
+      error = function(e) NULL
+    )
+    if (is.null(child)) next
+    if (inherits(child, "R6")) walk(child)
+  }
+  return(invisible(NULL))
 }

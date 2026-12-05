@@ -326,8 +326,27 @@
     `Enrolled comparator person-trials` = tab$n_comparator_enrolled,
     Flag = tab$flag
   )
-  # One row per subgroup level below the row of its enrollment. `parent` is
-  # the row of `tab` that each sheet row shows, and `NA` on a level row.
+  rows <- .arm_sizes_with_levels(out, tab, plan, subgroup_counts)
+  out <- rows$out
+  parent <- rows$parent
+  openxlsx::writeData(wb, sht, out, startRow = 4L, headerStyle = header)
+  .arm_sizes_level_notes(wb, sht, out, parent)
+  .arm_sizes_fills(wb, sht, out, tab, parent)
+  openxlsx::setColWidths(
+    wb,
+    sht,
+    cols = seq_len(ncol(out)),
+    widths = c(12, 50, 30, 30, rep(16, 6), 40)
+  )
+  return(invisible(NULL))
+}
+
+
+# The rows of the Arm sizes sheet: one row per subgroup level below the row
+# of its enrollment. Returns a list with `out`, the rows, and `parent`. Each
+# element of `parent` is the row of `tab` that a sheet row shows, or `NA` on
+# a level row.
+.arm_sizes_with_levels <- function(out, tab, plan, subgroup_counts) {
   pieces <- list()
   parent <- integer(0)
   for (i in seq_len(nrow(tab))) {
@@ -337,35 +356,53 @@
     if (!data.table::is.data.table(sc) || nrow(sc) == 0L) {
       next
     }
-    lv <- out[rep(i, nrow(sc))]
-    data.table::set(lv, j = "Enrollment", value = "")
-    data.table::set(
-      lv,
-      j = "Comparison",
-      value = vapply(
-        seq_len(nrow(sc)),
-        function(k) {
-          return(.tte_subgroup_row_label(
-            tab$comparison[i],
-            plan$spec,
-            sc$variable[k],
-            sc$level[k]
-          ))
-        },
-        character(1)
-      )
+    pieces[[length(pieces) + 1L]] <- .arm_sizes_level_rows(
+      out,
+      i,
+      tab,
+      plan,
+      sc
     )
-    for (j in 5:8) {
-      data.table::set(lv, j = j, value = NA_real_)
-    }
-    data.table::set(lv, j = 9L, value = as.numeric(sc$n_intervention))
-    data.table::set(lv, j = 10L, value = as.numeric(sc$n_comparator))
-    data.table::set(lv, j = "Flag", value = "")
-    pieces[[length(pieces) + 1L]] <- lv
     parent <- c(parent, rep(NA_integer_, nrow(sc)))
   }
-  out <- data.table::rbindlist(pieces)
-  openxlsx::writeData(wb, sht, out, startRow = 4L, headerStyle = header)
+  return(list(out = data.table::rbindlist(pieces), parent = parent))
+}
+
+
+# The subgroup level rows below row `i` of the Arm sizes sheet, one per row
+# of the subgroup counts `sc`. The eligible and ratio cells are `NA`.
+.arm_sizes_level_rows <- function(out, i, tab, plan, sc) {
+  lv <- out[rep(i, nrow(sc))]
+  data.table::set(lv, j = "Enrollment", value = "")
+  data.table::set(
+    lv,
+    j = "Comparison",
+    value = vapply(
+      seq_len(nrow(sc)),
+      function(k) {
+        return(.tte_subgroup_row_label(
+          tab$comparison[i],
+          plan$spec,
+          sc$variable[k],
+          sc$level[k]
+        ))
+      },
+      character(1)
+    )
+  )
+  for (j in 5:8) {
+    data.table::set(lv, j = j, value = NA_real_)
+  }
+  data.table::set(lv, j = 9L, value = as.numeric(sc$n_intervention))
+  data.table::set(lv, j = 10L, value = as.numeric(sc$n_comparator))
+  data.table::set(lv, j = "Flag", value = "")
+  return(lv)
+}
+
+
+# The note below the Arm sizes table, and `n/a` in the eligible and ratio
+# cells of each level row. A sheet without level rows gets neither.
+.arm_sizes_level_notes <- function(wb, sht, out, parent) {
   na_rows <- which(is.na(parent))
   if (length(na_rows) > 0L) {
     # The note on the level rows is the row below the table, so the rows
@@ -393,6 +430,14 @@
       )
     }
   }
+  return(invisible(NULL))
+}
+
+
+# The fills of the flagged rows of the Arm sizes sheet: red when the
+# comparator is rarer, yellow when the comparator pool is short. A level row
+# has no fill.
+.arm_sizes_fills <- function(wb, sht, out, tab, parent) {
   fills <- list(
     rarer = openxlsx::createStyle(fgFill = "#F4B6B6"),
     short = openxlsx::createStyle(fgFill = "#FFE699")
@@ -410,12 +455,6 @@
       )
     }
   }
-  openxlsx::setColWidths(
-    wb,
-    sht,
-    cols = seq_len(ncol(out)),
-    widths = c(12, 50, 30, 30, rep(16, 6), 40)
-  )
   return(invisible(NULL))
 }
 
@@ -855,39 +894,39 @@
     # Read the entry snapshot `.tte_entry__<v>`, the baseline value IPW
     # and Table 1 use. A confounder without one reads its own column.
     x <- base[[.tte_subgroup_col(base, v)]]
-    if (is.logical(x)) {
-      hit <- x %in% TRUE
-      rows[[length(rows) + 1L]] <- data.table::data.table(
-        variable = v,
-        level = "TRUE",
-        n_intervention = sum(hit & tx),
-        n_comparator = sum(hit & !tx)
-      )
-    } else if (is.character(x) || is.factor(x)) {
-      x <- as.character(x)
-      for (lv in sort(unique(stats::na.omit(x)))) {
-        hit <- x %in% lv
-        rows[[length(rows) + 1L]] <- data.table::data.table(
-          variable = v,
-          level = lv,
-          n_intervention = sum(hit & tx),
-          n_comparator = sum(hit & !tx)
-        )
-      }
-    } else {
-      hit <- !is.na(x)
-      rows[[length(rows) + 1L]] <- data.table::data.table(
-        variable = v,
-        level = "(non-missing)",
-        n_intervention = sum(hit & tx),
-        n_comparator = sum(hit & !tx)
-      )
-    }
+    rows <- c(rows, .confounder_coverage_rows(v, x, tx))
   }
   if (length(rows) == 0L) {
     return(NULL)
   }
   return(data.table::rbindlist(rows))
+}
+
+
+# The one-row data.tables of confounder `v` for `.tte_confounder_coverage()`.
+# `x` holds its baseline values, and `tx` is TRUE on an intervention row. A
+# logical confounder gives one row, for TRUE. A character or factor
+# confounder gives one row per level. Any other type gives one row, for its
+# non-missing values.
+.confounder_coverage_rows <- function(v, x, tx) {
+  one <- function(level, hit) {
+    return(data.table::data.table(
+      variable = v,
+      level = level,
+      n_intervention = sum(hit & tx),
+      n_comparator = sum(hit & !tx)
+    ))
+  }
+  if (is.logical(x)) {
+    return(list(one("TRUE", x %in% TRUE)))
+  }
+  if (is.character(x) || is.factor(x)) {
+    x <- as.character(x)
+    return(lapply(sort(unique(stats::na.omit(x))), function(lv) {
+      return(one(lv, x %in% lv))
+    }))
+  }
+  return(list(one("(non-missing)", !is.na(x))))
 }
 
 

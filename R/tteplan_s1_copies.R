@@ -22,6 +22,15 @@
 # A study where no person has two copies drops nothing, and s1 runs exactly
 # as it does without this file.
 
+# The data.table columns of the helpers of `.tte_check_copies_agree()`.
+utils::globalVariables(c(
+  "batch",
+  "person",
+  "n_copies",
+  "i.person",
+  "i.n_copies"
+))
+
 # The batch number of each skeleton file, from its `skeleton_NNNNN.qs2` name,
 # or NA when the name has another form.
 .skeleton_batch_number <- function(paths) {
@@ -67,30 +76,13 @@
   }
   roster <- .tte_study_field(study, "matched_set_roster")
   if (!is.null(roster)) {
-    id_col <- .tte_study_field(study, "id_col")
-    parts <- lapply(batches, function(b) {
-      r <- if (b <= length(roster)) roster[[b]] else NULL
-      if (is.null(r) || nrow(r) == 0L) {
-        return(NULL)
-      }
-      return(data.table::data.table(
-        batch = b,
-        skeleton_id = r[["skeleton_id"]],
-        person = r[[id_col]]
-      ))
-    })
+    parts <- .tte_copies_of_roster(study, roster, batches)
   } else {
     ids <- .tte_study_field(study, "batch_id_list")
     if (is.null(ids)) {
       return(NULL)
     }
-    parts <- lapply(batches, function(b) {
-      x <- if (b <= length(ids)) ids[[b]] else NULL
-      if (length(x) == 0L) {
-        return(NULL)
-      }
-      return(data.table::data.table(batch = b, skeleton_id = x, person = x))
-    })
+    parts <- .tte_copies_of_ids(ids, batches)
   }
   copies <- data.table::rbindlist(parts)
   if (nrow(copies) == 0L) {
@@ -99,6 +91,37 @@
   copies <- unique(copies, by = c("batch", "skeleton_id"))
   data.table::setorderv(copies, c("batch", "skeleton_id"))
   return(copies)
+}
+
+# The copies of a matched-set study, for `.tte_copies()`. It returns a list
+# with one data.table per batch. A batch past the roster or without rows
+# gives NULL. The person comes from the `id_col` column of the roster.
+.tte_copies_of_roster <- function(study, roster, batches) {
+  id_col <- .tte_study_field(study, "id_col")
+  return(lapply(batches, function(b) {
+    r <- if (b <= length(roster)) roster[[b]] else NULL
+    if (is.null(r) || nrow(r) == 0L) {
+      return(NULL)
+    }
+    return(data.table::data.table(
+      batch = b,
+      skeleton_id = r[["skeleton_id"]],
+      person = r[[id_col]]
+    ))
+  }))
+}
+
+# The copies of a study with a batch ID list, for `.tte_copies()`. It
+# returns a list with one data.table per batch. A batch past the list or
+# without IDs gives NULL. The ID is the person.
+.tte_copies_of_ids <- function(ids, batches) {
+  return(lapply(batches, function(b) {
+    x <- if (b <= length(ids)) ids[[b]] else NULL
+    if (length(x) == 0L) {
+      return(NULL)
+    }
+    return(data.table::data.table(batch = b, skeleton_id = x, person = x))
+  }))
 }
 
 # The skeleton IDs s1a drops from each file: every copy of a person except the
@@ -187,28 +210,7 @@
   # run reads hold a person twice. A skeleton ID belongs to one person across
   # the study, so the IDs in the files give their persons without a batch.
   if (anyNA(batches)) {
-    all_copies <- .tte_copies(study, seq_len(.tte_n_batches(study)))
-    if (is.null(all_copies) || anyDuplicated(all_copies[["person"]]) == 0L) {
-      return(invisible(NULL))
-    }
-    owner <- unique(all_copies[, c("skeleton_id", "person")])
-    read <- data.table::rbindlist(lapply(seq_along(files), function(j) {
-      return(data.table::data.table(
-        file = j,
-        skeleton_id = unique(.s1_load_skeleton(files[j], 1L)[["id"]])
-      ))
-    }))
-    read[owner, on = "skeleton_id", person := i.person]
-    if (anyDuplicated(read[!is.na(person)][["person"]]) > 0L) {
-      stop(
-        "tteplan_from_spec_and_registrystudy(): the skeleton files hold a ",
-        "person more than once, and skeleton file '",
-        basename(files[is.na(batches)][1L]),
-        "' is not named skeleton_NNNNN.qs2. s1 finds the batch of a file ",
-        "by that name, and reads one copy per person only when it can.",
-        call. = FALSE
-      )
-    }
+    .tte_check_copies_unnamed(study, files, batches)
     return(invisible(NULL))
   }
   copies <- .tte_copies(study, batches)
@@ -228,6 +230,65 @@
   ][get("inside") == TRUE]
   checked <- copies[copies[["person"]] %in% inside[["person"]]]
 
+  loaded <- .tte_copies_load_rows(
+    files,
+    batches,
+    load_batches,
+    checked,
+    spec,
+    enrollment_specs
+  )
+  rows <- loaded$rows
+  rows[
+    checked,
+    on = c("batch", id = "skeleton_id"),
+    person := i.person
+  ]
+  .tte_check_copies_weeks(rows, inside)
+  .tte_check_copies_values(rows, loaded$cols)
+  return(invisible(NULL))
+}
+
+# The check of `.tte_check_copies_agree()` when a skeleton file name holds no
+# batch number. It stops when the files hold a person more than once.
+.tte_check_copies_unnamed <- function(study, files, batches) {
+  all_copies <- .tte_copies(study, seq_len(.tte_n_batches(study)))
+  if (is.null(all_copies) || anyDuplicated(all_copies[["person"]]) == 0L) {
+    return(invisible(NULL))
+  }
+  owner <- unique(all_copies[, c("skeleton_id", "person")])
+  read <- data.table::rbindlist(lapply(seq_along(files), function(j) {
+    return(data.table::data.table(
+      file = j,
+      skeleton_id = unique(.s1_load_skeleton(files[j], 1L)[["id"]])
+    ))
+  }))
+  read[owner, on = "skeleton_id", person := i.person]
+  if (anyDuplicated(read[!is.na(person)][["person"]]) > 0L) {
+    stop(
+      "tteplan_from_spec_and_registrystudy(): the skeleton files hold a ",
+      "person more than once, and skeleton file '",
+      basename(files[is.na(batches)][1L]),
+      "' is not named skeleton_NNNNN.qs2. s1 finds the batch of a file ",
+      "by that name, and reads one copy per person only when it can.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+# The rows of the checked copies in the skeleton files of `load_batches`, for
+# `.tte_check_copies_agree()`. Returns a list with `rows`, which holds the
+# columns the spec reads and `batch`, and `cols`, those columns. The columns
+# come from the first file that it loads.
+.tte_copies_load_rows <- function(
+  files,
+  batches,
+  load_batches,
+  checked,
+  spec,
+  enrollment_specs
+) {
   cols <- NULL
   rows <- data.table::rbindlist(lapply(load_batches, function(b) {
     sk <- .s1_load_skeleton(files[match(b, batches)], 1L)
@@ -244,11 +305,12 @@
     x[, batch := b]
     return(x)
   }), use.names = TRUE, fill = TRUE)
-  rows[
-    checked,
-    on = c("batch", id = "skeleton_id"),
-    person := i.person
-  ]
+  return(list(rows = rows, cols = cols))
+}
+
+# Stops when the copies of a person in `rows` hold different weeks. `inside`
+# gives the number of copies of each checked person.
+.tte_check_copies_weeks <- function(rows, inside) {
   weeks <- rows[, .N, by = c("person", "isoyearweek")]
   weeks[inside, on = "person", n_copies := i.n_copies]
   if (any(weeks[["N"]] != weeks[["n_copies"]])) {
@@ -261,6 +323,12 @@
       call. = FALSE
     )
   }
+  return(invisible(NULL))
+}
+
+# Stops at the first column of `cols` in which the copies of a person in
+# `rows` hold different values in one week.
+.tte_check_copies_values <- function(rows, cols) {
   for (col in intersect(cols, names(rows))) {
     n_values <- rows[,
       list(n = data.table::uniqueN(.SD[[1L]])),

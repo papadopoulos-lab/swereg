@@ -17,69 +17,84 @@ RegistryStudy$set("public", "describe_codes", function() {
       length(codes)
     ))
 
-    if (identical(reg$kind %||% "primary", "derived")) {
-      cat(sprintf(
-        "  Kind: derived (%s_* = %s)\n",
-        reg$as,
-        paste(paste0(reg$from, "_*"), collapse = " | ")
-      ))
-    } else {
-      # Describe groups
-      group_descs <- vapply(
-        seq_along(reg$groups),
-        function(i) {
-          prefix <- names(reg$groups)[i]
-          grps <- reg$groups[[i]]
-          if (is.null(prefix) || !nzchar(prefix)) {
-            return(paste(grps, collapse = " + "))
-          } else {
-            return(paste0(prefix, " (", paste(grps, collapse = " + "), ")"))
-          }
-        },
-        character(1)
-      )
-      cat(sprintf("  Groups: %s\n", paste(group_descs, collapse = ", ")))
-
-      if (!is.null(reg$combine_as)) {
-        cat(sprintf("  Combined as: %s_*\n", reg$combine_as))
-      }
-
-      # Extra fn_args
-      if (length(reg$fn_args) > 0) {
-        args_str <- paste(
-          names(reg$fn_args),
-          vapply(reg$fn_args, deparse, character(1)),
-          sep = " = ",
-          collapse = ", "
-        )
-        cat(sprintf("  Extra args: %s\n", args_str))
-      }
-    }
+    .describe_codes_kind(reg)
 
     cat("\n")
-    for (nm in names(codes)) {
-      code_val <- codes[[nm]]
-      code_str <- if (isTRUE(code_val)) {
-        "event flag"
-      } else if (is.call(code_val) || is.name(code_val)) {
-        deparse(code_val)
-      } else {
-        paste(code_val, collapse = ", ")
-      }
-      cat(sprintf(
-        "  %s: %s\n",
-        nm,
-        code_str
-      ))
-      gen_cols <- .generated_columns_for_entry(reg, nm)
-      cat(sprintf(
-        "    -> columns: %s\n",
-        paste(gen_cols, collapse = ", ")
-      ))
-    }
+    .describe_codes_values(reg, codes)
   }
   return(invisible(self))
 })
+
+# The kind lines of one code registry entry in `$describe_codes()`. A
+# derived entry prints its source prefixes. A primary entry prints its
+# groups, its combined prefix and its extra arguments.
+.describe_codes_kind <- function(reg) {
+  if (identical(reg$kind %||% "primary", "derived")) {
+    cat(sprintf(
+      "  Kind: derived (%s_* = %s)\n",
+      reg$as,
+      paste(paste0(reg$from, "_*"), collapse = " | ")
+    ))
+  } else {
+    # Describe groups
+    group_descs <- vapply(
+      seq_along(reg$groups),
+      function(i) {
+        prefix <- names(reg$groups)[i]
+        grps <- reg$groups[[i]]
+        if (is.null(prefix) || !nzchar(prefix)) {
+          return(paste(grps, collapse = " + "))
+        } else {
+          return(paste0(prefix, " (", paste(grps, collapse = " + "), ")"))
+        }
+      },
+      character(1)
+    )
+    cat(sprintf("  Groups: %s\n", paste(group_descs, collapse = ", ")))
+
+    if (!is.null(reg$combine_as)) {
+      cat(sprintf("  Combined as: %s_*\n", reg$combine_as))
+    }
+
+    # Extra fn_args
+    if (length(reg$fn_args) > 0) {
+      args_str <- paste(
+        names(reg$fn_args),
+        vapply(reg$fn_args, deparse, character(1)),
+        sep = " = ",
+        collapse = ", "
+      )
+      cat(sprintf("  Extra args: %s\n", args_str))
+    }
+  }
+  return(invisible(NULL))
+}
+
+# The code lines of one code registry entry in `$describe_codes()`: each
+# code with the columns that it generates.
+.describe_codes_values <- function(reg, codes) {
+  for (nm in names(codes)) {
+    code_val <- codes[[nm]]
+    code_str <- if (isTRUE(code_val)) {
+      "event flag"
+    } else if (is.call(code_val) || is.name(code_val)) {
+      deparse(code_val)
+    } else {
+      paste(code_val, collapse = ", ")
+    }
+    cat(sprintf(
+      "  %s: %s\n",
+      nm,
+      code_str
+    ))
+    gen_cols <- .generated_columns_for_entry(reg, nm)
+    cat(sprintf(
+      "    -> columns: %s\n",
+      paste(gen_cols, collapse = ", ")
+    ))
+  }
+  return(invisible(NULL))
+}
 
 #' @description Return a data.table summarizing all registered codes.
 #' @return data.table with columns: name, codes, label, generated_columns.
