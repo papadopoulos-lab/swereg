@@ -39,7 +39,8 @@ add_rx(
 
   Named list of drug code patterns. Names become column names in the
   skeleton; values are character vectors. Matching semantics depend on
-  `source` (see below).
+  `source` (see below). A name MUST NOT be a column the skeleton already
+  has; the function stops if it is.
 
   Prefixing a pattern with `"!"` turns it into a *row-level veto*: any
   prescription whose code matches the (un-prefixed) pattern is masked

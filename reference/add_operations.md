@@ -52,7 +52,8 @@ add_operations(
   [`add_diagnoses`](https://papadopoulos-lab.github.io/swereg/reference/add_diagnoses.md)
   for the full pattern-syntax description (the same matcher is shared
   between `add_diagnoses`, `add_operations`, `add_cods` and
-  `add_cancer_without_morphology`).
+  `add_cancer_without_morphology`). A name MUST NOT be a column the
+  skeleton already has; the function stops if it is.
 
   Default includes comprehensive gender-affirming surgery codes:
 

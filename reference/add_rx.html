@@ -11,7 +11,7 @@ prescription periods and duration of treatment."><meta property="og:image" conte
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.31</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.32</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -107,7 +107,9 @@ and drug codes (atc) or product names (produkt)</p></dd>
 <dt id="arg-codes">codes<a class="anchor" aria-label="anchor" href="#arg-codes"></a></dt>
 <dd><p>Named list of drug code patterns. Names become column
 names in the skeleton; values are character vectors. Matching
-semantics depend on <code>source</code> (see below).</p>
+semantics depend on <code>source</code> (see below).
+A name MUST NOT be a column the skeleton already has; the function
+stops if it is.</p>
 <p>Prefixing a pattern with <code>"!"</code> turns it into a <em>row-level
 veto</em>: any prescription whose code matches the (un-prefixed)
 pattern is masked and does not contribute to the named output

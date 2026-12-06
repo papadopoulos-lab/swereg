@@ -50,7 +50,8 @@ add_cods(
 - codes:
 
   Named list of ICD-10 code patterns. Names become column names in the
-  skeleton; values are character vectors of code prefixes.
+  skeleton; values are character vectors of code prefixes. A name MUST
+  NOT be a column the skeleton already has; the function stops if it is.
 
   Matching is **prefix-only** via
   [`startsWith()`](https://rdrr.io/r/base/startsWith.html). A pattern

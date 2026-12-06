@@ -11,7 +11,7 @@ demographic information or baseline characteristics."><meta property="og:image" 
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.31</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.32</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,9 +98,8 @@ demographic information or baseline characteristics.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The skeleton data.table is modified by reference with one-time data merged in.
-A column of data that already exists in skeleton is overwritten. Each
-person found in data gets the incoming value. Each person absent from
-data keeps the existing skeleton value.</p>
+A column of data MUST NOT be a column the skeleton already has; the
+function stops if it is.</p>
 <p>The function also returns the skeleton, invisibly. The return is the
 object the caller passed, while that object has a free column slot for
 every new column. Past that point data.table cannot grow the column list

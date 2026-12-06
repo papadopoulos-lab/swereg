@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.31</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.32</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,6 +63,16 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="27.3.32" id="swereg-27332">swereg 27.3.32<a class="anchor" aria-label="anchor" href="#swereg-27332"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-27-3-32">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-27-3-32"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/add_diagnoses.html">add_diagnoses()</a></code>, <code><a href="../reference/add_operations.html">add_operations()</a></code>, <code><a href="../reference/add_cods.html">add_cods()</a></code>, <code><a href="../reference/add_cancer_without_morphology.html">add_cancer_without_morphology()</a></code>, <code><a href="../reference/add_rx.html">add_rx()</a></code> and <code><a href="../reference/add_rxpre2dup.html">add_rxpre2dup()</a></code> now stop when a name in <code>codes</code> is already a skeleton column.</strong> This is the rule that <code><a href="../reference/add_quality_registry.html">add_quality_registry()</a></code> follows since 27.3.31. Before, the four diagnosis functions kept the old values and lost the new events, and <code><a href="../reference/add_rx.html">add_rx()</a></code> and <code><a href="../reference/add_rxpre2dup.html">add_rxpre2dup()</a></code> replaced the column. Nothing is changed before the stop. <code><a href="../reference/add_annual.html">add_annual()</a></code> still overwrites, as its help page says (<a href="https://github.com/papadopoulos-lab/swereg/issues/75" class="external-link">#75</a>).</li>
+<li>
+<strong><code><a href="../reference/add_onetime.html">add_onetime()</a></code> now stops when a column of <code>data</code> is already a skeleton column.</strong> Before, it overwrote the column for every person in <code>data</code>. No study script that we checked relies on that (<a href="https://github.com/papadopoulos-lab/swereg/issues/75" class="external-link">#75</a>).</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="27.3.31" id="swereg-27331">swereg 27.3.31<a class="anchor" aria-label="anchor" href="#swereg-27331"></a></h2>
 <div class="section level3">

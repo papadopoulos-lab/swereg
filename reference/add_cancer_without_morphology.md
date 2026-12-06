@@ -37,7 +37,8 @@ add_cancer_without_morphology(skeleton, dataset, id_name, codes = list())
   [`startsWith()`](https://rdrr.io/r/base/startsWith.html);
   `"!"`-prefixed patterns act as row-level vetoes. See
   [`add_diagnoses`](https://papadopoulos-lab.github.io/swereg/reference/add_diagnoses.md)
-  for the full pattern-syntax description.
+  for the full pattern-syntax description. A name MUST NOT be a column
+  the skeleton already has; the function stops if it is.
 
 ## Value
 

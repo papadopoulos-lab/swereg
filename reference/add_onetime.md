@@ -28,9 +28,8 @@ add_onetime(skeleton, data, id_name)
 ## Value
 
 The skeleton data.table is modified by reference with one-time data
-merged in. A column of data that already exists in skeleton is
-overwritten. Each person found in data gets the incoming value. Each
-person absent from data keeps the existing skeleton value.
+merged in. A column of data MUST NOT be a column the skeleton already
+has; the function stops if it is.
 
 The function also returns the skeleton, invisibly. The return is the
 object the caller passed, while that object has a free column slot for

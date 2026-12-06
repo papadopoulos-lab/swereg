@@ -50,7 +50,9 @@ add_rxpre2dup(
   [`add_rx()`](https://papadopoulos-lab.github.io/swereg/reference/add_rx.md)
   with `source = "atc"`. Every name MUST start with `rxpre2dup_`. A
   pattern matches every ATC code that starts with it. A pattern that
-  starts with `"!"` excludes the codes that start with the rest of it.
+  starts with `"!"` excludes the codes that start with the rest of it. A
+  name MUST NOT be a column the skeleton already has; the function stops
+  if it is.
 
 - design:
 

@@ -1,5 +1,34 @@
 # Changelog
 
+## swereg 27.3.32
+
+### Bug fixes
+
+- **[`add_diagnoses()`](https://papadopoulos-lab.github.io/swereg/reference/add_diagnoses.md),
+  [`add_operations()`](https://papadopoulos-lab.github.io/swereg/reference/add_operations.md),
+  [`add_cods()`](https://papadopoulos-lab.github.io/swereg/reference/add_cods.md),
+  [`add_cancer_without_morphology()`](https://papadopoulos-lab.github.io/swereg/reference/add_cancer_without_morphology.md),
+  [`add_rx()`](https://papadopoulos-lab.github.io/swereg/reference/add_rx.md)
+  and
+  [`add_rxpre2dup()`](https://papadopoulos-lab.github.io/swereg/reference/add_rxpre2dup.md)
+  now stop when a name in `codes` is already a skeleton column.** This
+  is the rule that
+  [`add_quality_registry()`](https://papadopoulos-lab.github.io/swereg/reference/add_quality_registry.md)
+  follows since 27.3.31. Before, the four diagnosis functions kept the
+  old values and lost the new events, and
+  [`add_rx()`](https://papadopoulos-lab.github.io/swereg/reference/add_rx.md)
+  and
+  [`add_rxpre2dup()`](https://papadopoulos-lab.github.io/swereg/reference/add_rxpre2dup.md)
+  replaced the column. Nothing is changed before the stop.
+  [`add_annual()`](https://papadopoulos-lab.github.io/swereg/reference/add_annual.md)
+  still overwrites, as its help page says
+  ([\#75](https://github.com/papadopoulos-lab/swereg/issues/75)).
+- **[`add_onetime()`](https://papadopoulos-lab.github.io/swereg/reference/add_onetime.md)
+  now stops when a column of `data` is already a skeleton column.**
+  Before, it overwrote the column for every person in `data`. No study
+  script that we checked relies on that
+  ([\#75](https://github.com/papadopoulos-lab/swereg/issues/75)).
+
 ## swereg 27.3.31
 
 ### Bug fixes

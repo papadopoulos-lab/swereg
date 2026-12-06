@@ -11,7 +11,7 @@ week or annual row that overlaps a drug use period, and FALSE elsewhere."><meta 
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.31</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.32</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,7 +117,9 @@ is LMED's <code>ANTAL</code>, the number of packs of the dispensing. A missing
 <dd><p>A named list of ATC patterns, as in <code><a href="add_rx.html">add_rx()</a></code> with
 <code>source = "atc"</code>. Every name MUST start with <code>rxpre2dup_</code>. A pattern
 matches every ATC code that starts with it. A pattern that starts with
-<code>"!"</code> excludes the codes that start with the rest of it.</p></dd>
+<code>"!"</code> excludes the codes that start with the rest of it.
+A name MUST NOT be a column the skeleton already has; the function
+stops if it is.</p></dd>
 
 
 <dt id="arg-design">design<a class="anchor" aria-label="anchor" href="#arg-design"></a></dt>

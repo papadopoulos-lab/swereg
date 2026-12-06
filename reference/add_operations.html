@@ -11,7 +11,7 @@ operation codes relevant to gender-affirming procedures."><meta property="og:ima
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.31</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.32</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,7 +117,9 @@ Matching is prefix-only via <code><a href="https://rdrr.io/r/base/startsWith.htm
 patterns act as row-level vetoes. See <code><a href="add_diagnoses.html">add_diagnoses</a></code> for
 the full pattern-syntax description (the same matcher is shared
 between <code>add_diagnoses</code>, <code>add_operations</code>,
-<code>add_cods</code> and <code>add_cancer_without_morphology</code>).</p>
+<code>add_cods</code> and <code>add_cancer_without_morphology</code>).
+A name MUST NOT be a column the skeleton already has; the function
+stops if it is.</p>
 <p>Default includes comprehensive gender-affirming surgery codes:</p><ul><li><p>Mastectomy procedures (HAC10, HAC20, etc.)</p></li>
 <li><p>Breast reconstruction (HAD20, HAD30, etc.)</p></li>
 <li><p>Genital operations (various KFH, KGV, LCD, LED, LEE codes)</p></li>
