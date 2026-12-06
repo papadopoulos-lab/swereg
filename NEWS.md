@@ -1,3 +1,11 @@
+# swereg 27.3.30
+
+## Internal changes
+
+* **The last 80 expressions with a cyclomatic complexity of 16 to 29 are now split into smaller functions.** Every function in swereg now has a complexity of 15 or less. Results and the public API do not change. One printed message can show a different number: the size of the s1 work directory that s1 removes.
+* **The CI lint gate no longer overrides `max-cyclocomp`, so lintr's default limit of 15 applies.** Issue #36 is complete.
+* **The validation evidence is regenerated after the edits to the estimator files.** Its numbers are identical to those of 27.3.29.
+
 # swereg 27.3.29
 
 ## Internal changes
