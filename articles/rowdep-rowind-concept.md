@@ -2,7 +2,7 @@
 
 ``` r
 library(swereg)
-#> swereg 27.3.29
+#> swereg 27.3.30
 #> https://papadopoulos-lab.github.io/swereg/
 library(data.table)
 #> 

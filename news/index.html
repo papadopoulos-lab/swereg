@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.29</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.30</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,6 +63,18 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="27.3.30" id="swereg-27330">swereg 27.3.30<a class="anchor" aria-label="anchor" href="#swereg-27330"></a></h2>
+<div class="section level3">
+<h3 id="internal-changes-27-3-30">Internal changes<a class="anchor" aria-label="anchor" href="#internal-changes-27-3-30"></a></h3>
+<ul><li>
+<strong>The last 80 expressions with a cyclomatic complexity of 16 to 29 are now split into smaller functions.</strong> Every function in swereg now has a complexity of 15 or less. Results and the public API do not change. One printed message can show a different number: the size of the s1 work directory that s1 removes.</li>
+<li>
+<strong>The CI lint gate no longer overrides <code>max-cyclocomp</code>, so lintr’s default limit of 15 applies.</strong> Issue <a href="https://github.com/papadopoulos-lab/swereg/issues/36" class="external-link">#36</a> is complete.</li>
+<li>
+<strong>The validation evidence is regenerated after the edits to the estimator files.</strong> Its numbers are identical to those of 27.3.29.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="27.3.29" id="swereg-27329">swereg 27.3.29<a class="anchor" aria-label="anchor" href="#swereg-27329"></a></h2>
 <div class="section level3">
