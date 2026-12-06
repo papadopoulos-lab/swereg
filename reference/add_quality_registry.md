@@ -40,7 +40,9 @@ add_quality_registry(skeleton, dataset, id_name, date_col, codes = list())
   skeleton. Values are either `TRUE` (event flag) or
   [`quote()`](https://rdrr.io/r/base/substitute.html) expressions
   evaluated against dataset columns. Example:
-  `list("stroke_event" = TRUE, "stroke_tia" = quote(tia == 1))`
+  `list("stroke_event" = TRUE, "stroke_tia" = quote(tia == 1))` A name
+  MUST NOT be a column the skeleton already has; the function stops if
+  it is.
 
 ## Value
 

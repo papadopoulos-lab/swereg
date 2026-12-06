@@ -1,5 +1,22 @@
 # Changelog
 
+## swereg 27.3.31
+
+### Bug fixes
+
+- **[`add_quality_registry()`](https://papadopoulos-lab.github.io/swereg/reference/add_quality_registry.md)
+  now stops when a name in `codes` is already a skeleton column.**
+  Before, the join read the skeleton’s own column, so the old values
+  stayed and the new events were lost
+  ([\#75](https://github.com/papadopoulos-lab/swereg/issues/75)).
+- **The batch worker and `$compute_summary()` now read `randvars_counts`
+  from a meta by its exact name.** Before, `$` also matched
+  `randvars_counts_skipped`. Then a meta with only that field skipped
+  the counts backfill and stopped the summary. The meta that swereg
+  writes always holds `randvars_counts` when it holds
+  `randvars_counts_skipped`, so results from swereg’s own metas do not
+  change ([\#75](https://github.com/papadopoulos-lab/swereg/issues/75)).
+
 ## swereg 27.3.30
 
 ### Internal changes

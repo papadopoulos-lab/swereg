@@ -13,7 +13,7 @@ expressions against the dataset columns."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.30</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.31</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -110,7 +110,9 @@ the dataset (must be Date or IDate class).</p></dd>
 <dd><p>Named list of filter definitions. Names become variable names
 in skeleton. Values are either <code>TRUE</code> (event flag) or <code><a href="https://rdrr.io/r/base/substitute.html" class="external-link">quote()</a></code>
 expressions evaluated against dataset columns.
-Example: <code>list("stroke_event" = TRUE, "stroke_tia" = quote(tia == 1))</code></p></dd>
+Example: <code>list("stroke_event" = TRUE, "stroke_tia" = quote(tia == 1))</code>
+A name MUST NOT be a column the skeleton already has; the function stops
+if it is.</p></dd>
 
 </dl></div>
     <div class="section level2">
