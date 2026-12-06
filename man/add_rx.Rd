@@ -25,6 +25,8 @@ and drug codes (atc) or product names (produkt)}
 \item{codes}{Named list of drug code patterns. Names become column
 names in the skeleton; values are character vectors. Matching
 semantics depend on \code{source} (see below).
+A name MUST NOT be a column the skeleton already has; the function
+stops if it is.
 
 Prefixing a pattern with \code{"!"} turns it into a \emph{row-level
 veto}: any prescription whose code matches the (un-prefixed)

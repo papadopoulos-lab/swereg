@@ -777,3 +777,28 @@ test_that("19. a text cell in pack_ddd refuses the file only on a kept row", {
     fixed = TRUE
   )
 })
+
+
+test_that("add_rxpre2dup() stops on a code name that is a skeleton column (#75)", {
+  design <- rxpre2dup_read_design(rxp_write_design(rxp_design_rows()))
+  sk <- rxp_skeleton()
+  sk[, rxpre2dup_statin := FALSE]
+  before <- data.table::copy(sk)
+  expect_error(
+    add_rxpre2dup(sk, rxp_lmed(), codes = rxp_codes, design = design),
+    "already skeleton columns: rxpre2dup_statin"
+  )
+  expect_identical(sk, before)
+  # A code with no dispensing writes its column directly, without add_rx(),
+  # so this call pins the check in add_rxpre2dup() itself.
+  expect_error(
+    add_rxpre2dup(
+      sk,
+      rxp_lmed(),
+      codes = list(rxpre2dup_statin = "N06A"),
+      design = design
+    ),
+    "already skeleton columns: rxpre2dup_statin"
+  )
+  expect_identical(sk, before)
+})

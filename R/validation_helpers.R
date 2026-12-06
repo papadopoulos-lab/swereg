@@ -453,6 +453,26 @@ validate_skeleton_structure <- function(skeleton) {
   }
 }
 
+#' Stop if a new column name is already a skeleton column
+#'
+#' An add function MUST NOT overwrite a skeleton column (#75).
+#' @param skeleton The skeleton data.table.
+#' @param nam The column names the function would add.
+#' @param fn_name The calling function, for the message.
+#' @return `NULL`, invisibly.
+#' @noRd
+validate_new_skeleton_columns <- function(skeleton, nam, fn_name) {
+  existing <- intersect(nam, names(skeleton))
+  if (length(existing) > 0L) {
+    stop(
+      fn_name, ": these names are already skeleton columns: ",
+      paste(existing, collapse = ", "),
+      ". Drop or rename those columns first.", call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
 #' Validate ID column exists in dataset
 #' @param data A data.table containing the data
 #' @param id_name Character string with the ID column name

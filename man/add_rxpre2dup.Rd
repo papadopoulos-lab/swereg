@@ -32,7 +32,9 @@ is LMED's \code{ANTAL}, the number of packs of the dispensing. A missing
 \item{codes}{A named list of ATC patterns, as in \code{\link[=add_rx]{add_rx()}} with
 \code{source = "atc"}. Every name MUST start with \code{rxpre2dup_}. A pattern
 matches every ATC code that starts with it. A pattern that starts with
-\code{"!"} excludes the codes that start with the rest of it.}
+\code{"!"} excludes the codes that start with the rest of it.
+A name MUST NOT be a column the skeleton already has; the function
+stops if it is.}
 
 \item{design}{A data.table returned by \code{\link[=rxpre2dup_read_design]{rxpre2dup_read_design()}}.}
 

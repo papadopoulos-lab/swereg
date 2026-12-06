@@ -35,6 +35,8 @@ patterns act as row-level vetoes. See \code{\link{add_diagnoses}} for
 the full pattern-syntax description (the same matcher is shared
 between \code{add_diagnoses}, \code{add_operations},
 \code{add_cods} and \code{add_cancer_without_morphology}).
+A name MUST NOT be a column the skeleton already has; the function
+stops if it is.
 
 Default includes comprehensive gender-affirming surgery codes:
 \itemize{

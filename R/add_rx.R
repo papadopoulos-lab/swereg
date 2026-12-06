@@ -68,6 +68,8 @@
 #' @param codes Named list of drug code patterns. Names become column
 #'   names in the skeleton; values are character vectors. Matching
 #'   semantics depend on \code{source} (see below).
+#'   A name MUST NOT be a column the skeleton already has; the function
+#'   stops if it is.
 #'
 #'   Prefixing a pattern with \code{"!"} turns it into a *row-level
 #'   veto*: any prescription whose code matches the (un-prefixed)
@@ -196,6 +198,7 @@ add_rx <- function(
   validate_id_column(lmed, id_name)
   validate_prescription_data(lmed)
   validate_pattern_list(codes, "prescription patterns")
+  validate_new_skeleton_columns(skeleton, names(codes), "add_rx()")
   validate_date_columns(lmed, c("edatum"), "prescription data")
   .add_rx_check_source(lmed, source)
 

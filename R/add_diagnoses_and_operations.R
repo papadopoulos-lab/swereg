@@ -16,6 +16,8 @@
 #'   }
 #' @param codes Named list of ICD-10 code patterns. Names become column
 #'   names in the skeleton; values are character vectors of code prefixes.
+#'   A name MUST NOT be a column the skeleton already has; the function
+#'   stops if it is.
 #'
 #'   Matching is **prefix-only** via \code{startsWith()}. A pattern like
 #'   \code{"I21"} matches \code{"I21"}, \code{"I210"}, \code{"I219"}, etc.
@@ -195,6 +197,8 @@ add_cods <- function(
 #'   }
 #' @param codes Named list of ICD code patterns. Names become column
 #'   names in the skeleton; values are character vectors of code prefixes.
+#'   A name MUST NOT be a column the skeleton already has; the function
+#'   stops if it is.
 #'
 #'   Matching is **prefix-only** via \code{startsWith()}. A pattern like
 #'   \code{"F32"} matches \code{"F32"}, \code{"F320"}, \code{"F321"}, etc.
@@ -360,6 +364,8 @@ add_diagnoses <- function(
 #'   the full pattern-syntax description (the same matcher is shared
 #'   between \code{add_diagnoses}, \code{add_operations},
 #'   \code{add_cods} and \code{add_cancer_without_morphology}).
+#'   A name MUST NOT be a column the skeleton already has; the function
+#'   stops if it is.
 #'
 #'   Default includes comprehensive gender-affirming surgery codes:
 #'   \itemize{
@@ -556,6 +562,8 @@ add_operations <- function(
 #'   Matching is prefix-only via \code{startsWith()}; \code{"!"}-prefixed
 #'   patterns act as row-level vetoes. See \code{\link{add_diagnoses}} for the
 #'   full pattern-syntax description.
+#'   A name MUST NOT be a column the skeleton already has; the function
+#'   stops if it is.
 #' @return The skeleton data.table is modified by reference; one boolean column
 #'   per pattern, TRUE when the cancer topography code is present.
 #'
@@ -660,6 +668,11 @@ add_diagnoses_or_operations_or_cods_or_cancer <- function(
         "cods",
         "cancer_without_morphology"
       )
+  )
+  validate_new_skeleton_columns(
+    skeleton,
+    names(diagnoses_or_operations_or_cods_or_cancer),
+    "add_diagnoses_or_operations_or_cods_or_cancer()"
   )
 
   variables_containing_codes <- .adoc_code_columns(

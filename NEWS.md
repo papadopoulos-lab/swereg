@@ -1,3 +1,10 @@
+# swereg 27.3.32
+
+## Bug fixes
+
+* **`add_diagnoses()`, `add_operations()`, `add_cods()`, `add_cancer_without_morphology()`, `add_rx()` and `add_rxpre2dup()` now stop when a name in `codes` is already a skeleton column.** This is the rule that `add_quality_registry()` follows since 27.3.31. Before, the four diagnosis functions kept the old values and lost the new events, and `add_rx()` and `add_rxpre2dup()` replaced the column. Nothing is changed before the stop. `add_annual()` still overwrites, as its help page says (#75).
+* **`add_onetime()` now stops when a column of `data` is already a skeleton column.** Before, it overwrote the column for every person in `data`. No study script that we checked relies on that (#75).
+
 # swereg 27.3.31
 
 ## Bug fixes

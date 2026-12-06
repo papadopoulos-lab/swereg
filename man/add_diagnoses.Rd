@@ -34,6 +34,8 @@ external cause (\code{ekod*}), and historical ICD version columns (\code{icd7*},
 
 \item{codes}{Named list of ICD code patterns. Names become column
 names in the skeleton; values are character vectors of code prefixes.
+A name MUST NOT be a column the skeleton already has; the function
+stops if it is.
 
 Matching is \strong{prefix-only} via \code{startsWith()}. A pattern like
 \code{"F32"} matches \code{"F32"}, \code{"F320"}, \code{"F321"}, etc.

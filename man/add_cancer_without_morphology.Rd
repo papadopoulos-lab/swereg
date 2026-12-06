@@ -18,7 +18,9 @@ add_cancer_without_morphology(skeleton, dataset, id_name, codes = list())
 names in the skeleton; values are character vectors of code prefixes.
 Matching is prefix-only via \code{startsWith()}; \code{"!"}-prefixed
 patterns act as row-level vetoes. See \code{\link{add_diagnoses}} for the
-full pattern-syntax description.}
+full pattern-syntax description.
+A name MUST NOT be a column the skeleton already has; the function
+stops if it is.}
 }
 \value{
 The skeleton data.table is modified by reference; one boolean column

@@ -8,9 +8,8 @@
 #' @param data A data.table containing the one-time data to be merged
 #' @param id_name Character string specifying the name of the ID variable in the data
 #' @return The skeleton data.table is modified by reference with one-time data merged in.
-#'   A column of data that already exists in skeleton is overwritten. Each
-#'   person found in data gets the incoming value. Each person absent from
-#'   data keeps the existing skeleton value.
+#'   A column of data MUST NOT be a column the skeleton already has; the
+#'   function stops if it is.
 #'
 #'   The function also returns the skeleton, invisibly. The return is the
 #'   object the caller passed, while that object has a free column slot for
@@ -88,11 +87,8 @@ add_onetime <- function(
   }
 
   nam_left <- names(data)[!names(data) %in% c(id_name)]
+  validate_new_skeleton_columns(skeleton, nam_left, "add_onetime()")
   nam_right <- nam_left
-
-  for(i in seq_along(nam_left)){
-    if(nam_left[i] %in% names(skeleton)) nam_right[i] <- paste0("i.",nam_left[i])
-  }
 
   # Guarantee the column-slot headroom the join needs, before it runs. See
   # R/dt_alloc.R for the defect this prevents.

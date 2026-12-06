@@ -473,6 +473,8 @@ rxpre2dup_read_design <- function(path, as_of = NULL) {
 #'   `source = "atc"`. Every name MUST start with `rxpre2dup_`. A pattern
 #'   matches every ATC code that starts with it. A pattern that starts with
 #'   `"!"` excludes the codes that start with the rest of it.
+#'   A name MUST NOT be a column the skeleton already has; the function
+#'   stops if it is.
 #' @param design A data.table returned by [rxpre2dup_read_design()].
 #' @param atc_parameters The ATC-level parameters of PRE2DUP, with the
 #'   columns of [pre2dup_atc_parameters].
@@ -518,6 +520,7 @@ add_rxpre2dup <- function(
   )
   validate_date_columns(lmed, "edatum", "lmed")
   validate_pattern_list(codes, "codes")
+  validate_new_skeleton_columns(skeleton, names(codes), "add_rxpre2dup()")
   bad_names <- names(codes)[!startsWith(names(codes), "rxpre2dup_")]
   if (length(bad_names) > 0L) {
     stop(

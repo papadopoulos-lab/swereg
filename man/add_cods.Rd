@@ -31,6 +31,8 @@ Must have columns for person ID, death date (dodsdat), and cause codes (ulorsak,
 
 \item{codes}{Named list of ICD-10 code patterns. Names become column
 names in the skeleton; values are character vectors of code prefixes.
+A name MUST NOT be a column the skeleton already has; the function
+stops if it is.
 
 Matching is \strong{prefix-only} via \code{startsWith()}. A pattern like
 \code{"I21"} matches \code{"I21"}, \code{"I210"}, \code{"I219"}, etc.
