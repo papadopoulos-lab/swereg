@@ -464,7 +464,7 @@ RegistryStudy$set("public", "print", function(...) {
   # Phase-3 columns. `.compute_randvars_counts()` writes the label and
   # the fingerprint under the names this loop uses, so the record needs
   # no translation here.
-  for (entry in m$randvars_counts %||% list()) {
+  for (entry in m[["randvars_counts"]] %||% list()) {
     acc <- .study_summary_add_counts(
       acc,
       entry$counts,

@@ -26,6 +26,8 @@
 #'   in skeleton. Values are either \code{TRUE} (event flag) or \code{quote()}
 #'   expressions evaluated against dataset columns.
 #'   Example: \code{list("stroke_event" = TRUE, "stroke_tia" = quote(tia == 1))}
+#'   A name MUST NOT be a column the skeleton already has; the function stops
+#'   if it is.
 #'
 #' @return The skeleton data.table is modified by reference with boolean
 #'   variables added. New columns are FALSE on non-event weeks, and
@@ -92,6 +94,7 @@ add_quality_registry <- function(
   if (length(codes) == 0) {
     return(invisible(skeleton))
   }
+  .aqr_check_new_cols(skeleton, names(codes))
 
   # Convert date to isoyearweek
   dataset[, isoyearweek := cstime::date_to_isoyearweek_c(get(date_col))]
@@ -182,6 +185,28 @@ add_quality_registry <- function(
     stop(
       "date_col '", date_col, "' not found in dataset.\n",
       "Available columns: ", paste(names(dataset), collapse = ", "), call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
+#' Stop if a name in `codes` is already a skeleton column
+#'
+#' The join would read the skeleton's own column instead of the new one, so
+#' new events would be lost (#75).
+#'
+#' @param skeleton The skeleton data.table.
+#' @param nam The names of `codes`.
+#' @return `NULL`, invisibly.
+#' @noRd
+.aqr_check_new_cols <- function(skeleton, nam) {
+  existing <- intersect(nam, names(skeleton))
+  if (length(existing) > 0L) {
+    stop(
+      "codes names that are already skeleton columns: ",
+      paste(existing, collapse = ", "),
+      ". Drop or rename those columns first.", call. = FALSE
     )
   }
   return(invisible(NULL))

@@ -22,7 +22,9 @@ the dataset (must be Date or IDate class).}
 \item{codes}{Named list of filter definitions. Names become variable names
 in skeleton. Values are either \code{TRUE} (event flag) or \code{quote()}
 expressions evaluated against dataset columns.
-Example: \code{list("stroke_event" = TRUE, "stroke_tia" = quote(tia == 1))}}
+Example: \code{list("stroke_event" = TRUE, "stroke_tia" = quote(tia == 1))}
+A name MUST NOT be a column the skeleton already has; the function stops
+if it is.}
 }
 \value{
 The skeleton data.table is modified by reference with boolean

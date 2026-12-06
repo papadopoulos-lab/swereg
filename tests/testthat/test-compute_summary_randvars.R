@@ -417,3 +417,36 @@ test_that("the persisted randvars_counts record uses the summary's schema", {
     names(meta$randvars_counts$exposure$counts$ri_y)
   )
 })
+
+
+test_that("a meta with only randvars_counts_skipped is backfilled (#75)", {
+  study <- .csr_study()
+  study$process_skeletons()
+
+  meta_path <- file.path(study$data_skeleton_dir, "meta_00001.qs2")
+  meta <- qs2::qs_read(meta_path)
+  expect_identical(meta$randvars_counts_skipped, "ri_n")
+
+  # `$` matches partial names on a list, so `meta$randvars_counts` would
+  # read `randvars_counts_skipped` here and skip the backfill.
+  meta$randvars_counts <- NULL
+  qs2::qs_save(meta, meta_path)
+
+  study$process_skeletons()
+
+  meta2 <- qs2::qs_read(meta_path)
+  counts <- meta2[["randvars_counts"]]$exposure$counts
+  expect_identical(counts[["rd_x=a"]]$n_persons_with, 6L)
+  expect_identical(meta2$randvars_counts_skipped, "ri_n")
+})
+
+
+test_that("the summary reads a meta with only randvars_counts_skipped (#75)", {
+  # `.build_skeleton_meta()` does not write this shape, because
+  # `.compute_randvars_counts()` gives an entry per step. The summary MUST
+  # still read the field by its exact name.
+  acc <- swereg:::.study_summary_new_acc()
+  m <- list(randvars_counts_skipped = "ri_n")
+  acc2 <- swereg:::.study_summary_add_batch(acc, m, 1L, list())
+  expect_identical(acc2, swereg:::.study_summary_add_batch(acc, list(), 1L, list()))
+})

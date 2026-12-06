@@ -142,7 +142,7 @@
   # disk, so a full replay would be waste: the refresh below reads the
   # skeleton once and writes them. A study with no phase-3 step has no
   # column to count, so its absent field is not a gap.
-  counts_ok <- !is.null(meta$randvars_counts) ||
+  counts_ok <- !is.null(meta[["randvars_counts"]]) ||
     length(study$randvars_fns %||% list()) == 0L
 
   if (pipeline_ok && specs_ok && counts_ok) {
