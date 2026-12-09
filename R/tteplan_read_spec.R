@@ -93,7 +93,11 @@
 #'   \item Computed confounders must have `implementation$source_variable`
 #' }
 #'
-#' Warns about open questions with `status: "open"`.
+#' `open_questions` MUST be a list of positive integers, the GitHub issue
+#' numbers of the study repository, for example `open_questions: [12, 15]`.
+#' Every number is one open question, and the warning names each one as
+#' `#12`. An entry that is not a positive integer stops the read. So does the
+#' retired block form with `question`, `status` and `resolution`.
 #'
 #' @section The observation contract:
 #'
@@ -229,6 +233,9 @@ tteplan_read_spec <- function(spec_path) {
   # `source_variable_combined`, `variable_combined`, and the two-field
   # `observed_var`), and the schema names none of them. The schema describes
   # the input, so the gate MUST run before any normalisation.
+  # `open_questions` first, so the retired block form gets a message that
+  # names the new form, and not one finding per unknown key.
+  .tte_spec_check_open_questions(spec, spec_path)
   .tte_spec_check_keys(spec, spec_path)
 
   spec <- .tte_spec_check_required(spec)
@@ -769,29 +776,24 @@ tteplan_read_spec <- function(spec_path) {
 
 #' Warn about the open questions of a spec
 #'
+#' `open_questions` holds GitHub issue numbers, and
+#' `.tte_spec_check_open_questions()` checked them. Each number is one open
+#' question.
+#'
 #' @param spec The parsed specification.
 #' @return `NULL`, invisibly.
 #' @noRd
 .tte_spec_warn_open_questions <- function(spec) {
-  if (is.null(spec$open_questions)) {
+  oq <- unlist(spec[["open_questions"]])
+  if (length(oq) == 0L) {
     return(invisible(NULL))
   }
-  open <- Filter(
-    function(q) is.null(q$status) || q$status == "open",
-    spec$open_questions
+  warning(
+    length(oq),
+    " open question(s) in spec: ",
+    paste0("#", format(oq, scientific = FALSE, trim = TRUE), collapse = ", "),
+    call. = FALSE
   )
-  if (length(open) > 0) {
-    warning(
-      length(open),
-      " open question(s) in spec:\n",
-      paste0(
-        "  - ",
-        vapply(open, function(q) q$question, character(1)),
-        collapse = "\n"
-      ),
-      call. = FALSE
-    )
-  }
   return(invisible(NULL))
 }
 

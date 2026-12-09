@@ -194,11 +194,8 @@
   "$/inclusion_criteria/criteria[]/implementation" = list(
     consumed = c("computed", "source_variable", "type", "value", "window")
   ),
-  # --- open questions --------------------------------------------------------
-  "$/open_questions[]" = list(
-    consumed = c("question", "raised_by", "status"),
-    metadata = "resolution"
-  ),
+  # `open_questions` holds GitHub issue numbers and no mapping, so it has no
+  # context here. `.tte_spec_check_open_questions()` checks its value.
 
   # --- outcomes --------------------------------------------------------------
   "$/outcomes[]" = list(
@@ -486,4 +483,126 @@
     paste(findings, collapse = "\n"),
     call. = FALSE
   )
+}
+
+
+# -----------------------------------------------------------------------------
+# The value of `open_questions`
+# -----------------------------------------------------------------------------
+# `open_questions` lists the GitHub issue numbers of the study repository. The
+# question, who it waits on and the answer live in the issue.
+
+#' Is one `open_questions` entry a positive integer
+#'
+#' @param x One entry of `open_questions`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.tte_spec_is_issue_number <- function(x) {
+  return(
+    is.numeric(x) &&
+      length(x) == 1L &&
+      is.finite(x) &&
+      all(c(x >= 1, x <= .Machine$integer.max, x == trunc(x)))
+  )
+}
+
+
+#' Describe one entry of `open_questions` that is not an issue number
+#'
+#' @param x One entry of `open_questions`.
+#' @param i Integer scalar, the position of the entry.
+#' @return A single string, indented for a multi-finding report.
+#' @noRd
+.tte_spec_open_question_finding <- function(x, i) {
+  what <- if (is.list(x) && !is.null(names(x))) {
+    "a mapping"
+  } else if (is.list(x) || length(x) > 1L) {
+    "a sequence"
+  } else if (is.null(x) || length(x) == 0L || anyNA(x)) {
+    "empty, or a number YAML cannot read as an integer"
+  } else if (is.character(x)) {
+    paste0("the string \"", x[1], "\"")
+  } else {
+    paste0("the value ", format(x[1], scientific = FALSE))
+  }
+  return(paste0("  entry ", i, " is ", what, "."))
+}
+
+
+#' Refuse an `open_questions` value that is not a list of issue numbers
+#'
+#' `open_questions` MUST be a sequence of positive integers. An absent key and
+#' an empty sequence pass. The block form of swereg 27.3.32 and earlier, a
+#' sequence of mappings with `question`, `status` and `resolution`, is
+#' refused. Call it before the key gate, so the block form gets this message.
+#'
+#' Each entry MUST be from 1 to 2147483647, the largest R integer. yaml reads a
+#' larger integer literal as `NA` with a warning, and this check refuses it.
+#' It refuses a larger whole double, such as `2147483648.0`, by its value.
+#'
+#' The scalar form `open_questions: 12` is refused too. yaml gives the same R
+#' object for `12` and `[12]`, so the check reads the specification text. A
+#' value on the top-level `open_questions:` line that does not start with `[`,
+#' after a trailing `# comment` is removed, is the scalar form.
+#'
+#' @param spec The parsed specification list.
+#' @param spec_path Character scalar, the path of the specification file. It
+#'   names the file in the message, and the check reads its text.
+#' @return `invisible(TRUE)` when the value is accepted.
+#' @noRd
+.tte_spec_check_open_questions <- function(spec, spec_path) {
+  oq <- spec[["open_questions"]]
+  if (is.null(oq)) {
+    return(invisible(TRUE))
+  }
+  if (is.list(oq) && !is.null(names(oq))) {
+    findings <- "  open_questions is a mapping."
+  } else {
+    entries <- if (is.list(oq)) oq else as.list(oq)
+    ok <- vapply(entries, .tte_spec_is_issue_number, logical(1))
+    findings <- vapply(
+      which(!ok),
+      function(i) return(.tte_spec_open_question_finding(entries[[i]], i)),
+      character(1)
+    )
+  }
+  if (length(findings) == 0L && .tte_spec_open_questions_is_scalar(spec_path)) {
+    findings <- "  open_questions is a single value. Write it as a list: [12]."
+  }
+  if (length(findings) == 0L) {
+    return(invisible(TRUE))
+  }
+  stop(
+    spec_path,
+    ": open_questions MUST be a list of positive integers, the GitHub ",
+    "issue numbers of the study repository. Example: open_questions: [12, 15]\n",
+    paste(findings, collapse = "\n"),
+    "\nThe block form with question, status and resolution is retired. ",
+    "Move each open question into an issue, and list its number.",
+    call. = FALSE
+  )
+}
+
+
+#' Is `open_questions` written as a scalar in the specification text
+#'
+#' yaml gives the same R object for `open_questions: 12` and
+#' `open_questions: [12]`, so only the text tells them apart. The scalar form
+#' is a value on the top-level `open_questions:` line that does not start with
+#' `[`. A trailing `# comment` is removed first. An empty value starts a block
+#' sequence and passes.
+#'
+#' @param spec_path Character scalar, the path of the specification file.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.tte_spec_open_questions_is_scalar <- function(spec_path) {
+  lines <- readLines(spec_path, warn = FALSE, encoding = "UTF-8")
+  lines <- sub("^\ufeff", "", lines)
+  hit <- grep("^open_questions:", lines, value = TRUE)
+  if (length(hit) == 0L) {
+    return(FALSE)
+  }
+  value <- sub("^open_questions:", "", hit[1])
+  value <- trimws(sub("(^|\\s)#.*$", "", value))
+  return(nzchar(value) && !startsWith(value, "["))
 }

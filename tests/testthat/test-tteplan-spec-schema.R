@@ -5,7 +5,6 @@
 # result depended on the machine, and they skipped in CI. The owner of the
 # specifications runs `tteplan_check_spec()` over them instead.
 
-
 # The key paths swereg retired. The schema declares none of them, so each is
 # refused as an unknown key.
 .SCHEMA_RETIRED_PATHS <- c(
@@ -37,8 +36,7 @@ test_that("the finding for a retired key lists the key that replaced it", {
   # The finding lists every key its context accepts. For each rename the new
   # key sits in the same context, so the reader finds it in that list.
   replaced_by <- c(
-    "$/enrollments[]/treatment/implementation/matching_ratio" =
-      "comparator_to_intervention_ratio",
+    "$/enrollments[]/treatment/implementation/matching_ratio" = "comparator_to_intervention_ratio",
     "$/horizon_rule" = "min_expected_events_per_arm_per_year",
     "$/inclusion_criteria/additional_inclusion" = "criteria",
     "$/sparse_rule" = "rare_condition_rule"
@@ -59,12 +57,12 @@ test_that("the schema leaves an undeclared key path unclassified", {
 
 
 test_that("the schema has two key classes and pins the metadata set", {
-  # 10 paths are accepted without being read. 4 of them are measured across
+  # 9 paths are accepted without being read. 3 of them are measured across
   # the 34 parseable specifications of the fleet. The other 6 are the two
   # `standing_methods` blocks no code in `R/` reads. This test is the gate on
-  # the classification.
+  # the classification. `$/open_questions[]/resolution` left with the block
+  # form of `open_questions` in 27.3.33.
   metadata <- c(
-    "$/open_questions[]/resolution",
     "$/standing_methods/admin_censoring",
     "$/standing_methods/admin_censoring/handling",
     "$/standing_methods/admin_censoring/note",

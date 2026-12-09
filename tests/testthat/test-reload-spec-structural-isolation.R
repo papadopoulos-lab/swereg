@@ -492,12 +492,7 @@ rsi_full_spec <- function(variant = "sentinel") {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2016-52",
-    open_questions = list(list(
-      question = "Which comparator window?",
-      raised_by = "A Person",
-      resolution = "Open",
-      status = "open"
-    ))
+    open_questions = c(12L, 15L)
   ))
 }
 
@@ -681,11 +676,8 @@ RSI_LEAF_SIDE <- c(
   # s1 or s2 output.
   "$/min_expected_events_per_arm_per_year" = "cosmetic",
 
-  # Open questions. A note. Nothing in R/ acts on it.
-  "$/open_questions[]/question" = "cosmetic",
-  "$/open_questions[]/raised_by" = "cosmetic",
-  "$/open_questions[]/resolution" = "cosmetic",
-  "$/open_questions[]/status" = "cosmetic",
+  # Open questions. GitHub issue numbers. Only the reader's warning reads them.
+  "$/open_questions" = "cosmetic",
 
   # Outcomes. `plan$ett` carries a copy of all three labels, and
   # `R/tteplan_export_figure.R` reads `role` for the forest row label.
@@ -873,7 +865,7 @@ rsi_full_reloaded <- function() {
   spec_new$subgroups[[1]]$name <- "Sex new"
   spec_new$standing_methods$calendar_time$handling <- "Handling new"
   spec_new$target_trial$outcome$specification <- "Outcome new"
-  spec_new$open_questions[[1]]$status <- "closed"
+  spec_new$open_questions <- c(12L, 15L, 18L)
 
   ett <- data.table::data.table(
     enrollment_id = "01",
@@ -917,7 +909,7 @@ test_that("a reload refreshes every display-only block", {
   expect_identical(s$subgroups[[1]]$name, "Sex new")
   expect_identical(s$standing_methods$calendar_time$handling, "Handling new")
   expect_identical(s$target_trial$outcome$specification, "Outcome new")
-  expect_identical(s$open_questions[[1]]$status, "closed")
+  expect_identical(s$open_questions, c(12L, 15L, 18L))
 })
 
 test_that("a reload refuses conf_level and keeps the level s3 used", {

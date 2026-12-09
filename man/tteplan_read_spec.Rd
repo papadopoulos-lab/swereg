@@ -95,7 +95,11 @@ ETT grid adds one, and s3 computes only the rule for it
 \item Computed confounders must have \code{implementation$source_variable}
 }
 
-Warns about open questions with \code{status: "open"}.
+\code{open_questions} MUST be a list of positive integers, the GitHub issue
+numbers of the study repository, for example \verb{open_questions: [12, 15]}.
+Every number is one open question, and the warning names each one as
+\verb{#12}. An entry that is not a positive integer stops the read. So does the
+retired block form with \code{question}, \code{status} and \code{resolution}.
 }
 \section{The observation contract}{
 

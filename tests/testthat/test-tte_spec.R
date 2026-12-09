@@ -128,7 +128,7 @@
 .spec_dirs <- function(path) {
   dir <- dirname(path)
   list(
-    candidate_dir_spec    = dir,
+    candidate_dir_spec = dir,
     candidate_dir_tteplan = dir,
     candidate_dir_results = dir
   )
@@ -147,20 +147,48 @@
     isoyearweek = rep(paste0("2015-0", 1:5), 2),
     rd_age_continuous = rep(c(55, 45), each = 5),
     diag_event_a = c(
-      FALSE, FALSE, FALSE, FALSE, FALSE,   # person 1: no events
-      FALSE, TRUE,  FALSE, FALSE, FALSE    # person 2: event at week 2
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE, # person 1: no events
+      FALSE,
+      TRUE,
+      FALSE,
+      FALSE,
+      FALSE # person 2: event at week 2
     ),
     rd_exposure = c(
-      rep("control", 5),                    # person 1: always control
-      "control", "treated", "treated", "treated", "treated"  # person 2: switches
+      rep("control", 5), # person 1: always control
+      "control",
+      "treated",
+      "treated",
+      "treated",
+      "treated" # person 2: switches
     ),
     rx_drug = c(
-      FALSE, FALSE, FALSE, FALSE, FALSE,
-      FALSE, FALSE, TRUE,  FALSE, FALSE
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      TRUE,
+      FALSE,
+      FALSE
     ),
     diag_event_b = c(
-      FALSE, FALSE, FALSE, TRUE,  FALSE,
-      FALSE, FALSE, FALSE, FALSE, FALSE
+      FALSE,
+      FALSE,
+      FALSE,
+      TRUE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE
     )
   )
   dt
@@ -229,9 +257,11 @@ test_that("tteplan_read_spec errors on missing required sections", {
 })
 
 test_that("tteplan_read_spec errors on missing project_prefix", {
-  path <- .write_test_spec(overrides = list(
-    study = list(title = "No prefix")
-  ))
+  path <- .write_test_spec(
+    overrides = list(
+      study = list(title = "No prefix")
+    )
+  )
   on.exit(unlink(path))
 
   expect_error(
@@ -241,11 +271,13 @@ test_that("tteplan_read_spec errors on missing project_prefix", {
 })
 
 test_that("tteplan_read_spec errors on outcome missing implementation variable", {
-  path <- .write_test_spec(overrides = list(
-    outcomes = list(
-      list(name = "Bad outcome", implementation = list())
+  path <- .write_test_spec(
+    overrides = list(
+      outcomes = list(
+        list(name = "Bad outcome", implementation = list())
+      )
     )
-  ))
+  )
   on.exit(unlink(path))
 
   expect_error(
@@ -255,14 +287,16 @@ test_that("tteplan_read_spec errors on outcome missing implementation variable",
 })
 
 test_that("tteplan_read_spec errors on exclusion missing source_variable", {
-  path <- .write_test_spec(overrides = list(
-    exclusion_criteria = list(
-      list(
-        name = "Bad exclusion",
-        implementation = list(window = "lifetime_before_baseline")
+  path <- .write_test_spec(
+    overrides = list(
+      exclusion_criteria = list(
+        list(
+          name = "Bad exclusion",
+          implementation = list(window = "lifetime_before_baseline")
+        )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
 
   expect_error(
@@ -272,14 +306,20 @@ test_that("tteplan_read_spec errors on exclusion missing source_variable", {
 })
 
 test_that("tteplan_read_spec errors on computed confounder missing source_variable", {
-  path <- .write_test_spec(overrides = list(
-    confounders = list(
-      list(
-        name = "Bad computed",
-        implementation = list(variable = "x", window = "1 year", computed = TRUE)
+  path <- .write_test_spec(
+    overrides = list(
+      confounders = list(
+        list(
+          name = "Bad computed",
+          implementation = list(
+            variable = "x",
+            window = "1 year",
+            computed = TRUE
+          )
+        )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
 
   expect_error(
@@ -288,30 +328,159 @@ test_that("tteplan_read_spec errors on computed confounder missing source_variab
   )
 })
 
-test_that("tteplan_read_spec warns about open questions", {
-  path <- .write_test_spec(overrides = list(
-    open_questions = list(
-      list(question = "Should we do X?", status = "open"),
-      list(question = "Resolved thing", status = "resolved")
-    )
+# A minimal valid spec with one `open_questions` line appended as YAML text.
+# NULL appends nothing, so the key is absent.
+.write_oq_spec <- function(yaml_lines = NULL) {
+  path <- .write_test_spec()
+  if (!is.null(yaml_lines)) {
+    cat(yaml_lines, file = path, sep = "\n", append = TRUE)
+  }
+  return(path)
+}
+
+# The warnings of one read whose text names open questions.
+.oq_warnings <- function(path) {
+  w <- testthat::capture_warnings(tteplan_read_spec(path))
+  return(grep("open question", w, value = TRUE, fixed = TRUE))
+}
+
+test_that("open_questions [47, 52] loads and warns with both issue numbers", {
+  path <- .write_oq_spec("open_questions: [47, 52]")
+  on.exit(unlink(path))
+
+  expect_identical(.oq_warnings(path), "2 open question(s) in spec: #47, #52")
+  spec <- suppressWarnings(tteplan_read_spec(path))
+  expect_identical(spec$open_questions, c(47L, 52L))
+})
+
+test_that("open_questions as a block sequence warns the same way", {
+  path <- .write_oq_spec(c("open_questions:", "  - 7"))
+  on.exit(unlink(path))
+
+  expect_identical(.oq_warnings(path), "1 open question(s) in spec: #7")
+})
+
+test_that("an absent or empty open_questions gives no open-question warning", {
+  for (lines in list(NULL, "open_questions: []", "open_questions:")) {
+    path <- .write_oq_spec(lines)
+    expect_identical(.oq_warnings(path), character(0))
+    expect_no_error(suppressWarnings(tteplan_read_spec(path)))
+    unlink(path)
+  }
+})
+
+test_that("the retired open_questions block form is refused, naming the new form", {
+  path <- .write_oq_spec(c(
+    "open_questions:",
+    "  - question: Should we do X?",
+    "    status: open",
+    "    resolution: none yet"
   ))
   on.exit(unlink(path))
 
-  expect_warning(
+  expect_error(
     tteplan_read_spec(path),
-    "1 open question"
+    "open_questions MUST be a list of positive integers, the GitHub issue numbers",
+    fixed = TRUE
+  )
+  expect_error(
+    tteplan_read_spec(path),
+    "entry 1 is a mapping.",
+    fixed = TRUE
+  )
+  expect_error(
+    tteplan_read_spec(path),
+    "Example: open_questions: [12, 15]",
+    fixed = TRUE
   )
 })
 
-test_that("tteplan_read_spec does not warn when all questions resolved", {
-  path <- .write_test_spec(overrides = list(
-    open_questions = list(
-      list(question = "Done", status = "resolved")
+test_that("open_questions refuses every entry that is not a positive integer", {
+  cases <- list(
+    "open_questions: [0]" = "entry 1 is the value 0.",
+    "open_questions: [47, -3]" = "entry 2 is the value -3.",
+    "open_questions: [1.5]" = "entry 1 is the value 1.5.",
+    "open_questions: [47.5, 52.5]" = "entry 2 is the value 52.5.",
+    "open_questions: [abc]" = "entry 1 is the string \"abc\".",
+    "open_questions: ['47']" = "entry 1 is the string \"47\".",
+    "open_questions: [true]" = "entry 1 is the value TRUE.",
+    "open_questions: [47, ~]" = "entry 2 is empty, or a number YAML cannot read as an integer.",
+    "open_questions: [.inf]" = "entry 1 is the value Inf.",
+    "open_questions: [3000000000]" = "entry 1 is empty, or a number YAML cannot read as an integer.",
+    "open_questions: [2147483648.0]" = "entry 1 is the value 2147483648.",
+    "open_questions: [[47, 52]]" = "entry 1 is a sequence.",
+    "open_questions: {a: 47}" = "open_questions is a mapping."
+  )
+  for (line in names(cases)) {
+    path <- .write_oq_spec(line)
+    err <- tryCatch(
+      {
+        suppressWarnings(tteplan_read_spec(path))
+        "no error"
+      },
+      error = function(e) return(conditionMessage(e))
     )
-  ))
+    unlink(path)
+    expect_true(
+      grepl("MUST be a list of positive integers", err, fixed = TRUE),
+      label = paste(line, "->", err)
+    )
+    expect_true(
+      grepl(cases[[line]], err, fixed = TRUE),
+      label = paste(line, "->", err)
+    )
+  }
+})
+
+test_that("open_questions accepts 2147483647, the largest R integer", {
+  path <- .write_oq_spec("open_questions: [2147483647]")
   on.exit(unlink(path))
 
-  expect_no_warning(tteplan_read_spec(path))
+  expect_no_error(suppressWarnings(tteplan_read_spec(path)))
+  expect_identical(.oq_warnings(path), "1 open question(s) in spec: #2147483647")
+})
+
+test_that("the scalar form open_questions: 12 is refused, and [12] and - 12 load", {
+  # yaml gives the same R object for `12` and `[12]`, so only the text differs.
+  for (line in c("open_questions: 12", "open_questions: 12  # see issue")) {
+    path <- .write_oq_spec(line)
+    err <- tryCatch(
+      {
+        suppressWarnings(tteplan_read_spec(path))
+        "no error"
+      },
+      error = function(e) return(conditionMessage(e))
+    )
+    unlink(path)
+    expect_true(
+      grepl(
+        "open_questions MUST be a list of positive integers, the GitHub issue numbers",
+        err,
+        fixed = TRUE
+      ),
+      label = paste(line, "->", err)
+    )
+    expect_true(
+      grepl("Example: open_questions: [12, 15]", err, fixed = TRUE),
+      label = paste(line, "->", err)
+    )
+  }
+
+  for (lines in list(
+    "open_questions: [12]",
+    "open_questions: [12]  # see issue",
+    c("open_questions:", "  - 12"),
+    c("open_questions:  # see issue", "  - 12")
+  )) {
+    path <- .write_oq_spec(lines)
+    expect_no_error(suppressWarnings(tteplan_read_spec(path)))
+    expect_identical(
+      .oq_warnings(path),
+      "1 open question(s) in spec: #12",
+      label = paste(lines, collapse = " / ")
+    )
+    unlink(path)
+  }
 })
 
 
@@ -390,14 +559,14 @@ test_that(".s1_compute_attrition returns long-format cumulative attrition", {
     period_id = rep(0L, 12),
     eligible_isoyears = rep(TRUE, 12),
     eligible_age = c(
-      rep(TRUE, 4),   # person 1: passes age
-      rep(TRUE, 4),   # person 2: passes age
-      rep(FALSE, 4)   # person 3: fails age
+      rep(TRUE, 4), # person 1: passes age
+      rep(TRUE, 4), # person 2: passes age
+      rep(FALSE, 4) # person 3: fails age
     ),
     eligible_no_event_everbefore = c(
-      rep(TRUE, 4),   # person 1: passes
-      rep(FALSE, 4),  # person 2: fails event check
-      rep(TRUE, 4)    # person 3: passes event check (but already failed age)
+      rep(TRUE, 4), # person 1: passes
+      rep(FALSE, 4), # person 2: fails event check
+      rep(TRUE, 4) # person 3: passes event check (but already failed age)
     ),
     rd_intervention = rep(c(TRUE, FALSE), 6)
   )
@@ -409,8 +578,17 @@ test_that(".s1_compute_attrition returns long-format cumulative attrition", {
   )
 
   expect_s3_class(result, "data.table")
-  expect_true(all(c("enrollment_period_id", "criterion", "n_persons", "n_person_trials",
-                     "n_intervention", "n_comparator") %in% names(result)))
+  expect_true(all(
+    c(
+      "enrollment_period_id",
+      "criterion",
+      "n_persons",
+      "n_person_trials",
+      "n_intervention",
+      "n_comparator"
+    ) %in%
+      names(result)
+  ))
 
   # Per-criterion rows include both per-trial (enrollment_period_id = 0L) and global
   # (enrollment_period_id = NA) entries; this test has a single trial so each criterion
@@ -439,13 +617,23 @@ test_that(".s1_compute_attrition groups by period into enrollment_period_id", {
     period_id = rep(c(0L, 0L, 1L, 1L), 2),
     eligible_isoyears = rep(TRUE, 8),
     eligible_age = c(
-      TRUE, TRUE, TRUE, TRUE,    # person 1: all pass
-      TRUE, TRUE, FALSE, FALSE   # person 2: fails in trial 1
+      TRUE,
+      TRUE,
+      TRUE,
+      TRUE, # person 1: all pass
+      TRUE,
+      TRUE,
+      FALSE,
+      FALSE # person 2: fails in trial 1
     ),
     rd_intervention = rep(c(TRUE, FALSE), each = 4)
   )
 
-  result <- swereg:::.s1_compute_attrition(dt, c("eligible_isoyears", "eligible_age"), "id")
+  result <- swereg:::.s1_compute_attrition(
+    dt,
+    c("eligible_isoyears", "eligible_age"),
+    "id"
+  )
 
   # After eligible_isoyears: two per-trial rows plus one NA-enrollment_period_id global
   r_iso <- result[criterion == "eligible_isoyears"]
@@ -454,8 +642,14 @@ test_that(".s1_compute_attrition groups by period into enrollment_period_id", {
 
   # After eligible_age, per-trial: trial 0 has 2 persons, trial 1 has 1
   r_age <- result[criterion == "eligible_age"]
-  expect_equal(r_age[!is.na(enrollment_period_id) & enrollment_period_id == 0L, n_persons], 2L)
-  expect_equal(r_age[!is.na(enrollment_period_id) & enrollment_period_id == 1L, n_persons], 1L)
+  expect_equal(
+    r_age[!is.na(enrollment_period_id) & enrollment_period_id == 0L, n_persons],
+    2L
+  )
+  expect_equal(
+    r_age[!is.na(enrollment_period_id) & enrollment_period_id == 1L, n_persons],
+    1L
+  )
 })
 
 test_that(".s1_compute_attrition emits NA-enrollment_period_id global rows with true uniqueN", {
@@ -471,56 +665,62 @@ test_that(".s1_compute_attrition emits NA-enrollment_period_id global rows with 
   )
   result <- swereg:::.s1_compute_attrition(dt, "eligible_isoyears", "id")
 
-  global <- result[is.na(enrollment_period_id) & criterion == "eligible_isoyears"]
+  global <- result[
+    is.na(enrollment_period_id) & criterion == "eligible_isoyears"
+  ]
   expect_equal(nrow(global), 1L)
-  expect_equal(global$n_persons, 2L)          # true uniqueN across trials
-  expect_equal(global$n_person_trials, 4L)    # 2 persons x 2 trials
+  expect_equal(global$n_persons, 2L) # true uniqueN across trials
+  expect_equal(global$n_person_trials, 4L) # 2 persons x 2 trials
 
-  per_trial <- result[!is.na(enrollment_period_id) & criterion == "eligible_isoyears"]
-  expect_equal(sum(per_trial$n_persons), 4L)  # inflated sum (what we are replacing)
+  per_trial <- result[
+    !is.na(enrollment_period_id) & criterion == "eligible_isoyears"
+  ]
+  expect_equal(sum(per_trial$n_persons), 4L) # inflated sum (what we are replacing)
 })
 
 
 test_that("tteplan_apply_exclusions applies additional_exclusion criteria", {
-  path <- .write_test_spec(overrides = list(
-    enrollments = list(
-      list(
-        id = "01",
-        name = "Test enrollment",
-        observed_var = list(sentinel = "row_presence"),
-        intervention_tolerance_weeks = 0L,
-        comparator_tolerance_weeks = 0L,
-        additional_inclusion = list(
-          list(
-            name = "Age 50-60",
-            type = "age_range",
-            min = 50,
-            max = 60,
-            implementation = list(variable = "rd_age_continuous")
-          )
-        ),
-        additional_exclusion = list(
-          list(
-            name = "Prior event B",
-            implementation = list(
-              source_variable = "diag_event_b",
-              window = "lifetime_before_baseline",
-              computed = TRUE
+  path <- .write_test_spec(
+    overrides = list(
+      enrollments = list(
+        list(
+          id = "01",
+          name = "Test enrollment",
+          observed_var = list(sentinel = "row_presence"),
+          intervention_tolerance_weeks = 0L,
+          comparator_tolerance_weeks = 0L,
+          additional_inclusion = list(
+            list(
+              name = "Age 50-60",
+              type = "age_range",
+              min = 50,
+              max = 60,
+              implementation = list(variable = "rd_age_continuous")
             )
-          )
-        ),
-        treatment = list(
-          implementation = list(
-            variable = "rd_exposure",
-            intervention_value = "treated",
-            comparator_value = "control",
-            comparator_to_intervention_ratio = 2L,
-            seed = 42L
+          ),
+          additional_exclusion = list(
+            list(
+              name = "Prior event B",
+              implementation = list(
+                source_variable = "diag_event_b",
+                window = "lifetime_before_baseline",
+                computed = TRUE
+              )
+            )
+          ),
+          treatment = list(
+            implementation = list(
+              variable = "rd_exposure",
+              intervention_value = "treated",
+              comparator_value = "control",
+              comparator_to_intervention_ratio = 2L,
+              seed = 42L
+            )
           )
         )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
   spec <- tteplan_read_spec(path)
   skeleton <- .make_test_skeleton()
@@ -539,41 +739,43 @@ test_that("tteplan_apply_exclusions applies additional_exclusion criteria", {
 
 test_that("tteplan_read_spec validates additional_exclusion entries", {
   # Missing implementation$source_variable
-  path <- .write_test_spec(overrides = list(
-    enrollments = list(
-      list(
-        id = "01",
-        name = "Test enrollment",
-        observed_var = list(sentinel = "row_presence"),
-        intervention_tolerance_weeks = 0L,
-        comparator_tolerance_weeks = 0L,
-        additional_inclusion = list(
-          list(
-            name = "Age 50-60",
-            type = "age_range",
-            min = 50,
-            max = 60,
-            implementation = list(variable = "rd_age_continuous")
-          )
-        ),
-        additional_exclusion = list(
-          list(
-            name = "Bad exclusion",
-            implementation = list(window = "lifetime_before_baseline")
-          )
-        ),
-        treatment = list(
-          implementation = list(
-            variable = "rd_exposure",
-            intervention_value = "treated",
-            comparator_value = "control",
-            comparator_to_intervention_ratio = 2L,
-            seed = 42L
+  path <- .write_test_spec(
+    overrides = list(
+      enrollments = list(
+        list(
+          id = "01",
+          name = "Test enrollment",
+          observed_var = list(sentinel = "row_presence"),
+          intervention_tolerance_weeks = 0L,
+          comparator_tolerance_weeks = 0L,
+          additional_inclusion = list(
+            list(
+              name = "Age 50-60",
+              type = "age_range",
+              min = 50,
+              max = 60,
+              implementation = list(variable = "rd_age_continuous")
+            )
+          ),
+          additional_exclusion = list(
+            list(
+              name = "Bad exclusion",
+              implementation = list(window = "lifetime_before_baseline")
+            )
+          ),
+          treatment = list(
+            implementation = list(
+              variable = "rd_exposure",
+              intervention_value = "treated",
+              comparator_value = "control",
+              comparator_to_intervention_ratio = 2L,
+              seed = 42L
+            )
           )
         )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
 
   expect_error(
@@ -583,41 +785,43 @@ test_that("tteplan_read_spec validates additional_exclusion entries", {
 })
 
 test_that("tteplan_read_spec errors on additional_exclusion missing window", {
-  path <- .write_test_spec(overrides = list(
-    enrollments = list(
-      list(
-        id = "01",
-        name = "Test enrollment",
-        observed_var = list(sentinel = "row_presence"),
-        intervention_tolerance_weeks = 0L,
-        comparator_tolerance_weeks = 0L,
-        additional_inclusion = list(
-          list(
-            name = "Age 50-60",
-            type = "age_range",
-            min = 50,
-            max = 60,
-            implementation = list(variable = "rd_age_continuous")
-          )
-        ),
-        additional_exclusion = list(
-          list(
-            name = "Bad exclusion",
-            implementation = list(source_variable = "diag_event_b")
-          )
-        ),
-        treatment = list(
-          implementation = list(
-            variable = "rd_exposure",
-            intervention_value = "treated",
-            comparator_value = "control",
-            comparator_to_intervention_ratio = 2L,
-            seed = 42L
+  path <- .write_test_spec(
+    overrides = list(
+      enrollments = list(
+        list(
+          id = "01",
+          name = "Test enrollment",
+          observed_var = list(sentinel = "row_presence"),
+          intervention_tolerance_weeks = 0L,
+          comparator_tolerance_weeks = 0L,
+          additional_inclusion = list(
+            list(
+              name = "Age 50-60",
+              type = "age_range",
+              min = 50,
+              max = 60,
+              implementation = list(variable = "rd_age_continuous")
+            )
+          ),
+          additional_exclusion = list(
+            list(
+              name = "Bad exclusion",
+              implementation = list(source_variable = "diag_event_b")
+            )
+          ),
+          treatment = list(
+            implementation = list(
+              variable = "rd_exposure",
+              intervention_value = "treated",
+              comparator_value = "control",
+              comparator_to_intervention_ratio = 2L,
+              seed = 42L
+            )
           )
         )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
 
   expect_error(
@@ -627,45 +831,47 @@ test_that("tteplan_read_spec errors on additional_exclusion missing window", {
 })
 
 test_that("tteplan_read_spec converts additional_exclusion windows", {
-  path <- .write_test_spec(overrides = list(
-    enrollments = list(
-      list(
-        id = "01",
-        name = "Test enrollment",
-        observed_var = list(sentinel = "row_presence"),
-        intervention_tolerance_weeks = 0L,
-        comparator_tolerance_weeks = 0L,
-        additional_inclusion = list(
-          list(
-            name = "Age 50-60",
-            type = "age_range",
-            min = 50,
-            max = 60,
-            implementation = list(variable = "rd_age_continuous")
-          )
-        ),
-        additional_exclusion = list(
-          list(
-            name = "Prior event B",
-            implementation = list(
-              source_variable = "diag_event_b",
-              window = "lifetime_before_baseline",
-              computed = TRUE
+  path <- .write_test_spec(
+    overrides = list(
+      enrollments = list(
+        list(
+          id = "01",
+          name = "Test enrollment",
+          observed_var = list(sentinel = "row_presence"),
+          intervention_tolerance_weeks = 0L,
+          comparator_tolerance_weeks = 0L,
+          additional_inclusion = list(
+            list(
+              name = "Age 50-60",
+              type = "age_range",
+              min = 50,
+              max = 60,
+              implementation = list(variable = "rd_age_continuous")
             )
-          )
-        ),
-        treatment = list(
-          implementation = list(
-            variable = "rd_exposure",
-            intervention_value = "treated",
-            comparator_value = "control",
-            comparator_to_intervention_ratio = 2L,
-            seed = 42L
+          ),
+          additional_exclusion = list(
+            list(
+              name = "Prior event B",
+              implementation = list(
+                source_variable = "diag_event_b",
+                window = "lifetime_before_baseline",
+                computed = TRUE
+              )
+            )
+          ),
+          treatment = list(
+            implementation = list(
+              variable = "rd_exposure",
+              intervention_value = "treated",
+              comparator_value = "control",
+              comparator_to_intervention_ratio = 2L,
+              seed = 42L
+            )
           )
         )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
 
   spec <- tteplan_read_spec(path)
@@ -681,45 +887,47 @@ test_that("tteplan_read_spec converts additional_exclusion windows", {
 # =============================================================================
 
 test_that("tteplan_validate_spec catches missing additional_exclusion source_variable", {
-  path <- .write_test_spec(overrides = list(
-    enrollments = list(
-      list(
-        id = "01",
-        name = "Test enrollment",
-        observed_var = list(sentinel = "row_presence"),
-        intervention_tolerance_weeks = 0L,
-        comparator_tolerance_weeks = 0L,
-        additional_inclusion = list(
-          list(
-            name = "Age 50-60",
-            type = "age_range",
-            min = 50,
-            max = 60,
-            implementation = list(variable = "rd_age_continuous")
-          )
-        ),
-        additional_exclusion = list(
-          list(
-            name = "Nonexistent",
-            implementation = list(
-              source_variable = "nonexistent_var",
-              window = "lifetime_before_baseline",
-              computed = TRUE
+  path <- .write_test_spec(
+    overrides = list(
+      enrollments = list(
+        list(
+          id = "01",
+          name = "Test enrollment",
+          observed_var = list(sentinel = "row_presence"),
+          intervention_tolerance_weeks = 0L,
+          comparator_tolerance_weeks = 0L,
+          additional_inclusion = list(
+            list(
+              name = "Age 50-60",
+              type = "age_range",
+              min = 50,
+              max = 60,
+              implementation = list(variable = "rd_age_continuous")
             )
-          )
-        ),
-        treatment = list(
-          implementation = list(
-            variable = "rd_exposure",
-            intervention_value = "treated",
-            comparator_value = "control",
-            comparator_to_intervention_ratio = 2L,
-            seed = 42L
+          ),
+          additional_exclusion = list(
+            list(
+              name = "Nonexistent",
+              implementation = list(
+                source_variable = "nonexistent_var",
+                window = "lifetime_before_baseline",
+                computed = TRUE
+              )
+            )
+          ),
+          treatment = list(
+            implementation = list(
+              variable = "rd_exposure",
+              intervention_value = "treated",
+              comparator_value = "control",
+              comparator_to_intervention_ratio = 2L,
+              seed = 42L
+            )
           )
         )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
   spec <- tteplan_read_spec(path)
   skeleton <- .make_test_skeleton()
@@ -748,14 +956,16 @@ test_that("tteplan_apply_derived_confounders creates computed columns", {
 })
 
 test_that("tteplan_apply_derived_confounders skips non-computed confounders", {
-  path <- .write_test_spec(overrides = list(
-    confounders = list(
-      list(
-        name = "Age",
-        implementation = list(variable = "rd_age_continuous")
+  path <- .write_test_spec(
+    overrides = list(
+      confounders = list(
+        list(
+          name = "Age",
+          implementation = list(variable = "rd_age_continuous")
+        )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
   spec <- suppressWarnings(tteplan_read_spec(path))
   skeleton <- .make_test_skeleton()
@@ -939,7 +1149,10 @@ test_that("s1_generate_enrollments_and_ipw errors when no spec", {
   )
 
   expect_error(
-    plan$s1_generate_enrollments_and_ipw(output_dir = tempdir(), check_skeletons = FALSE),
+    plan$s1_generate_enrollments_and_ipw(
+      output_dir = tempdir(),
+      check_skeletons = FALSE
+    ),
     "plan has no spec"
   )
 })
@@ -1045,22 +1258,26 @@ test_that("tteplan_validate_spec errors on wrong treatment values", {
 })
 
 test_that("tteplan_validate_spec errors on category mismatches", {
-  path <- .write_test_spec(overrides = list(
-    confounders = list(
-      list(
-        name = "Education",
-        categories = list("primary", "secondary"),
-        implementation = list(variable = "rd_education")
+  path <- .write_test_spec(
+    overrides = list(
+      confounders = list(
+        list(
+          name = "Education",
+          categories = list("primary", "secondary"),
+          implementation = list(variable = "rd_education")
+        )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
   spec <- tteplan_read_spec(path)
   skeleton <- .make_test_skeleton()
-  skeleton[, rd_education := c(
-    rep("primary", 5),
-    rep("university", 5)
-  )]
+  skeleton[,
+    rd_education := c(
+      rep("primary", 5),
+      rep("university", 5)
+    )
+  ]
 
   # "university" is in data but not spec (error), "secondary" is in spec but not data (warning)
   expect_warning(
@@ -1106,17 +1323,19 @@ test_that("tteplan_validate_spec errors on non-data.table input", {
 # =============================================================================
 
 test_that("tteplan_read_spec accepts lifetime_before_and_after_baseline window", {
-  path <- .write_test_spec(overrides = list(
-    exclusion_criteria = list(
-      list(
-        name = "Gender dysphoria (F64)",
-        implementation = list(
-          source_variable = "diag_gd",
-          window = "lifetime_before_and_after_baseline"
+  path <- .write_test_spec(
+    overrides = list(
+      exclusion_criteria = list(
+        list(
+          name = "Gender dysphoria (F64)",
+          implementation = list(
+            source_variable = "diag_gd",
+            window = "lifetime_before_and_after_baseline"
+          )
         )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
 
   spec <- tteplan_read_spec(path)
@@ -1130,17 +1349,19 @@ test_that("tteplan_read_spec accepts lifetime_before_and_after_baseline window",
 })
 
 test_that("tteplan_apply_exclusions handles lifetime_before_and_after_baseline", {
-  path <- .write_test_spec(overrides = list(
-    exclusion_criteria = list(
-      list(
-        name = "Gender dysphoria (F64)",
-        implementation = list(
-          source_variable = "diag_gd",
-          window = "lifetime_before_and_after_baseline"
+  path <- .write_test_spec(
+    overrides = list(
+      exclusion_criteria = list(
+        list(
+          name = "Gender dysphoria (F64)",
+          implementation = list(
+            source_variable = "diag_gd",
+            window = "lifetime_before_and_after_baseline"
+          )
         )
       )
     )
-  ))
+  )
   on.exit(unlink(path))
   spec <- tteplan_read_spec(path)
 
@@ -1151,8 +1372,16 @@ test_that("tteplan_apply_exclusions handles lifetime_before_and_after_baseline",
     isoyearweek = rep(paste0("2015-0", 1:5), 2),
     rd_age_continuous = rep(c(55, 55), each = 5),
     diag_gd = c(
-      FALSE, FALSE, FALSE, FALSE, FALSE,
-      FALSE, FALSE, FALSE, TRUE,  FALSE
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      FALSE,
+      TRUE,
+      FALSE
     ),
     rd_exposure = rep("control", 10)
   )
@@ -1239,16 +1468,25 @@ test_that("print_spec_summary prints expected sections", {
       )
     ),
     confounders = list(
-      list(name = "Age (continuous)", implementation = list(variable = "rd_age")),
-      list(name = "Education level",
-           categories = list("primary", "secondary", "university"),
-           implementation = list(variable = "rd_edu"))
+      list(
+        name = "Age (continuous)",
+        implementation = list(variable = "rd_age")
+      ),
+      list(
+        name = "Education level",
+        categories = list("primary", "secondary", "university"),
+        implementation = list(variable = "rd_edu")
+      )
     ),
     outcomes = list(
-      list(name = "Diabetes mellitus (E10-E14)",
-           implementation = list(variable = "osdc_e10_to_e14")),
-      list(name = "Lipid-lowering medication (ATC C10A)",
-           implementation = list(variable = "rx_c10a"))
+      list(
+        name = "Diabetes mellitus (E10-E14)",
+        implementation = list(variable = "osdc_e10_to_e14")
+      ),
+      list(
+        name = "Lipid-lowering medication (ATC C10A)",
+        implementation = list(variable = "rx_c10a")
+      )
     ),
     follow_up = list(
       list(label = "1 year", weeks = 52),
@@ -1259,27 +1497,47 @@ test_that("print_spec_summary prints expected sections", {
     admin_censoring_isoyearweek = "2020-52",
     enrollments = list(
       list(
-        id = "01", name = "Drug X vs none, age 30-39",
+        id = "01",
+        name = "Drug X vs none, age 30-39",
         additional_inclusion = list(
-          list(type = "age_range", min = 30, max = 39,
-               implementation = list(variable = "rd_age"))
+          list(
+            type = "age_range",
+            min = 30,
+            max = 39,
+            implementation = list(variable = "rd_age")
+          )
         ),
         treatment = list(
-          arms = list(intervention ="Drug X", comparator = "No drug"),
-          implementation = list(variable = "rd_approach1", intervention_value = "systemic",
-                                comparator_value = "local", comparator_to_intervention_ratio = 2, seed = 4)
+          arms = list(intervention = "Drug X", comparator = "No drug"),
+          implementation = list(
+            variable = "rd_approach1",
+            intervention_value = "systemic",
+            comparator_value = "local",
+            comparator_to_intervention_ratio = 2,
+            seed = 4
+          )
         )
       ),
       list(
-        id = "02", name = "Drug X vs none, age 40-49",
+        id = "02",
+        name = "Drug X vs none, age 40-49",
         additional_inclusion = list(
-          list(type = "age_range", min = 40, max = 49,
-               implementation = list(variable = "rd_age"))
+          list(
+            type = "age_range",
+            min = 40,
+            max = 49,
+            implementation = list(variable = "rd_age")
+          )
         ),
         treatment = list(
-          arms = list(intervention ="Drug X", comparator = "No drug"),
-          implementation = list(variable = "rd_approach1", intervention_value = "systemic",
-                                comparator_value = "local", comparator_to_intervention_ratio = 2, seed = 4)
+          arms = list(intervention = "Drug X", comparator = "No drug"),
+          implementation = list(
+            variable = "rd_approach1",
+            intervention_value = "systemic",
+            comparator_value = "local",
+            comparator_to_intervention_ratio = 2,
+            seed = 4
+          )
         )
       )
     )
@@ -1344,8 +1602,10 @@ test_that("print_spec_summary errors without spec", {
 .make_code_registry <- function(rows) {
   if (length(rows) == 0) {
     return(data.table::data.table(
-      name = character(0), codes = character(0),
-      label = character(0), generated_columns = character(0)
+      name = character(0),
+      codes = character(0),
+      label = character(0),
+      generated_columns = character(0)
     ))
   }
   data.table::rbindlist(rows)
@@ -1369,7 +1629,10 @@ test_that("print_spec_summary annotates matched code registry entries", {
     ),
     outcomes = list(
       list(name = "Diabetes", implementation = list(variable = "osdc_e10_e14")),
-      list(name = "Lipid-lowering drugs", implementation = list(variable = "rx_c10a"))
+      list(
+        name = "Lipid-lowering drugs",
+        implementation = list(variable = "rx_c10a")
+      )
     ),
     follow_up = list(list(label = "1 year", weeks = 52)),
     min_expected_events_per_arm_per_year = 0,
@@ -1377,18 +1640,28 @@ test_that("print_spec_summary annotates matched code registry entries", {
     admin_censoring_isoyearweek = "2020-52",
     enrollments = list(
       list(
-        id = "01", name = "Test enrollment",
+        id = "01",
+        name = "Test enrollment",
         observed_var = list(sentinel = "row_presence"),
         intervention_tolerance_weeks = 0L,
         comparator_tolerance_weeks = 0L,
         additional_inclusion = list(
-          list(type = "age_range", min = 50, max = 60,
-               implementation = list(variable = "rd_age_continuous"))
+          list(
+            type = "age_range",
+            min = 50,
+            max = 60,
+            implementation = list(variable = "rd_age_continuous")
+          )
         ),
         treatment = list(
-          arms = list(intervention ="Drug Y", comparator = "No drug"),
-          implementation = list(variable = "rd_exposure", intervention_value = "yes",
-                                comparator_value = "no", comparator_to_intervention_ratio = 2, seed = 1)
+          arms = list(intervention = "Drug Y", comparator = "No drug"),
+          implementation = list(
+            variable = "rd_exposure",
+            intervention_value = "yes",
+            comparator_value = "no",
+            comparator_to_intervention_ratio = 2,
+            seed = 1
+          )
         )
       )
     )
@@ -1396,22 +1669,34 @@ test_that("print_spec_summary annotates matched code registry entries", {
 
   plan <- .make_plan_with_spec(spec)
   plan$code_registry <- .make_code_registry(list(
-    list(name = "e10_e14", codes = "E10, E14",
-         label = "icd10_codes",
-         generated_columns = "ov_e10_e14, sv_e10_e14, dors_e10_e14, can_e10_e14, osdc_e10_e14"),
-    list(name = "rx_c10a", codes = "C10A",
-         label = "add_rx",
-         generated_columns = "rx_c10a")
+    list(
+      name = "e10_e14",
+      codes = "E10, E14",
+      label = "icd10_codes",
+      generated_columns = "ov_e10_e14, sv_e10_e14, dors_e10_e14, can_e10_e14, osdc_e10_e14"
+    ),
+    list(
+      name = "rx_c10a",
+      codes = "C10A",
+      label = "add_rx",
+      generated_columns = "rx_c10a"
+    )
   ))
 
   output <- capture.output(plan$print_spec_summary())
   full <- .strip_ansi(paste(output, collapse = "\n"))
 
   # Exclusion criteria should show code annotation on Variable: line
-  expect_true(grepl("Variable:\\s+osdc_e10_e14 <- E10, E14 \\(icd10_codes\\)", full))
+  expect_true(grepl(
+    "Variable:\\s+osdc_e10_e14 <- E10, E14 \\(icd10_codes\\)",
+    full
+  ))
 
   # Outcomes should show code annotations on Variable: line
-  expect_true(grepl("Variable:\\s+osdc_e10_e14 <- E10, E14 \\(icd10_codes\\)", full))
+  expect_true(grepl(
+    "Variable:\\s+osdc_e10_e14 <- E10, E14 \\(icd10_codes\\)",
+    full
+  ))
   expect_true(grepl("Variable:\\s+rx_c10a <- C10A \\(add_rx\\)", full))
 
   # Non-registry variables should appear without annotation on the same line
@@ -1437,15 +1722,25 @@ test_that("print_spec_summary works without code_registry", {
     admin_censoring_isoyearweek = "2020-52",
     enrollments = list(
       list(
-        id = "01", name = "Test",
+        id = "01",
+        name = "Test",
         additional_inclusion = list(
-          list(type = "age_range", min = 50, max = 60,
-               implementation = list(variable = "rd_age"))
+          list(
+            type = "age_range",
+            min = 50,
+            max = 60,
+            implementation = list(variable = "rd_age")
+          )
         ),
         treatment = list(
-          arms = list(intervention ="A", comparator = "B"),
-          implementation = list(variable = "rd_exp", intervention_value = "a",
-                                comparator_value = "b", comparator_to_intervention_ratio = 2, seed = 1)
+          arms = list(intervention = "A", comparator = "B"),
+          implementation = list(
+            variable = "rd_exp",
+            intervention_value = "a",
+            comparator_value = "b",
+            comparator_to_intervention_ratio = 2,
+            seed = 1
+          )
         )
       )
     )
@@ -1460,7 +1755,10 @@ test_that("print_spec_summary works without code_registry", {
 
 test_that("print_spec_summary annotates computed confounder source_variable", {
   spec <- list(
-    study = list(title = "Test", implementation = list(project_prefix = "test")),
+    study = list(
+      title = "Test",
+      implementation = list(project_prefix = "test")
+    ),
     inclusion_criteria = list(isoyears = c(2010, 2020)),
     exclusion_criteria = list(),
     confounders = list(
@@ -1484,15 +1782,25 @@ test_that("print_spec_summary annotates computed confounder source_variable", {
     admin_censoring_isoyearweek = "2020-52",
     enrollments = list(
       list(
-        id = "01", name = "Test",
+        id = "01",
+        name = "Test",
         additional_inclusion = list(
-          list(type = "age_range", min = 50, max = 60,
-               implementation = list(variable = "rd_age"))
+          list(
+            type = "age_range",
+            min = 50,
+            max = 60,
+            implementation = list(variable = "rd_age")
+          )
         ),
         treatment = list(
-          arms = list(intervention ="A", comparator = "B"),
-          implementation = list(variable = "rd_exp", intervention_value = "a",
-                                comparator_value = "b", comparator_to_intervention_ratio = 2, seed = 1)
+          arms = list(intervention = "A", comparator = "B"),
+          implementation = list(
+            variable = "rd_exp",
+            intervention_value = "a",
+            comparator_value = "b",
+            comparator_to_intervention_ratio = 2,
+            seed = 1
+          )
         )
       )
     )
@@ -1500,9 +1808,12 @@ test_that("print_spec_summary annotates computed confounder source_variable", {
 
   plan <- .make_plan_with_spec(spec)
   plan$code_registry <- .make_code_registry(list(
-    list(name = "rx_drug", codes = "C10A",
-         label = "add_rx",
-         generated_columns = "rx_drug")
+    list(
+      name = "rx_drug",
+      codes = "C10A",
+      label = "add_rx",
+      generated_columns = "rx_drug"
+    )
   ))
   output <- capture.output(plan$print_spec_summary())
   full <- .strip_ansi(paste(output, collapse = "\n"))
@@ -1534,15 +1845,25 @@ test_that("print_spec_summary shows date and status from implementation", {
     admin_censoring_isoyearweek = "2020-52",
     enrollments = list(
       list(
-        id = "01", name = "Test",
+        id = "01",
+        name = "Test",
         additional_inclusion = list(
-          list(type = "age_range", min = 50, max = 60,
-               implementation = list(variable = "rd_age"))
+          list(
+            type = "age_range",
+            min = 50,
+            max = 60,
+            implementation = list(variable = "rd_age")
+          )
         ),
         treatment = list(
-          arms = list(intervention ="A", comparator = "B"),
-          implementation = list(variable = "rd_exp", intervention_value = "a",
-                                comparator_value = "b", comparator_to_intervention_ratio = 2, seed = 1)
+          arms = list(intervention = "A", comparator = "B"),
+          implementation = list(
+            variable = "rd_exp",
+            intervention_value = "a",
+            comparator_value = "b",
+            comparator_to_intervention_ratio = 2,
+            seed = 1
+          )
         )
       )
     )
@@ -1559,7 +1880,9 @@ test_that("print_spec_summary shows date and status from implementation", {
 
 test_that(".format_window_human handles all window types", {
   expect_equal(
-    swereg:::.format_window_human(list(window = "lifetime_before_and_after_baseline")),
+    swereg:::.format_window_human(list(
+      window = "lifetime_before_and_after_baseline"
+    )),
     "lifetime before and after baseline"
   )
   expect_equal(
@@ -1607,15 +1930,25 @@ test_that("print_target_checklist shows attrition counts in Item 8", {
     admin_censoring_isoyearweek = "2020-52",
     enrollments = list(
       list(
-        id = "01", name = "Test",
+        id = "01",
+        name = "Test",
         additional_inclusion = list(
-          list(type = "age_range", min = 50, max = 60,
-               implementation = list(variable = "rd_age"))
+          list(
+            type = "age_range",
+            min = 50,
+            max = 60,
+            implementation = list(variable = "rd_age")
+          )
         ),
         treatment = list(
-          arms = list(intervention ="A", comparator = "B"),
-          implementation = list(variable = "rd_exp", intervention_value = "a",
-                                comparator_value = "b", comparator_to_intervention_ratio = 2, seed = 1)
+          arms = list(intervention = "A", comparator = "B"),
+          implementation = list(
+            variable = "rd_exp",
+            intervention_value = "a",
+            comparator_value = "b",
+            comparator_to_intervention_ratio = 2,
+            seed = 1
+          )
         )
       )
     )
@@ -1657,9 +1990,17 @@ test_that("print_target_checklist shows attrition counts in Item 8", {
 
   # Item 8 should show attrition counts, under the step labels the CONSORT
   # box uses, and never the raw step names
-  expect_true(grepl("Outside of study years (2010 - 2020):", full, fixed = TRUE))
+  expect_true(grepl(
+    "Outside of study years (2010 - 2020):",
+    full,
+    fixed = TRUE
+  ))
   expect_true(grepl("2,000 person-trials", full))
-  expect_true(grepl("Outside of age range (50 - 60 years):", full, fixed = TRUE))
+  expect_true(grepl(
+    "Outside of age range (50 - 60 years):",
+    full,
+    fixed = TRUE
+  ))
   expect_true(grepl("1,200 person-trials", full))
   expect_false(grepl("eligible_isoyears", full, fixed = TRUE))
   expect_false(grepl("eligible_age", full, fixed = TRUE))
@@ -1687,15 +2028,25 @@ test_that("print_target_checklist shows placeholder when no enrollment_counts", 
     admin_censoring_isoyearweek = "2020-52",
     enrollments = list(
       list(
-        id = "01", name = "Test",
+        id = "01",
+        name = "Test",
         additional_inclusion = list(
-          list(type = "age_range", min = 50, max = 60,
-               implementation = list(variable = "rd_age"))
+          list(
+            type = "age_range",
+            min = 50,
+            max = 60,
+            implementation = list(variable = "rd_age")
+          )
         ),
         treatment = list(
-          arms = list(intervention ="A", comparator = "B"),
-          implementation = list(variable = "rd_exp", intervention_value = "a",
-                                comparator_value = "b", comparator_to_intervention_ratio = 2, seed = 1)
+          arms = list(intervention = "A", comparator = "B"),
+          implementation = list(
+            variable = "rd_exp",
+            intervention_value = "a",
+            comparator_value = "b",
+            comparator_to_intervention_ratio = 2,
+            seed = 1
+          )
         )
       )
     )
