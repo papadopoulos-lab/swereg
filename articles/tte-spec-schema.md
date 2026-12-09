@@ -72,8 +72,8 @@ knitr::kable(
 
 | class    | key paths |
 |:---------|----------:|
-| consumed |       131 |
-| metadata |        10 |
+| consumed |       128 |
+| metadata |         9 |
 
 | class | what swereg does with the key | a specification that carries it |
 |:---|:---|:---|
@@ -99,7 +99,6 @@ knitr::kable(
 
 | context | key |
 |:---|:---|
-| `$/open_questions[]` | `resolution` |
 | `$/standing_methods` | `admin_censoring` |
 | `$/standing_methods` | `comparator_to_intervention_ratio_default` |
 | `$/standing_methods` | `matching_ratio_default` |
@@ -110,16 +109,15 @@ knitr::kable(
 | `$/standing_methods/matching_ratio_default` | `handling` |
 | `$/standing_methods/matching_ratio_default` | `note` |
 
-Each one records a decision for a human reader.
-`$/open_questions[]/resolution` records how the study team settled an
-open question. `$/standing_methods/admin_censoring` records the
-administrative censoring rule. `R/` names both only in the schema, and
-reads neither value. The `metadata` class lets the gate refuse an
+Each one records a decision for a human reader. For example,
+`$/standing_methods/admin_censoring` records the administrative
+censoring rule. `R/` names these paths only in the schema, and reads
+none of their values. The `metadata` class lets the gate refuse an
 unknown key and accept these.
 
 ## Every declared key path
 
-The schema declares 141 key paths across 39 mapping contexts.
+The schema declares 137 key paths across 38 mapping contexts.
 
 ``` r
 knitr::kable(
@@ -224,10 +222,6 @@ knitr::kable(
 | `$/inclusion_criteria/criteria[]/implementation` | `type` | consumed |
 | `$/inclusion_criteria/criteria[]/implementation` | `value` | consumed |
 | `$/inclusion_criteria/criteria[]/implementation` | `window` | consumed |
-| `$/open_questions[]` | `question` | consumed |
-| `$/open_questions[]` | `raised_by` | consumed |
-| `$/open_questions[]` | `resolution` | metadata |
-| `$/open_questions[]` | `status` | consumed |
 | `$/outcomes[]` | `description` | consumed |
 | `$/outcomes[]` | `implementation` | consumed |
 | `$/outcomes[]` | `name` | consumed |
@@ -304,6 +298,30 @@ with the skeleton.
 `$/standing_methods/admin_censoring` stays an optional `metadata` note.
 swereg does not read it. When the note states a week, keep it equal to
 `admin_censoring_isoyearweek`.
+
+## Open questions
+
+`open_questions` is optional. When present, it MUST be a list of
+positive integers. Each integer is the number of a GitHub issue in the
+study repository. The issue holds the question, who it waits on and the
+answer.
+
+``` yaml
+open_questions: [12, 15]
+```
+
+[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+reads that specification and warns
+`2 open question(s) in spec: #12, #15`. An absent key or an empty list
+gives no warning. Each entry MUST be an integer from 1 to 2147483647,
+the largest R integer. Any other entry stops the read, and the message
+names each bad entry. The scalar form `open_questions: 12` also stops
+the read. Write `[12]`.
+
+swereg 27.3.33 retired the block form, a list of mappings with
+`question`, `status` and `resolution`. A specification that holds it no
+longer loads. Move each open question into an issue, and list its
+number.
 
 ## The global inclusion container
 

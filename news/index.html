@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.32</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.33</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,6 +63,14 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="27.3.33" id="swereg-27333">swereg 27.3.33<a class="anchor" aria-label="anchor" href="#swereg-27333"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-27-3-33">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-27-3-33"></a></h3>
+<ul><li>
+<strong><code>open_questions</code> in a study specification is now a list of positive integers, the GitHub issue numbers of the study repository, for example <code>open_questions: [12, 15]</code>.</strong> <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> warns <code>2 open question(s) in spec: <a href="https://github.com/papadopoulos-lab/swereg/issues/12" class="external-link">#12</a>, <a href="https://github.com/papadopoulos-lab/swereg/issues/15" class="external-link">#15</a></code>. It refuses the old block form with <code>question</code>, <code>status</code> and <code>resolution</code>, and the scalar form <code>open_questions: 12</code>. It also refuses any entry that is not an integer from 1 to 2147483647. Move each open question into an issue.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="27.3.32" id="swereg-27332">swereg 27.3.32<a class="anchor" aria-label="anchor" href="#swereg-27332"></a></h2>
 <div class="section level3">

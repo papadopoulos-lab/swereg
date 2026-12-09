@@ -1,5 +1,20 @@
 # Changelog
 
+## swereg 27.3.33
+
+### Breaking changes
+
+- **`open_questions` in a study specification is now a list of positive
+  integers, the GitHub issue numbers of the study repository, for
+  example `open_questions: [12, 15]`.**
+  [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+  warns
+  `2 open question(s) in spec: `[`#12`](https://github.com/papadopoulos-lab/swereg/issues/12)`, `[`#15`](https://github.com/papadopoulos-lab/swereg/issues/15).
+  It refuses the old block form with `question`, `status` and
+  `resolution`, and the scalar form `open_questions: 12`. It also
+  refuses any entry that is not an integer from 1 to 2147483647. Move
+  each open question into an issue.
+
 ## swereg 27.3.32
 
 ### Bug fixes

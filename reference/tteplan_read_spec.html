@@ -11,7 +11,7 @@ fields are present."><meta property="og:image" content="https://papadopoulos-lab
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.32</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.33</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -162,7 +162,11 @@ minimum-events decision of the next whole year of the same enrollment
 and outcome. When the enrollment has no follow-up of that length, the
 ETT grid adds one, and s3 computes only the rule for it</p></li>
 <li><p>Computed confounders must have <code>implementation$source_variable</code></p></li>
-</ul><p>Warns about open questions with <code>status: "open"</code>.</p>
+</ul><p><code>open_questions</code> MUST be a list of positive integers, the GitHub issue
+numbers of the study repository, for example <code>open_questions: [12, 15]</code>.
+Every number is one open question, and the warning names each one as
+<code>#12</code>. An entry that is not a positive integer stops the read. So does the
+retired block form with <code>question</code>, <code>status</code> and <code>resolution</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="the-observation-contract">The observation contract<a class="anchor" aria-label="anchor" href="#the-observation-contract"></a></h2>
