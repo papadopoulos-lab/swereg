@@ -8,7 +8,9 @@ utils::globalVariables(c("BID", "i.BID"))
 #' @param group Character. Group name (must be in group_names).
 #' @param data data.table or named list of data.tables. A bare data.table
 #'   MUST hold the ID column `id_col`, and the method stops without it. A list
-#'   element without that column goes whole into every batch.
+#'   element without that column goes whole into every batch. Every list
+#'   element MUST have a unique, non-empty name, and the method stops
+#'   otherwise.
 #' @param n_workers Integer. Number of parallel writers (default 1L,
 #'   serial). When > 1L, slices are written concurrently via mirai
 #'   daemons; the 'mirai' package must be installed. Each splittable
@@ -737,6 +739,23 @@ RegistryStudy$set("private", ".commit_skeleton_manifest", function(full_run) {
       "`. Add the person ID, or pass the table as an element of a list.",
       call. = FALSE
     )
+  }
+  # The list paths loop over names(data), so an unnamed, empty, NA or repeated
+  # name would write NULL in place of a table. Refuse it before any file.
+  # any() of the four tests replaces a `||` chain: each test is defined on
+  # NULL, so the result is the same, and the cyclomatic complexity of this
+  # function stays under the CI limit of 15.
+  if (!data.table::is.data.table(data) && is.list(data)) {
+    nms <- names(data)
+    if (any(is.null(nms), anyNA(nms), !nzchar(nms), anyDuplicated(nms) > 0L)) {
+      stop(
+        "save_rawbatch(): the list of group '",
+        group,
+        "' MUST give every element a unique, non-empty name. ",
+        "An unnamed element would be written as NULL.",
+        call. = FALSE
+      )
+    }
   }
   if (n_workers > 1L && !requireNamespace("mirai", quietly = TRUE)) {
     stop(

@@ -953,7 +953,9 @@ stale code registry or group name list.
       \item{\code{group}}{Character. Group name (must be in group_names).}
       \item{\code{data}}{data.table or named list of data.tables. A bare data.table
 MUST hold the ID column \code{id_col}, and the method stops without it. A list
-element without that column goes whole into every batch.}
+element without that column goes whole into every batch. Every list
+element MUST have a unique, non-empty name, and the method stops
+otherwise.}
       \item{\code{n_workers}}{Integer. Number of parallel writers (default 1L,
 serial). When > 1L, slices are written concurrently via mirai
 daemons; the 'mirai' package must be installed. Each splittable
