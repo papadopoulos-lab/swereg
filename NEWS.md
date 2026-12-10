@@ -1,3 +1,13 @@
+# swereg 27.3.34
+
+## Documentation
+
+* The manuscript methods text in `vignette("tte-methods")` now defines the trial index and the person-trial, names the population that the treatment weights target and the models that calendar time enters, and adds a paragraph on negative control exposures. Rates and risk differences now share one placeholder denominator, `[denominator]`.
+
+## Reporting
+
+* The Love plot title now names the weights it shows: the truncated treatment weights. When the rare-condition rule excludes no condition, the protocol text now states that every candidate stayed a confounder, without "would become".
+
 # swereg 27.3.33
 
 ## Breaking changes

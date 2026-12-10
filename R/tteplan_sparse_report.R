@@ -705,16 +705,24 @@
   ids <- rule$decided_by
   return(paste0(
     if (excluded) {
-      "These exclusions come from the pre-specified rare-condition rule. "
+      paste0(
+        "These exclusions come from the pre-specified rare-condition rule. ",
+        "A condition held by fewer than ",
+        rule$min_n,
+        " persons at baseline in the smallest arm of ",
+        .tte_sparse_driving(ids),
+        " becomes an exclusion criterion of every comparison. "
+      )
     } else {
-      "The pre-specified rare-condition rule excluded no condition. "
+      paste0(
+        "The pre-specified rare-condition rule excluded no condition. ",
+        "Each candidate was held by at least ",
+        rule$min_n,
+        " persons at baseline in the smallest arm of ",
+        .tte_sparse_driving(ids),
+        ", so every candidate stayed a confounder. "
+      )
     },
-    "A condition held by fewer than ",
-    rule$min_n,
-    " persons at baseline in the smallest arm of ",
-    .tte_sparse_driving(ids),
-    if (excluded) " becomes" else " would become",
-    " an exclusion criterion of every comparison. ",
     if (length(ids) == 1L) {
       "The driving comparison is "
     } else {

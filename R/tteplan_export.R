@@ -765,7 +765,7 @@
     t1_unweighted = .plan_export_tables_love_rows(baselines, eid, "none"),
     t1_weighted = .plan_export_tables_love_rows(baselines, eid, "ipw_trunc"),
     title = sprintf(
-      "Love plot: covariate balance before and after weighting -- Enrollment %s (%s)",
+      "Love plot: covariate balance before and after weighting with the truncated treatment weights -- Enrollment %s (%s)",
       eid,
       label
     ),

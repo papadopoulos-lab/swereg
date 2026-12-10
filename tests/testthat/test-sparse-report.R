@@ -712,9 +712,9 @@ test_that("the protocol emulation cell states the rule without an exclusion", {
   expect_true(
     paste0(
       "The pre-specified rare-condition rule excluded no condition. ",
-      "A condition held by fewer than 10 persons at baseline in the smallest ",
-      "arm of the driving comparison would become an exclusion criterion of ",
-      "every comparison. The driving comparison is ",
+      "Each candidate was held by at least 10 persons at baseline in the ",
+      "smallest arm of the driving comparison, so every candidate stayed a ",
+      "confounder. The driving comparison is ",
       FAST_DRIVER,
       ". The rule was decided from baseline counts in the eligible ",
       "population, before the comparator draw and without follow-up ",
@@ -723,6 +723,7 @@ test_that("the protocol emulation cell states the rule without an exclusion", {
       emul
   )
   expect_false(any(grepl("randomised trial", emul, fixed = TRUE)))
+  expect_false(any(grepl("would become", emul, fixed = TRUE)))
 })
 
 test_that("without a rare_condition_rule no output names the rule", {
