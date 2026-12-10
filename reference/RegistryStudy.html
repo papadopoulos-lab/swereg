@@ -15,7 +15,7 @@ file per batch with incremental invalidation."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.36</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.37</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -985,7 +985,9 @@ stale code registry or group name list.</p><div class="section">
       <dt><code>data</code></dt>
 <dd><p>data.table or named list of data.tables. A bare data.table
 MUST hold the ID column <code>id_col</code>, and the method stops without it. A list
-element without that column goes whole into every batch.</p></dd>
+element without that column goes whole into every batch. Every list
+element MUST have a unique, non-empty name, and the method stops
+otherwise.</p></dd>
 
       <dt><code>n_workers</code></dt>
 <dd><p>Integer. Number of parallel writers (default 1L,

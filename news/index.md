@@ -1,5 +1,18 @@
 # Changelog
 
+## swereg 27.3.37
+
+### Bug fixes
+
+- **`save_rawbatch()` now stops when `data` is a list with a missing,
+  empty, `NA` or repeated element name.** The error names the group, and
+  the method writes no rawbatch file of that group. Before, an unnamed
+  list wrote batch files whose elements were all `NULL` and marked the
+  group saved. A repeated name wrote the first table and `NULL` for the
+  second, so the second table was lost, and marked the group saved. An
+  empty name stopped with `subscript out of bounds`
+  ([\#74](https://github.com/papadopoulos-lab/swereg/issues/74)).
+
 ## swereg 27.3.36
 
 ### Tests

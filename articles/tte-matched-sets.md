@@ -92,7 +92,7 @@ every week.
 
 ``` r
 library(swereg)
-#> swereg 27.3.36
+#> swereg 27.3.37
 #> https://papadopoulos-lab.github.io/swereg/
 library(data.table)
 #> 

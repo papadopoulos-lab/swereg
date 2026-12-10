@@ -998,7 +998,9 @@ Save rawbatch files for one group.
 
   data.table or named list of data.tables. A bare data.table MUST hold
   the ID column `id_col`, and the method stops without it. A list
-  element without that column goes whole into every batch.
+  element without that column goes whole into every batch. Every list
+  element MUST have a unique, non-empty name, and the method stops
+  otherwise.
 
 - `n_workers`:
 
