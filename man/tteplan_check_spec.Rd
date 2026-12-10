@@ -16,7 +16,7 @@ character columns:
 \item{\code{path}}{The normalised key path of the problem, for example
 \verb{$/study/implementation/version}. A problem with the whole file has
 the path \code{$}.}
-\item{\code{kind}}{The problem kind. The Details section lists the eleven
+\item{\code{kind}}{The problem kind. The Details section lists the twelve
 kinds.}
 \item{\code{message}}{What is wrong, and the repair where swereg knows it.}
 }
@@ -28,7 +28,7 @@ It never stops on a bad specification, so a caller can check many files in
 one pass.
 }
 \details{
-The checker reports eleven kinds of problem:
+The checker reports twelve kinds of problem:
 \describe{
 \item{\code{unreadable}}{The file is missing, is not valid UTF-8, or is not
 valid YAML. This row is the only row, because the checker has no
@@ -68,6 +68,13 @@ weeks. The checker writes one row, and the message names the key.}
 list of enrollment ids. A single id is a list of one. The list MUST
 NOT repeat an id, and each string MUST be the \code{id} of an enrollment.
 The checker writes one row for each bad entry. The message names the follow-up label and the bad value.}
+\item{\code{open_questions}}{\code{open_questions} is not a list of integers from
+1 to 2147483647. A single value such as \code{open_questions: 12} and the
+retired block form are refused. The checker writes one row on the path
+\verb{$/open_questions}. The message is the message of \code{\link[=tteplan_read_spec]{tteplan_read_spec()}}
+without the leading file path. The checker then writes no
+\code{undeclared_key} row under \verb{$/open_questions}. A missing or bad design
+key still gives its \code{read_error} row.}
 \item{\code{read_error}}{\code{\link[=tteplan_read_spec]{tteplan_read_spec()}} stops after its key gate. The
 message is the message of that error. A missing or bad design key
 gives one row of this kind on the path \code{$}, also when the key gate
@@ -77,9 +84,9 @@ fails. The two design keys are \code{period_width} and
 
 The checker reports every undeclared key path. A retired key is an
 undeclared key. \code{\link[=tteplan_read_spec]{tteplan_read_spec()}} reports them too, but stops after
-them. The checker calls \code{\link[=tteplan_read_spec]{tteplan_read_spec()}} only when no key path is
-undeclared,
-because the key gate stops it first. \code{\link[=tteplan_read_spec]{tteplan_read_spec()}} stops at its
+them. The checker calls \code{\link[=tteplan_read_spec]{tteplan_read_spec()}} only when \code{open_questions}
+passes and no key path is undeclared, because those two checks stop it
+first. \code{\link[=tteplan_read_spec]{tteplan_read_spec()}} stops at its
 first problem after the key gate, so a table holds at most one
 \code{read_error} row. The design keys are its first check after the key gate.
 

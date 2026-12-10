@@ -203,3 +203,86 @@ test_that("a scalar where a mapping belongs gives a row and no error", {
   expect_no_error(r <- tteplan_check_spec(path))
   expect_identical(r$kind, c("version_mismatch", "read_error"))
 })
+
+
+# The valid fixture, with `open_questions` written as `oq_lines`. With no
+# lines, the key is absent.
+check_spec_with_open_questions <- function(oq_lines) {
+  dir <- withr::local_tempdir(.local_envir = parent.frame())
+  path <- file.path(dir, "spec_v001.yaml")
+  writeLines(c(readLines(check_spec_fixture("valid")), oq_lines), path)
+  return(path)
+}
+
+# The message of `tteplan_read_spec()` without the leading `<path>: `.
+read_spec_open_questions_message <- function(path) {
+  msg <- tryCatch(
+    {
+      tteplan_read_spec(path)
+      NULL
+    },
+    error = function(e) conditionMessage(e)
+  )
+  expect_false(is.null(msg))
+  prefix <- paste0(path, ": ")
+  expect_true(startsWith(msg, prefix))
+  return(substring(msg, nchar(prefix) + 1L))
+}
+
+expect_one_open_questions_row <- function(path) {
+  expected <- read_spec_open_questions_message(path)
+  r <- tteplan_check_spec(path)
+  oq <- r[kind == "open_questions"]
+  expect_identical(nrow(oq), 1L)
+  expect_identical(oq$path, "$/open_questions")
+  expect_identical(oq$message, expected)
+  expect_false(any(
+    r$kind == "undeclared_key" & startsWith(r$path, "$/open_questions")
+  ))
+  expect_false(any(r$kind == "read_error"))
+  return(invisible(r))
+}
+
+expect_no_open_questions_row <- function(path) {
+  r <- suppressWarnings(tteplan_check_spec(path))
+  expect_false(any(r$kind == "open_questions"))
+  expect_identical(nrow(r), 0L)
+  return(invisible(r))
+}
+
+
+test_that("the retired open_questions block form is one open_questions row", {
+  path <- check_spec_with_open_questions(c(
+    "open_questions:",
+    "  - question: \"Which comparator?\"",
+    "    status: open",
+    "    resolution: null"
+  ))
+  r <- expect_one_open_questions_row(path)
+  expect_identical(r$kind, "open_questions")
+})
+
+
+test_that("a single open_questions value is one open_questions row", {
+  path <- check_spec_with_open_questions("open_questions: 12")
+  r <- expect_one_open_questions_row(path)
+  expect_match(r$message, "single value", fixed = TRUE)
+})
+
+
+test_that("an open_questions entry of 0 is one open_questions row", {
+  path <- check_spec_with_open_questions("open_questions: [0]")
+  r <- expect_one_open_questions_row(path)
+  expect_match(r$message, "entry 1 is the value 0.", fixed = TRUE)
+})
+
+
+test_that("valid or absent open_questions gives no open_questions row", {
+  expect_no_open_questions_row(
+    check_spec_with_open_questions("open_questions: [47, 52]")
+  )
+  expect_no_open_questions_row(
+    check_spec_with_open_questions("open_questions: [2147483647]")
+  )
+  expect_no_open_questions_row(check_spec_with_open_questions(character()))
+})

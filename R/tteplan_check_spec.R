@@ -15,14 +15,14 @@
 #'     \item{`path`}{The normalised key path of the problem, for example
 #'       `$/study/implementation/version`. A problem with the whole file has
 #'       the path `$`.}
-#'     \item{`kind`}{The problem kind. The Details section lists the eleven
+#'     \item{`kind`}{The problem kind. The Details section lists the twelve
 #'       kinds.}
 #'     \item{`message`}{What is wrong, and the repair where swereg knows it.}
 #'   }
 #'   The table has zero rows when the checker finds no problem.
 #'
 #' @details
-#' The checker reports eleven kinds of problem:
+#' The checker reports twelve kinds of problem:
 #' \describe{
 #'   \item{`unreadable`}{The file is missing, is not valid UTF-8, or is not
 #'     valid YAML. This row is the only row, because the checker has no
@@ -62,6 +62,13 @@
 #'     list of enrollment ids. A single id is a list of one. The list MUST
 #'     NOT repeat an id, and each string MUST be the `id` of an enrollment.
 #'     The checker writes one row for each bad entry. The message names the follow-up label and the bad value.}
+#'   \item{`open_questions`}{`open_questions` is not a list of integers from
+#'     1 to 2147483647. A single value such as `open_questions: 12` and the
+#'     retired block form are refused. The checker writes one row on the path
+#'     `$/open_questions`. The message is the message of [tteplan_read_spec()]
+#'     without the leading file path. The checker then writes no
+#'     `undeclared_key` row under `$/open_questions`. A missing or bad design
+#'     key still gives its `read_error` row.}
 #'   \item{`read_error`}{[tteplan_read_spec()] stops after its key gate. The
 #'     message is the message of that error. A missing or bad design key
 #'     gives one row of this kind on the path `$`, also when the key gate
@@ -71,9 +78,9 @@
 #'
 #' The checker reports every undeclared key path. A retired key is an
 #' undeclared key. [tteplan_read_spec()] reports them too, but stops after
-#' them. The checker calls [tteplan_read_spec()] only when no key path is
-#' undeclared,
-#' because the key gate stops it first. [tteplan_read_spec()] stops at its
+#' them. The checker calls [tteplan_read_spec()] only when `open_questions`
+#' passes and no key path is undeclared, because those two checks stop it
+#' first. [tteplan_read_spec()] stops at its
 #' first problem after the key gate, so a table holds at most one
 #' `read_error` row. The design keys are its first check after the key gate.
 #'
@@ -136,12 +143,27 @@ tteplan_check_spec <- function(spec_path) {
 #' @param spec The parsed YAML.
 #' @param spec_path Character scalar, the path of the specification file.
 #' @return A list. `rows` holds the problem rows in the order of the checks.
-#'   `key_gate_passes` is `TRUE` when no key path is undeclared. The other
+#'   `key_gate_passes` is `TRUE` when `open_questions` passes and no key path
+#'   is undeclared. The other
 #'   fields hold the findings that `.tte_check_spec_read_error()` compares
 #'   with the message of `tteplan_read_spec()`.
 #' @noRd
 .tte_check_spec_findings <- function(spec, spec_path) {
+  # `tteplan_read_spec()` checks `open_questions` before the key gate, and
+  # stops there. A bad value is then one row, and it gives no undeclared key
+  # row and no read_error row.
+  open_questions_message <- .tte_check_spec_open_questions(spec, spec_path)
   rows <- .tte_check_spec_keys(spec)
+  if (!is.null(open_questions_message)) {
+    rows <- c(
+      list(.tte_check_spec_row(
+        "$/open_questions",
+        "open_questions",
+        open_questions_message
+      )),
+      .tte_check_spec_drop_open_questions_keys(rows)
+    )
+  }
   key_gate_passes <- length(rows) == 0L
   id_value_rows <- .tte_check_spec_enrollment_id_values(spec)
   rows <- c(rows, id_value_rows)
@@ -180,6 +202,46 @@ tteplan_check_spec <- function(spec_path) {
     only_found = only_found,
     design_message = design_message
   ))
+}
+
+
+#' The message of the `open_questions` check without the specification path
+#'
+#' @param spec The parsed YAML.
+#' @param spec_path Character scalar, the path of the specification file.
+#' @return The message of `.tte_spec_check_open_questions()` without its
+#'   leading `<spec_path>: `, or `NULL` when the check passes.
+#' @noRd
+.tte_check_spec_open_questions <- function(spec, spec_path) {
+  msg <- tryCatch(
+    {
+      .tte_spec_check_open_questions(spec, spec_path)
+      NULL
+    },
+    error = function(e) conditionMessage(e)
+  )
+  prefix <- paste0(spec_path, ": ")
+  if (!is.null(msg) && startsWith(msg, prefix)) {
+    msg <- substring(msg, nchar(prefix) + 1L)
+  }
+  return(msg)
+}
+
+
+#' Remove the undeclared key rows under `open_questions`
+#'
+#' @param rows A list of rows from `.tte_check_spec_keys()`.
+#' @return `rows` without the rows whose path is under `$/open_questions`.
+#' @noRd
+.tte_check_spec_drop_open_questions_keys <- function(rows) {
+  under <- vapply(
+    rows,
+    function(row) {
+      return(grepl("^\\$/open_questions([/\\[]|$)", row[["path"]]))
+    },
+    logical(1)
+  )
+  return(rows[!under])
 }
 
 

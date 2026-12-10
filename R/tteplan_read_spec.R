@@ -93,11 +93,12 @@
 #'   \item Computed confounders must have `implementation$source_variable`
 #' }
 #'
-#' `open_questions` MUST be a list of positive integers, the GitHub issue
-#' numbers of the study repository, for example `open_questions: [12, 15]`.
-#' Every number is one open question, and the warning names each one as
-#' `#12`. An entry that is not a positive integer stops the read. So does the
-#' retired block form with `question`, `status` and `resolution`.
+#' `open_questions` MUST be a list of integers from 1 to 2147483647, the
+#' GitHub issue numbers of the study repository, for example
+#' `open_questions: [12, 15]`. Every number is one open question, and the
+#' warning names each one as `#12`. Any other entry stops the read. A single
+#' value such as `open_questions: 12` stops the read: write `[12]`. The retired
+#' block form with `question`, `status` and `resolution` stops the read too.
 #'
 #' @section The observation contract:
 #'

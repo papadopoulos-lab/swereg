@@ -1,3 +1,9 @@
+# swereg 27.3.35
+
+## Bug fixes
+
+* `tteplan_check_spec()` now reports a bad `open_questions` as one row of the new kind `open_questions`, with the message of `tteplan_read_spec()`. Before, the retired block form gave `undeclared_key` rows and a single value such as `open_questions: 12` gave no row.
+
 # swereg 27.3.34
 
 ## Documentation
