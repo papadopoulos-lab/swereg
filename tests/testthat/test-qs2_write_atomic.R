@@ -87,13 +87,15 @@ test_that("the temp file is created in the destination directory", {
   dest <- file.path(dir, "probe.qs2")
 
   seen <- character()
-  # qs_save is called with the temp path; capture it before the rename.
+  # Every atomic writer renames the temp file onto the destination, whatever
+  # writes the bytes. Record the `from` path of that rename.
+  base_rename <- base::file.rename
   testthat::local_mocked_bindings(
-    qs_save = function(object, file, ...) {
-      seen <<- c(seen, file)
-      saveRDS(object, file)
+    file.rename = function(from, to) {
+      seen <<- c(seen, from)
+      base_rename(from, to)
     },
-    .package = "qs2"
+    .package = "base"
   )
   try(swereg::qs2_write_atomic("v", dest), silent = TRUE)
 

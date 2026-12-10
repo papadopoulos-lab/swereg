@@ -1,3 +1,9 @@
+# swereg 27.3.36
+
+## Tests
+
+* The test that the temp file is created in the destination directory now records the temp path from the `file.rename()` call. batchit 26.10.25 no longer writes through `qs2::qs_save()`, so the old test saw no path.
+
 # swereg 27.3.35
 
 ## Bug fixes
