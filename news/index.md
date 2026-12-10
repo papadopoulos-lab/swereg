@@ -1,5 +1,46 @@
 # Changelog
 
+## swereg 27.3.36
+
+### Tests
+
+- The test that the temp file is created in the destination directory
+  now records the temp path from the
+  [`file.rename()`](https://rdrr.io/r/base/files.html) call. batchit
+  26.10.25 no longer writes through
+  [`qs2::qs_save()`](https://rdrr.io/pkg/qs2/man/qs_save.html), so the
+  old test saw no path.
+
+## swereg 27.3.35
+
+### Bug fixes
+
+- [`tteplan_check_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
+  now reports a bad `open_questions` as one row of the new kind
+  `open_questions`, with the message of
+  [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md).
+  Before, the retired block form gave `undeclared_key` rows and a single
+  value such as `open_questions: 12` gave no row.
+
+## swereg 27.3.34
+
+### Documentation
+
+- The manuscript methods text in
+  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+  now defines the trial index and the person-trial, names the population
+  that the treatment weights target and the models that calendar time
+  enters, and adds a paragraph on negative control exposures. Rates and
+  risk differences now share one placeholder denominator,
+  `[denominator]`.
+
+### Reporting
+
+- The Love plot title now names the weights it shows: the truncated
+  treatment weights. When the rare-condition rule excludes no condition,
+  the protocol text now states that every candidate stayed a confounder,
+  without “would become”.
+
 ## swereg 27.3.33
 
 ### Breaking changes

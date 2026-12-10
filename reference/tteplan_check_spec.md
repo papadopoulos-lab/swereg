@@ -30,7 +30,7 @@ with one row per problem, and three character columns:
 
 - `kind`:
 
-  The problem kind. The Details section lists the eleven kinds.
+  The problem kind. The Details section lists the twelve kinds.
 
 - `message`:
 
@@ -40,7 +40,7 @@ The table has zero rows when the checker finds no problem.
 
 ## Details
 
-The checker reports eleven kinds of problem:
+The checker reports twelve kinds of problem:
 
 - `unreadable`:
 
@@ -109,6 +109,17 @@ The checker reports eleven kinds of problem:
   of an enrollment. The checker writes one row for each bad entry. The
   message names the follow-up label and the bad value.
 
+- `open_questions`:
+
+  `open_questions` is not a list of integers from 1 to 2147483647. A
+  single value such as `open_questions: 12` and the retired block form
+  are refused. The checker writes one row on the path
+  `$/open_questions`. The message is the message of
+  [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+  without the leading file path. The checker then writes no
+  `undeclared_key` row under `$/open_questions`. A missing or bad design
+  key still gives its `read_error` row.
+
 - `read_error`:
 
   [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
@@ -122,8 +133,8 @@ undeclared key.
 [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
 reports them too, but stops after them. The checker calls
 [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
-only when no key path is undeclared, because the key gate stops it
-first.
+only when `open_questions` passes and no key path is undeclared, because
+those two checks stop it first.
 [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
 stops at its first problem after the key gate, so a table holds at most
 one `read_error` row. The design keys are its first check after the key

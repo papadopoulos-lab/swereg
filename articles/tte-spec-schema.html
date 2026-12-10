@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.36</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -2435,12 +2435,17 @@ character string or one number.</li>
 <li>
 <code>study$implementation$version</code> differs from the
 <code>spec_vNNN</code> in the file name.</li>
+<li>
+<code>open_questions</code> is not a list of integers from 1 to
+2147483647. This is one row on <code>$/open_questions</code>, with the
+message of <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code>. The retired block form
+gives this row and no <code>undeclared_key</code> row.</li>
 </ul>
 <p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops on a missing, bad or repeated
 <code>id</code>, because <code>$reload_spec()</code> and the Summary
 sheet find an enrollment by its <code>id</code>. It does not compare the
 version with the file name. <code><a href="../reference/tteplan_check_spec.html">?tteplan_check_spec</a></code> lists the
-eleven problem kinds.</p>
+twelve problem kinds.</p>
 </div>
 <div class="section level2">
 <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a>

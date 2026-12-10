@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.36</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -1506,34 +1506,50 @@ study.</p>
 <td>the width of the enrollment period, in weeks</td>
 </tr>
 <tr class="even">
+<td><code>[data_start]</code></td>
+<td>the start of the data that record use of
+<code>[intervention]</code>
+</td>
+</tr>
+<tr class="odd">
 <td><code>[washout]</code></td>
 <td>the new-user washout window</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>[k]</code></td>
 <td>the number of comparators drawn per intervention person-trial, for
 example 2</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>[horizon]</code></td>
 <td>the analysis horizon</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>[m]</code></td>
 <td>the threshold of the minimum-events rule, in expected events per arm
 per follow-up year, for example 5</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>[end]</code></td>
 <td>the administrative end of study</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>[tolerance]</code></td>
 <td>the tolerance of each arm, in weeks</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>[subgroups]</code></td>
 <td>the pre-specified subgroups</td>
+</tr>
+<tr class="even">
+<td><code>[denominator]</code></td>
+<td>the denominator of the rates and the risk differences, for example
+10,000. The text MUST use one denominator for both. Rescale the rate
+column of swereg to it</td>
+</tr>
+<tr class="odd">
+<td><code>[nce]</code></td>
+<td>the negative control exposure</td>
 </tr>
 </tbody>
 </table>
@@ -1547,17 +1563,26 @@ registers.</p>
 </h3>
 <p>Eligible individuals could start treatment at many calendar times. We
 therefore emulated a sequence of trials rather than a single trial
-(Hernán et al. 2008; Danaei et al. 2013; Caniglia et al. 2023). A new
-trial opened every <code>[width]</code> weeks, and its enrollment period
-lasted <code>[width]</code> weeks. We assessed every eligibility
-criterion in every week. Look-back windows counted calendar weeks, not
-data rows. Each enrollment could add its own criteria to the global
-criteria, including a range of calendar years for trial entry.</p>
+(Hernán et al. 2008; Danaei et al. 2013; Caniglia et al. 2023). Each
+trial had an enrollment period of <code>[width]</code> weeks, and a new
+enrollment period opened every <code>[width]</code> weeks. The data were
+weekly, and we assessed every eligibility criterion in every week of the
+enrollment period. An enrollment period of <code>[width]</code> weeks
+rather than 1 week reduced the number of trials and the computation. We
+numbered the trials in calendar order, and this number is the trial
+index. A person could enter several trials, and each entry is a
+person-trial. Look-back windows counted calendar weeks, not data rows.
+Each enrollment could add its own criteria to the global criteria,
+including a range of calendar years for trial entry.</p>
 <p>A new-user criterion excluded any week with use of
 <code>[intervention]</code> in the <code>[washout]</code> before it.
 With a lifetime washout, each person started treatment in at most one
-trial. With a finite washout, a person could start again in a later
-trial after <code>[washout]</code> without treatment.</p>
+trial. The lifetime look-back for earlier use of
+<code>[intervention]</code> was limited by the start of the data at
+<code>[data_start]</code>. It was therefore shortest in the first trial
+and grew with calendar time. With a finite washout, a person could start
+again in a later trial after <code>[washout]</code> without
+treatment.</p>
 <p>Assignment used the weeks of the enrollment period in which the
 individual was eligible and held one of the two arm values. Individuals
 entered the intervention arm if at least one of those weeks held
@@ -1608,46 +1633,65 @@ changes in treatment. The per-protocol effect compared sustained
 <code>[intervention]</code> with sustained
 <code>[comparator]</code>.</p>
 <p>We reported both estimands as marginal incidence rate ratios (IRRs),
-with weighted event counts and rates per 100,000 person-years by arm. We
-also reported the risk difference at the end of follow-up. Beside it, we
+with weighted event counts and rates per <code>[denominator]</code>
+person-years by arm. We also reported the risk difference at the end of
+follow-up, per <code>[denominator]</code> persons. Beside it, we
 reported the number needed to treat for benefit (NNTB) or for harm
 (NNTH) (Altman 1998).</p>
 <p>Identification relied on consistency, positivity, and no unmeasured
 confounding of assignment given <code>[confounders]</code>. The
-per-protocol effect also relied on the censoring models capturing the
-common causes of deviation, loss and the outcome.</p>
+per-protocol effect also relied on the models for the censoring weights
+capturing the common causes of deviation, loss and the outcome.</p>
 </div>
 <div class="section level3">
 <h3 id="statistical-analysis">Statistical analysis<a class="anchor" aria-label="anchor" href="#statistical-analysis"></a>
 </h3>
 <p>We adjusted for <code>[confounders]</code> by stabilised inverse
-probability of treatment weights from a logistic model (Hernán et
-al. 2008). The model read each confounder at the recruiting week, the
-first eligible week of the enrollment period with an arm value. For the
-per-protocol effect, we added stabilised inverse probability of
-censoring weights, fitted separately by arm. The weight was the product
-of three factors, one for each way that per-protocol follow-up could be
-censored. A discrete-time model for loss of observation was fitted on
-the intervals without an outcome. A discrete-time model for protocol
+probability of treatment weights (Hernán et al. 2008). The model for the
+treatment weights was a logistic model of the assigned arm on
+<code>[confounders]</code>. It was fitted once on all trials pooled,
+separately for each enrollment. It read each confounder at the
+recruiting week, the first eligible week of the enrollment period with
+an arm value. The weights standardised both arms to the confounders of
+the enrolled person-trials: every intervention person-trial and
+<code>[k]</code> sampled comparators for each. Both estimands are
+therefore marginal effects in that population, not in all eligible
+persons and not in the treated only.</p>
+<p>For the per-protocol effect, we added stabilised inverse probability
+of censoring weights. The models for the censoring weights were fitted
+separately by arm. The censoring weight was the product of three
+factors, one for each way that per-protocol follow-up could be censored.
+A discrete-time model for loss of observation was fitted on the
+intervals without an outcome. A discrete-time model for protocol
 deviation was fitted on the intervals without an outcome that were not
 lost. Both models included the most recent values of
 <code>[confounders]</code>, the time since time zero and the calendar
-period of follow-up (Danaei et al. 2013). Each time term was a penalised
+period of follow-up (Danaei et al. 2013). Each time term was a penalised
 spline where enough distinct values allowed one, and simpler otherwise.
-Their numerator models included the time since time zero only. A
-logistic model of <code>[confounders]</code> at the recruiting week gave
-the probability of a deviation at time zero. It was fitted on every
-person-trial, including those that the deviation left with no follow-up.
-Its numerator was the proportion that deviated at time zero.</p>
+Their numerator models included the time since time zero only. The third
+of the models for the censoring weights was the time-zero model. It was
+a logistic model of a deviation at time zero on
+<code>[confounders]</code> at the recruiting week. It was fitted on
+every person-trial, including those that the deviation left with no
+follow-up. Its numerator was the proportion that deviated at time
+zero.</p>
 <p>We truncated the weights at the 1st and 99th percentiles: a weight
 outside them was set to the nearer percentile (Cole and Hernán 2008). We
-fitted a weighted quasi-Poisson marginal structural model of the event
-indicator on the assigned arm, with log person-time as the offset. It
-included terms for the trial and for the time since time zero at the
-start of each interval (Danaei et al. 2013; Su et al. 2024). Each was a
-natural spline of 3 degrees of freedom with 4 or more distinct values,
-and a factor with 2 or 3. The exponentiated coefficient of the arm
-estimated the marginal IRR, pooled across trials.</p>
+assessed the balance of <code>[confounders]</code> between the arms with
+standardised mean differences, before weighting and under the truncated
+treatment weights.</p>
+<p>The outcome regression was a weighted quasi-Poisson marginal
+structural model of the event indicator on the assigned arm, with log
+person-time as the offset. It included terms for the trial index and for
+the time since time zero at the start of each interval (Danaei et
+al. 2013; Su et al. 2024). Each was a natural spline of 3 degrees of
+freedom with 4 or more distinct values, and a factor with 2 or 3. The
+exponentiated coefficient of the arm estimated the marginal IRR, pooled
+across trials.</p>
+<p>Calendar time entered the models for the censoring weights for loss
+and deviation through the calendar period. It entered the outcome
+regression through the term for the trial index. Calendar time did not
+enter the model for the treatment weights or the time-zero model.</p>
 <p>With rare events, the IRR approximated the marginal hazard ratio
 (Thompson 1977). Individuals contributed several observations within and
 across trials. Confidence intervals therefore used survey-linearised
@@ -1692,14 +1736,28 @@ Hernán 2008). We read a divergence between the truncated and the
 untruncated estimates of an estimand as a sign of unstable weights.</p>
 </div>
 <div class="section level3">
+<h3 id="negative-control-exposures">Negative control exposures<a class="anchor" aria-label="anchor" href="#negative-control-exposures"></a>
+</h3>
+<p>We used <code>[nce]</code> as a negative control exposure. A negative
+control exposure shares the confounding of <code>[intervention]</code>
+but is not expected to affect <code>[outcome]</code>. The trials of
+<code>[nce]</code> had their own population, with the same eligibility
+criteria, weights and analysis as the trials of
+<code>[intervention]</code>. They therefore tested whether the design
+and the confounders controlled this kind of confounding, not the
+confounding of the same persons. An association of <code>[nce]</code>
+with <code>[outcome]</code> may indicate residual confounding or other
+bias.</p>
+</div>
+<div class="section level3">
 <h3 id="software">Software<a class="anchor" aria-label="anchor" href="#software"></a>
 </h3>
 <p>Analyses used R with the swereg package, which provided the
 sequential enrollment, weighting and estimation described above. The
-loss and deviation models were fitted with mgcv, and the weighted
-outcome regression with <code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm()</a></code>. The
+models for the censoring weights for loss and deviation were fitted with
+mgcv, and the outcome regression with <code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm()</a></code>. The
 implementation was validated against simulated data with known true
-effects, and against the TrialEmulation package (Su et al. 2024). The
+effects, and against the TrialEmulation package (Su et al. 2024). The
 validation suite of the package ran in continuous integration.</p>
 <hr>
 </div>

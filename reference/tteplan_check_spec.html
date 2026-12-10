@@ -11,7 +11,7 @@ one pass."><meta property="og:image" content="https://papadopoulos-lab.github.io
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.36</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -96,7 +96,7 @@ character columns:</p><dl><dt><code>path</code></dt>
 the path <code>$</code>.</p></dd>
 
 <dt><code>kind</code></dt>
-<dd><p>The problem kind. The Details section lists the eleven
+<dd><p>The problem kind. The Details section lists the twelve
 kinds.</p></dd>
 
 <dt><code>message</code></dt>
@@ -107,7 +107,7 @@ kinds.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The checker reports eleven kinds of problem:</p><dl><dt><code>unreadable</code></dt>
+    <p>The checker reports twelve kinds of problem:</p><dl><dt><code>unreadable</code></dt>
 <dd><p>The file is missing, is not valid UTF-8, or is not
 valid YAML. This row is the only row, because the checker has no
 parsed specification to check.</p></dd>
@@ -165,6 +165,15 @@ list of enrollment ids. A single id is a list of one. The list MUST
 NOT repeat an id, and each string MUST be the <code>id</code> of an enrollment.
 The checker writes one row for each bad entry. The message names the follow-up label and the bad value.</p></dd>
 
+<dt><code>open_questions</code></dt>
+<dd><p><code>open_questions</code> is not a list of integers from
+1 to 2147483647. A single value such as <code>open_questions: 12</code> and the
+retired block form are refused. The checker writes one row on the path
+<code>$/open_questions</code>. The message is the message of <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code>
+without the leading file path. The checker then writes no
+<code>undeclared_key</code> row under <code>$/open_questions</code>. A missing or bad design
+key still gives its <code>read_error</code> row.</p></dd>
+
 <dt><code>read_error</code></dt>
 <dd><p><code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code> stops after its key gate. The
 message is the message of that error. A missing or bad design key
@@ -175,9 +184,9 @@ fails. The two design keys are <code>period_width</code> and
 
 </dl><p>The checker reports every undeclared key path. A retired key is an
 undeclared key. <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code> reports them too, but stops after
-them. The checker calls <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code> only when no key path is
-undeclared,
-because the key gate stops it first. <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code> stops at its
+them. The checker calls <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code> only when <code>open_questions</code>
+passes and no key path is undeclared, because those two checks stop it
+first. <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code> stops at its
 first problem after the key gate, so a table holds at most one
 <code>read_error</code> row. The design keys are its first check after the key gate.</p>
 <p>A warning from <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code>, for example on an open question,

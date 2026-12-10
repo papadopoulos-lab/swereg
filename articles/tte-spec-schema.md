@@ -1089,13 +1089,17 @@ them. It also reports these problems:
 - Two or more enrollments carry the same `id`.
 - `study$implementation$version` differs from the `spec_vNNN` in the
   file name.
+- `open_questions` is not a list of integers from 1 to 2147483647. This
+  is one row on `$/open_questions`, with the message of
+  [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md).
+  The retired block form gives this row and no `undeclared_key` row.
 
 [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
 stops on a missing, bad or repeated `id`, because `$reload_spec()` and
 the Summary sheet find an enrollment by its `id`. It does not compare
 the version with the file name.
 [`?tteplan_check_spec`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
-lists the eleven problem kinds.
+lists the twelve problem kinds.
 
 ## See also
 
