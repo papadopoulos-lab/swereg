@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.37</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.38</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -413,8 +413,14 @@ outcomes or multiple comparisons. State your own rule in the form.</p>
 pre-specified rule. Each candidate confounder held by fewer than
 <code>min_n</code> persons in the smallest arm of the driving
 comparisons becomes an exclusion criterion of every comparison. The
-other candidates stay confounders. Each candidate is the variable of a
-confounder with <code>computed: true</code>.</p>
+other candidates stay confounders. Each candidate is the derived
+variable <code>rd_no_&lt;source_variable&gt;_&lt;window&gt;</code> of a
+computed confounder: <code>lifetime_before_baseline</code> gives
+<code>everbefore</code>, and N weeks give <code>&lt;N&gt;wk</code>. A
+window of N years gives the weeks, so <code>2 years</code> gives
+<code>104wk</code>. Two or more source variables are joined with
+<code>__</code>. <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops on a candidate
+that is not the variable of a computed confounder.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
 <span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior ischaemic stroke"</span></span>
 <span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>

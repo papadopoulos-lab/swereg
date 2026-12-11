@@ -362,9 +362,12 @@ then combines every eligibility column into `eligible`.
 
 ### How it differs from a per-enrollment `additional_inclusion`
 
+`inclusion_criteria` and `exclusion_criteria` apply to every enrollment;
+`additional_inclusion` and `additional_exclusion` apply only to the
+enrollment that declares them.
+
 |  | `inclusion_criteria$criteria` | `enrollments[]$additional_inclusion` |
 |:---|:---|:---|
-| scope | every enrollment | the one enrollment that declares it |
 | path | `$/inclusion_criteria/criteria[]` | `$/enrollments[]/additional_inclusion[]` |
 | types on the criterion | `has_event` | `has_event`, `age_range`, `isoyear_range` |
 | types under `implementation:` | `no_prior_value`, `only_prior_value` | `no_prior_value`, `only_prior_value` |
@@ -413,6 +416,46 @@ the one column `eligible_age`, so a second entry would replace the
 first.
 [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
 refuses the second entry.
+
+## An exclusion on an outcome variable
+
+An exclusion criterion MUST NOT use the window
+`lifetime_before_and_after_baseline` on an outcome variable, because it
+selects on the follow-up outcome. That window reads the weeks after time
+zero, so the criterion excludes each person who has the outcome during
+follow-up. The rule covers the global `exclusion_criteria` and each
+enrollment’s `additional_exclusion`.
+[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+stops on such a criterion.
+[`tteplan_check_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
+reports one row of kind `outcome_selecting_exclusion` for each criterion
+and outcome. Use `lifetime_before_baseline`, or a window that ends
+before time zero.
+
+## Confounder entries
+
+A confounder entry MAY carry `name`, `rationale`, `categories`, `codes`
+and `implementation`. A confounder that is not computed names its column
+with `variable:` under `implementation:`, and MAY declare `categories:`
+at entry level. `implementation:` does not accept `categories:`, and the
+schema gate refuses it there. When an entry declares `categories:`,
+[`tteplan_validate_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_validate_spec.md)
+stops on a data value outside them.
+
+``` yaml
+confounders:
+  - name: "Education"
+    categories: ["primary", "secondary", "tertiary"]
+    implementation:
+      variable: rd_education
+```
+
+A computed confounder sets `computed: true`, `source_variable:` and
+`window:` under `implementation:`.
+[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+derives its `variable`, and
+[`tteplan_apply_derived_confounders()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_apply_derived_confounders.md)
+writes that column in s1.
 
 ## What each rule computes
 
@@ -735,6 +778,14 @@ implementation:
 A window counts ISO weeks on the calendar, not rows. A week with no row
 therefore still takes up its place in the window.
 
+A window is `lifetime_before_baseline`, a number of weeks or
+`N year(s)`; an exclusion criterion that is not a washout MAY also use
+`lifetime_before_and_after_baseline`. `52 weeks` and `6 months` are
+refused.
+
+The table below lists every window form, the blocks that accept it, and
+the forms that are refused.
+
 | written | in the column name | accepted in | meaning |
 |:---|:---|:---|:---|
 | `lifetime_before_baseline` | `everbefore` | every rule with a window, and every computed confounder | Every earlier week of the person. |
@@ -778,6 +829,36 @@ therefore still takes up its place in the window.
 
 A column built in the skeleton is the route for each of these. A rule
 then reads that column as it reads any other.
+
+## The keys every enrollment MUST declare
+
+Each enrollment MUST declare `observed_var` and
+`treatment$implementation$comparator_to_intervention_ratio`; the schema
+gate refuses the retired name `matching_ratio`. It MUST also declare
+`id`, `treatment$implementation$variable` and
+`treatment$implementation$seed`.
+[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+stops on an enrollment that omits one of these keys, and the message
+names the key.
+[`vignette("tte-workflow")`](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md),
+section “The observation contract”, gives the two forms of
+`observed_var`.
+
+`intervention_tolerance_weeks` and `comparator_tolerance_weeks` are
+optional, and each defaults to 0. Each MUST be a whole number of at
+least 0.
+
+## Enrollment ids
+
+Quote every enrollment id, as in `"01"`, because YAML reads an unquoted
+`01` as the number 1.
+[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+accepts one non-empty string or one number as an `id`, so it reads
+`"01"` and `01` as two different ids. `rare_condition_rule$decided_by`
+and `follow_up[]$only_enrollments` refuse a number. Each enrollment MUST
+have its own `id`, and
+[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+names each repeated id.
 
 ## The enrollment family
 
@@ -848,31 +929,6 @@ reports a row of kind `enrollment_rule_exempt`, when the value is not
 one logical. A number, a string, a null value, `NA` and a sequence are
 refused, and the message names the enrollment id.
 
-## The feasibility horizon
-
-A spec MAY set the top-level key `feasibility_follow_up_weeks`, one
-positive whole number of weeks. It adds a horizon at which s3 computes
-only the minimum-events rule.
-
-``` yaml
-feasibility_follow_up_weeks: 260
-```
-
-The value MAY be longer than every horizon of an enrollment. The ETT
-grid then gets one more ETT of that length for that enrollment and each
-outcome. s1 enrolls the enrollment to that horizon. Only the two Minimum
-events sheets show these ETTs. A value that is not longer than every
-horizon of an enrollment adds no ETT to it. `$reload_spec()` treats a
-change of the key as structural.
-
-[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
-stops, and
-[`tteplan_check_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
-reports a row of kind `feasibility_follow_up_weeks`, when the value is
-not one positive whole number. A logical, a string, a null value, `NA`,
-0, a negative number, a fraction, an infinite number and a sequence are
-refused. The message names the key.
-
 ## A horizon for some comparisons only
 
 A `follow_up` entry MAY set `only_enrollments`, a list of enrollment
@@ -904,15 +960,38 @@ reports a row of kind `follow_up_only_enrollments`, in these cases:
 
 The message names the follow-up label and the bad value.
 
-`only_enrollments` cannot name the feasibility horizon of
-`feasibility_follow_up_weeks`. That horizon is added to an enrollment
-when it is longer than every horizon of that enrollment.
-
 The 26-week horizon above is not a whole number of years. It takes the
 minimum-events decision of the 52-week horizon of the same comparison
 and outcome. Section 1.8.6 of
 [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
 states that rule.
+
+### The feasibility horizon
+
+A spec MAY set the top-level key `feasibility_follow_up_weeks`, one
+positive whole number of weeks. `feasibility_follow_up_weeks` adds a
+horizon for the minimum-events rule only.
+
+``` yaml
+feasibility_follow_up_weeks: 260
+```
+
+The value MAY be longer than every horizon of an enrollment. The ETT
+grid then gets one more ETT of that length for that enrollment and each
+outcome. s1 enrolls the enrollment to that horizon. Only the two Minimum
+events sheets show these ETTs. A value that is not longer than every
+horizon of an enrollment adds no ETT to it. `$reload_spec()` treats a
+change of the key as structural.
+
+[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+stops, and
+[`tteplan_check_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
+reports a row of kind `feasibility_follow_up_weeks`, when the value is
+not one positive whole number. A logical, a string, a null value, `NA`,
+0, a negative number, a fraction, an infinite number and a sequence are
+refused. The message names the key.
+
+`only_enrollments` cannot name the feasibility horizon.
 
 ## Subgroups
 

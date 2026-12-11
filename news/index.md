@@ -1,5 +1,21 @@
 # Changelog
 
+## swereg 27.3.38
+
+### Documentation
+
+- [`vignette("tte-spec-schema")`](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.md)
+  gained the sections “An exclusion on an outcome variable”, “Confounder
+  entries”, “The keys every enrollment MUST declare” and “Enrollment
+  ids”. It now states that global criteria apply to every enrollment,
+  and “The feasibility horizon” became a subsection of “A horizon for
+  some comparisons only”.
+- [`vignette("tte-preregistration")`](https://papadopoulos-lab.github.io/swereg/articles/tte-preregistration.md)
+  now states how the name of a rare-condition candidate is derived.
+  [`vignette("tte-workflow")`](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md)
+  links to `tte-spec-schema` for the required enrollment keys and the
+  outcome-window rule, instead of a second copy.
+
 ## swereg 27.3.37
 
 ### Bug fixes

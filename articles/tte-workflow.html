@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.37</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.38</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -391,12 +391,13 @@ rules.</p>
 <div class="section level4">
 <h4 id="the-observation-contract">The observation contract<a class="anchor" aria-label="anchor" href="#the-observation-contract"></a>
 </h4>
-<p>Every enrollment MUST declare <code>observed_var</code>. It states
-how the data records that a person was under observation in a week.
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops on an enrollment that omits it.
-There is no exemption for an older spec. A spec that cannot say who was
-under observation carries the immortal-time defect silently. It looks
-exactly like a spec that can.</p>
+<p><code>observed_var</code> states how the data records that a person
+was under observation in a week.
+<code><a href="../articles/tte-spec-schema.html">vignette("tte-spec-schema")</a></code>, section “The keys every
+enrollment MUST declare”, makes it required. There is no exemption for
+an older spec. A spec that cannot say who was under observation carries
+the immortal-time defect silently. It looks exactly like a spec that
+can.</p>
 <p>The key takes one of two forms.</p>
 <ul>
 <li>
@@ -420,13 +421,9 @@ explicit and testable.</p>
 the skeleton: the column MUST exist and it MUST be logical.
 <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> cannot run that check, because it reads
 no data.</p>
-<p>Two flat sibling keys carry the arm tolerances:
-<code>intervention_tolerance_weeks</code> and
-<code>comparator_tolerance_weeks</code>. Each MUST be a whole number of
-at least 0. Each defaults to 0.</p>
-<p>To migrate an existing spec, copy it to a new version and add the key
-to every enrollment. Never edit a released spec version. That version is
-the record of what produced a run.</p>
+<p>To migrate an existing spec, copy it to a new version and add
+<code>observed_var</code> to every enrollment. Never edit a released
+spec version. That version is the record of what produced a run.</p>
 </div>
 <div class="section level4">
 <h4 id="anatomy-of-an-exclusion-criterion">Anatomy of an exclusion criterion<a class="anchor" aria-label="anchor" href="#anatomy-of-an-exclusion-criterion"></a>
@@ -457,11 +454,10 @@ past or future).</li>
 “lifetime_before_and_after” matters for prevalent and incident outcomes.
 A prior myocardial infarction excludes a person backward only, because
 forward is the outcome. A condition that confounds treatment choice
-whatever its timing excludes a person in both directions.
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> and <code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code>
-refuse <code>"lifetime_before_and_after_baseline"</code> on an outcome
-variable, because the criterion would then select on the follow-up
-outcome.</p>
+whatever its timing excludes a person in both directions. An outcome
+variable takes only the backward window:
+<code><a href="../articles/tte-spec-schema.html">vignette("tte-spec-schema")</a></code>, section “An exclusion on an
+outcome variable”, gives the rule.</p>
 </div>
 <div class="section level4">
 <h4 id="computed-confounders">Computed confounders<a class="anchor" aria-label="anchor" href="#computed-confounders"></a>

@@ -289,12 +289,13 @@ that groups enrollments on the Summary sheet of `tables.xlsx`, and
 
 #### The observation contract
 
-Every enrollment MUST declare `observed_var`. It states how the data
-records that a person was under observation in a week.
-[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
-stops on an enrollment that omits it. There is no exemption for an older
-spec. A spec that cannot say who was under observation carries the
-immortal-time defect silently. It looks exactly like a spec that can.
+`observed_var` states how the data records that a person was under
+observation in a week.
+[`vignette("tte-spec-schema")`](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.md),
+section “The keys every enrollment MUST declare”, makes it required.
+There is no exemption for an older spec. A spec that cannot say who was
+under observation carries the immortal-time defect silently. It looks
+exactly like a spec that can.
 
 The key takes one of two forms.
 
@@ -320,13 +321,9 @@ MUST be logical.
 [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
 cannot run that check, because it reads no data.
 
-Two flat sibling keys carry the arm tolerances:
-`intervention_tolerance_weeks` and `comparator_tolerance_weeks`. Each
-MUST be a whole number of at least 0. Each defaults to 0.
-
-To migrate an existing spec, copy it to a new version and add the key to
-every enrollment. Never edit a released spec version. That version is
-the record of what produced a run.
+To migrate an existing spec, copy it to a new version and add
+`observed_var` to every enrollment. Never edit a released spec version.
+That version is the record of what produced a run.
 
 #### Anatomy of an exclusion criterion
 
@@ -352,12 +349,10 @@ The distinction between “lifetime_before” and
 “lifetime_before_and_after” matters for prevalent and incident outcomes.
 A prior myocardial infarction excludes a person backward only, because
 forward is the outcome. A condition that confounds treatment choice
-whatever its timing excludes a person in both directions.
-[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
-and
-[`tteplan_check_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
-refuse `"lifetime_before_and_after_baseline"` on an outcome variable,
-because the criterion would then select on the follow-up outcome.
+whatever its timing excludes a person in both directions. An outcome
+variable takes only the backward window:
+[`vignette("tte-spec-schema")`](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.md),
+section “An exclusion on an outcome variable”, gives the rule.
 
 #### Computed confounders
 
