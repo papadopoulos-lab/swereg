@@ -153,8 +153,7 @@ comparisons. State your own rule in the form.
 A `rare_condition_rule` block in the specification is a pre-specified rule. Each
 candidate confounder held by fewer than `min_n` persons in the smallest arm of
 the driving comparisons becomes an exclusion criterion of every comparison.
-The other candidates stay confounders. Each candidate is the variable of a
-confounder with `computed: true`.
+The other candidates stay confounders. Each candidate is the derived variable `rd_no_<source_variable>_<window>` of a computed confounder: `lifetime_before_baseline` gives `everbefore`, and N weeks give `<N>wk`. A window of N years gives the weeks, so `2 years` gives `104wk`. Two or more source variables are joined with `__`. `tteplan_read_spec()` stops on a candidate that is not the variable of a computed confounder.
 
 ```yaml
 confounders:

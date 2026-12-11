@@ -1,3 +1,10 @@
+# swereg 27.3.38
+
+## Documentation
+
+* `vignette("tte-spec-schema")` gained the sections "An exclusion on an outcome variable", "Confounder entries", "The keys every enrollment MUST declare" and "Enrollment ids". It now states that global criteria apply to every enrollment, and "The feasibility horizon" became a subsection of "A horizon for some comparisons only".
+* `vignette("tte-preregistration")` now states how the name of a rare-condition candidate is derived. `vignette("tte-workflow")` links to `tte-spec-schema` for the required enrollment keys and the outcome-window rule, instead of a second copy.
+
 # swereg 27.3.37
 
 ## Bug fixes
