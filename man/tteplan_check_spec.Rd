@@ -16,8 +16,8 @@ character columns:
 \item{\code{path}}{The normalised key path of the problem, for example
 \verb{$/study/implementation/version}. A problem with the whole file has
 the path \code{$}.}
-\item{\code{kind}}{The problem kind. The Details section lists the twelve
-kinds.}
+\item{\code{kind}}{The problem kind. The Details section lists the
+thirteen kinds.}
 \item{\code{message}}{What is wrong, and the repair where swereg knows it.}
 }
 The table has zero rows when the checker finds no problem.
@@ -28,7 +28,7 @@ It never stops on a bad specification, so a caller can check many files in
 one pass.
 }
 \details{
-The checker reports twelve kinds of problem:
+The checker reports thirteen kinds of problem:
 \describe{
 \item{\code{unreadable}}{The file is missing, is not valid UTF-8, or is not
 valid YAML. This row is the only row, because the checker has no
@@ -50,6 +50,11 @@ window \code{lifetime_before_and_after_baseline} on a variable of an
 outcome. That window reads the weeks after time zero, so the criterion
 selects on the follow-up outcome. The checker writes one row for each
 criterion and outcome. The checker reads the global
+\code{exclusion_criteria} and each enrollment's \code{additional_exclusion}.}
+\item{\code{washout_lifetime_window}}{An exclusion criterion has a washout
+type and the window \code{lifetime_before_and_after_baseline}. That window
+reads the weeks after time zero, so a washout cannot use it. The
+checker writes one row for each such criterion. It reads the global
 \code{exclusion_criteria} and each enrollment's \code{additional_exclusion}.}
 \item{\code{enrollment_family}}{An enrollment's \code{family} is not one non-empty
 character string. Or some enrollments set \code{family} and others do not.

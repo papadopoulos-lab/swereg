@@ -50,6 +50,11 @@
 #'     window reads the weeks after time zero, so the criterion selects on
 #'     the follow-up outcome. The rule covers the global
 #'     `exclusion_criteria` and each enrollment's `additional_exclusion`
+#'   \item An exclusion criterion with a washout type MUST NOT have the
+#'     window `lifetime_before_and_after_baseline`. That window reads the
+#'     weeks after time zero, so a washout cannot use it. Use
+#'     `lifetime_before_baseline`. The rule covers the global
+#'     `exclusion_criteria` and each enrollment's `additional_exclusion`
 #'   \item Each outcome must have `implementation$variable`
 #'   \item Each enrollment must have `id`, `treatment$implementation$variable`
 #'     and `treatment$implementation$seed`
@@ -387,7 +392,8 @@ tteplan_read_spec <- function(spec_path) {
 #'
 #' The source variable MAY be a YAML list for a multi-source entry. A
 #' person-level window, `lifetime_before_and_after_baseline`, needs no
-#' conversion. Every other window becomes `window_weeks`.
+#' conversion, and a washout type MUST NOT use it. Every other window becomes
+#' `window_weeks`.
 #'
 #' @param impl The `implementation` list of the entry, as written.
 #' @param parts List, the pieces that name the entry in an error.
@@ -396,6 +402,14 @@ tteplan_read_spec <- function(spec_path) {
 .tte_spec_exclusion_impl <- function(impl, parts) {
   out <- .normalize_source_variable(impl)
   if (identical(impl$window, "lifetime_before_and_after_baseline")) {
+    # `.tte_exclusion_rule()` tests this window first, so it would drop a
+    # washout type without a message.
+    if (isTRUE(impl$type %in% .TTE_WASHOUT_TYPES)) {
+      stop(
+        .tte_washout_window_message(do.call(paste0, parts), impl$type),
+        call. = FALSE
+      )
+    }
     return(out)
   }
   if (is.null(impl$window)) {

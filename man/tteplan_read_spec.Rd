@@ -52,6 +52,11 @@ as its own key, or a washout type under \code{implementation}
 window reads the weeks after time zero, so the criterion selects on
 the follow-up outcome. The rule covers the global
 \code{exclusion_criteria} and each enrollment's \code{additional_exclusion}
+\item An exclusion criterion with a washout type MUST NOT have the
+window \code{lifetime_before_and_after_baseline}. That window reads the
+weeks after time zero, so a washout cannot use it. Use
+\code{lifetime_before_baseline}. The rule covers the global
+\code{exclusion_criteria} and each enrollment's \code{additional_exclusion}
 \item Each outcome must have \code{implementation$variable}
 \item Each enrollment must have \code{id}, \code{treatment$implementation$variable}
 and \code{treatment$implementation$seed}

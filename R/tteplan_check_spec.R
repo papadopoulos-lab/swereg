@@ -15,14 +15,14 @@
 #'     \item{`path`}{The normalised key path of the problem, for example
 #'       `$/study/implementation/version`. A problem with the whole file has
 #'       the path `$`.}
-#'     \item{`kind`}{The problem kind. The Details section lists the twelve
-#'       kinds.}
+#'     \item{`kind`}{The problem kind. The Details section lists the
+#'       thirteen kinds.}
 #'     \item{`message`}{What is wrong, and the repair where swereg knows it.}
 #'   }
 #'   The table has zero rows when the checker finds no problem.
 #'
 #' @details
-#' The checker reports twelve kinds of problem:
+#' The checker reports thirteen kinds of problem:
 #' \describe{
 #'   \item{`unreadable`}{The file is missing, is not valid UTF-8, or is not
 #'     valid YAML. This row is the only row, because the checker has no
@@ -44,6 +44,11 @@
 #'     outcome. That window reads the weeks after time zero, so the criterion
 #'     selects on the follow-up outcome. The checker writes one row for each
 #'     criterion and outcome. The checker reads the global
+#'     `exclusion_criteria` and each enrollment's `additional_exclusion`.}
+#'   \item{`washout_lifetime_window`}{An exclusion criterion has a washout
+#'     type and the window `lifetime_before_and_after_baseline`. That window
+#'     reads the weeks after time zero, so a washout cannot use it. The
+#'     checker writes one row for each such criterion. It reads the global
 #'     `exclusion_criteria` and each enrollment's `additional_exclusion`.}
 #'   \item{`enrollment_family`}{An enrollment's `family` is not one non-empty
 #'     character string. Or some enrollments set `family` and others do not.
@@ -172,6 +177,8 @@ tteplan_check_spec <- function(spec_path) {
   rows <- c(rows, .tte_check_spec_version(spec, spec_path))
   outcome_rows <- .tte_check_spec_outcome_exclusions(spec)
   rows <- c(rows, outcome_rows)
+  washout_window_found <- .tte_washout_window_problems(spec)
+  rows <- c(rows, .tte_check_spec_washout_window(washout_window_found))
   family_found <- .tte_enrollment_family_problems(spec)
   rows <- c(rows, .tte_check_spec_family(family_found))
   exempt_found <- .tte_enrollment_exempt_problems(spec)
@@ -188,7 +195,10 @@ tteplan_check_spec <- function(spec_path) {
   design_message <- NULL
   if (length(design_problems) > 0L) {
     design_message <- .tte_design_keys_message(design_problems)
-    rows <- c(rows, list(.tte_check_spec_row("$", "read_error", design_message)))
+    rows <- c(
+      rows,
+      list(.tte_check_spec_row("$", "read_error", design_message))
+    )
   }
   return(list(
     rows = rows,
@@ -196,6 +206,7 @@ tteplan_check_spec <- function(spec_path) {
     id_value_rows = id_value_rows,
     id_rows = id_rows,
     outcome_rows = outcome_rows,
+    washout_window_found = washout_window_found,
     family_found = family_found,
     exempt_found = exempt_found,
     feasibility_found = feasibility_found,
@@ -268,6 +279,13 @@ tteplan_check_spec <- function(spec_path) {
   # then on the repeated enrollment ids, as its last six stops. The rows of
   # `found` already report each finding.
   known <- .tte_check_spec_known_messages(spec, found)
+  # `tteplan_read_spec()` stops on the first washout on the window
+  # lifetime_before_and_after_baseline while it normalises the exclusions.
+  # The `washout_lifetime_window` rows already report each one.
+  known <- c(
+    known,
+    lapply(found$washout_window_found, `[[`, "message")
+  )
   for (msg in known) {
     if (identical(read_error, msg)) {
       read_error <- NULL
@@ -697,24 +715,36 @@ tteplan_check_spec <- function(spec_path) {
   if (is.null(out)) {
     return(list())
   }
+  return(.tte_spec_each_exclusion(
+    spec,
+    function(ec, label, path) {
+      return(.tte_outcome_selecting_one(ec, label, path, out))
+    },
+    function(ec) return(.tte_spec_scalar_at(ec, "name")),
+    function(enr) return(.tte_spec_scalar_at(enr, "id"))
+  ))
+}
+
+
+#' The findings of each global and additional exclusion criterion
+#'
+#' @param spec The parsed specification.
+#' @param one A function of `ec`, `label` and `path` that returns a list of
+#'   findings for one criterion.
+#' @param ec_name,enr_name Functions that give the name of a criterion and
+#'   of an enrollment, for the label.
+#' @return The findings of every criterion, in one list.
+#' @noRd
+.tte_spec_each_exclusion <- function(spec, one, ec_name, enr_name) {
   found <- list()
   exclusions <- .tte_check_spec_get(spec, "exclusion_criteria")
   if (.tte_spec_is_sequence(exclusions)) {
     for (i in seq_along(exclusions)) {
+      ec <- exclusions[[i]]
+      label <- paste0("exclusion_criteria[", i, "] '", ec_name(ec), "'")
       found <- c(
         found,
-        .tte_outcome_selecting_one(
-          exclusions[[i]],
-          paste0(
-            "exclusion_criteria[",
-            i,
-            "] '",
-            .tte_spec_scalar_at(exclusions[[i]], "name"),
-            "'"
-          ),
-          "$/exclusion_criteria[]/implementation/window",
-          out
-        )
+        one(ec, label, "$/exclusion_criteria[]/implementation/window")
       )
     }
   }
@@ -722,31 +752,23 @@ tteplan_check_spec <- function(spec_path) {
   if (!.tte_spec_is_sequence(enrollments)) {
     return(found)
   }
+  path <- "$/enrollments[]/additional_exclusion[]/implementation/window"
   for (i in seq_along(enrollments)) {
     extra <- .tte_check_spec_get(enrollments[[i]], "additional_exclusion")
     if (!.tte_spec_is_sequence(extra)) {
       next
     }
+    who <- paste0("enrollments[", i, "] '", enr_name(enrollments[[i]]), "'")
     for (j in seq_along(extra)) {
-      found <- c(
-        found,
-        .tte_outcome_selecting_one(
-          extra[[j]],
-          paste0(
-            "enrollments[",
-            i,
-            "] '",
-            .tte_spec_scalar_at(enrollments[[i]], "id"),
-            "' additional_exclusion[",
-            j,
-            "] '",
-            .tte_spec_scalar_at(extra[[j]], "name"),
-            "'"
-          ),
-          "$/enrollments[]/additional_exclusion[]/implementation/window",
-          out
-        )
+      label <- paste0(
+        who,
+        " additional_exclusion[",
+        j,
+        "] '",
+        ec_name(extra[[j]]),
+        "'"
       )
+      found <- c(found, one(extra[[j]], label, path))
     }
   }
   return(found)
@@ -868,6 +890,88 @@ tteplan_check_spec <- function(spec_path) {
     return(.tte_check_spec_row(
       f$path,
       "outcome_selecting_exclusion",
+      f$message
+    ))
+  }))
+}
+
+
+#' Every exclusion criterion with a washout type on the all-time window
+#'
+#' A washout reads the weeks before time zero only, so it cannot use the
+#' window `lifetime_before_and_after_baseline`. `.tte_exclusion_rule()` tests
+#' the window first and would drop the washout type without a message. Each
+#' label is the label that `tteplan_read_spec()` writes, so
+#' `tteplan_check_spec()` can match that error to its row.
+#'
+#' @param spec The parsed specification.
+#' @return A list with one element per offending criterion. Each element
+#'   holds `path`, the normalised key path of the window, and `message`.
+#' @noRd
+.tte_washout_window_problems <- function(spec) {
+  return(.tte_spec_each_exclusion(
+    spec,
+    .tte_washout_window_one,
+    function(ec) return(if (is.list(ec)) ec$name),
+    function(enr) return(enr$name %||% enr$id)
+  ))
+}
+
+
+#' The finding of one exclusion criterion with a washout type
+#'
+#' @param ec One exclusion criterion of the parsed specification.
+#' @param label The criterion's label, for the message.
+#' @param path The normalised key path of the window.
+#' @return A list of zero or one finding, each `list(path = , message = )`.
+#' @noRd
+.tte_washout_window_one <- function(ec, label, path) {
+  window <- .tte_spec_scalar_at(ec, c("implementation", "window"))
+  type <- .tte_spec_scalar_at(ec, c("implementation", "type"))
+  if (
+    !identical(window, "lifetime_before_and_after_baseline") ||
+      !isTRUE(type %in% .TTE_WASHOUT_TYPES)
+  ) {
+    return(list())
+  }
+  return(list(list(
+    path = path,
+    message = .tte_washout_window_message(label, type)
+  )))
+}
+
+
+#' The error message of a washout on the all-time window
+#'
+#' `tteplan_read_spec()` stops with this message, and
+#' `tteplan_check_spec()` writes it in its row.
+#'
+#' @param label The criterion's label.
+#' @param type Character scalar, the washout type.
+#' @return A character scalar.
+#' @noRd
+.tte_washout_window_message <- function(label, type) {
+  return(paste0(
+    label,
+    " has the washout type ",
+    type,
+    " and the window lifetime_before_and_after_baseline. That window reads ",
+    "the weeks after time zero, so a washout cannot use it. Use ",
+    "lifetime_before_baseline."
+  ))
+}
+
+
+#' Rows for every washout on the all-time window
+#'
+#' @param found A list from `.tte_washout_window_problems()`.
+#' @return A list of rows of kind `washout_lifetime_window`.
+#' @noRd
+.tte_check_spec_washout_window <- function(found) {
+  return(lapply(found, function(f) {
+    return(.tte_check_spec_row(
+      f$path,
+      "washout_lifetime_window",
       f$message
     ))
   }))
