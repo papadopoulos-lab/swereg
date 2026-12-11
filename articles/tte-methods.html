@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.38</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.39</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -1653,10 +1653,10 @@ treatment weights was a logistic model of the assigned arm on
 separately for each enrollment. It read each confounder at the
 recruiting week, the first eligible week of the enrollment period with
 an arm value. The weights standardised both arms to the confounders of
-the enrolled person-trials: every intervention person-trial and
-<code>[k]</code> sampled comparators for each. Both estimands are
-therefore marginal effects in that population, not in all eligible
-persons and not in the treated only.</p>
+the enrolled person-trials: every intervention person-trial and the
+comparator sample of each trial. Both estimands are therefore marginal
+effects in that population, not in all eligible persons and not in the
+treated only.</p>
 <p>For the per-protocol effect, we added stabilised inverse probability
 of censoring weights. The models for the censoring weights were fitted
 separately by arm. The censoring weight was the product of three

@@ -30,7 +30,7 @@ with one row per problem, and three character columns:
 
 - `kind`:
 
-  The problem kind. The Details section lists the twelve kinds.
+  The problem kind. The Details section lists the thirteen kinds.
 
 - `message`:
 
@@ -40,7 +40,7 @@ The table has zero rows when the checker finds no problem.
 
 ## Details
 
-The checker reports twelve kinds of problem:
+The checker reports thirteen kinds of problem:
 
 - `unreadable`:
 
@@ -80,6 +80,14 @@ The checker reports twelve kinds of problem:
   the follow-up outcome. The checker writes one row for each criterion
   and outcome. The checker reads the global `exclusion_criteria` and
   each enrollment's `additional_exclusion`.
+
+- `washout_lifetime_window`:
+
+  An exclusion criterion has a washout type and the window
+  `lifetime_before_and_after_baseline`. That window reads the weeks
+  after time zero, so a washout cannot use it. The checker writes one
+  row for each such criterion. It reads the global `exclusion_criteria`
+  and each enrollment's `additional_exclusion`.
 
 - `enrollment_family`:
 

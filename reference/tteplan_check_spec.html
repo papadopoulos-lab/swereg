@@ -11,7 +11,7 @@ one pass."><meta property="og:image" content="https://papadopoulos-lab.github.io
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.38</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.39</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -96,8 +96,8 @@ character columns:</p><dl><dt><code>path</code></dt>
 the path <code>$</code>.</p></dd>
 
 <dt><code>kind</code></dt>
-<dd><p>The problem kind. The Details section lists the twelve
-kinds.</p></dd>
+<dd><p>The problem kind. The Details section lists the
+thirteen kinds.</p></dd>
 
 <dt><code>message</code></dt>
 <dd><p>What is wrong, and the repair where swereg knows it.</p></dd>
@@ -107,7 +107,7 @@ kinds.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The checker reports twelve kinds of problem:</p><dl><dt><code>unreadable</code></dt>
+    <p>The checker reports thirteen kinds of problem:</p><dl><dt><code>unreadable</code></dt>
 <dd><p>The file is missing, is not valid UTF-8, or is not
 valid YAML. This row is the only row, because the checker has no
 parsed specification to check.</p></dd>
@@ -138,6 +138,13 @@ window <code>lifetime_before_and_after_baseline</code> on a variable of an
 outcome. That window reads the weeks after time zero, so the criterion
 selects on the follow-up outcome. The checker writes one row for each
 criterion and outcome. The checker reads the global
+<code>exclusion_criteria</code> and each enrollment's <code>additional_exclusion</code>.</p></dd>
+
+<dt><code>washout_lifetime_window</code></dt>
+<dd><p>An exclusion criterion has a washout
+type and the window <code>lifetime_before_and_after_baseline</code>. That window
+reads the weeks after time zero, so a washout cannot use it. The
+checker writes one row for each such criterion. It reads the global
 <code>exclusion_criteria</code> and each enrollment's <code>additional_exclusion</code>.</p></dd>
 
 <dt><code>enrollment_family</code></dt>

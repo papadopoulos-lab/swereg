@@ -1,5 +1,24 @@
 # Changelog
 
+## swereg 27.3.39
+
+### Bug fixes
+
+- **[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+  stops on an exclusion criterion with a washout type and the window
+  `lifetime_before_and_after_baseline`.** Before, the reader accepted it
+  and the exclusion dropped the washout type without a message.
+  [`tteplan_check_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
+  reports it as one row of the new kind `washout_lifetime_window`.
+
+### Documentation
+
+- **The weighting paragraph of
+  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+  names the comparator sample of each trial.** Before, it stated a
+  comparator count per intervention person-trial, but the draw takes one
+  sample per trial and forms no matched sets.
+
 ## swereg 27.3.38
 
 ### Documentation

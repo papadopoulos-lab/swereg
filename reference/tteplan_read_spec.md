@@ -68,6 +68,12 @@ Validation checks:
   the follow-up outcome. The rule covers the global `exclusion_criteria`
   and each enrollment's `additional_exclusion`
 
+- An exclusion criterion with a washout type MUST NOT have the window
+  `lifetime_before_and_after_baseline`. That window reads the weeks
+  after time zero, so a washout cannot use it. Use
+  `lifetime_before_baseline`. The rule covers the global
+  `exclusion_criteria` and each enrollment's `additional_exclusion`
+
 - Each outcome must have `implementation$variable`
 
 - Each enrollment must have `id`, `treatment$implementation$variable`

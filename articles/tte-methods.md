@@ -1284,7 +1284,7 @@ was fitted once on all trials pooled, separately for each enrollment. It
 read each confounder at the recruiting week, the first eligible week of
 the enrollment period with an arm value. The weights standardised both
 arms to the confounders of the enrolled person-trials: every
-intervention person-trial and `[k]` sampled comparators for each. Both
+intervention person-trial and the comparator sample of each trial. Both
 estimands are therefore marginal effects in that population, not in all
 eligible persons and not in the treated only.
 
