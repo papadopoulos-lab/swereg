@@ -1,3 +1,9 @@
+# swereg 27.3.40
+
+## New features
+
+* **`add_charlson()` writes the Charlson comorbidity index from strictly prior diagnoses.** `charlson_codes()` returns the 19 ICD-10 code lists of Ludvigsson et al. 2021 (version `"ludvigsson_2021"`), and its `drop` argument removes codes that your data lacks. `charlson_codes_absent()` finds those codes. See `vignette("charlson")`.
+
 # swereg 27.3.39
 
 ## Bug fixes

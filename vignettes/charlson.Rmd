@@ -1,0 +1,137 @@
+---
+title: "Charlson comorbidity index: Swedish adaptation"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Charlson comorbidity index: Swedish adaptation}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup, message = FALSE}
+library(data.table)
+library(swereg)
+```
+
+swereg computes the Charlson comorbidity index on a skeleton with three functions:
+
+- `charlson_codes()` returns the ICD-10 code lists of one version.
+- `charlson_codes_absent()` finds the codes that your data does not hold.
+- `add_charlson()` writes the score on every skeleton row, from strictly prior diagnoses.
+
+Each function takes a `version` argument. The one version is `"ludvigsson_2021"`, the Swedish adaptation of Ludvigsson et al. (2021), Table 1, ICD-10 column.
+
+## The code lists
+
+`charlson_codes("ludvigsson_2021")` returns 19 condition lists with 269 codes in total. Each code is a prefix, as in `add_diagnoses()`: `"I21"` matches I21 and every subcode.
+
+```{r}
+codes <- charlson_codes("ludvigsson_2021")
+knitr::kable(data.frame(
+  condition = names(codes),
+  n_codes = lengths(codes),
+  codes = vapply(codes, paste, character(1), collapse = " "),
+  row.names = NULL
+))
+```
+
+Two Table 1 rows need a note:
+
+- Table 1 holds chronic obstructive pulmonary disease and other chronic pulmonary disease as two rows. They are two lists, `charlson_copd` and `charlson_pulmonary_other`, and `add_charlson()` scores them as one condition.
+- The row "Moderate or severe liver disease" holds R18 (ascites). R18 counts only together with a mild liver disease code (Ludvigsson et al. 2021, p. 39), so R18 is its own list, `charlson_r18`.
+
+## Weights and hierarchy
+
+`add_charlson()` uses the weights of the original Charlson index, as Ludvigsson et al. (2021, p. 22) state them. It adds no age points.
+
+| Condition list | Table 1 row | Weight |
+|:--|:--|--:|
+| `charlson_mi` | Myocardial infarction | 1 |
+| `charlson_heart_failure` | Congestive heart failure | 1 |
+| `charlson_peripheral_vascular` | Peripheral vascular disease | 1 |
+| `charlson_cerebrovascular` | Cerebrovascular disease | 1 |
+| `charlson_copd`, `charlson_pulmonary_other` | COPD; other chronic pulmonary disease | 1 for either or both |
+| `charlson_rheumatic` | Rheumatic disease | 1 |
+| `charlson_dementia` | Dementia | 1 |
+| `charlson_hemiplegia` | Hemiplegia, tetraplegia | 2 |
+| `charlson_diabetes` | Diabetes | 1 |
+| `charlson_diabetes_complicated` | Diabetes with end organ damage | 2 |
+| `charlson_kidney` | Moderate or severe kidney disease | 2 |
+| `charlson_liver_mild` | Mild liver disease | 1 |
+| `charlson_liver_severe` | Moderate or severe liver disease, without R18 | 3 |
+| `charlson_r18` | Moderate or severe liver disease, R18 | 0 alone, see below |
+| `charlson_ulcer` | (Peptic) ulcer disease | 1 |
+| `charlson_malignancy` | Any malignancy, including leukemia and lymphoma | 2 |
+| `charlson_metastatic` | Metastatic cancer | 6 |
+| `charlson_hiv` | HIV/AIDS | 6 |
+
+`add_charlson()` applies the standard hierarchy, so a person never gets the points of both levels of one disease:
+
+- R18 with a mild liver disease code counts as moderate or severe liver disease.
+- Moderate or severe liver disease replaces mild liver disease.
+- Diabetes with end-organ damage replaces diabetes.
+- Metastatic cancer replaces any malignancy.
+
+A person with E101 (diabetes) and E112 (diabetes with end-organ damage) therefore scores 2, not 3. A person with C50 and C78 scores 6, not 8.
+
+## Strictly prior history
+
+The score on a row uses only the diagnoses of earlier rows of the same person. A diagnosis in the current week counts from the next week on. Annual rows come before weekly rows, as `create_skeleton()` orders them. `add_charlson()` stops when a condition column is missing or an input column holds `NA`. It also stops when the rows of a person are not unique and chronological.
+
+## Codes your data does not hold
+
+Your data can lack some Charlson codes, for example a code that a register did not use in your study period. `charlson_codes_absent()` takes the observed diagnosis codes and returns the Charlson codes that no observed code starts with. The fake diagnoses of swereg hold few distinct codes, so most Charlson codes are absent.
+
+```{r, message = FALSE}
+diagnoses <- copy(fake_diagnoses)
+make_lowercase_names(diagnoses, date_columns = "indatum")
+diagnosis_columns <- c("hdia", grep("^dia[0-9]+$", names(diagnoses), value = TRUE))
+observed <- unique(unlist(diagnoses[, ..diagnosis_columns]))
+absent <- charlson_codes_absent(observed, "ludvigsson_2021")
+length(absent)
+head(absent)
+```
+
+The function does not drop a code itself. A code can be absent because the condition is rare in your population, and then you keep it. Drop a code only when your data cannot hold it, for example because a register did not use it in your study period. Pass those codes to `drop`:
+
+```{r}
+codes <- charlson_codes("ludvigsson_2021", drop = c("O987", "Z711"))
+codes$charlson_hiv
+```
+
+`drop` stops on a code that is not a list code, such as the subcode I219 of the list code I21. It also stops when it removes every code of a condition:
+
+```{r, error = TRUE}
+charlson_codes("ludvigsson_2021", drop = "I219")
+charlson_codes("ludvigsson_2021", drop = "R18")
+```
+
+## A worked example on the fake data
+
+Build one condition column per list with `add_diagnoses()`, named with the prefix `os_`. Then `add_charlson()` reads those columns. The skeleton below holds 200 persons from `fake_person_ids`, with annual rows to 2014 and weekly rows from 2015-01 to 2016-52.
+
+```{r}
+skeleton <- create_skeleton(fake_person_ids[1:200], 2015, "2016-52")
+codes <- charlson_codes("ludvigsson_2021")
+names(codes) <- paste0("os_", names(codes))
+skeleton <- add_diagnoses(skeleton, diagnoses, "lopnr", "both", codes)
+skeleton <- add_charlson(skeleton, "ludvigsson_2021")
+```
+
+The table counts the 200 persons by their score in the last week, 2016-52:
+
+```{r}
+skeleton[isoyearweek == "2016-52", .N, keyby = charlson]
+```
+
+In a `RegistryStudy`, register `charlson_codes("ludvigsson_2021")` with the other ICD-10 code lists on outpatient and inpatient diagnoses. That registration writes the `os_` columns that the default `prefix = "os_"` of `add_charlson()` reads.
+
+## Reference
+
+Ludvigsson JF, Appelros P, Askling J, et al. Adaptation of the Charlson Comorbidity Index for register-based research in Sweden. Clinical Epidemiology. 2021;13:21-41. <https://doi.org/10.2147/CLEP.S282475>

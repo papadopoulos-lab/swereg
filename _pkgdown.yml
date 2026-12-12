@@ -48,6 +48,13 @@ reference:
   - add_cods
   - add_quality_registry
 
+- title: Charlson comorbidity index
+  desc: Charlson code lists and the Charlson score from strictly prior diagnoses
+- contents:
+  - charlson_codes
+  - charlson_codes_absent
+  - add_charlson
+
 - title: Data transformation
   desc: Functions for transforming data structure and creating derived variables
 - contents:
@@ -152,6 +159,7 @@ articles:
   - builtin-add-functions
   - custom-add-functions
   - rxpre2dup
+  - charlson
 
 - title: Cookbooks
   navbar: Cookbooks
