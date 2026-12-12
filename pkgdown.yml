@@ -4,6 +4,7 @@ pkgdown_sha: ~
 articles:
   builtin-add-functions: builtin-add-functions.html
   caching-and-resume: caching-and-resume.html
+  charlson: charlson.html
   cookbook-survival-analysis: cookbook-survival-analysis.html
   custom-add-functions: custom-add-functions.html
   r6-class-overview: r6-class-overview.html
@@ -21,7 +22,7 @@ articles:
   tte-spec-schema: tte-spec-schema.html
   tte-timing: tte-timing.html
   tte-workflow: tte-workflow.html
-last_built: 2026-12-11T22:24Z
+last_built: 2026-12-12T06:25Z
 urls:
   reference: https://papadopoulos-lab.github.io/swereg/reference
   article: https://papadopoulos-lab.github.io/swereg/articles

@@ -1,5 +1,19 @@
 # Changelog
 
+## swereg 27.3.40
+
+### New features
+
+- **[`add_charlson()`](https://papadopoulos-lab.github.io/swereg/reference/add_charlson.md)
+  writes the Charlson comorbidity index from strictly prior diagnoses.**
+  [`charlson_codes()`](https://papadopoulos-lab.github.io/swereg/reference/charlson_codes.md)
+  returns the 19 ICD-10 code lists of Ludvigsson et al. 2021 (version
+  `"ludvigsson_2021"`), and its `drop` argument removes codes that your
+  data lacks.
+  [`charlson_codes_absent()`](https://papadopoulos-lab.github.io/swereg/reference/charlson_codes_absent.md)
+  finds those codes. See
+  [`vignette("charlson")`](https://papadopoulos-lab.github.io/swereg/articles/charlson.md).
+
 ## swereg 27.3.39
 
 ### Bug fixes

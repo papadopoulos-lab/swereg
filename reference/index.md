@@ -32,6 +32,17 @@ Functions for adding medical registry data
 - [`add_quality_registry()`](https://papadopoulos-lab.github.io/swereg/reference/add_quality_registry.md)
   : Add quality registry data to skeleton
 
+## Charlson comorbidity index
+
+Charlson code lists and the Charlson score from strictly prior diagnoses
+
+- [`charlson_codes()`](https://papadopoulos-lab.github.io/swereg/reference/charlson_codes.md)
+  : Charlson comorbidity code lists
+- [`charlson_codes_absent()`](https://papadopoulos-lab.github.io/swereg/reference/charlson_codes_absent.md)
+  : Charlson codes that no observed diagnosis matches
+- [`add_charlson()`](https://papadopoulos-lab.github.io/swereg/reference/add_charlson.md)
+  : Add a Charlson comorbidity score to a skeleton
+
 ## Data transformation
 
 Functions for transforming data structure and creating derived variables

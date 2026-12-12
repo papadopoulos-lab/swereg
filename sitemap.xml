@@ -3,6 +3,7 @@
 <url><loc>https://papadopoulos-lab.github.io/swereg/LICENSE-text.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/articles/builtin-add-functions.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/articles/caching-and-resume.html</loc></url>
+<url><loc>https://papadopoulos-lab.github.io/swereg/articles/charlson.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/articles/cookbook-survival-analysis.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/articles/custom-add-functions.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/articles/index.html</loc></url>
@@ -33,6 +34,7 @@
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/TTEPlan.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/add_annual.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/add_cancer_without_morphology.html</loc></url>
+<url><loc>https://papadopoulos-lab.github.io/swereg/reference/add_charlson.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/add_cods.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/add_diagnoses.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/add_onetime.html</loc></url>
@@ -43,6 +45,8 @@
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/any_events_prior_to.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/as_logical_max_with_infinite_as_na.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/as_logical_min_with_infinite_as_na.html</loc></url>
+<url><loc>https://papadopoulos-lab.github.io/swereg/reference/charlson_codes.html</loc></url>
+<url><loc>https://papadopoulos-lab.github.io/swereg/reference/charlson_codes_absent.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/create_skeleton.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/default_n_workers.html</loc></url>
 <url><loc>https://papadopoulos-lab.github.io/swereg/reference/fake_data.html</loc></url>

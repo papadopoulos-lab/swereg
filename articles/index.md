@@ -50,6 +50,8 @@
   function](https://papadopoulos-lab.github.io/swereg/articles/custom-add-functions.md):
 - [PRE2DUP drug use periods:
   add_rxpre2dup()](https://papadopoulos-lab.github.io/swereg/articles/rxpre2dup.md):
+- [Charlson comorbidity index: Swedish
+  adaptation](https://papadopoulos-lab.github.io/swereg/articles/charlson.md):
 
 ### Cookbooks
 
