@@ -40,6 +40,8 @@
 #' of the enrollment period and the administrative censoring week come from
 #' the spec keys `period_width` and `admin_censoring_isoyearweek`. Every spec
 #' entry appears in the text: no criterion, covariate or outcome is left out.
+#' An exclusion entry whose name starts with "No " is printed as an inclusion
+#' criterion, because the name states what a person in the study has.
 #'
 #' The text uses the `name` of each criterion, covariate and outcome, the
 #' `arms` and `description` of each treatment, and the `description` of each
@@ -501,41 +503,41 @@ tteplan_osf_text <- function(
       yrs[[1L]],
       " to ISO year ",
       yrs[[2L]],
-      " is cut into consecutive enrollment periods of ",
+      " is divided into consecutive enrollment periods of ",
       ctx$width,
-      " weeks, and each enrollment period opens one trial",
-      if (length(ctx$spec$enrollments) > 1L) " in each comparison",
-      ". Eligibility is assessed in every week. A ",
+      " weeks, and one trial starts in each enrollment period",
+      if (length(ctx$spec$enrollments) > 1L) " of each comparison",
+      ". Eligibility is assessed in every week, and a ",
       ctx$one,
       " can enter more than one trial."
     ),
     paste0(
       "Each ",
       ctx$one,
-      " is assigned to a treatment strategy from the weeks of the enrollment period, as described under 'Measured variables/Exposures'."
+      " is assigned to a treatment strategy based on treatment during the enrollment period, as described under 'Measured variables/Exposures'."
     ),
     paste0(
-      "Time zero is the first week after the enrollment period closes, in both arms. Only ",
+      "Time zero is the first week after the end of the enrollment period in both arms. Only ",
       ctx$many,
-      " who reach time zero under observation, and who have no outcome listed under 'Measured variables/Outcomes' inside the enrollment period, enter the trial. An outcome before the enrollment period excludes a ",
+      " who are still under observation at time zero, and who have none of the outcomes listed under 'Measured variables/Outcomes' during the enrollment period, enter the trial. A ",
       ctx$one,
-      " only where an eligibility criterion says so."
+      " with an outcome before the enrollment period is excluded only if this is an eligibility criterion."
     ),
     paste0(
-      "Follow-up starts at time zero. It stops at the first of: the outcome; loss of observation, which is the first week after time zero without observation; ",
+      "Follow-up starts at time zero and ends at the first of the following: the outcome; loss of observation, defined as the first week after time zero without observation; ",
       admin,
-      "; and the end of the analysis horizon. Death censors follow-up, and no competing-risk model is fitted. The horizons are ",
+      "; and the end of the analysis horizon. Follow-up is censored at death, and no competing-risk model is fitted. The horizons are ",
       .osf_and(horizons),
       ".",
       .osf_horizon_scope(ctx)
     ),
     paste0(
-      "Under the per-protocol estimand, follow-up also stops at the first week that does not hold the assigned strategy, beyond the tolerance of the arm. A week with a missing treatment value counts as such a week. Under the intention-to-treat estimand, a deviation does not stop follow-up."
+      "Under the per-protocol estimand, follow-up also ends at deviation, defined as the first week off the assigned strategy beyond the tolerance of the arm. Weeks with a missing treatment value are counted as weeks off the assigned strategy. Under the intention-to-treat estimand, deviation does not end follow-up."
     ),
     if (length(tol) > 0L) {
       paste(tol, collapse = " ")
     } else {
-      "The tolerance is 0 weeks in every arm, so the first such week is a deviation."
+      "The tolerance is 0 weeks in all arms, so any week off the assigned strategy is a deviation."
     },
     "The statistical analysis is described under 'Statistical models'."
   ))
@@ -573,18 +575,18 @@ tteplan_osf_text <- function(
     paste0(
       "In each comparison and each trial, every eligible ",
       ctx$one,
-      " in the intervention arm is enrolled. Comparators are drawn at random from the eligible ",
+      " in the intervention arm is enrolled. Comparators are sampled at random within each trial from the eligible ",
       ctx$many,
       " in the comparator arm: ",
       ratio_text,
-      ", or all of them if the trial holds fewer. The draw is made within each trial and creates no matched sets, so no analysis conditions on matched sets."
+      ", or all of them if there are fewer. No matched sets are formed, and none are used in the analysis."
     ),
     paste0(
       "A ",
       ctx$one,
       " can enter several trials, so the number of person-trials can exceed the number of ",
       ctx$many,
-      ". The number of person-trials in each comparison follows from this rule and the data."
+      ". The number of person-trials in each comparison depends on the data and on this sampling."
     )
   ))
 }
@@ -616,13 +618,13 @@ tteplan_osf_text <- function(
     ),
     .osf_bullets(paste0("Comparison ", seq_along(items), ": ", items)),
     paste0(
-      "Assignment uses only the weeks of the enrollment period in which the ",
+      "Assignment is based on the weeks of the enrollment period in which the ",
       ctx$one,
-      " is eligible and holds one of the two compared strategies. A ",
+      " is eligible and on one of the two compared strategies. A ",
       ctx$one,
-      " enters the intervention arm when at least one of those weeks holds the intervention strategy, and the comparator arm when all of them hold the comparator strategy. A ",
+      " is assigned to the intervention arm if on the intervention strategy in at least one of these weeks, and to the comparator arm if on the comparator strategy in all of them. A ",
       ctx$one,
-      " with no such week does not enter that trial. Eligibility is assessed week by week, so a treatment started earlier in the enrollment period can make a later week ineligible."
+      " without any such week does not enter that trial. Because eligibility is assessed week by week, a treatment started earlier in the enrollment period can make a later week ineligible."
     )
   ))
 }
@@ -643,7 +645,7 @@ tteplan_osf_text <- function(
   )
   return(.osf_paragraphs(
     .osf_bullets(items),
-    "Each outcome counts its first occurrence at or after time zero. The codes are listed under 'Code list'."
+    "For each outcome, the first occurrence at or after time zero is counted. The codes are listed under 'Code list'."
   ))
 }
 
@@ -664,17 +666,17 @@ tteplan_osf_text <- function(
   return(.osf_paragraphs(
     .osf_bullets(items),
     paste0(
-      "Each covariate is measured at the recruiting week: the first week of the enrollment period in which the ",
+      "Each covariate is measured at the recruiting week, defined as the first week of the enrollment period in which the ",
       ctx$one,
-      " is eligible and holds one of the two compared strategies."
+      " is eligible and on one of the two compared strategies."
     ),
     paste0(
       if (is.null(ctx$spec$rare_condition_rule)) {
-        "Every covariate"
+        "All covariates"
       } else {
-        "Every covariate that the rare-condition rule keeps"
+        "All covariates that are kept under the rare-condition rule"
       },
-      " enters both weight models. The treatment weights use its value at the recruiting week. The censoring weights use its value in each follow-up interval, together with the time since time zero and calendar time. Calendar time does not enter the treatment weights. The outcome model holds no confounder. It adjusts for the trial, which is calendar time at time zero, as described under 'Statistical models'."
+      " are included in the models for both sets of weights. The model for the treatment weights uses the values at the recruiting week. The models for the censoring weights use the values in each follow-up interval, together with the time since time zero and calendar time. Calendar time is not included in the model for the treatment weights. The outcome model includes no confounders. It is adjusted for the trial, which represents calendar time at time zero, as described under 'Statistical models'."
     ),
     sparse
   ))
@@ -692,17 +694,17 @@ tteplan_osf_text <- function(
     paste0(
       "The analysis uses the R package swereg, version ",
       ctx$swereg_version,
-      " at registration. The version used will be reported with the results. swereg carries out sequential target trial emulation as its methods article describes (",
+      " at registration. The version used will be reported with the results. swereg implements sequential target trial emulation as described in its methods article (",
       .OSF_METHODS_URL,
-      "). Any change to the method between registration and analysis will be recorded in the deviations log."
+      "). Any changes to the method between registration and analysis will be recorded in the deviations log."
     ),
     paste0(
-      "The analysis estimates the ",
+      "The ",
       .osf_and(unname(.TTE_ESTIMANDS)),
-      " effects. The treatment weights are stabilized inverse probability of treatment weights, from a logistic regression of the assigned arm on the covariates. The per-protocol analysis adds stabilized inverse probability of censoring weights, from three models in each arm: loss of observation, deviation, and deviation at time zero. The intention-to-treat weight, and the per-protocol product of the treatment and censoring weights, are truncated at the 1st and 99th percentiles."
+      " effects are estimated. Stabilized inverse probability of treatment weights are estimated with a logistic regression of the assigned arm on the covariates. The per-protocol analysis also uses stabilized inverse probability of censoring weights, estimated with three models in each arm, for loss of observation, deviation during follow-up and deviation at time zero. The intention-to-treat weight, and the per-protocol product of the treatment and censoring weights, are truncated at the 1st and 99th percentiles."
     ),
     paste0(
-      "The outcome model is a weighted quasi-Poisson regression of the outcome on the treatment, the time since time zero and the trial, with a person-time offset. It holds no confounder, so the exponentiated treatment coefficient is the marginal incidence rate ratio. Standard errors are clustered on the ",
+      "The outcome model is a weighted quasi-Poisson regression of the outcome on the treatment, the time since time zero and the trial, with a person-time offset. The model includes no confounders, so the exponentiated treatment coefficient is the marginal incidence rate ratio. Standard errors are clustered on the ",
       ctx$one,
       ", because a ",
       ctx$one,
@@ -717,7 +719,7 @@ tteplan_osf_text <- function(
     paste0(
       "Covariate balance is reported as standardized mean differences before and after weighting, together with the distribution of the weights."
     ),
-    "The study-specific inputs are given elsewhere in this registration: the enrollment period and follow-up under 'Study design', the sampling under 'Sample size', the treatment strategies under 'Measured variables/Exposures' and the covariates under 'Measured variables/Baseline covariates'."
+    "The enrollment period and follow-up are described under 'Study design', the sampling under 'Sample size', the treatment strategies under 'Measured variables/Exposures' and the covariates under 'Measured variables/Baseline covariates'."
   ))
 }
 
@@ -729,10 +731,10 @@ tteplan_osf_text <- function(
     paste0(
       "Follow-up is split into intervals of ",
       ctx$width,
-      " weeks from time zero. The outcome model and the loss and deviation censoring models carry the person-time of each interval as an offset. The treatment model and the time-zero censoring model are logistic regressions on one row per person-trial."
+      " weeks from time zero. The outcome model and the models for loss of observation and deviation during follow-up include the person-time of each interval as an offset. The treatment model and the model for deviation at time zero are logistic regressions with one observation per person-trial."
     ),
-    "Covariates enter the weight models as main effects, with no interaction and no spline. A numeric covariate enters as one linear term, and a binary covariate as one term. A categorical covariate enters as indicator variables, with its first level as the reference; the choice of reference does not change the fitted weights. The categories are listed under 'Code list'.",
-    "The time since time zero, the trial and calendar time each enter as a spline, as a factor, or not at all, chosen by the number of distinct values, as section 1.8.9 of the methods article describes."
+    "Covariates are included in the weight models as main effects, without interactions or splines. Numeric covariates are included as one linear term, binary covariates as one term, and categorical covariates as indicator variables with the first level as the reference. The choice of reference does not change the fitted weights. The categories are listed under 'Code list'.",
+    "The time since time zero, the trial and calendar time are each included as a spline, as a factor, or not at all, depending on the number of distinct values, as described in section 1.8.9 of the methods article."
   ))
 }
 
@@ -801,41 +803,75 @@ tteplan_osf_text <- function(
 }
 
 
+#' Whether the text prints an exclusion entry of the spec under inclusion
+#'
+#' A name that starts with "No ", such as "No earlier statin", states what a
+#' person in the study has. Under "Exclusion criteria" it would read as its
+#' opposite. The rule changes the printed place only.
+#'
+#' @param entry An entry of `exclusion_criteria` or `additional_exclusion`.
+#' @return `TRUE` or `FALSE`.
 #' @noRd
-.osf_eligibility <- function(ctx) {
+.osf_prints_as_inclusion <- function(entry) {
+  return(startsWith(.osf_entry(entry, window = FALSE), "No "))
+}
+
+
+#' The inclusion and the exclusion criteria, as printed
+#'
+#' The OSF text and the methods document both print these lists. The exclusion
+#' entries of `.osf_prints_as_inclusion()` come last in `inclusion`.
+#'
+#' @param ctx The context list.
+#' @return A list with `inclusion` and `exclusion`, both character vectors of
+#'   sentences. A criterion of some comparisons names them.
+#' @noRd
+.osf_criteria <- function(ctx) {
   spec <- ctx$spec
   yrs <- spec$inclusion_criteria$isoyears
-  incl_enr <- .osf_split_common(ctx, .osf_enrollment_inclusion)
-  incl <- c(
-    paste0("Trial entry in ISO years ", yrs[[1L]], " to ", yrs[[2L]], "."),
-    vapply(
-      spec$inclusion_criteria$criteria %||% list(),
-      .osf_entry,
-      character(1)
+  own_in <- .osf_split_common(ctx, .osf_enrollment_inclusion)
+  excluded <- function(as_inclusion) {
+    pick <- function(entries) {
+      entries <- Filter(
+        function(e) return(.osf_prints_as_inclusion(e) == as_inclusion),
+        entries %||% list()
+      )
+      return(vapply(entries, .osf_entry, character(1)))
+    }
+    own <- .osf_split_common(ctx, function(enr) {
+      return(pick(enr$additional_exclusion))
+    })
+    return(c(pick(spec$exclusion_criteria), own$common, own$specific))
+  }
+  return(list(
+    inclusion = c(
+      if (length(yrs) == 2L) {
+        paste0("Trial entry in ISO years ", yrs[[1L]], " to ", yrs[[2L]], ".")
+      },
+      vapply(
+        spec$inclusion_criteria$criteria %||% list(),
+        .osf_entry,
+        character(1)
+      ),
+      own_in$common,
+      own_in$specific,
+      excluded(TRUE)
     ),
-    incl_enr$common,
-    incl_enr$specific
-  )
-  excl_enr <- .osf_split_common(ctx, function(enr) {
-    return(vapply(
-      enr$additional_exclusion %||% list(),
-      .osf_entry,
-      character(1)
-    ))
-  })
-  excl <- c(
-    vapply(spec$exclusion_criteria %||% list(), .osf_entry, character(1)),
-    excl_enr$common,
-    excl_enr$specific
-  )
+    exclusion = excluded(FALSE)
+  ))
+}
+
+
+#' @noRd
+.osf_eligibility <- function(ctx) {
+  criteria <- .osf_criteria(ctx)
   return(.osf_paragraphs(
-    paste0(
-      "Each criterion is assessed in each week of the enrollment period. A look-back window counts the calendar weeks before the week assessed, not that week itself. 'At any time before baseline' means from the start of the data."
-    ),
+    "Each criterion is assessed in each week of the enrollment period. Look-back windows are counted in calendar weeks before the week assessed, and do not include that week. 'At any time before baseline' means from the start of the data.",
     "Inclusion criteria:",
-    .osf_bullets(incl),
-    "Exclusion criteria:",
-    .osf_bullets(excl),
+    .osf_bullets(criteria$inclusion),
+    if (length(criteria$exclusion) > 0L) {
+      c("Exclusion criteria:", .osf_bullets(criteria$exclusion))
+    },
     .osf_sparse_rule(ctx),
     paste0(
       "No ",
@@ -854,7 +890,7 @@ tteplan_osf_text <- function(
 #'
 #' When the spec exempts an enrollment, the withholding sentence carries
 #' ", except in an exempt comparison,". The sentence of
-#' `.tte_exempt_rule_sentence()` then names the exempt enrollments, after
+#' `.osf_exempt_sentence()` then names the exempt comparisons, after
 #' the sentences that start with "Its", so "Its" still refers to the
 #' estimand. With a threshold of 0 the sentence ends the text.
 #'
@@ -862,9 +898,7 @@ tteplan_osf_text <- function(
 #' number of years. The sentences of `.osf_part_year_sentences()` follow it.
 #' With a threshold of 0, neither appears. That omission is deliberate: the
 #' rule then withholds no estimate, so a part-year horizon needs no sentence
-#' (Richard, 2026-10-30). Without an exempt enrollment and without a
-#' part-year horizon, the text is the text of swereg 27.3.0. Only the sentence
-#' on the partial last year differs.
+#' (Richard, 2026-10-30).
 #' @noRd
 .osf_inference <- function(ctx) {
   value <- ctx$spec[["min_expected_events_per_arm_per_year"]]
@@ -875,12 +909,12 @@ tteplan_osf_text <- function(
     k,
     " expected events per arm in each year of follow-up"
   )
-  null_def <- "The expected events of an arm in a year are computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms."
-  exempt <- .tte_exempt_rule_sentence(ctx$spec)
+  null_def <- "The expected events of an arm in a year are calculated under the null hypothesis, as its weighted person-time multiplied by the pooled weighted event rate of both arms."
+  exempt <- .osf_exempt_sentence(ctx)
   if (value == 0) {
     return(paste0(
       first,
-      ", so it withholds no estimate. ",
+      ", so no estimates are withheld. ",
       null_def,
       if (!is.null(exempt)) paste0(" ", exempt)
     ))
@@ -888,7 +922,7 @@ tteplan_osf_text <- function(
   return(.osf_paragraphs(
     paste0(
       first,
-      ". Follow-up is cut into years of ",
+      ". Follow-up is divided into years of ",
       .HORIZON_WINDOW_WEEKS,
       " weeks from time zero. If a horizon is not a whole number of years, its estimate is reported when the estimate at the next whole year passes the rule. ",
       .osf_part_year_sentences(ctx$spec),
@@ -909,9 +943,38 @@ tteplan_osf_text <- function(
       if (!is.null(exempt)) paste0(" ", exempt),
       " Events, person-time, rates and the survival curve are still reported."
     ),
-    "The rule is applied to the per-protocol estimate. The intention-to-treat estimate is reported exactly when the per-protocol estimate is, to the same horizon.",
-    "Which years pass depends on the observed events, through the pooled rate. The rule is a reporting rule and does not guarantee precision or coverage."
+    "The rule is applied to the per-protocol estimate. The intention-to-treat estimate is reported if, and only if, the per-protocol estimate is reported, and to the same horizon.",
+    "Whether a year passes the rule depends on the observed events, because they determine the pooled event rate."
   ))
+}
+
+
+#' The sentence that names the exempt comparisons
+#'
+#' @param ctx The OSF context.
+#' @return Character(1), or `NULL` when no comparison is exempt.
+#' @noRd
+.osf_exempt_sentence <- function(ctx) {
+  exempt <- Filter(
+    function(eid) return(.tte_enrollment_rule_exempt(ctx$spec, eid)),
+    names(ctx$comparison)
+  )
+  if (length(exempt) == 0L) {
+    return(NULL)
+  }
+  labels <- vapply(
+    exempt,
+    function(eid) return(.osf_comparison_label(ctx, eid)),
+    character(1)
+  )
+  text <- paste0(
+    .osf_and(unname(labels)),
+    if (length(exempt) == 1L) " is" else " are",
+    " exempt from the rule, so none of ",
+    if (length(exempt) == 1L) "its" else "their",
+    " estimates are withheld."
+  )
+  return(sub("^comparison", "Comparison", text))
 }
 
 
@@ -983,11 +1046,11 @@ tteplan_osf_text <- function(
     rule$min_n,
     " ",
     ctx$many,
-    " hold the condition at baseline in the smaller arm of ",
+    " have the condition at baseline in the smaller arm of ",
     .osf_and(drivers),
     ". Otherwise ",
     ctx$many,
-    " with the condition are excluded from every comparison. The rule is ",
+    " with the condition are excluded from every comparison. This is ",
     .TTE_SPARSE_BASIS,
     ".\n\n",
     .osf_bullets(.tte_sparse_candidate_names(list(spec = ctx$spec)))
@@ -1003,7 +1066,7 @@ tteplan_osf_text <- function(
     character(1)
   )
   return(.osf_paragraphs(
-    "The per-protocol and the intention-to-treat analyses are each repeated with untruncated weights, and each result is reported beside the truncated one.",
+    "The per-protocol and the intention-to-treat analyses are each repeated with untruncated weights, and the results are reported together with those for truncated weights.",
     if (length(subs) > 0L) {
       paste0(
         "Subgroup analyses estimate the rate ratio within each level of ",
@@ -1019,12 +1082,12 @@ tteplan_osf_text <- function(
 .osf_missing <- function(ctx) {
   return(.osf_paragraphs(
     paste0(
-      "A missing covariate value at the recruiting week is replaced by one value drawn at random from the observed values of that covariate (single hot-deck imputation). During follow-up, a missing covariate value is carried forward from the last observed value of the person-trial. A missing treatment value removes that week from the assignment in the enrollment period. During follow-up it is handled as 'Study design' describes. The rules are those of section 1.8.7 of the methods article (",
+      "A missing covariate value at the recruiting week is replaced by one value drawn at random from the observed values of that covariate (single hot-deck imputation). During follow-up, the last observed covariate value of the person-trial is carried forward. Weeks with a missing treatment value are not used for assignment in the enrollment period, and during follow-up they are handled as described under 'Study design'. The rules are given in section 1.8.7 of the methods article (",
       .OSF_METHODS_URL,
       ")."
     ),
     if (length(ctx$spec$subgroups %||% list()) > 0L) {
-      "A missing subgroup value removes the row from the analyses of that subgroup."
+      "Observations with a missing subgroup value are not included in the analyses of that subgroup."
     },
     "The number of missing values of each baseline covariate will be reported before imputation."
   ))
@@ -1073,12 +1136,19 @@ tteplan_osf_text <- function(
   out <- character()
   n_enr <- length(ctx$spec$enrollments)
   for (use in c("additional_inclusion", "additional_exclusion")) {
-    label <- if (use == "additional_inclusion") "inclusion" else "exclusion"
     found <- .osf_enrollment_code_entries(ctx, use)
     entries <- found$entries
     owners <- found$owners
     for (key in names(entries)) {
       own <- unique(owners[[key]])
+      label <- if (
+        use == "additional_inclusion" ||
+          .osf_prints_as_inclusion(entries[[key]])
+      ) {
+        "inclusion"
+      } else {
+        "exclusion"
+      }
       use_label <- if (length(own) == n_enr) {
         label
       } else {
@@ -1166,7 +1236,8 @@ tteplan_osf_text <- function(
       return(row(e, "inclusion", .protocol_impl_variable(e$implementation)))
     }),
     lapply(spec$exclusion_criteria %||% list(), function(e) {
-      return(row(e, "exclusion", .protocol_impl_variable(e$implementation)))
+      use <- if (.osf_prints_as_inclusion(e)) "inclusion" else "exclusion"
+      return(row(e, use, .protocol_impl_variable(e$implementation)))
     }),
     .osf_enrollment_code_rows(ctx, row),
     lapply(spec$confounders %||% list(), function(e) {
@@ -1191,6 +1262,6 @@ tteplan_osf_text <- function(
   )
   return(.osf_paragraphs(
     paste(unlist(rows), collapse = "\n"),
-    "Each code matches every code that starts with it. A code that starts with ! is removed from the codes before it."
+    "Each code includes all codes that start with it. Codes that start with ! are excluded from the codes listed before them."
   ))
 }

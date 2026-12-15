@@ -329,7 +329,7 @@ test_that("the OSF text takes the width and the week from the spec", {
   osf <- suppressWarnings(tteplan_osf_text(dk_write(dk_spec())))
   expect_match(
     osf[["Study design"]],
-    "is cut into consecutive enrollment periods of 2 weeks",
+    "is divided into consecutive enrollment periods of 2 weeks",
     fixed = TRUE
   )
   expect_match(

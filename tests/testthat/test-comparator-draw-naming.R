@@ -521,7 +521,8 @@ test_that("no source file carries either retired formulation", {
   root <- .cdn_root()
   skip_if(is.null(root), "source tree not available")
 
-  # `R/`, `vignettes/`, `man/` and `NEWS.md` are the files a reader meets.
+  # `R/`, `vignettes/`, `inst/templates/`, `man/` and `NEWS.md` are the files a
+  # reader meets.
   # `tests/` is excluded on purpose: this file holds the phrases it hunts.
   files <- c(
     list.files(file.path(root, "R"), pattern = "\\.R$", full.names = TRUE),
@@ -530,11 +531,18 @@ test_that("no source file carries either retired formulation", {
       pattern = "\\.Rmd$",
       full.names = TRUE
     ),
+    # The articles show the text of the templates.
+    list.files(
+      file.path(root, "inst", "templates"),
+      pattern = "\\.md$",
+      full.names = TRUE
+    ),
     list.files(file.path(root, "man"), pattern = "\\.Rd$", full.names = TRUE),
     file.path(root, "NEWS.md")
   )
   files <- files[file.exists(files)]
   expect_gt(length(files), 20L)
+  expect_true("methods.md" %in% basename(files))
 
   hits <- character()
   for (f in files) {

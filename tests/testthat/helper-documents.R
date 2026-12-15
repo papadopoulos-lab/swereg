@@ -50,6 +50,30 @@ doc_spec <- function(change = identity) {
   return(change(spec))
 }
 
+# Two exclusion criteria of every comparison and two of comparison 2. One of
+# each two has a name that starts with "No ". `Nose` starts with no such word.
+doc_no_criteria <- function(spec) {
+  entry <- function(name, variable, window = "lifetime_before_baseline") {
+    return(list(
+      name = name,
+      implementation = list(
+        source_variable = variable,
+        window = window,
+        computed = TRUE
+      )
+    ))
+  }
+  spec$exclusion_criteria <- list(
+    entry("No earlier event a", "osd_a"),
+    entry("Prior event b", "osd_b")
+  )
+  spec$enrollments[[2L]]$additional_exclusion <- list(
+    entry("Nose event", "osd_rare_a", 52L),
+    entry("No earlier rare event", "osd_rare_b", 52L)
+  )
+  return(spec)
+}
+
 # One stripped record of `$s3_feasibility()`.
 doc_record <- function(follow_up, exempt = FALSE, reportable = follow_up) {
   return(list(
@@ -71,6 +95,26 @@ doc_record <- function(follow_up, exempt = FALSE, reportable = follow_up) {
   ))
 }
 
+# The attrition of comparison `k`, per trial and overall. A person enters both
+# trials, so the overall persons are fewer than the sum over the trials.
+doc_attrition <- function(k) {
+  step <- function(criterion, persons, trials) {
+    return(data.table::data.table(
+      enrollment_period_id = c(1L, 2L, NA),
+      criterion = criterion,
+      n_persons = persons * k,
+      n_person_trials = trials * k,
+      n_intervention = c(1000, 100, 1100) * k,
+      n_comparator = (trials - c(1000, 100, 1100)) * k
+    ))
+  }
+  return(data.table::rbindlist(list(
+    step("before_exclusions", c(70001, 70002, 80003), c(90001, 90002, 180003)),
+    step("eligible_age", c(60001, 60002, 70005), c(65001, 65002, 130003)),
+    step("landmark_event_free", c(51000, 5100, 52007), c(51011, 5122, 56133))
+  )))
+}
+
 # A plan with hand-made arm sizes and decisions, and no stage run.
 #   Comparison 2, Outcome B, 3 years: withheld, reportable to 2 years.
 #   Comparison 3, Outcome A, 1 year: fails the rule, and is exempt.
@@ -87,7 +131,8 @@ doc_plan <- function(change = identity, env = parent.frame()) {
         n_comparator_total = c(50000, 5000) * k + 2,
         n_intervention_enrolled = c(1000, 100) * k,
         n_comparator_enrolled = c(2000, 200) * k + 3
-      )
+      ),
+      attrition = doc_attrition(k)
     ))
   })
   names(plan$enrollment_counts) <- c("01", "02", "03")
@@ -120,6 +165,27 @@ doc_plan <- function(change = identity, env = parent.frame()) {
     swereg_version = "99.1.2",
     computed_at = as.POSIXct("2026-03-05 12:00:00")
   )
+  return(plan)
+}
+
+# `plan` after a full run: the decisions of its feasibility result stand in
+# stored s3 results, beside an event count and a rate ratio that no methods
+# text prints, and `plan$feasibility` is NULL.
+DOC_EVENTS <- 98765.5
+DOC_IRR <- 0.4321
+doc_results_plan <- function(plan) {
+  f <- plan$feasibility
+  plan$results_ett <- lapply(f$records, function(r) {
+    return(list(
+      horizon_pp = r$pp,
+      horizon_itt = r$itt,
+      rates_pp_trunc = data.table::data.table(events_weighted = DOC_EVENTS),
+      irr_pp_trunc = data.table::data.table(IRR = DOC_IRR),
+      swereg_version_s3 = f$swereg_version,
+      computed_at = as.POSIXct("2026-04-07 12:00:00")
+    ))
+  })
+  plan$feasibility <- NULL
   return(plan)
 }
 

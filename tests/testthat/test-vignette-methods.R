@@ -141,7 +141,11 @@
     in_r <- .vmeth_in_r_fence(lines)
     for (cl in .vmeth_calls(paste(lines, collapse = "\n"))) {
       cl$file <- basename(f)
-      cl$owners <- if (cl$receiver) "TTEEnrollment" else .vmeth_owners(cl$method)
+      cl$owners <- if (cl$receiver) {
+        "TTEEnrollment"
+      } else {
+        .vmeth_owners(cl$method)
+      }
       cl$is_call <- cl$receiver ||
         (isTRUE(in_r[cl$line]) && nzchar(trimws(cl$args)))
       out[[length(out) + 1L]] <- cl
@@ -270,9 +274,12 @@ test_that("every estimation call in a vignette passes weight_col", {
     if (!cl$is_call || !cl$method %in% est) {
       next
     }
-    if (!"weight_col" %in% names(as.list(parse(
-      text = paste0("f(", cl$args, ")")
-    )[[1L]]))) {
+    if (
+      !"weight_col" %in%
+        names(as.list(parse(
+          text = paste0("f(", cl$args, ")")
+        )[[1L]]))
+    ) {
       missing_weight <- c(
         missing_weight,
         sprintf("%s:%d $%s", cl$file, cl$line, cl$method)
@@ -304,4 +311,53 @@ test_that(".vmeth_check_call() accepts a valid call and names each defect", {
   expect_type(cross, "character")
   expect_match(cross, "CandidatePath")
   expect_match(cross, "Skeleton")
+})
+
+
+test_that("the methods article shows the text of the template, and its table has every placeholder", {
+  skip_if(is.null(.vmeth_dir()), "source tree not available")
+  skip_if_not_installed("knitr")
+  old <- knitr::opts_chunk$get()
+  withr::defer(knitr::opts_chunk$restore(old))
+  out <- withr::local_tempfile(fileext = ".md")
+  knitr::knit(
+    file.path(.vmeth_dir(), "tte-methods-sap.Rmd"),
+    output = out,
+    quiet = TRUE,
+    envir = new.env(parent = globalenv())
+  )
+  shown <- paste(readLines(out, encoding = "UTF-8"), collapse = "\n")
+  expect_false(grepl("<!--", shown, fixed = TRUE))
+
+  template <- paste(
+    readLines(
+      system.file("templates", "methods.md", package = "swereg"),
+      encoding = "UTF-8"
+    ),
+    collapse = "\n"
+  )
+  text <- gsub("(?s)<!--.*?-->", "", template, perl = TRUE)
+  blocks <- strsplit(text, "\n{2,}", perl = TRUE)[[1L]]
+  blocks <- blocks[nzchar(trimws(blocks))]
+  expect_gt(length(blocks), 25L)
+  absent <- blocks[
+    !vapply(blocks, grepl, logical(1), x = shown, fixed = TRUE)
+  ]
+  expect_identical(unname(absent), character(0))
+
+  # The article has one source: no sentence of the template is in its file.
+  source_text <- paste(
+    readLines(
+      file.path(.vmeth_dir(), "tte-methods-sap.Rmd"),
+      encoding = "UTF-8"
+    ),
+    collapse = " "
+  )
+  expect_false(grepl("We emulated a sequence", source_text, fixed = TRUE))
+
+  used <- function(x) {
+    return(sort(unique(regmatches(x, gregexpr("`\\[[a-z_]+\\]`", x))[[1L]])))
+  }
+  table <- grep("^\\| `\\[", strsplit(shown, "\n")[[1L]], value = TRUE)
+  expect_identical(used(text), sort(sub("^\\| (`[^`]+`).*$", "\\1", table)))
 })

@@ -504,7 +504,7 @@ test_that("(i) the OSF text and TARGET item 6h carry the part-year sentence and 
   expect_match(
     x,
     paste0(
-      "Follow-up is cut into years of 52 weeks from time zero. ",
+      "Follow-up is divided into years of 52 weeks from time zero. ",
       CY_OSF_RULE,
       " The 6-month estimate is reported when the 1-year estimate passes ",
       "the rule. The expected events of an arm"
@@ -542,5 +542,5 @@ test_that("(i) at threshold 0, the OSF inference text of a {26, 52} spec equals 
   part <- .cy_osf_inference(c(26, 52), c("6 months", "1 year"))
   whole <- .cy_osf_inference(52, "1 year")
   expect_identical(part, whole)
-  expect_match(part, "so it withholds no estimate.", fixed = TRUE)
+  expect_match(part, "so no estimates are withheld.", fixed = TRUE)
 })

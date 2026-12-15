@@ -816,14 +816,46 @@ HX_SG_PROTOCOL_EXEMPT <- "Its subgroup rate ratios and interaction tests read NE
 HX_PROTOCOL <- paste0(HX_PROTOCOL_27_3_0, ". ", HX_SG_PROTOCOL)
 HX_TARGET <- .hx_sg_level(.hx_2732(HX_TARGET_27_3_0))
 HX_TARGET_NO_SG <- .hx_2732(HX_TARGET_27_3_0_NO_SG)
-HX_OSF <- .hx_sg_level(.hx_2732(HX_OSF_27_3_0))
-HX_OSF_NO_SG <- .hx_2732(HX_OSF_27_3_0_NO_SG)
+# The 27.3.0 OSF strings in the present wording. The meaning is the same.
+.hx_osf_wording <- function(x) {
+  pairs <- list(
+    c(
+      "Follow-up is cut into years of",
+      "Follow-up is divided into years of"
+    ),
+    c(
+      "are computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms.",
+      "are calculated under the null hypothesis, as its weighted person-time multiplied by the pooled weighted event rate of both arms."
+    ),
+    c(
+      "so it withholds no estimate.",
+      "so no estimates are withheld."
+    ),
+    c(
+      "The intention-to-treat estimate is reported exactly when the per-protocol estimate is, to the same horizon.",
+      "The intention-to-treat estimate is reported if, and only if, the per-protocol estimate is reported, and to the same horizon."
+    ),
+    c(
+      "Which years pass depends on the observed events, through the pooled rate. The rule is a reporting rule and does not guarantee precision or coverage.",
+      "Whether a year passes the rule depends on the observed events, because they determine the pooled event rate."
+    )
+  )
+  for (p in pairs) {
+    x <- sub(p[1L], p[2L], x, fixed = TRUE)
+  }
+  return(x)
+}
+HX_OSF <- .hx_osf_wording(.hx_sg_level(.hx_2732(HX_OSF_27_3_0)))
+HX_OSF_NO_SG <- .hx_osf_wording(.hx_2732(HX_OSF_27_3_0_NO_SG))
 
 HX_SUBGROUPS <- list(list(
   name = "Age group",
   implementation = list(variable = "rd_agegroup")
 ))
 
+# The sentence of the OSF text that names the exempt comparisons.
+HX_OSF_ONE <- "Comparison 2 (Treated versus Control) is exempt from the rule, so none of its estimates are withheld."
+HX_OSF_TWO <- "Comparison 1 (Treated versus Control) and comparison 2 (Treated versus Control) are exempt from the rule, so none of their estimates are withheld."
 # The sentence that names the exempt enrollments, for one and for two.
 HX_ONE <- "The specification exempts Treated vs control 02 from the rule, so the rule withholds none of its estimates."
 HX_TWO <- "The specification exempts Treated vs control 01 and Treated vs control 02 from the rule, so the rule withholds none of their estimates."
@@ -920,13 +952,13 @@ test_that("(e) the OSF text names the exempt enrollment and qualifies its withho
   )
   want <- sub(
     "levels fails. Events, person-time, rates",
-    paste0("levels fails. ", HX_ONE, " Events, person-time, rates"),
+    paste0("levels fails. ", HX_OSF_ONE, " Events, person-time, rates"),
     want,
     fixed = TRUE
   )
   expect_false(identical(want, HX_OSF))
   expect_identical(.hx_osf(list(NULL, TRUE)), want)
-  expect_match(.hx_osf(list(TRUE, TRUE)), HX_TWO, fixed = TRUE)
+  expect_match(.hx_osf(list(TRUE, TRUE)), HX_OSF_TWO, fixed = TRUE)
 })
 
 test_that("(e) the protocol table names the exempt enrollment and qualifies its withholding sentence", {
@@ -1009,7 +1041,7 @@ test_that("(e0) at threshold 0 each text names the exempt enrollment, and withou
   )
   expect_identical(
     .hx_osf(list(NULL, TRUE), k = 0),
-    paste0(HX_OSF_0_27_3_0, " ", HX_ONE)
+    paste0(.hx_osf_wording(HX_OSF_0_27_3_0), " ", HX_OSF_ONE)
   )
   expect_match(
     swereg:::.plan_horizon_rule_text(
@@ -1027,7 +1059,11 @@ test_that("(e0) at threshold 0 each text names the exempt enrollment, and withou
       info = lab
     )
     expect_identical(.hx_protocol_line(none), HX_PROTOCOL_0_27_3_9, info = lab)
-    expect_identical(.hx_osf(exempt, k = 0), HX_OSF_0_27_3_0, info = lab)
+    expect_identical(
+      .hx_osf(exempt, k = 0),
+      .hx_osf_wording(HX_OSF_0_27_3_0),
+      info = lab
+    )
   }
   # No sentence of the protocol line holds more than 25 words.
   sentences <- strsplit(HX_PROTOCOL_0_27_3_9, "(?<=\\.) ", perl = TRUE)[[1]]

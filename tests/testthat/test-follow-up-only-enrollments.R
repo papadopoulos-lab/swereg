@@ -216,28 +216,11 @@ test_that("(c) a spec without the key gives the grid, print and OSF text of 27.3
   plan <- built$plan
   expect_identical(as.data.frame(plan$ett), want$ett)
   expect_identical(.oe_print(plan), want$print)
-  # The literal holds "<version>" where 27.3.1 wrote its own version.
+  # The OSF literal holds the present wording, and "<version>" for the version.
   osf_want <- gsub(
     "<version>",
     as.character(utils::packageVersion("swereg")),
     want$osf,
-    fixed = TRUE
-  )
-  # 27.3.1 wrote the OSF text without an administrative censoring week. Since
-  # 27.3.10 the spec holds it, and `.ff_plan()` writes FF_ADMIN, 2023-52.
-  osf_want <- sub(
-    "the administrative end of the data; and",
-    "the administrative end of the data, at the end of ISO week 2023-52 (31 December 2023); and",
-    osf_want,
-    fixed = TRUE
-  )
-  # 27.3.1 repeated only the per-protocol analysis with untruncated weights.
-  # Since 27.3.16 s3 repeats the intention-to-treat analysis too, and the
-  # "Other planned analysis" field says so.
-  osf_want <- sub(
-    "The per-protocol analysis is repeated with untruncated weights, and the result is reported beside the truncated one.",
-    "The per-protocol and the intention-to-treat analyses are each repeated with untruncated weights, and each result is reported beside the truncated one.",
-    osf_want,
     fixed = TRUE
   )
   expect_identical(.oe_osf(built$path), osf_want)

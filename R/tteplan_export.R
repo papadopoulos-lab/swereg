@@ -359,6 +359,9 @@
   feasibility_path <- file.path(dirname(path), .FILENAME_FEASIBILITY_XLSX)
   .plan_export_feasibility(plan, feasibility_path, enrollment_ids)
   cat("Saved:", feasibility_path, "\n")
+  # Last: every file above is then on disk, and a document that fails gives a
+  # warning only.
+  .tte_documents_auto(plan, "results")
   return(invisible(path))
 }
 
@@ -854,17 +857,25 @@
 #' of one ETT result holds one version per distinct analysis file version.
 #'
 #' @param plan A `TTEPlan`.
+#' @param date Logical(1). `TRUE` returns the latest `computed_at` of the
+#'   same results in place of the versions, or `NULL` when none holds one.
 #' @return A list with `s2` and `s3`, each the sorted unique character vector
 #'   of the stamped versions. When some results carry the stamp and others do
 #'   not, the vector ends with `"unknown"`. When no result carries the stamp,
 #'   the vector is empty.
 #' @noRd
-.plan_computing_versions <- function(plan) {
+.plan_computing_versions <- function(plan, date = FALSE) {
   results <- c(plan$results_enrollment, plan$results_ett)
   # A feasibility-horizon ETT reports nothing, so its stamps are not shown.
   feasibility_ids <- .plan_ett_feasibility_ids(plan)
   if (length(feasibility_ids) > 0L) {
     results <- results[!names(results) %in% feasibility_ids]
+  }
+  if (date) {
+    at <- lapply(results, function(r) return(r[["computed_at"]]))
+    return(
+      if (any(lengths(at) > 0L)) do.call(max, unname(at[lengths(at) > 0L]))
+    )
   }
   pick <- function(key) {
     v <- unlist(

@@ -51,6 +51,8 @@ skeleton, rawbatch or registry data file, so it runs before s0. The width
 of the enrollment period and the administrative censoring week come from
 the spec keys \code{period_width} and \code{admin_censoring_isoyearweek}. Every spec
 entry appears in the text: no criterion, covariate or outcome is left out.
+An exclusion entry whose name starts with "No " is printed as an inclusion
+criterion, because the name states what a person in the study has.
 
 The text uses the \code{name} of each criterion, covariate and outcome, the
 \code{arms} and \code{description} of each treatment, and the \code{description} of each

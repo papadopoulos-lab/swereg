@@ -144,23 +144,23 @@ test_that("a criterion shared by some comparisons is stated once, naming each", 
 
 test_that("with several comparisons, each enrollment period opens one trial per comparison", {
   x <- osf_text(osf_write_spec())[["Study design"]]
-  expect_match(x, "each enrollment period opens one trial in each comparison.", fixed = TRUE)
+  expect_match(x, "one trial starts in each enrollment period of each comparison.", fixed = TRUE)
   one <- osf_spec_lines()
   one <- one[seq_len(which(one == "  - id: '02'") - 1L)]
   y <- osf_text(osf_write_spec(one))[["Study design"]]
-  expect_match(y, "each enrollment period opens one trial.", fixed = TRUE)
+  expect_match(y, "one trial starts in each enrollment period.", fixed = TRUE)
 })
 
 test_that("the minimum-events rule says the survival curve is still reported", {
   lines <- sub("min_expected_events_per_arm_per_year: 0", "min_expected_events_per_arm_per_year: 5", osf_spec_lines(), fixed = TRUE)
   x <- osf_text(osf_write_spec(lines))[["Inference criteria"]]
   expect_match(x, "Events, person-time, rates and the survival curve are still reported.", fixed = TRUE)
-  expect_match(x, "The intention-to-treat estimate is reported exactly when the per-protocol estimate is, to the same horizon.", fixed = TRUE)
+  expect_match(x, "The intention-to-treat estimate is reported if, and only if, the per-protocol estimate is reported, and to the same horizon.", fixed = TRUE)
 })
 
 test_that("the rare-condition rule sits in the eligibility field, and the covariates point to it", {
   osf <- osf_text(osf_write_spec())
-  expect_match(osf[["Data inclusion and exclusion"]], "at least 10 persons hold the condition at baseline in the smaller arm of comparison 1 (Drug A versus Drug B)", fixed = TRUE)
+  expect_match(osf[["Data inclusion and exclusion"]], "at least 10 persons have the condition at baseline in the smaller arm of comparison 1 (Drug A versus Drug B)", fixed = TRUE)
   expect_match(osf[["Data inclusion and exclusion"]], "- Prior rare condition", fixed = TRUE)
   expect_false(grepl("at least 10", osf[["Measured variables/Baseline covariates"]], fixed = TRUE))
   expect_match(osf[["Measured variables/Baseline covariates"]], "by the rule under 'Data inclusion and exclusion'", fixed = TRUE)
@@ -168,8 +168,8 @@ test_that("the rare-condition rule sits in the eligibility field, and the covari
 
 test_that("calendar time is in the censoring weights and not in the treatment weights", {
   x <- osf_text(osf_write_spec())[["Measured variables/Baseline covariates"]]
-  expect_match(x, "Calendar time does not enter the treatment weights.", fixed = TRUE)
-  expect_match(x, "The censoring weights use its value in each follow-up interval, together with the time since time zero and calendar time.", fixed = TRUE)
+  expect_match(x, "Calendar time is not included in the model for the treatment weights.", fixed = TRUE)
+  expect_match(x, "The models for the censoring weights use the values in each follow-up interval, together with the time since time zero and calendar time.", fixed = TRUE)
 })
 
 test_that("comparisons are numbered, never named by enrollment id, and carry the description", {
@@ -209,10 +209,10 @@ test_that("an enrollment criterion that reads a variable has a code-list row nam
 test_that("the methods sentences state where each term and offset enters", {
   osf <- osf_text(osf_write_spec())
   expect_false(grepl("number of eligible persons in the data", osf[["Sample size"]], fixed = TRUE))
-  expect_match(osf[["Transformations"]], "The treatment model and the time-zero censoring model are logistic regressions", fixed = TRUE)
+  expect_match(osf[["Transformations"]], "The treatment model and the model for deviation at time zero are logistic regressions", fixed = TRUE)
   expect_false(grepl("Each interval enters the models with its person-time", osf[["Transformations"]], fixed = TRUE))
   expect_match(osf[["Transformations"]], "as a spline, as a factor, or not at all", fixed = TRUE)
-  expect_match(osf[["Measured variables/Baseline covariates"]], "Every covariate that the rare-condition rule keeps enters both weight models.", fixed = TRUE)
+  expect_match(osf[["Measured variables/Baseline covariates"]], "All covariates that are kept under the rare-condition rule are included in the models for both sets of weights.", fixed = TRUE)
   expect_false(grepl("counts as a deviation", osf[["Missing data"]], fixed = TRUE))
   expect_identical(lengths(regmatches(paste(osf, collapse = "\n"), gregexpr("analysed separately", paste(osf, collapse = "\n")))), 1L)
 })
@@ -222,7 +222,7 @@ test_that("a spec without a rare-condition rule says every covariate enters", {
   i <- which(lines == "rare_condition_rule:")
   lines <- lines[-(i:(i + 3L))]
   osf <- osf_text(osf_write_spec(lines))
-  expect_match(osf[["Measured variables/Baseline covariates"]], "Every covariate enters both weight models.", fixed = TRUE)
+  expect_match(osf[["Measured variables/Baseline covariates"]], "All covariates are included in the models for both sets of weights.", fixed = TRUE)
   expect_false(grepl("Rare conditions", osf[["Data inclusion and exclusion"]], fixed = TRUE))
 })
 
@@ -230,7 +230,7 @@ test_that("subgroups add their analysis and their missing-value rule", {
   lines <- c(osf_spec_lines(), "subgroups:", "  - name: Age group", "    implementation:", "      variable: rd_agegroup")
   osf <- osf_text(osf_write_spec(lines))
   expect_match(osf[["Other planned analysis"]], "within each level of Age group", fixed = TRUE)
-  expect_match(osf[["Missing data"]], "A missing subgroup value removes the row from the analyses of that subgroup.", fixed = TRUE)
+  expect_match(osf[["Missing data"]], "Observations with a missing subgroup value are not included in the analyses of that subgroup.", fixed = TRUE)
   expect_false(grepl("subgroup", osf_text(osf_write_spec())[["Missing data"]], fixed = TRUE))
 })
 
@@ -252,7 +252,7 @@ test_that("the minimum-events rule sits in the Inference criteria field, after T
   expect_identical(sum(grepl("expected\\s+events", osf, perl = TRUE)), 1L)
   expect_match(
     osf_text(osf_write_spec())[["Inference criteria"]],
-    "requires at least 0 expected events per arm in each year of follow-up, so it withholds no estimate.",
+    "requires at least 0 expected events per arm in each year of follow-up, so no estimates are withheld.",
     fixed = TRUE
   )
 })

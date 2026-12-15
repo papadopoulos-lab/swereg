@@ -180,6 +180,7 @@ Collate:
     'tteplan_combined_baseline_sheet.R'
     'tteplan_combined_rates_sheets.R'
     'tteplan_documents.R'
+    'tteplan_documents_methods.R'
     'tteplan_documents_osf.R'
     'tteplan_excel_spec_summary.R'
     'tteplan_export.R'

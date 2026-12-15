@@ -262,10 +262,16 @@ test_that("no source file prints the ratio with a 1: prefix", {
       file.path(root, "vignettes"),
       pattern = "\\.Rmd$",
       full.names = TRUE
+    ),
+    list.files(
+      file.path(root, "inst", "templates"),
+      pattern = "\\.md$",
+      full.names = TRUE
     )
   )
   files <- files[file.exists(files)]
   expect_gt(length(files), 20L)
+  expect_true("methods.md" %in% basename(files))
 
   # `1:` immediately before the ratio, either as a literal prefix or as a
   # `sprintf` conversion. `1:5` in `fake_person_ids[1:5]` is a sequence, so the

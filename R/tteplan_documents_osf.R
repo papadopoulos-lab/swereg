@@ -6,31 +6,41 @@
 
 #' The OSF Preregistration form of a plan
 #'
-#' @param plan A TTEPlan with a feasibility result.
+#' @param plan A TTEPlan with the result of `stage`.
+#' @param stage A name of `.TTE_DOCUMENT_STAGES`.
 #' @return Character vector of Markdown: the paragraphs, with an empty element
-#'   between two of them.
+#'   between two of them. When the plan holds results, the first line says
+#'   that the form is not a preregistration.
 #' @noRd
-.osf_document <- function(plan) {
+.osf_document <- function(plan, stage = "feasibility") {
+  run <- .doc_run(plan, stage)
   fields <- .osf_fields(
     plan$spec,
     plan$code_registry,
-    swereg_version = plan$feasibility$swereg_version,
+    swereg_version = run$swereg_version,
     rule_intro = "The minimum-events rule"
   )
   fields[] <- .doc_escape(fields)
   body <- c(
     .osf_doc_metadata(plan),
-    .osf_doc_overview(plan),
+    .osf_doc_overview(run),
     .osf_doc_design(fields),
     .osf_doc_sampling(plan, fields),
     .osf_doc_variables(fields),
-    .osf_doc_analysis(plan, fields),
+    .osf_doc_analysis(plan, run, fields),
     "# Other",
     "## Context and additional information",
     .doc_blank("ethics approval numbers"),
-    "Deviations from this registration will be recorded in a deviations log, with the date and the reason. The log will be reported with the paper."
+    "Deviations from this registration will be recorded with the date and the reason in a deviations log, which will be reported with the paper."
   )
-  out <- c("# OSF Preregistration", .doc_preamble(plan, body), body)
+  out <- c(
+    if (run$results_exist) {
+      "**This form was written after the results were available. It is not a preregistration.**"
+    },
+    "# OSF Preregistration",
+    .doc_preamble(run, body, replaced_by = "feasibility run"),
+    body
+  )
   return(utils::head(as.vector(rbind(out, "")), -1L))
 }
 
@@ -61,7 +71,7 @@
 
 
 #' @noRd
-.osf_doc_overview <- function(plan) {
+.osf_doc_overview <- function(run) {
   return(c(
     "# Overview",
     "## Research questions or hypotheses",
@@ -71,13 +81,26 @@
     ),
     .doc_blank("which comparisons are negative controls, if any"),
     "## Foreknowledge of data or evidence",
-    paste0(
-      "A feasibility run was made on ",
-      .doc_date(plan$feasibility$computed_at),
-      ", under specification ",
-      .doc_spec_version(plan),
-      ". It decides from the pooled event rate of both arms which estimates can be reported, by the minimum-events rule under 'Inference criteria'. It fits no outcome model and estimates no effect."
-    ),
+    if (run$stage == "feasibility") {
+      paste0(
+        "A feasibility run was made on ",
+        run$date,
+        ", under specification ",
+        run$spec_version,
+        ". The pooled event rate of both arms was used to determine which estimates can be reported, according to the minimum-events rule under 'Inference criteria'. No outcome model was fitted and no effect was estimated."
+      )
+    } else {
+      paste0(
+        "A full run was made on ",
+        run$date,
+        ", under specification ",
+        run$spec_version,
+        ". The outcome models were fitted and the effects were estimated."
+      )
+    },
+    if (run$results_exist) {
+      "This form was written after the results of the study were available."
+    },
     .doc_blank("what each author had seen of the data"),
     "## Explanation of foreknowledge and managing unintended influences",
     .doc_blank("which choices were made before the authors saw the data")
@@ -119,7 +142,7 @@
     fields[["Sample size"]],
     .osf_doc_arm_sizes(plan),
     "## Sample size rationale",
-    "The register data and the sampling rule under 'Sample size' fix the sample size. No a priori sample size calculation is made, because the data already exist. Precision depends on the number of eligible persons and of outcome events in each comparison.",
+    "The sample size is determined by the register data and the sampling described under 'Sample size'. No a priori sample size calculation was made, because the data already exist. Precision depends on the number of eligible persons and of outcome events in each comparison.",
     "## Starting and stopping rules",
     "The enrollment periods and the follow-up are described under 'Study design'. No data-dependent stopping rule is applied."
   ))
@@ -133,7 +156,6 @@
 #'   and one line per arm for each comparison.
 #' @noRd
 .osf_doc_arm_sizes <- function(plan) {
-  sizes <- .tte_arm_sizes(plan)
   ctx <- .osf_doc_ctx(plan)
   arm <- function(label, eligible, enrolled) {
     return(paste0(
@@ -146,15 +168,7 @@
     ))
   }
   lines <- lapply(names(ctx$comparison), function(eid) {
-    s <- sizes[sizes$enrollment_id == eid, ]
-    if (nrow(s) != 1L) {
-      stop(
-        "the plan holds no arm sizes for enrollment ",
-        eid,
-        ".",
-        call. = FALSE
-      )
-    }
+    s <- .doc_arm_sizes(plan, eid)
     return(c(
       paste0(.osf_doc_comparison(ctx, eid), ", person-trials:"),
       .osf_bullets(c(
@@ -168,7 +182,7 @@
     ))
   })
   return(c(
-    "The person-trials of each arm are given below, summed over the trials of the comparison. An eligible person-trial meets every inclusion and exclusion criterion, before comparators are drawn. An enrolled person-trial is one that remains after the draw.",
+    "The numbers of eligible and enrolled person-trials in each arm are given below, summed over the trials of the comparison. Eligible person-trials are those that meet all inclusion and exclusion criteria, before comparators are sampled. Enrolled person-trials are those that are included after sampling.",
     unlist(lines)
   ))
 }
@@ -210,13 +224,13 @@
     "### Code list",
     fields[["Code list"]],
     "## Indices",
-    "The study builds no index other than the covariates listed under 'Measured variables/Baseline covariates'."
+    "No indices are used other than the covariates listed under 'Measured variables/Baseline covariates'."
   ))
 }
 
 
 #' @noRd
-.osf_doc_analysis <- function(plan, fields) {
+.osf_doc_analysis <- function(plan, run, fields) {
   return(c(
     "# Analysis Plan",
     "## Statistical models",
@@ -230,63 +244,51 @@
       "% confidence interval. No correction is made for multiple comparisons, outcomes or horizons. Rates are given per 10,000 person-years and risk differences per 10,000 persons."
     ),
     fields[["Inference criteria"]],
-    .osf_doc_withheld(plan),
+    .osf_doc_withheld(plan, run),
     "## Data inclusion and exclusion",
     fields[["Data inclusion and exclusion"]],
     "## Missing data",
     fields[["Missing data"]],
     "## Other planned analysis",
     fields[["Other planned analysis"]],
-    "An analysis that this registration does not describe will be reported as exploratory."
+    "Analyses that are not described in this registration will be reported as exploratory."
   ))
 }
 
 
 #' What the minimum-events rule withholds, as Markdown
 #'
-#' @param plan A TTEPlan with a feasibility result.
+#' @param plan A TTEPlan.
+#' @param run The run, from `.doc_run()`.
 #' @return Character vector of Markdown.
 #' @noRd
-.osf_doc_withheld <- function(plan) {
+.osf_doc_withheld <- function(plan, run) {
   ctx <- .osf_doc_ctx(plan)
-  x <- .doc_withheld(plan)
-  run <- paste0(
-    "The feasibility run of ",
-    .doc_date(plan$feasibility$computed_at),
-    " applied this rule. "
-  )
-  exempt <- Filter(
-    function(eid) return(.tte_enrollment_rule_exempt(plan$spec, eid)),
-    names(ctx$comparison)
+  x <- .doc_withheld(plan, run$stage)
+  applied <- paste0(
+    "This rule was applied in the ",
+    run$label,
+    " of ",
+    run$date,
+    ". "
   )
   return(c(
-    vapply(
-      exempt,
-      function(eid) {
-        return(paste0(
-          .osf_doc_comparison(ctx, eid),
-          " is exempt from the minimum-events rule."
-        ))
-      },
-      character(1),
-      USE.NAMES = FALSE
-    ),
     if (is.null(x)) {
       paste0(
-        run,
-        "It withholds no estimate of a comparison, outcome and horizon."
+        applied,
+        "No estimates are withheld."
       )
     } else {
       c(
         paste0(
-          run,
-          "It withholds the estimates below. The longest reportable horizon is the longest one that the rule lets the study report for that comparison and outcome."
+          applied,
+          "The estimates below are withheld. The longest reportable horizon is the longest horizon at which the estimate passes the rule for that comparison and outcome."
         ),
         .osf_doc_withheld_lines(ctx, x)
       )
     },
     if (length(plan$spec$subgroups) > 0L) {
-      "This statement covers the estimates in all persons of a comparison, and not those of the subgroups."
+      "This refers to the estimates in all persons of a comparison. Estimates in subgroups are not covered."
     }
   ))
 }

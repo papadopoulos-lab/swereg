@@ -133,7 +133,7 @@ test_that("the OSF Inference criteria field states the minimum-events value from
   x <- hrp_osf(5)[["Inference criteria"]]
   expect_match(
     x,
-    "The expected events of an arm in a year are computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms.",
+    "The expected events of an arm in a year are calculated under the null hypothesis, as its weighted person-time multiplied by the pooled weighted event rate of both arms.",
     fixed = TRUE
   )
   expect_match(
@@ -148,7 +148,7 @@ test_that("the OSF Inference criteria field states the minimum-events value from
   )
   expect_match(
     x,
-    "Which years pass depends on the observed events, through the pooled rate. The rule is a reporting rule and does not guarantee precision or coverage.",
+    "Whether a year passes the rule depends on the observed events, because they determine the pooled event rate.",
     fixed = TRUE
   )
   expect_false(grepl("subgroup", x, fixed = TRUE))
@@ -198,8 +198,8 @@ test_that("a threshold of 0 says that the rule withholds no estimate, and define
     hrp_osf(0)[["Inference criteria"]],
     paste0(
       hrp_osf_sentence(0),
-      ", so it withholds no estimate. The expected events of an arm in a year ",
-      "are computed under the null: its weighted person-time multiplied by ",
+      ", so no estimates are withheld. The expected events of an arm in a year ",
+      "are calculated under the null hypothesis, as its weighted person-time multiplied by ",
       "the pooled weighted event rate of both arms."
     )
   )
