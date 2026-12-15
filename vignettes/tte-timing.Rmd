@@ -353,7 +353,7 @@ not by the week. Two individuals in one enrollment period are recruited up to
 intervention individual, so it forms no matched set. swereg adjusts for the
 remaining measured covariates afterwards, with inverse probability of treatment
 weights fitted on the confounders read at the recruiting week.
-`vignette("tte-methods")` states that weight model in section 1.8.1
+`vignette("tte-methodology")` states that weight model in section 1.8.1
 (Treatment weights).
 
 Qualification runs after the arm classification and before the draw. It runs
@@ -640,7 +640,7 @@ trial$time_zero_deviation[,
 
 SWITCH's last row carries `censor_deviation = 1`. ZERO has no row, and the
 record counts her as the one intervention person-trial that deviates at time
-zero. `vignette("tte-methods")` section 1.8.2 states the three models and the
+zero. `vignette("tte-methodology")` section 1.8.2 states the three models and the
 rows each one fits on.
 
 ZERO is in the enrolled set and in the intention-to-treat analysis, but not in
@@ -757,6 +757,7 @@ is performing inverse probability weighting."
 # See also
 
 * `vignette("tte-workflow")` for the pipeline that runs this.
-* `vignette("tte-methods")` for the statistical analysis plan and the
+* `vignette("tte-methodology")` for the estimator specification and the
   validation evidence.
+* `vignette("tte-methods-sap")` for the manuscript methods and the SAP.
 * `vignette("tte-nomenclature")` for the vocabulary and the file layout.

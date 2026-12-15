@@ -552,6 +552,6 @@ For next steps:
   `Skeleton` work together during `$process_skeletons()`.
 - `vignette("tte-workflow")`: how `TTEDesign`, `TTEEnrollment`,
   and `TTEPlan` work together during Loop 1 and Loop 2.
-- `vignette("tte-methodology")`: mapping to reference papers.
+- `vignette("tte-methodology")`: estimators, reference papers and validation.
 - `?CandidatePath`, `?RegistryStudy`, `?Skeleton`, `?TTEDesign`,
   `?TTEEnrollment`, `?TTEPlan`: full method reference.

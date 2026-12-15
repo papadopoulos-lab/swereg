@@ -22,7 +22,7 @@ estimates. It covers the epidemiological rationale and the R6 and
 subprocess mechanics together. Read it from the top down.
 
 For the methodological mapping to reference papers (Hernán 2008/2016,
-Danaei 2013, Caniglia 2023, Cashin 2025) see
+Danaei 2013, Caniglia 2023, Cashin 2025) see Section 2 of
 `vignette("tte-methodology")`. For a one-page glossary of the terms
 used in this vignette see `vignette("tte-nomenclature")`. For how the
 skeleton files are built in the first place see
@@ -139,9 +139,10 @@ holds `TRUE`. A person is a comparator when all of those weeks hold
 `FALSE`. swereg drops the remaining weeks first, so an `NA` week does
 not stop a comparator classification. A candidate person-trial with no
 such week is ineligible for that trial, and enters neither arm. See
-`vignette("tte-methods")`, section 1.3 (Assignment procedures), for the
+`vignette("tte-methodology")`, section 1.3 (Assignment procedures), for the
 full statement of that rule. The draw needs less computation than
-full cloning. `vignette("tte-methodology")` describes the trade-offs.
+full cloning. Section 2.3 of `vignette("tte-methodology")` describes the
+trade-offs.
 
 ### TTEPlan: the ETT grid builder
 
@@ -527,7 +528,7 @@ at registry scale. For rare outcomes, which dominate TTE studies,
 the quasi-Poisson IRR is a close approximation to a flexible-baseline
 Cox model (Thompson 1977). Its time terms are flex(`tstart`), the
 time since time zero, and flex(`enrollment_period_id`), the trial.
-`vignette("tte-methods")` section 1.8.9, "Time terms", defines flex().
+`vignette("tte-methodology")` section 1.8.9, "Time terms", defines flex().
 
 ### Heterogeneity across trials
 
@@ -628,7 +629,8 @@ already wrote the `event` column for the active outcome, and
 ## Feasibility after s2: `$s3_feasibility()`
 
 `$s3_feasibility()` runs after s2 and before s3. It applies the
-minimum-events rule of `vignette("tte-methods")` to the per-protocol estimand
+minimum-events rule of `vignette("tte-methodology")`, section 1.8.6, to the
+per-protocol estimand
 of each ETT, and it fits no outcome model. The intention-to-treat estimand
 follows the per-protocol decision. Use it to choose the comparisons and the
 horizons before you register the study.
@@ -664,7 +666,7 @@ The two Coverage sheets show whether the data holds what the spec asks for. Cove
 
 The Arm sizes sheet holds one row per enrollment. It shows the person-trials eligible for each arm, summed over trials, the comparators per intervention they give, the ratio the spec asks for, and the person-trials the comparator draw took. A row is flagged red when fewer person-trials are eligible for the comparator than for the intervention. The draw then cannot fill a 1:1 or larger ratio, and reversing the arms of that enrollment in a new spec version lets it fill. A row is flagged yellow when the comparator pool is larger than the intervention arm but short of the target ratio. `$s3_feasibility()` also names each red enrollment on the console.
 
-The Protocol adherence sheet shows how much per-protocol follow-up each arm keeps. For each comparison and arm, `N (ITT)` counts the person-trials still observed and `N (PP)` those still on protocol. The sheet shows weeks 13 and 26 and every multiple of 52, up to the last follow-up week of the raw panel. Section 1.8.5 of `vignette("tte-methods")` defines the counts.
+The Protocol adherence sheet shows how much per-protocol follow-up each arm keeps. For each comparison and arm, `N (ITT)` counts the person-trials still observed and `N (PP)` those still on protocol. The sheet shows weeks 13 and 26 and every multiple of 52, up to the last follow-up week of the raw panel. Section 1.8.5 of `vignette("tte-methodology")` defines the counts.
 
 Minimum events and Longest reportable hold one row per comparison and one
 column group per outcome, for the per-protocol estimand. Each cell of Minimum
@@ -789,7 +791,7 @@ For further reading:
 
 - `vignette("skeleton-pipeline")`: how swereg builds and
   incrementally rebuilds the skeleton files that a `TTEPlan` consumes.
-- `vignette("tte-methodology")`: mapping to reference papers.
+- `vignette("tte-methodology")`: estimators, reference papers and validation.
 - `vignette("tte-nomenclature")`: one-page glossary.
 - `?TTEPlan`, `?TTEEnrollment`, `?TTEDesign`: full method
   reference.

@@ -66,7 +66,8 @@ Run the checks that match the change:
 - **Documentation or reporting only** (vignettes, roxygen, `NEWS.md`,
   generated prose): run the test files of the change, then `R CMD check`
   before you push.
-- **A validation claim of `vignette("tte-methods")`**: run
+- **A validation claim of `vignette("tte-methodology")`** (TTE methodology:
+  estimators, reference papers and validation): run
   `tests/testthat/test-vignette-claims.R`.
 - **An estimator change**, that is, any file in `.VAL_ESTIMATOR_FILES` of
   `tests/testthat/helper-tte_validation.R`: run the test files of the change
@@ -623,8 +624,8 @@ The package vignettes follow a progressive learning structure:
 - `vignette("tte-preregistration")`: the OSF preregistration form
 - `vignette("tte-timing")`: intervals, time zero and the estimand
 - `vignette("tte-nomenclature")`: nomenclature
-- `vignette("tte-methodology")`: mapping to the reference papers
-- `vignette("tte-methods")`: manuscript and statistical analysis plan text
+- `vignette("tte-methodology")`: estimators, reference papers and validation
+- `vignette("tte-methods-sap")`: manuscript methods and the SAP
 
 ## Function documentation improvements
 

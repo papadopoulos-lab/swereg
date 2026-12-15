@@ -1,3 +1,16 @@
+# swereg 27.3.41
+
+## Documentation
+
+* **The TTE articles have a new layout.** The "TTE reference" menu holds `vignette("tte-nomenclature")`, `vignette("tte-timing")` and `vignette("tte-methodology")`. The new "TTE writing" menu holds `vignette("tte-preregistration")` and `vignette("tte-methods-sap")`.
+* **`vignette("tte-methodology")` replaces `vignette("tte-methods")`.** It holds the estimator specification, the mapping to the reference papers, the validation evidence and the implementation mapping. The site redirects `articles/tte-methods.html` to it.
+* **The new `vignette("tte-methods-sap")` holds the manuscript methods and the statistical analysis plan (SAP).** The SAP part lists the values each protocol states, and a checklist after Gamble et al. (2017).
+* **The estimator specification adds section 1.11, Negative control exposures, and section 1.12, Software.**
+
+## Changes
+
+* **`tteplan_osf_text()` links `articles/tte-methodology.html`.** Before, it linked `articles/tte-methods.html`.
+
 # swereg 27.3.40
 
 ## New features

@@ -85,7 +85,7 @@
 # reference, with the argument text it passes. It walks the parentheses from
 # the opening one, so a reference that spans several lines is read whole. A
 # `plan$` or `study$` receiver is not matched: `$set(`, `$new(` and the maths
-# token `$q(` in tte-methods.Rmd would come with it.
+# token `$q(` in tte-methodology.Rmd would come with it.
 .vmeth_calls <- function(txt) {
   pat <- "(?m)(?:^[ \t]*|enrollment)\\$([A-Za-z0-9_.]+)[ \t]*\\("
   starts <- gregexpr(pat, txt, perl = TRUE)[[1]]

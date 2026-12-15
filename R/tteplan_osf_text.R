@@ -24,7 +24,7 @@
 
 #' The address of the swereg methods article
 #' @noRd
-.OSF_METHODS_URL <- "https://papadopoulos-lab.github.io/swereg/articles/tte-methods.html"
+.OSF_METHODS_URL <- "https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html"
 
 #' Write the OSF preregistration text that a spec determines
 #'
@@ -125,7 +125,7 @@
 #' unlink(spec_dir, recursive = TRUE)
 #'
 #' @family tte_spec
-#' @seealso [tteplan_excel_spec_summary()], `vignette("tte-methods")`
+#' @seealso [tteplan_excel_spec_summary()], `vignette("tte-methodology")`, section 1
 #' @export
 tteplan_osf_text <- function(
   spec_path,

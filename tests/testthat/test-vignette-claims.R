@@ -1,4 +1,4 @@
-# Each validation claim of vignette("tte-methods") is a named predicate in
+# Each validation claim of vignette("tte-methodology") is a named predicate in
 # vignettes/validation-claims.R. The vignette stops building when a predicate
 # is FALSE. This test checks the same predicates on the shipped evidence, so a
 # regenerated evidence file that contradicts the prose fails here too.
@@ -17,11 +17,11 @@ vc_files <- function() {
   list(
     claims = file.path(root, "vignettes", "validation-claims.R"),
     evidence = file.path(root, "vignettes", "tte-validation-evidence.rds"),
-    vignette = file.path(root, "vignettes", "tte-methods.Rmd")
+    vignette = file.path(root, "vignettes", "tte-methodology.Rmd")
   )
 }
 
-test_that("every validation claim of tte-methods holds on the shipped evidence", {
+test_that("every validation claim of tte-methodology holds on the shipped evidence", {
   f <- vc_files()
   expect_false(is.null(f), label = "a package root holding DESCRIPTION")
   expect_true(file.exists(f$claims), label = f$claims)

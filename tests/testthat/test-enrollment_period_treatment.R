@@ -3,7 +3,8 @@
 # `.enrollment_period_baseline_treatment()` is the single source of truth for
 # that mapping, and both enrollment paths call it: `.s1_eligible_tuples()` (the
 # s1a scout path) and `enroll()` Phase C (the direct `TTEEnrollment$new(...,
-# ratio =)` path). vignettes/tte-methods.Rmd states the same rule.
+# ratio =)` path). Section 1.3 of vignettes/tte-methodology.Rmd states the same
+# rule.
 #
 # The helper reads only the weeks of the enrollment period that are eligible and
 # hold TRUE or FALSE. It drops every other week of the enrollment period first.

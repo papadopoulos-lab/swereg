@@ -1,4 +1,4 @@
-# The validation claims of vignette("tte-methods"): section 3, and the
+# The validation claims of vignette("tte-methodology"): section 3, and the
 # passages of sections 1 and 4 that cite it. Each claim is one named function
 # of the evidence object, readRDS("tte-validation-evidence.rds"), and returns
 # TRUE or FALSE. The vignette sources this file and stops building when a

@@ -44,7 +44,8 @@ TTEEnrollment$set("public", "rates", function(weight_col) {
 #' outcome regressions (e.g. `TrialEmulation`'s pooled logistic), which
 #' target a *conditional* effect. The two coincide for the (collapsible)
 #' rate ratio but differ for the (non-collapsible) odds ratio. See
-#' `vignette("tte-methods")`, "Marginal versus conditional estimands".
+#' `vignette("tte-methodology")`, section 3.7, "Marginal versus conditional
+#' estimands".
 #'
 #' @param weight_col Character, required. Column name for weights.
 #' @param conf_level Numeric in (0, 1), the level of the Wald interval of the

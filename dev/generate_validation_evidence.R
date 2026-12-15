@@ -1,5 +1,5 @@
 # Regenerates vignettes/tte-validation-evidence.rds -- the hard-number artifact
-# rendered as tables in vignette("tte-methods") section 3. Every cell is rerun
+# rendered as tables in vignette("tte-methodology") section 3. Every cell is rerun
 # through the SAME DGP/truth/fit helpers the testthat suite uses
 # (tests/testthat/helper-tte_*.R), so the vignette numbers cannot drift from
 # what the tests enforce. Rerun after any estimator change:

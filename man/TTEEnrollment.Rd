@@ -54,7 +54,7 @@ its value at the recruiting week, and \verb{<v>} holds the time-updated value of
 the follow-up interval. \verb{$s2_ipw()} and \verb{$table1()} read the entry column.
 \verb{$s1b_fill_followup_confounders()} fills a missing \verb{<v>} from the last
 observed value of the same person-trial, seeded from the entry column. See
-\code{vignette("tte-methods")} for the full rule and
+\code{vignette("tte-methodology")}, section 1.8.7, for the full rule and
 \code{vignette("tte-nomenclature")} for the trade-off between bias and statistical
 power.
 }
@@ -460,7 +460,8 @@ the covariate distribution. This contrasts with covariate-adjusted
 outcome regressions (e.g. \code{TrialEmulation}'s pooled logistic), which
 target a \emph{conditional} effect. The two coincide for the (collapsible)
 rate ratio but differ for the (non-collapsible) odds ratio. See
-\code{vignette("tte-methods")}, "Marginal versus conditional estimands".
+\code{vignette("tte-methodology")}, section 3.7, "Marginal versus conditional
+estimands".
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TTEEnrollment$irr(weight_col, conf_level = 0.95)}

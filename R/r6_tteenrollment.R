@@ -103,7 +103,7 @@
 #' the follow-up interval. `$s2_ipw()` and `$table1()` read the entry column.
 #' `$s1b_fill_followup_confounders()` fills a missing `<v>` from the last
 #' observed value of the same person-trial, seeded from the entry column. See
-#' `vignette("tte-methods")` for the full rule and
+#' `vignette("tte-methodology")`, section 1.8.7, for the full rule and
 #' `vignette("tte-nomenclature")` for the trade-off between bias and statistical
 #' power.
 #'

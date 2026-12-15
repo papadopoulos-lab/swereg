@@ -1,8 +1,8 @@
 ---
-title: "Target trial emulation nomenclature"
+title: "TTE nomenclature"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Target trial emulation nomenclature}
+  %\VignetteIndexEntry{TTE nomenclature}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -37,7 +37,7 @@ Each trial-level row carries three time axes. One is a function of the other two
 | **`enrollment_period_id`** | The trial: the enrollment period of the person-trial, which ends at time zero. It is constant within a person-trial. The comparator draw and the outcome models read it. The attrition table and the comparator-draw counts that `$get_matching()` returns carry it as a key column. |
 | **time since time zero** | The weeks from time zero to the start of the follow-up interval, held in `tstart` (`design$tstart_var`). Every outcome and censoring model reads it at the interval start, and not at `tstop`. On the last row of a person-trial, `tstop` is the week where follow-up stops, which can fall inside the interval. |
 
-`vignette("tte-methods")` section 1.8.9 states which axes each model holds, and why.
+`vignette("tte-methodology")` section 1.8.9 states which axes each model holds, and why.
 
 # Classes
 
@@ -128,11 +128,11 @@ The target trial emulation literature describes three analysis strategies:
 | **Per-protocol** | Censor at protocol deviation (treatment switching), adjust for informative censoring with IPCW. | **Yes**. `$s4_prepare_for_analysis(estimand = "pp")` (default) applies per-protocol censoring, then estimates IPCW-PP weights. The final combined weight `analysis_weight_pp = ipw × ipcw_pp` is used in `$irr()`. |
 | **As-treated** | Model time-varying treatment status with time-varying IPW. | **Not implemented.** Requires time-varying treatment weights P(A_t | A_{t-1}, L_t), which is a different modeling approach (Danaei 2013, Section 4.3). |
 
-The production pipeline produces **both** estimands per ETT: per-protocol via `$irr(weight_col = "analysis_weight_pp_trunc")` and intention-to-treat via `$irr(weight_col = "ipw_trunc")`, reported side by side (and as separate forest plots) in the exported tables. It also repeats each estimand on its untruncated weight, `analysis_weight_pp` and `ipw`, as the sensitivity analysis of `vignette("tte-methods")` section 1.9.
+The production pipeline produces **both** estimands per ETT: per-protocol via `$irr(weight_col = "analysis_weight_pp_trunc")` and intention-to-treat via `$irr(weight_col = "ipw_trunc")`, reported side by side (and as separate forest plots) in the exported tables. It also repeats each estimand on its untruncated weight, `analysis_weight_pp` and `ipw`, as the sensitivity analysis of `vignette("tte-methodology")` section 1.9.
 
 # Minimum-events rule
 
-The flat key `min_expected_events_per_arm_per_year` of the specification sets the threshold. `vignette("tte-methods")` section 1.8.6 states the rule.
+The flat key `min_expected_events_per_arm_per_year` of the specification sets the threshold. `vignette("tte-methodology")` section 1.8.6 states the rule.
 
 | Term | Meaning |
 |:-----|:--------|
@@ -158,7 +158,7 @@ Caniglia et al. (2023) report a residual immortal time under a different time or
 
 That residual is a property of a time origin that opens before classification ends. swereg opens follow-up at time zero instead, so a shorter enrollment period does not reduce it. See `vignette("tte-timing")` for the timing rules and worked examples.
 
-swereg implements no grace period. A grace period allows initiation within a fixed window after assignment, and does not count that initiation as a deviation. It requires cloning, censoring and weighting (Hernan 2016, Section 4.4), which this pipeline does not do. `period_width` gives slack only for the timing of initiation inside the enrollment period. Deviation after time zero censors per-protocol follow-up at the start of the first discordant week beyond the arm's tolerance. See `vignette("tte-methodology")` for the same statement, mapped to the reference papers.
+swereg implements no grace period. A grace period allows initiation within a fixed window after assignment, and does not count that initiation as a deviation. It requires cloning, censoring and weighting (Hernan 2016, Section 4.4), which this pipeline does not do. `period_width` gives slack only for the timing of initiation inside the enrollment period. Deviation after time zero censors per-protocol follow-up at the start of the first discordant week beyond the arm's tolerance. See `vignette("tte-methodology")` section 2.3 for the same statement, mapped to the reference papers.
 
 Set `period_width = 1` when the protocol defines treatment at a single time point. Set it wider when initiation is gradual.
 
