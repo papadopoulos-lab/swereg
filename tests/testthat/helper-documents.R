@@ -1,7 +1,8 @@
 # Fixtures of the generated documents (test-documents-*.R). They need the
 # spec helpers of helper-sparse_rule.R, `.ff_plan()` of
-# helper-feasibility_follow_up.R and `spr_report_pipeline()` of
-# helper-sparse_report.R. Every count and code here is invented.
+# helper-feasibility_follow_up.R, `spr_report_pipeline()` of
+# helper-sparse_report.R, and the `.xp_` result builders of
+# helper-export_parity.R. Every count and code here is invented.
 
 DOC_NOTE <- "INTERNAL NOTE that no document prints"
 DOC_PY <- 1234.5
@@ -186,6 +187,169 @@ doc_results_plan <- function(plan) {
     ))
   })
   plan$feasibility <- NULL
+  return(plan)
+}
+
+# The stored slots of one estimate: the rates, the rate ratio and the risk
+# difference. `k` numbers the ETT and `j` the combination of estimand and
+# weight, so every number of the plan is different. The events end in .25,
+# which Excel rounds up and `sprintf()` rounds down. The interval of the risk
+# difference excludes zero when `k` is even.
+DOC_WITHHELD_IRR <- 7.77
+doc_estimate <- function(k, j, ett_id, irr = (50 + 4 * k + j) / 100) {
+  events <- c(10 * k + j + 0.25, 100 * k + j + 0.25)
+  py <- c(1000 * k + 100 * j + 0.4, 40000 * k + 100 * j + 0.4)
+  rates <- .xp_rates(
+    events[1L],
+    py[1L],
+    1e5 * events[1L] / py[1L],
+    events[2L],
+    py[2L],
+    1e5 * events[2L] / py[2L]
+  )
+  rd <- -(10 * k + j) / 1e5
+  nnt <- swereg:::.tte_nntb(rd, rd - 5e-5, if (k %% 2 == 0) rd + 5e-5 else 1e-3)
+  row <- data.table::data.table(
+    ett_id = ett_id,
+    rd = rd,
+    rd_lo = rd - 5e-5,
+    rd_hi = if (k %% 2 == 0) rd + 5e-5 else 1e-3,
+    nnt = nnt$nntb,
+    nnt_lo = nnt$nntb_lo,
+    nnt_hi = nnt$nntb_hi,
+    nnt_direction = "benefit",
+    n_persons_with_event_intervention = 3,
+    n_persons_with_event_comparator = 4,
+    conf_level = 0.95,
+    interval_status = "ok"
+  )
+  return(list(
+    rates = rates,
+    irr = .xp_irr(irr, irr - 0.2, irr + 0.3, 0.04),
+    rd = row
+  ))
+}
+
+# The id of the ETT of one comparison, outcome and horizon.
+doc_ett_id <- function(plan, eid, outcome, weeks) {
+  e <- plan$ett
+  return(e$ett_id[
+    e$enrollment_id == eid & e$outcome_name == outcome & e$follow_up == weeks
+  ])
+}
+
+# `doc_plan()` after a full run that stored every estimate of every ETT. The
+# reported ETTs have these special cases:
+#   Comparison 1, Outcome B, 1 year: every slot failed.
+#   Comparison 1, Outcome B, 3 years: the per-protocol ratio failed.
+#   Comparison 2, Outcome B, 3 years: withheld. s3 sets a withheld estimate to
+#     NA. Here the numbers stay, so a text that prints them is caught.
+#   Comparison 3, Outcome B, 1 year: no event in the intervention arm.
+#   Comparison 3, Outcome B, 3 years: no interval of the ratio.
+doc_full_plan <- function(change = identity, env = parent.frame()) {
+  plan <- doc_results_plan(doc_plan(change, env = env))
+  ids <- as.character(swereg:::.plan_ett_reported(plan)$ett_id)
+  slots <- swereg:::.ACC_ESTIMATE_SLOTS
+  for (k in seq_along(ids)) {
+    for (j in seq_along(slots)) {
+      v <- doc_estimate(k, j, ids[k])
+      for (what in names(v)) {
+        plan$results_ett[[ids[k]]][[slots[[j]][[what]]]] <- v[[what]]
+      }
+    }
+  }
+  fail <- function(reason) return(list(skipped = TRUE, reason = reason))
+  id <- function(eid, outcome, weeks) {
+    return(doc_ett_id(plan, eid, outcome, weeks))
+  }
+  if (length(plan$spec$enrollments) < 3L) {
+    return(plan)
+  }
+  for (j in seq_along(slots)) {
+    s <- slots[[j]]
+    for (what in c("rates", "irr", "rd")) {
+      plan$results_ett[[id("01", "Outcome B", 52L)]][[s[[what]]]] <- fail(
+        "the analysis file <x> is empty"
+      )
+    }
+    out <- doc_estimate(90L, j, "x", irr = DOC_WITHHELD_IRR)
+    for (what in names(out)) {
+      plan$results_ett[[id("02", "Outcome B", 156L)]][[s[[what]]]] <- out[[
+        what
+      ]]
+    }
+  }
+  plan$results_ett[[id("01", "Outcome B", 156L)]]$irr_pp_trunc <- fail(
+    "the model did not converge."
+  )
+  none <- plan$results_ett[[id("03", "Outcome B", 52L)]]
+  none$rates_pp_trunc <- .xp_rates(0, 2000, 0, 12, 4000, 300)
+  none$irr_pp_trunc <- .xp_irr(0, 0, 0, NA_real_)
+  none$rd_pp_trunc <- data.table::copy(none$rd_pp_trunc)
+  data.table::set(
+    none$rd_pp_trunc,
+    j = c("rd_lo", "rd_hi", "nnt_lo", "nnt_hi"),
+    value = NA_real_
+  )
+  plan$results_ett[[id("03", "Outcome B", 52L)]] <- none
+  plan$results_ett[[id("03", "Outcome B", 156L)]]$irr_pp_trunc <- .xp_irr(
+    0.88,
+    NA_real_,
+    NA_real_,
+    NA_real_
+  )
+  return(plan)
+}
+
+# `doc_full_plan()` with the subgroup "Sex" of two levels. In comparison 1,
+# Outcome A, 1 year, the rule withholds the level "men" of the per-protocol
+# estimate, and the intention-to-treat interaction test failed.
+doc_subgroup_plan <- function(env = parent.frame()) {
+  plan <- doc_full_plan(
+    function(s) {
+      s$subgroups <- list(list(
+        name = "Sex",
+        implementation = list(variable = "rd_sex")
+      ))
+      return(s)
+    },
+    env = env
+  )
+  ids <- as.character(swereg:::.plan_ett_reported(plan)$ett_id)
+  for (id in ids) {
+    for (est in c("pp", "itt")) {
+      add <- if (est == "pp") 0 else 0.1
+      new <- list(
+        .xp_subgroup(
+          c("all", "men", "women"),
+          c(9.91, 0.61, 1.48) + add,
+          c(9.81, 0.42, 1.31) + add,
+          c(9.99, 0.88, 1.74) + add,
+          c(0.5, 0.008, 0.001)
+        ),
+        .xp_emtest(if (est == "pp") 0.0004 else 0.42, 2.43, 1.9, 3.1, "rd_sex"),
+        lapply(c(men = "men", women = "women"), function(lv) {
+          return(list(
+            withheld = FALSE,
+            exempt = FALSE,
+            status = swereg:::.HORIZON_STATUS_PASS
+          ))
+        })
+      )
+      slots <- paste0(c("subgroup", "emtest", "hsub"), "_rd_sex_", est)
+      plan$results_ett[[id]][slots] <- new
+    }
+  }
+  id <- doc_ett_id(plan, "01", "Outcome A", 52L)
+  plan$results_ett[[id]]$hsub_rd_sex_pp$men <- list(
+    withheld = TRUE,
+    exempt = FALSE,
+    status = paste0(swereg:::.HORIZON_STATUS_PREFIX, ": year 1")
+  )
+  plan$results_ett[[id]]$emtest_rd_sex_itt <- list(
+    skipped = TRUE,
+    reason = "singular fit"
+  )
   return(plan)
 }
 

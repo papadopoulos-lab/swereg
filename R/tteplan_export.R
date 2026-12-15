@@ -859,17 +859,23 @@
 #' @param plan A `TTEPlan`.
 #' @param date Logical(1). `TRUE` returns the latest `computed_at` of the
 #'   same results in place of the versions, or `NULL` when none holds one.
+#' @param skipped Logical(1). `TRUE` returns why s3 stored no value, in place
+#'   of the versions: a list named by enrollment and ETT id. Each element is a
+#'   character vector of reasons, named by result slot.
 #' @return A list with `s2` and `s3`, each the sorted unique character vector
 #'   of the stamped versions. When some results carry the stamp and others do
 #'   not, the vector ends with `"unknown"`. When no result carries the stamp,
 #'   the vector is empty.
 #' @noRd
-.plan_computing_versions <- function(plan, date = FALSE) {
+.plan_computing_versions <- function(plan, date = FALSE, skipped = FALSE) {
   results <- c(plan$results_enrollment, plan$results_ett)
   # A feasibility-horizon ETT reports nothing, so its stamps are not shown.
   feasibility_ids <- .plan_ett_feasibility_ids(plan)
   if (length(feasibility_ids) > 0L) {
     results <- results[!names(results) %in% feasibility_ids]
+  }
+  if (skipped) {
+    return(lapply(results, .plan_skip_reasons))
   }
   if (date) {
     at <- lapply(results, function(r) return(r[["computed_at"]]))
@@ -892,6 +898,27 @@
     return(known)
   }
   return(list(s2 = pick("swereg_version_s2"), s3 = pick("swereg_version_s3")))
+}
+
+#' The reasons of the skip envelopes of one stored result
+#'
+#' `.s3_safe_call()` stores `list(skipped = TRUE, reason = ...)` in place of a
+#' value that failed.
+#'
+#' @param res One stored result of an enrollment or an ETT.
+#' @return Character vector named by slot, empty when nothing failed. `NA`
+#'   for an envelope without a reason.
+#' @noRd
+.plan_skip_reasons <- function(res) {
+  skips <- Filter(
+    function(v) return(is.list(v) && isTRUE(v[["skipped"]])),
+    res
+  )
+  return(vapply(
+    skips,
+    function(v) return(as.character(v[["reason"]] %||% NA)[1L]),
+    character(1)
+  ))
 }
 
 #' Format a version set for the Provenance sheet and the export warning

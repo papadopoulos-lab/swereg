@@ -182,6 +182,7 @@ Collate:
     'tteplan_documents.R'
     'tteplan_documents_methods.R'
     'tteplan_documents_osf.R'
+    'tteplan_documents_results.R'
     'tteplan_excel_spec_summary.R'
     'tteplan_export.R'
     'tteplan_export_figure.R'
