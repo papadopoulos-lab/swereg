@@ -29,13 +29,17 @@ The stage id selects the method and the steps after it:\tabular{lll}{
    \code{"s1"} \tab \verb{$s1_generate_enrollments_and_ipw()} \tab \verb{$save()}, then \verb{$print_target_checklist()} \cr
    \code{"s2"} \tab \verb{$s2_generate_analysis_files_and_ipcw_pp()} \tab \verb{$save()} \cr
    \code{"s3"} \tab \verb{$s3_analyze()} \tab \verb{$results_summary()}, \verb{$save()}, then \verb{$print_target_checklist()} \cr
-   \code{"feasibility"} \tab \verb{$s3_feasibility()} \tab \verb{$save()} \cr
+   \code{"feasibility"} \tab \verb{$s3_feasibility()} \tab \verb{$save()}, then the feasibility documents of \verb{$write_documents()} \cr
 }
 
 
 Each call loads the plan from disk, and a Slurm job runs one stage per
 process. So every stage MUST save the plan. s2 stamps each ETT with its s2
 run, and s3 refuses an ETT without that stamp.
+
+The feasibility stage first removes the documents that an earlier run of the
+same spec version wrote. A document that fails gives one warning that names
+it, and the stage continues.
 
 Every element of \code{...} MUST carry a name. \code{tte_stage()} matches each name
 against the formals of the stage method, and forwards by name.

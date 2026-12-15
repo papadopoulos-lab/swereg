@@ -70,6 +70,11 @@
 #'   and `Code list`. `Inference criteria` states the minimum-events rule
 #'   from `min_expected_events_per_arm_per_year`.
 #'
+#'   The text is made to be pasted into the OSF website, which shows plain
+#'   text. Each list item is one line that starts with a hyphen. The text has
+#'   no numbered list and no table. The code list prints a code without the
+#'   `^` that starts it.
+#'
 #' @examples
 #' spec_dir <- tempfile()
 #' dir.create(spec_dir)
@@ -138,7 +143,30 @@ tteplan_osf_text <- function(
       call. = FALSE
     )
   }
-  spec <- tteplan_read_spec(spec_path)
+  return(.osf_fields(tteplan_read_spec(spec_path), code_registry, people))
+}
+
+
+#' The OSF fields of a spec that is already read
+#'
+#' The body of [tteplan_osf_text()]. `$write_documents()` calls it with the
+#' spec of the plan, because the spec file can change after the run.
+#'
+#' @param spec The spec, as [tteplan_read_spec()] returns it.
+#' @param code_registry,people As in [tteplan_osf_text()].
+#' @param swereg_version Character(1), the swereg version the text names.
+#' @param rule_intro Character(1), the subject of the sentence that states the
+#'   minimum-events rule. A generated document does not call the rule
+#'   prespecified, so it passes its own.
+#' @return As [tteplan_osf_text()].
+#' @noRd
+.osf_fields <- function(
+  spec,
+  code_registry = NULL,
+  people = c("person", "persons"),
+  swereg_version = as.character(utils::packageVersion("swereg")),
+  rule_intro = "A prespecified reporting rule, the minimum-events rule,"
+) {
   ctx <- list(
     spec = spec,
     codes = .osf_code_map(.tte_spec_only_code_registry(code_registry)),
@@ -146,7 +174,9 @@ tteplan_osf_text <- function(
     admin = spec[["admin_censoring_isoyearweek"]],
     one = people[[1L]],
     many = people[[2L]],
-    comparison = .osf_comparison_numbers(spec)
+    comparison = .osf_comparison_numbers(spec),
+    swereg_version = swereg_version,
+    rule_intro = rule_intro
   )
   out <- c(
     .osf_study_design(ctx),
@@ -277,14 +307,10 @@ tteplan_osf_text <- function(
 }
 
 
-#' A Markdown numbered list
-#' @noRd
-.osf_numbered <- function(x) {
-  return(paste0(seq_along(x), ". ", x, collapse = "\n"))
-}
-
-
-#' A Markdown bulleted list
+#' A list, one item per line, each after a hyphen
+#'
+#' The OSF website shows plain text and no list, so the text holds no
+#' numbered list and no table.
 #' @noRd
 .osf_bullets <- function(x) {
   return(paste0("- ", x, collapse = "\n"))
@@ -588,7 +614,7 @@ tteplan_osf_text <- function(
       if (length(items) == 1L) " comparison" else " comparisons",
       ". Each compares an intervention strategy, named first, with a comparator strategy."
     ),
-    .osf_numbered(items),
+    .osf_bullets(paste0("Comparison ", seq_along(items), ": ", items)),
     paste0(
       "Assignment uses only the weeks of the enrollment period in which the ",
       ctx$one,
@@ -616,7 +642,7 @@ tteplan_osf_text <- function(
     character(1)
   )
   return(.osf_paragraphs(
-    .osf_numbered(items),
+    .osf_bullets(items),
     "Each outcome counts its first occurrence at or after time zero. The codes are listed under 'Code list'."
   ))
 }
@@ -657,7 +683,6 @@ tteplan_osf_text <- function(
 
 #' @noRd
 .osf_models <- function(ctx) {
-  ver <- as.character(utils::packageVersion("swereg"))
   return(.osf_paragraphs(
     paste0(
       "Each comparison is analysed separately, for each outcome and each horizon",
@@ -666,7 +691,7 @@ tteplan_osf_text <- function(
     ),
     paste0(
       "The analysis uses the R package swereg, version ",
-      ver,
+      ctx$swereg_version,
       " at registration. The version used will be reported with the results. swereg carries out sequential target trial emulation as its methods article describes (",
       .OSF_METHODS_URL,
       "). Any change to the method between registration and analysis will be recorded in the deviations log."
@@ -808,9 +833,9 @@ tteplan_osf_text <- function(
       "Each criterion is assessed in each week of the enrollment period. A look-back window counts the calendar weeks before the week assessed, not that week itself. 'At any time before baseline' means from the start of the data."
     ),
     "Inclusion criteria:",
-    .osf_numbered(incl),
+    .osf_bullets(incl),
     "Exclusion criteria:",
-    .osf_numbered(excl),
+    .osf_bullets(excl),
     .osf_sparse_rule(ctx),
     paste0(
       "No ",
@@ -845,7 +870,8 @@ tteplan_osf_text <- function(
   value <- ctx$spec[["min_expected_events_per_arm_per_year"]]
   k <- format(value, trim = TRUE, scientific = FALSE)
   first <- paste0(
-    "A prespecified reporting rule, the minimum-events rule, requires at least ",
+    ctx$rule_intro,
+    " requires at least ",
     k,
     " expected events per arm in each year of follow-up"
   )
@@ -1006,6 +1032,10 @@ tteplan_osf_text <- function(
 
 
 #' The codes of one or more variables, from the code registry
+#'
+#' A reader of the code list needs no regular expression, so the `^` that
+#' starts a code, or follows its `!`, is not printed. Any other pattern
+#' character is printed as it is.
 #' @noRd
 .osf_codes <- function(ctx, vars) {
   vars <- unlist(strsplit(as.character(unlist(vars)), "__", fixed = TRUE))
@@ -1021,6 +1051,8 @@ tteplan_osf_text <- function(
     },
     character(1)
   )
+  # Each code matches from its start, with or without the anchor "^".
+  out <- gsub("(^|, )(!?)\\^", "\\1\\2", out)
   return(paste(unique(out), collapse = "; "))
 }
 

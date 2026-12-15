@@ -28,11 +28,15 @@
 #' | `"s1"` | `$s1_generate_enrollments_and_ipw()` | `$save()`, then `$print_target_checklist()` |
 #' | `"s2"` | `$s2_generate_analysis_files_and_ipcw_pp()` | `$save()` |
 #' | `"s3"` | `$s3_analyze()` | `$results_summary()`, `$save()`, then `$print_target_checklist()` |
-#' | `"feasibility"` | `$s3_feasibility()` | `$save()` |
+#' | `"feasibility"` | `$s3_feasibility()` | `$save()`, then the feasibility documents of `$write_documents()` |
 #'
 #' Each call loads the plan from disk, and a Slurm job runs one stage per
 #' process. So every stage MUST save the plan. s2 stamps each ETT with its s2
 #' run, and s3 refuses an ETT without that stamp.
+#'
+#' The feasibility stage first removes the documents that an earlier run of the
+#' same spec version wrote. A document that fails gives one warning that names
+#' it, and the stage continues.
 #'
 #' Every element of `...` MUST carry a name. `tte_stage()` matches each name
 #' against the formals of the stage method, and forwards by name.
@@ -124,7 +128,12 @@ tte_stage <- function(stage, dir_tteplan, ...) {
       plan$print_target_checklist()
     },
     # The feasibility step stores its decisions in the plan, so it MUST save.
-    feasibility = plan$save()
+    # The documents come last: the workbook and the plan are then safe, and a
+    # document that fails gives a warning only.
+    feasibility = {
+      plan$save()
+      .tte_documents_auto(plan, "feasibility")
+    }
   )
   return(invisible(plan))
 }

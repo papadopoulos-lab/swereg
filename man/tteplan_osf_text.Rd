@@ -31,6 +31,11 @@ field, and the names are the OSF field headings: \verb{Study design},
 \verb{Data inclusion and exclusion}, \verb{Missing data}, \verb{Other planned analysis}
 and \verb{Code list}. \verb{Inference criteria} states the minimum-events rule
 from \code{min_expected_events_per_arm_per_year}.
+
+The text is made to be pasted into the OSF website, which shows plain
+text. Each list item is one line that starts with a hyphen. The text has
+no numbered list and no table. The code list prints a code without the
+\code{^} that starts it.
 }
 \description{
 Writes the text of each field of the OSF Preregistration form whose content

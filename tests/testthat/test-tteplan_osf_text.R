@@ -116,15 +116,15 @@ test_that("the fields are the OSF headings, in order", {
   expect_true(all(nzchar(osf)))
 })
 
-test_that("every exclusion criterion appears, numbered, with its window", {
+test_that("every exclusion criterion appears, on a hyphen line, with its window", {
   x <- osf_text(osf_write_spec())[["Data inclusion and exclusion"]]
-  expect_match(x, "1. Prior oophorectomy, at any time before baseline.", fixed = TRUE)
-  expect_match(x, "2. Recent anticoagulant, in the 2 years before baseline.", fixed = TRUE)
+  expect_match(x, "- Prior oophorectomy, at any time before baseline.", fixed = TRUE)
+  expect_match(x, "- Recent anticoagulant, in the 2 years before baseline.", fixed = TRUE)
 })
 
 test_that("a criterion shared by every comparison is stated once; an own one names its comparison", {
   x <- osf_text(osf_write_spec())[["Data inclusion and exclusion"]]
-  expect_match(x, "2. Trial entry in ISO years 2012 to 2018.\n3. In comparison 1", fixed = TRUE)
+  expect_match(x, "- Trial entry in ISO years 2012 to 2018.\n- In comparison 1", fixed = TRUE)
   expect_match(x, "In comparison 1 (Drug A versus Drug B) only: Age 50 to 59 years.", fixed = TRUE)
   expect_match(x, "In comparison 2 (Drug C versus Drug D) only: Age 50 to 69 years.", fixed = TRUE)
   expect_identical(lengths(regmatches(x, gregexpr("ISO years 2012 to 2018", x))), 1L)
@@ -174,7 +174,7 @@ test_that("calendar time is in the censoring weights and not in the treatment we
 
 test_that("comparisons are numbered, never named by enrollment id, and carry the description", {
   x <- osf_text(osf_write_spec())[["Measured variables/Exposures"]]
-  expect_match(x, "1. Drug A versus Drug B.\n2. Drug C versus Drug D. Drug C includes the depot form.", fixed = TRUE)
+  expect_match(x, "- Comparison 1: Drug A versus Drug B.\n- Comparison 2: Drug C versus Drug D. Drug C includes the depot form.", fixed = TRUE)
   expect_false(grepl("\\b0[12]\\b", x))
 })
 

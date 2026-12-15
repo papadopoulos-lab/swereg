@@ -2,7 +2,7 @@
 # TTEPlan R6 class
 # =============================================================================
 # This file holds the class definition, its fields, the lifecycle methods and
-# the path active bindings. Six sibling files carry the rest of the class
+# the path active bindings. Seven sibling files carry the rest of the class
 # through $set():
 #
 #   r6_tteplan_print.R      print() and print_spec_summary()
@@ -12,6 +12,8 @@
 #   r6_tteplan_results.R    the stored-result accessors
 #   r6_tteplan_export.R     export_tables() and export(). The two exhibit
 #                           producers are in tteplan_export_figure.R.
+#   r6_tteplan_documents.R  write_documents(). The text of each document is
+#                           in the tteplan_documents*.R files.
 #
 # The standalone helpers and the spec functions moved to the tteplan_*.R files.
 # =============================================================================
@@ -61,6 +63,7 @@ filename_spec <- function(version) sprintf("spec_%s.yaml", version)
 #'   \item{`$enrollment_spec(i)`}{Extract the i-th enrollment spec as a list with design, age_range, etc.}
 #'   \item{`$s1_generate_enrollments_and_ipw(...)`}{Run Loop 1: skeleton files to trial panels + IPW.}
 #'   \item{`$s2_generate_analysis_files_and_ipcw_pp(...)`}{Run Loop 2: per-ETT IPCW-PP + analysis file generation.}
+#'   \item{`$write_documents(stage)`}{Write the study documents of one stage, such as the OSF preregistration form, from the stored plan. Returns the paths.}
 #' }
 #'
 #' @examples
