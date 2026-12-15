@@ -8,7 +8,7 @@ estimates. It covers the epidemiological rationale and the R6 and
 subprocess mechanics together. Read it from the top down.
 
 For the methodological mapping to reference papers (Hernán 2008/2016,
-Danaei 2013, Caniglia 2023, Cashin 2025) see
+Danaei 2013, Caniglia 2023, Cashin 2025) see Section 2 of
 [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md).
 For a one-page glossary of the terms used in this vignette see
 [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md).
@@ -123,9 +123,9 @@ comparator when all of those weeks hold `FALSE`. swereg drops the
 remaining weeks first, so an `NA` week does not stop a comparator
 classification. A candidate person-trial with no such week is ineligible
 for that trial, and enters neither arm. See
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md),
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md),
 section 1.3 (Assignment procedures), for the full statement of that
-rule. The draw needs less computation than full cloning.
+rule. The draw needs less computation than full cloning. Section 2.3 of
 [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 describes the trade-offs.
 
@@ -514,7 +514,7 @@ dominate TTE studies, the quasi-Poisson IRR is a close approximation to
 a flexible-baseline Cox model (Thompson 1977). Its time terms are
 flex(`tstart`), the time since time zero, and
 flex(`enrollment_period_id`), the trial.
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 section 1.8.9, “Time terms”, defines flex().
 
 #### Heterogeneity across trials
@@ -616,11 +616,11 @@ carries it.
 
 `$s3_feasibility()` runs after s2 and before s3. It applies the
 minimum-events rule of
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-to the per-protocol estimand of each ETT, and it fits no outcome model.
-The intention-to-treat estimand follows the per-protocol decision. Use
-it to choose the comparisons and the horizons before you register the
-study.
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md),
+section 1.8.6, to the per-protocol estimand of each ETT, and it fits no
+outcome model. The intention-to-treat estimand follows the per-protocol
+decision. Use it to choose the comparisons and the horizons before you
+register the study.
 
 ``` r
 plan$s3_feasibility(n_workers = 4L)
@@ -690,7 +690,7 @@ arm keeps. For each comparison and arm, `N (ITT)` counts the
 person-trials still observed and `N (PP)` those still on protocol. The
 sheet shows weeks 13 and 26 and every multiple of 52, up to the last
 follow-up week of the raw panel. Section 1.8.5 of
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 defines the counts.
 
 Minimum events and Longest reportable hold one row per comparison and
@@ -826,7 +826,7 @@ For further reading:
   how swereg builds and incrementally rebuilds the skeleton files that a
   `TTEPlan` consumes.
 - [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md):
-  mapping to reference papers.
+  estimators, reference papers and validation.
 - [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md):
   one-page glossary.
 - [`?TTEPlan`](https://papadopoulos-lab.github.io/swereg/reference/TTEPlan.md),

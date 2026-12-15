@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Target trial emulation nomenclature • swereg</title>
+<title>TTE nomenclature • swereg</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -17,7 +17,7 @@
 <link href="../deps/Newsreader-0.4.10/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Target trial emulation nomenclature">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="TTE nomenclature">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.41</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,11 +52,13 @@
     <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
     <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">Target trial emulation nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: mapping to reference papers</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods.html">TTE methods: manuscript and statistical analysis plan text</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
     <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
@@ -91,7 +93,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Target trial emulation nomenclature</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>TTE nomenclature</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/vignettes/tte-nomenclature.Rmd" class="external-link"><code>vignettes/tte-nomenclature.Rmd</code></a></small>
@@ -194,8 +196,8 @@ inside the interval.</td>
 </tr>
 </tbody>
 </table>
-<p><code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> section 1.8.9 states which axes
-each model holds, and why.</p>
+<p><code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> section 1.8.9 states which
+axes each model holds, and why.</p>
 </div>
 <div class="section level2">
 <h2 id="classes">Classes<a class="anchor" aria-label="anchor" href="#classes"></a>
@@ -528,14 +530,15 @@ intention-to-treat via <code>$irr(weight_col = "ipw_trunc")</code>,
 reported side by side (and as separate forest plots) in the exported
 tables. It also repeats each estimand on its untruncated weight,
 <code>analysis_weight_pp</code> and <code>ipw</code>, as the sensitivity
-analysis of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> section 1.9.</p>
+analysis of <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> section 1.9.</p>
 </div>
 <div class="section level2">
 <h2 id="minimum-events-rule">Minimum-events rule<a class="anchor" aria-label="anchor" href="#minimum-events-rule"></a>
 </h2>
 <p>The flat key <code>min_expected_events_per_arm_per_year</code> of the
-specification sets the threshold. <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>
-section 1.8.6 states the rule.</p>
+specification sets the threshold.
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> section 1.8.6 states the
+rule.</p>
 <table class="table">
 <colgroup>
 <col width="40%">
@@ -631,8 +634,8 @@ initiation as a deviation. It requires cloning, censoring and weighting
 <code>period_width</code> gives slack only for the timing of initiation
 inside the enrollment period. Deviation after time zero censors
 per-protocol follow-up at the start of the first discordant week beyond
-the arm’s tolerance. See <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> for
-the same statement, mapped to the reference papers.</p>
+the arm’s tolerance. See <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>
+section 2.3 for the same statement, mapped to the reference papers.</p>
 <p>Set <code>period_width = 1</code> when the protocol defines treatment
 at a single time point. Set it wider when initiation is gradual.</p>
 <p>Enrollment period boundaries are anchored to a fixed calendar origin,

@@ -541,7 +541,7 @@ For next steps:
   how `TTEDesign`, `TTEEnrollment`, and `TTEPlan` work together during
   Loop 1 and Loop 2.
 - [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md):
-  mapping to reference papers.
+  estimators, reference papers and validation.
 - [`?CandidatePath`](https://papadopoulos-lab.github.io/swereg/reference/CandidatePath.md),
   [`?RegistryStudy`](https://papadopoulos-lab.github.io/swereg/reference/RegistryStudy.md),
   [`?Skeleton`](https://papadopoulos-lab.github.io/swereg/reference/Skeleton.md),

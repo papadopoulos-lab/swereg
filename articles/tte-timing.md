@@ -390,7 +390,7 @@ variable. It attaches no comparator to an intervention individual, so it
 forms no matched set. swereg adjusts for the remaining measured
 covariates afterwards, with inverse probability of treatment weights
 fitted on the confounders read at the recruiting week.
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 states that weight model in section 1.8.1 (Treatment weights).
 
 Qualification runs after the arm classification and before the draw. It
@@ -747,7 +747,7 @@ trial$time_zero_deviation[,
 SWITCH’s last row carries `censor_deviation = 1`. ZERO has no row, and
 the record counts her as the one intervention person-trial that deviates
 at time zero.
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 section 1.8.2 states the three models and the rows each one fits on.
 
 ZERO is in the enrolled set and in the intention-to-treat analysis, but
@@ -871,7 +871,9 @@ probability weighting.”
 
 - [`vignette("tte-workflow")`](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md)
   for the pipeline that runs this.
-- [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  for the statistical analysis plan and the validation evidence.
+- [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
+  for the estimator specification and the validation evidence.
+- [`vignette("tte-methods-sap")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.md)
+  for the manuscript methods and the SAP.
 - [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md)
   for the vocabulary and the file layout.

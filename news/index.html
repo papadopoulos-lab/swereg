@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.41</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -30,11 +30,13 @@
     <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
     <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">Target trial emulation nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: mapping to reference papers</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods.html">TTE methods: manuscript and statistical analysis plan text</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
     <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
@@ -65,6 +67,24 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="27.3.41" id="swereg-27341">swereg 27.3.41<a class="anchor" aria-label="anchor" href="#swereg-27341"></a></h2>
+<div class="section level3">
+<h3 id="documentation-27-3-41">Documentation<a class="anchor" aria-label="anchor" href="#documentation-27-3-41"></a></h3>
+<ul><li>
+<strong>The TTE articles have a new layout.</strong> The “TTE reference” menu holds <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code>, <code><a href="../articles/tte-timing.html">vignette("tte-timing")</a></code> and <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>. The new “TTE writing” menu holds <code><a href="../articles/tte-preregistration.html">vignette("tte-preregistration")</a></code> and <code><a href="../articles/tte-methods-sap.html">vignette("tte-methods-sap")</a></code>.</li>
+<li>
+<strong><code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> replaces <code>vignette("tte-methods")</code>.</strong> It holds the estimator specification, the mapping to the reference papers, the validation evidence and the implementation mapping. The site redirects <code>articles/tte-methods.html</code> to it.</li>
+<li>
+<strong>The new <code><a href="../articles/tte-methods-sap.html">vignette("tte-methods-sap")</a></code> holds the manuscript methods and the statistical analysis plan (SAP).</strong> The SAP part lists the values each protocol states, and a checklist after Gamble et al. (2017).</li>
+<li><strong>The estimator specification adds section 1.11, Negative control exposures, and section 1.12, Software.</strong></li>
+</ul></div>
+<div class="section level3">
+<h3 id="changes-27-3-41">Changes<a class="anchor" aria-label="anchor" href="#changes-27-3-41"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> links <code>articles/tte-methodology.html</code>.</strong> Before, it linked <code>articles/tte-methods.html</code>.</li>
+</ul></div>
+</div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="27.3.40" id="swereg-27340">swereg 27.3.40<a class="anchor" aria-label="anchor" href="#swereg-27340"></a></h2>
 <div class="section level3">
 <h3 id="new-features-27-3-40">New features<a class="anchor" aria-label="anchor" href="#new-features-27-3-40"></a></h3>
@@ -82,7 +102,7 @@
 <div class="section level3">
 <h3 id="documentation-27-3-39">Documentation<a class="anchor" aria-label="anchor" href="#documentation-27-3-39"></a></h3>
 <ul><li>
-<strong>The weighting paragraph of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> names the comparator sample of each trial.</strong> Before, it stated a comparator count per intervention person-trial, but the draw takes one sample per trial and forms no matched sets.</li>
+<strong>The weighting paragraph of <code>vignette("tte-methods")</code> names the comparator sample of each trial.</strong> Before, it stated a comparator count per intervention person-trial, but the draw takes one sample per trial and forms no matched sets.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -122,7 +142,7 @@
 <h2 class="pkg-version" data-toc-text="27.3.34" id="swereg-27334">swereg 27.3.34<a class="anchor" aria-label="anchor" href="#swereg-27334"></a></h2>
 <div class="section level3">
 <h3 id="documentation-27-3-34">Documentation<a class="anchor" aria-label="anchor" href="#documentation-27-3-34"></a></h3>
-<ul><li>The manuscript methods text in <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> now defines the trial index and the person-trial, names the population that the treatment weights target and the models that calendar time enters, and adds a paragraph on negative control exposures. Rates and risk differences now share one placeholder denominator, <code>[denominator]</code>.</li>
+<ul><li>The manuscript methods text in <code>vignette("tte-methods")</code> now defines the trial index and the person-trial, names the population that the treatment weights target and the models that calendar time enters, and adds a paragraph on negative control exposures. Rates and risk differences now share one placeholder denominator, <code>[denominator]</code>.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="reporting-27-3-34">Reporting<a class="anchor" aria-label="anchor" href="#reporting-27-3-34"></a></h3>
@@ -358,7 +378,7 @@
 <ul><li>
 <strong>Filter the intention-to-treat rows on <code>estimand</code> and <code>weights</code>.</strong> The 27.2.4 entry says to filter on <code>estimand == "itt"</code> alone. That filter now returns both weightings, so use <code>estimand == "itt" &amp; weights == "truncated"</code> for the primary estimate.</li>
 <li>
-<strong>The vignettes and <code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> describe both estimands on both weights.</strong> <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>, <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> and <code><a href="../articles/tte-preregistration.html">vignette("tte-preregistration")</a></code> no longer state that only the per-protocol analysis is repeated with untruncated weights.</li>
+<strong>The vignettes and <code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> describe both estimands on both weights.</strong> <code>vignette("tte-methods")</code>, <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> and <code><a href="../articles/tte-preregistration.html">vignette("tte-preregistration")</a></code> no longer state that only the per-protocol analysis is repeated with untruncated weights.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -553,7 +573,7 @@
 <ul><li>
 <strong>A custom <code>impute_fn</code> MUST fit on the baseline rows only (<code>tstart == 0</code>).</strong> s1 can build panels to the feasibility horizon.</li>
 <li>
-<strong><code><a href="../articles/tte-spec-schema.html">vignette("tte-spec-schema")</a></code> documents <code>feasibility_follow_up_weeks</code>.</strong> <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> says that the writers stop on a stored result with no horizon record.</li>
+<strong><code><a href="../articles/tte-spec-schema.html">vignette("tte-spec-schema")</a></code> documents <code>feasibility_follow_up_weeks</code>.</strong> <code>vignette("tte-methods")</code> says that the writers stop on a stored result with no horizon record.</li>
 <li>The protocol-table line for a threshold of 0 is two sentences. <code>$reload_spec()</code> names <code>min_expected_events_per_arm_per_year</code>, and <code><a href="../reference/default_n_workers.html">default_n_workers()</a></code> names the <code>feasibility</code> stage.</li>
 </ul></div>
 <div class="section level3">
@@ -582,7 +602,7 @@
 <div class="section level3">
 <h3 id="documentation-27-3-7">Documentation<a class="anchor" aria-label="anchor" href="#documentation-27-3-7"></a></h3>
 <ul><li>
-<strong>Section 1 of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> names no code, so it can be copied whole into a supplement.</strong> Section 4 now holds the column names, spec keys, methods, files, workbook labels and pipeline steps that Section 1 named, and the note on stored enrollments and plans.</li>
+<strong>Section 1 of <code>vignette("tte-methods")</code> names no code, so it can be copied whole into a supplement.</strong> Section 4 now holds the column names, spec keys, methods, files, workbook labels and pipeline steps that Section 1 named, and the note on stored enrollments and plans.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -590,7 +610,7 @@
 <div class="section level3">
 <h3 id="documentation-27-3-6">Documentation<a class="anchor" aria-label="anchor" href="#documentation-27-3-6"></a></h3>
 <ul><li>
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> and <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> say which year a boundary week belongs to: an event at exactly week 52 is in the first year, so in whole weeks the years are weeks 1 to 52 and weeks 53 to 104.</li>
+<code>vignette("tte-methods")</code> and <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> say which year a boundary week belongs to: an event at exactly week 52 is in the first year, so in whole weeks the years are weeks 1 to 52 and weeks 53 to 104.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -682,7 +702,7 @@
 <ul><li>
 <strong><code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> says that each enrollment period opens one trial in each comparison</strong>, when the spec has more than one comparison. It said “one trial”, which is false for a study with several comparisons.</li>
 <li>
-<strong>The minimum-events text of <code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> says that the survival curve is still reported</strong> for a withheld estimand, as <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> states.</li>
+<strong>The minimum-events text of <code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> says that the survival curve is still reported</strong> for a withheld estimand, as <code>vignette("tte-methods")</code> states.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -717,7 +737,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="documentation-27-2-15">Documentation<a class="anchor" aria-label="anchor" href="#documentation-27-2-15"></a></h3>
-<ul><li><strong>The OSF Inference criteria field, TARGET item 6h, the protocol table and <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> say that the expected events are computed under the null.</strong></li>
+<ul><li><strong>The OSF Inference criteria field, TARGET item 6h, the protocol table and <code>vignette("tte-methods")</code> say that the expected events are computed under the null.</strong></li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -755,7 +775,7 @@
 <div class="section level3">
 <h3 id="documentation-27-2-14">Documentation<a class="anchor" aria-label="anchor" href="#documentation-27-2-14"></a></h3>
 <ul><li>
-<strong><code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> states the horizon rule in sections 1.6, 1.8.5 and 1.8.6 and in the manuscript methods.</strong> The text says that the rule depends on the observed events and does not guarantee precision.</li>
+<strong><code>vignette("tte-methods")</code> states the horizon rule in sections 1.6, 1.8.5 and 1.8.6 and in the manuscript methods.</strong> The text says that the rule depends on the observed events and does not guarantee precision.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -829,7 +849,7 @@
 <div class="section level3">
 <h3 id="documentation-27-2-7">Documentation<a class="anchor" aria-label="anchor" href="#documentation-27-2-7"></a></h3>
 <ul><li>
-<strong><code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> and <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> cite Cole and Hernán (2008) for the truncation at the 1st and 99th percentiles.</strong> Both cited Danaei et al. (2013), who truncated the stabilised weights at a maximum of 10.</li>
+<strong><code>vignette("tte-methods")</code> and <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> cite Cole and Hernán (2008) for the truncation at the 1st and 99th percentiles.</strong> Both cited Danaei et al. (2013), who truncated the stabilised weights at a maximum of 10.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -885,7 +905,7 @@
 <div class="section level3">
 <h3 id="documentation-27-2-4">Documentation<a class="anchor" aria-label="anchor" href="#documentation-27-2-4"></a></h3>
 <ul><li>
-<strong>The <code>$get_baselines()</code>, <code>$get_matching()</code> and <code>$get_estimates()</code> help pages, <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> and <code><a href="../articles/tte-timing.html">vignette("tte-timing")</a></code> state that the per-protocol analysis set omits the person-trials that deviate at time zero.</strong> The intention-to-treat analysis keeps them, and the time-zero censoring factor is fitted on them.</li>
+<strong>The <code>$get_baselines()</code>, <code>$get_matching()</code> and <code>$get_estimates()</code> help pages, <code>vignette("tte-methods")</code> and <code><a href="../articles/tte-timing.html">vignette("tte-timing")</a></code> state that the per-protocol analysis set omits the person-trials that deviate at time zero.</strong> The intention-to-treat analysis keeps them, and the time-zero censoring factor is fitted on them.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1022,10 +1042,10 @@
 <li>
 <strong>The validation evidence holds the ITT design limits of s3 and s4 in <code>$itt_design_limit</code> (<a href="https://github.com/papadopoulos-lab/swereg/issues/55" class="external-link">#55</a>).</strong> <code>vignettes/validation-claims.R</code> reads them there and stops when they are absent. Before, it hard-coded them.</li>
 <li>
-<strong>The evidence keeps its s3 ITT coverage row (<a href="https://github.com/papadopoulos-lab/swereg/issues/55" class="external-link">#55</a>).</strong> The <a href="https://github.com/papadopoulos-lab/swereg/issues/55" class="external-link">#55</a> item said that the vignette no longer claims it. That was wrong: Table 15 and the claim <code>coverage_itt_s3_design</code> of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> read the row.</li>
+<strong>The evidence keeps its s3 ITT coverage row (<a href="https://github.com/papadopoulos-lab/swereg/issues/55" class="external-link">#55</a>).</strong> The <a href="https://github.com/papadopoulos-lab/swereg/issues/55" class="external-link">#55</a> item said that the vignette no longer claims it. That was wrong: Table 15 and the claim <code>coverage_itt_s3_design</code> of <code>vignette("tte-methods")</code> read the row.</li>
 <li>
 <strong>The fast validation tier gains an s1 per-protocol cell built by <code>enroll()</code> from weekly rows (<a href="https://github.com/papadopoulos-lab/swereg/issues/55" class="external-link">#55</a>).</strong> It checks the weekly deviation boundary of each person-trial against the simulated treatment. It also checks that its estimates equal those of the panel that the other cells build, to 1e-6. Before, every fast-tier panel used the fallback read of <code>s5_prepare_outcome()</code>.</li>
-<li><strong>Section 3 of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> has no sentence over 25 words, and section 1.8.9 cites the rank example once (<a href="https://github.com/papadopoulos-lab/swereg/issues/55" class="external-link">#55</a>).</strong></li>
+<li><strong>Section 3 of <code>vignette("tte-methods")</code> has no sentence over 25 words, and section 1.8.9 cites the rank example once (<a href="https://github.com/papadopoulos-lab/swereg/issues/55" class="external-link">#55</a>).</strong></li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1082,7 +1102,7 @@
 <ul><li><p><strong>Per-protocol estimates change.</strong> The deviation week leaves per-protocol follow-up, and the censoring weight changes to three models fitted on new risk sets. The entries below and under “Bug fixes” give each change.</p></li>
 <li><p><strong>The per-protocol censoring weight is the product of three models in each arm: loss to follow-up, protocol deviation, and protocol deviation at time zero.</strong> Before, one model covered both causes. The time-zero model is a logistic model on the baseline confounders, fitted on every person-trial, including those with no follow-up. The columns <code>ipcw_pp_loss</code>, <code>ipcw_pp_deviation</code> and <code>ipcw_pp_time_zero</code> hold the three factors.</p></li>
 <li>
-<p><strong>The outcome models now adjust for the trial and the time since time zero, and the censoring models change with them.</strong> Before, the outcome models read <code>trial_id</code>, which on a follow-up row is the calendar period of that row and not the trial. Danaei 2013, Caniglia 2023 and the TrialEmulation package adjust the outcome model for the trial and the follow-up time. Every IRR, subgroup IRR, effect-modification test, heterogeneity test and censoring weight can change. The offset <code>offset(log(person_weeks))</code>, the family, the engine and the stratification by arm are unchanged. Section 1.8.9 of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> gives the reason for each term.</p>
+<p><strong>The outcome models now adjust for the trial and the time since time zero, and the censoring models change with them.</strong> Before, the outcome models read <code>trial_id</code>, which on a follow-up row is the calendar period of that row and not the trial. Danaei 2013, Caniglia 2023 and the TrialEmulation package adjust the outcome model for the trial and the follow-up time. Every IRR, subgroup IRR, effect-modification test, heterogeneity test and censoring weight can change. The offset <code>offset(log(person_weeks))</code>, the family, the engine and the stratification by arm are unchanged. Section 1.8.9 of <code>vignette("tte-methods")</code> gives the reason for each term.</p>
 <table class="table"><colgroup><col width="33%"><col width="33%"><col width="33%"></colgroup><thead><tr><th align="left">Model</th>
 <th align="left">Time terms in 26.15.0</th>
 <th align="left">Time terms in 27.1.1</th>
@@ -1158,15 +1178,15 @@
 <li>
 <strong>Two tests fail when the validation evidence is stale.</strong> One fails when <code>$meta$swereg</code> differs from the DESCRIPTION version, and it always runs. The other runs in the full tier and fails when <code>$meta$estimator_hash</code> differs from the md5 of the six estimator source files.</li>
 <li>
-<strong>Each validation claim of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> is a named predicate in <code>vignettes/validation-claims.R</code>.</strong> The vignette stops building when a claim is false, and <code>test-vignette-claims.R</code> checks every predicate against the shipped evidence.</li>
+<strong>Each validation claim of <code>vignette("tte-methods")</code> is a named predicate in <code>vignettes/validation-claims.R</code>.</strong> The vignette stops building when a claim is false, and <code>test-vignette-claims.R</code> checks every predicate against the shipped evidence.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="documentation-27-1-1">Documentation<a class="anchor" aria-label="anchor" href="#documentation-27-1-1"></a></h3>
 <ul><li>
-<strong><code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> has a new subsection, 1.8.9 “Time terms”.</strong> It names the three time axes and the two axes that each model uses, gives the reason for each choice, and has three figures.</li>
+<strong><code>vignette("tte-methods")</code> has a new subsection, 1.8.9 “Time terms”.</strong> It names the three time axes and the two axes that each model uses, gives the reason for each choice, and has three figures.</li>
 <li><strong><code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code>, <code><a href="../articles/tte-timing.html">vignette("tte-timing")</a></code> and <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> use <code>period_id</code> and <code>enrollment_period_id</code>.</strong></li>
 <li>
-<strong>The validation evidence in <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> is regenerated with swereg 27.1.1.</strong> It came from swereg 26.7.4. Section 3 adds the risk difference at horizons 5, 10 and 20 against the exact truths, with its bootstrap coverage.</li>
+<strong>The validation evidence in <code>vignette("tte-methods")</code> is regenerated with swereg 27.1.1.</strong> It came from swereg 26.7.4. Section 3 adds the risk difference at horizons 5, 10 and 20 against the exact truths, with its bootstrap coverage.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1217,10 +1237,10 @@
 <div class="section level3">
 <h3 id="documentation-26-15-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-26-15-0"></a></h3>
 <ul><li>
-<strong><code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> follows the step-3 protocol.</strong> Section 1 opens with the values the protocol must state, follows TARGET items 6a to 6h in order, and holds no code.</li>
+<strong><code>vignette("tte-methods")</code> follows the step-3 protocol.</strong> Section 1 opens with the values the protocol must state, follows TARGET items 6a to 6h in order, and holds no code.</li>
 <li>
 <strong>The help pages, the vignettes and the generated text use one vocabulary: enrollment period, follow-up interval and time zero.</strong> “Landmark” is now a defined term: time zero is a landmark.</li>
-<li><strong>The cross-references between the vignettes point to the renumbered sections of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>.</strong></li>
+<li><strong>The cross-references between the vignettes point to the renumbered sections of <code>vignette("tte-methods")</code>.</strong></li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1312,9 +1332,9 @@
 <h2 class="pkg-version" data-toc-text="26.11.1" id="swereg-26111">swereg 26.11.1<a class="anchor" aria-label="anchor" href="#swereg-26111"></a></h2>
 <div class="section level3">
 <h3 id="documentation-26-11-1">Documentation<a class="anchor" aria-label="anchor" href="#documentation-26-11-1"></a></h3>
-<ul><li><p><strong>The TTE methods text now covers the risk difference and the number needed to treat.</strong> <code>$s3_analyze()</code> has computed both for every ETT, but <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> described only the incidence rate ratio, so a methods section written from it left them out. Section 1.2 defines the absolute estimand and states that the risk is cause-specific: death and the end of observation censor follow-up, and there is no competing-risk model. Section 1.7 gives the weighted discrete-time survival estimator. Section 1.8 gives the person-level percentile bootstrap, the missing interval for an arm with no event, and the rule for the interval of the number needed to treat. Section 1.11 lists the two limitations, and Section 2 carries the same in manuscript prose. <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> has a new row in its outcome-model table (<a href="https://github.com/papadopoulos-lab/swereg/issues/50" class="external-link">#50</a>).</p></li>
+<ul><li><p><strong>The TTE methods text now covers the risk difference and the number needed to treat.</strong> <code>$s3_analyze()</code> has computed both for every ETT, but <code>vignette("tte-methods")</code> described only the incidence rate ratio, so a methods section written from it left them out. Section 1.2 defines the absolute estimand and states that the risk is cause-specific: death and the end of observation censor follow-up, and there is no competing-risk model. Section 1.7 gives the weighted discrete-time survival estimator. Section 1.8 gives the person-level percentile bootstrap, the missing interval for an arm with no event, and the rule for the interval of the number needed to treat. Section 1.11 lists the two limitations, and Section 2 carries the same in manuscript prose. <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> has a new row in its outcome-model table (<a href="https://github.com/papadopoulos-lab/swereg/issues/50" class="external-link">#50</a>).</p></li>
 <li><p><strong>The TARGET checklist names the absolute scale.</strong> Item 6h now describes the risk difference, its bootstrap interval at the study’s confidence level, and the number needed to treat. Item 13 names <code>$risk_difference()</code> beside <code>$irr()</code>.</p></li>
-<li><p><strong>Plainer wording in <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>.</strong> The introduction and Sections 1.2, 1.6, 1.8, 2 and 4 are rewritten in shorter sentences, without em dashes.</p></li>
+<li><p><strong>Plainer wording in <code>vignette("tte-methods")</code>.</strong> The introduction and Sections 1.2, 1.6, 1.8, 2 and 4 are rewritten in shorter sentences, without em dashes.</p></li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1489,7 +1509,7 @@
 <div class="section level3">
 <h3 id="documentation-26-10-17">Documentation<a class="anchor" aria-label="anchor" href="#documentation-26-10-17"></a></h3>
 <ul><li><p><strong>Two vignettes named methods that do not exist.</strong> <code><a href="../articles/tte-workflow.html">vignette("tte-workflow")</a></code> and <code><a href="../articles/r6-class-overview.html">vignette("r6-class-overview")</a></code> still listed <code>$s1_collapse()</code>, <code>$s2_impute_confounders()</code>, <code>$s3_ipw()</code>, <code>$s4_truncate_weights()</code> and <code>$s5_prepare_for_analysis()</code>, and called the imputation multiple. Both now name the shipped methods and the single hot-deck. <code><a href="../articles/r6-class-overview.html">vignette("r6-class-overview")</a></code> also claimed that a skipped stage errors. <code>$s2_ipw()</code> before <code>$s1_impute_confounders()</code> leaves <code>ipw</code> as <code>NA</code> on the person-trials it could not fit.</p></li>
-<li><p><strong>The TARGET checklist described the imputation and said nothing about the fill.</strong> Item 7a-h paragraph 6g and item 11 now describe single hot-deck imputation at trial entry, carry-forward through follow-up, and <code><a href="../reference/tteenrollment_fill_summary.html">tteenrollment_fill_summary()</a></code>. <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> sections 1.4, 1.5, 1.8 and 1.11 and the SAP-to-code table say the same.</p></li>
+<li><p><strong>The TARGET checklist described the imputation and said nothing about the fill.</strong> Item 7a-h paragraph 6g and item 11 now describe single hot-deck imputation at trial entry, carry-forward through follow-up, and <code><a href="../reference/tteenrollment_fill_summary.html">tteenrollment_fill_summary()</a></code>. <code>vignette("tte-methods")</code> sections 1.4, 1.5, 1.8 and 1.11 and the SAP-to-code table say the same.</p></li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1742,11 +1762,11 @@
 <div class="section level3">
 <h3 id="documentation-26-10-1">Documentation<a class="anchor" aria-label="anchor" href="#documentation-26-10-1"></a></h3>
 <ul><li>
-<strong>The TTE vignettes describe current behaviour only.</strong> Three passages narrated a superseded implementation instead of the one that ships. <code><a href="../articles/tte-timing.html">vignette("tte-timing")</a></code> states that <code>enroll()</code> reads the weekly <code>time_treatment_var</code> sequence, and that neither follow-up end is rounded to a band boundary. <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> and <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> state what the band width trades, with no reference to an earlier design.</li>
+<strong>The TTE vignettes describe current behaviour only.</strong> Three passages narrated a superseded implementation instead of the one that ships. <code><a href="../articles/tte-timing.html">vignette("tte-timing")</a></code> states that <code>enroll()</code> reads the weekly <code>time_treatment_var</code> sequence, and that neither follow-up end is rounded to a band boundary. <code>vignette("tte-methods")</code> and <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> state what the band width trades, with no reference to an earlier design.</li>
 <li>
-<strong><code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> section 1.1 carries a worked example of the eligible-week filter.</strong> A table follows one person through a four-week band, and shows why a lifetime washout on both arms assigns that person to the treatment that person started first. It also states the one case a shared exposure column cannot record: both treatments covered in the same week. Behaviour is unchanged.</li>
+<strong><code>vignette("tte-methods")</code> section 1.1 carries a worked example of the eligible-week filter.</strong> A table follows one person through a four-week band, and shows why a lifetime washout on both arms assigns that person to the treatment that person started first. It also states the one case a shared exposure column cannot record: both treatments covered in the same week. Behaviour is unchanged.</li>
 <li>
-<strong><code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> section 4.2 “Provenance notes” is removed.</strong> It restated the 26.7.3 event-priority change and the <code>admin_censor_var</code> error. This file records both under swereg 26.7.3, in more detail. Section 4.3 is renumbered to 4.2.</li>
+<strong><code>vignette("tte-methods")</code> section 4.2 “Provenance notes” is removed.</strong> It restated the 26.7.3 event-priority change and the <code>admin_censor_var</code> error. This file records both under swereg 26.7.3, in more detail. Section 4.3 is renumbered to 4.2.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1846,7 +1866,7 @@
 <li>
 <strong><code>estimate_ipcw_pp_with_gam = FALSE</code> fits a spline of the band start.</strong> It fits <code>splines::ns(tstart, df = 3)</code> at four or more distinct starts, a factor at two or three, and no time term at one. It fitted a linear term before.</li>
 <li>A zero-width row stays out of the offset, because <code>log(0)</code> is <code>-Inf</code>. It holds no person-time, so nothing can censor it, and its uncensoring probability is 1.</li>
-</ul><p><code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> section 1.5 states the model and the weight.</p>
+</ul><p><code>vignette("tte-methods")</code> section 1.5 states the model and the weight.</p>
 </div>
 <div class="section level3">
 <h3 id="an-enrollment-declares-how-observation-is-encoded-26-9-0">An enrollment declares how observation is encoded<a class="anchor" aria-label="anchor" href="#an-enrollment-declares-how-observation-is-encoded-26-9-0"></a></h3>
@@ -2095,7 +2115,7 @@
 </div>
 <div class="section level3">
 <h3 id="documentation-examples-and-shipped-data-26-8-21">Documentation, examples and shipped data<a class="anchor" aria-label="anchor" href="#documentation-examples-and-shipped-data-26-8-21"></a></h3>
-<ul><li>The vignettes state the mixed-band classification rule precisely. <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>, <code><a href="../articles/tte-workflow.html">vignette("tte-workflow")</a></code> and <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> say which weeks of a band the rule reads, and which it drops. <code>TTEEnrollment</code> gains a Baseline treatment section that states the same rule, and <code>$print_target_checklist()</code> states it too.</li>
+<ul><li>The vignettes state the mixed-band classification rule precisely. <code>vignette("tte-methods")</code>, <code><a href="../articles/tte-workflow.html">vignette("tte-workflow")</a></code> and <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> say which weeks of a band the rule reads, and which it drops. <code>TTEEnrollment</code> gains a Baseline treatment section that states the same rule, and <code>$print_target_checklist()</code> states it too.</li>
 <li>The grace-period wording agrees across every statement. swereg implements no grace period. <code>period_width</code> gives within-band slack for the timing of initiation at enrollment, and nothing else. Deviation after the entry band censors per-protocol follow-up. <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> called <code>period_width</code> a grace period before, and the checklist that <code>$print_target_checklist()</code> prints made the same claim.</li>
 <li>
 <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> records that band boundaries are anchored to a fixed calendar origin, and not to the first week of a study.</li>
@@ -2997,7 +3017,7 @@
 <div class="section level3">
 <h3 id="documentation-26-7-4">Documentation<a class="anchor" aria-label="anchor" href="#documentation-26-7-4"></a></h3>
 <ul><li>
-<strong><code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> restructured so the SAP reads like a SAP.</strong> Section 2 (statistical analysis plan) is now implementation-agnostic: function names, argument names, option names, and test-file paths have been moved out of the SAP prose into a new Section 4 (“Implementation mapping”), which tabulates SAP step -&gt; code (function/argument/option), records estimator-behaviour provenance (the 26.7.3 event-priority change, the <code>admin_censor_var</code> error), and maps each validation layer to its test file and opt-in environment variable.</li>
+<strong><code>vignette("tte-methods")</code> restructured so the SAP reads like a SAP.</strong> Section 2 (statistical analysis plan) is now implementation-agnostic: function names, argument names, option names, and test-file paths have been moved out of the SAP prose into a new Section 4 (“Implementation mapping”), which tabulates SAP step -&gt; code (function/argument/option), records estimator-behaviour provenance (the 26.7.3 event-priority change, the <code>admin_censor_var</code> error), and maps each validation layer to its test file and opt-in environment variable.</li>
 <li>
 <strong>Validation evidence is now hard numbers, not prose claims.</strong> Section 3 renders 17 tables and 6 figures from a committed results artifact (<code>vignettes/tte-validation-evidence.rds</code>) containing truth, estimate, 95% CI, log-scale bias, per-replicate draws, and coverage counts for every validation cell: the cross-package triangle (truth vs swereg vs TrialEmulation, single fixed-seed datasets plus a 20-replicate version whose mean bias is plotted with Monte Carlo error bars, for both truncated and untruncated swereg weights — the contrast attributes the s3 per-protocol residual to weight truncation under informative loss), the stress matrix (rare outcomes, null effect, informative attrition, depletion of susceptibles, truncation-attenuation dose response, treatment-confounder feedback, determinism), the plan-layer factorial plus an 8-seed Monte Carlo (per-replicate and summarised), the M=200 ITT coverage study (with a caterpillar figure of all 600 replicate CIs), and a boundary-of-validity section (3.8): a truncation-tradeoff grid varying loss informativeness, selection direction, and effect direction, two cells in which selection is driven by an unmeasured prognostic factor (dropout on U and a healthy-adherer adherence mechanism), a feedback cell where all weighting/conditioning approaches fail, and bias/spread/RMSE figures grounding the recommendation of truncated-primary plus untruncated sensitivity. The section also documents the validation design itself: how counterfactual truth is simulated, the data-generating processes as equations, per-scenario nuisance parameters, and realized descriptives of every analysed dataset. Numbers quoted in the prose are computed inline from the same artifact, so they cannot drift from the tables.</li>
 <li>
@@ -3032,7 +3052,7 @@
 <div class="section level3">
 <h3 id="documentation-26-7-3">Documentation<a class="anchor" aria-label="anchor" href="#documentation-26-7-3"></a></h3>
 <ul><li>
-<strong><code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> rewritten as manuscript + statistical analysis plan text, matched to the verified implementation.</strong> The manuscript section now covers both estimands (ITT and per-protocol). The former supplemental section is upgraded to a full SAP: it documents the estimators exactly as implemented – including the marginal (not covariate-conditional) IPCW stabilization numerator, the inclusive cumulative-product IPCW convention (with rationale: censoring-band rows are removed, so a row at band k exists iff uncensored through k), the actual outcome-model formula with its follow-up-time and trial-index splines, the event-priority convention, hot-deck single imputation, weight-truncation defaults and the positivity/truncation bias tradeoff (with simulated attenuation magnitudes), identifying assumptions per estimand, interpretation of the IRR as a person-time-weighted average under non-proportional hazards, and known limitations (no grace periods/cloning, no as-treated, variance conditional on estimated weights). A validation-evidence section summarises the cross-package matrix, the stress matrix, the full-pipeline truth recovery, and the Monte-Carlo coverage calibration.</li>
+<strong><code>vignette("tte-methods")</code> rewritten as manuscript + statistical analysis plan text, matched to the verified implementation.</strong> The manuscript section now covers both estimands (ITT and per-protocol). The former supplemental section is upgraded to a full SAP: it documents the estimators exactly as implemented – including the marginal (not covariate-conditional) IPCW stabilization numerator, the inclusive cumulative-product IPCW convention (with rationale: censoring-band rows are removed, so a row at band k exists iff uncensored through k), the actual outcome-model formula with its follow-up-time and trial-index splines, the event-priority convention, hot-deck single imputation, weight-truncation defaults and the positivity/truncation bias tradeoff (with simulated attenuation magnitudes), identifying assumptions per estimand, interpretation of the IRR as a person-time-weighted average under non-proportional hazards, and known limitations (no grace periods/cloning, no as-treated, variance conditional on estimated weights). A validation-evidence section summarises the cross-package matrix, the stress matrix, the full-pipeline truth recovery, and the Monte-Carlo coverage calibration.</li>
 <li>
 <strong><code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> corrections.</strong> The paper-mapping table no longer describes <code>period_width</code> as a grace period (a true Hernán-2016 grace period requires cloning, which is not implemented; the band width only gives within-band slack at enrollment). The follow-up table documents the event-priority collision rule.</li>
 </ul></div>
@@ -3078,9 +3098,9 @@ New internal writers <code>.write_results_single()</code>, <code>.write_pp_vs_it
 <div class="section level3">
 <h3 id="documentation-26-6-16">Documentation<a class="anchor" aria-label="anchor" href="#documentation-26-6-16"></a></h3>
 <ul><li>
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> gains a “Marginal versus conditional estimands” section explaining why swereg’s IPW-based marginal IRR and <code>TrialEmulation</code>’s covariate-adjusted conditional OR differ (OR non-collapsibility) and how the validation reconciles them.</li>
+<code>vignette("tte-methods")</code> gains a “Marginal versus conditional estimands” section explaining why swereg’s IPW-based marginal IRR and <code>TrialEmulation</code>’s covariate-adjusted conditional OR differ (OR non-collapsibility) and how the validation reconciles them.</li>
 <li>
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>’s validation section now documents the three-scenario swereg-vs-<code>TrialEmulation</code> matrix and the Monte Carlo coverage results, and points to the executable tests (<code>test-tte_validation_matrix.R</code>, <code>test-tte_coverage.R</code>) as the enforced contract – replacing the prior generic paragraph.</li>
+<code>vignette("tte-methods")</code>’s validation section now documents the three-scenario swereg-vs-<code>TrialEmulation</code> matrix and the Monte Carlo coverage results, and points to the executable tests (<code>test-tte_validation_matrix.R</code>, <code>test-tte_coverage.R</code>) as the enforced contract – replacing the prior generic paragraph.</li>
 </ul></div>
 </div>
     <div class="section level2">

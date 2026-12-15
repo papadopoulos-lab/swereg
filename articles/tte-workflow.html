@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.41</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,11 +52,13 @@
     <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
     <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">Target trial emulation nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: mapping to reference papers</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods.html">TTE methods: manuscript and statistical analysis plan text</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
     <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
@@ -108,7 +110,7 @@ swereg, from skeleton files on disk to ETT-level per-protocol effect
 estimates. It covers the epidemiological rationale and the R6 and
 subprocess mechanics together. Read it from the top down.</p>
 <p>For the methodological mapping to reference papers (Hernán 2008/2016,
-Danaei 2013, Caniglia 2023, Cashin 2025) see
+Danaei 2013, Caniglia 2023, Cashin 2025) see Section 2 of
 <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>. For a one-page glossary of the
 terms used in this vignette see
 <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code>. For how the skeleton files
@@ -231,10 +233,10 @@ those weeks hold <code>FALSE</code>. swereg drops the remaining weeks
 first, so an <code>NA</code> week does not stop a comparator
 classification. A candidate person-trial with no such week is ineligible
 for that trial, and enters neither arm. See
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>, section 1.3 (Assignment
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section 1.3 (Assignment
 procedures), for the full statement of that rule. The draw needs less
-computation than full cloning. <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>
-describes the trade-offs.</p>
+computation than full cloning. Section 2.3 of
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> describes the trade-offs.</p>
 </div>
 <div class="section level4">
 <h4 id="tteplan-the-ett-grid-builder">TTEPlan: the ETT grid builder<a class="anchor" aria-label="anchor" href="#tteplan-the-ett-grid-builder"></a>
@@ -632,7 +634,7 @@ studies, the quasi-Poisson IRR is a close approximation to a
 flexible-baseline Cox model (Thompson 1977). Its time terms are
 flex(<code>tstart</code>), the time since time zero, and
 flex(<code>enrollment_period_id</code>), the trial.
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> section 1.8.9, “Time terms”,
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> section 1.8.9, “Time terms”,
 defines flex().</p>
 <div class="section level4">
 <h4 id="heterogeneity-across-trials">Heterogeneity across trials<a class="anchor" aria-label="anchor" href="#heterogeneity-across-trials"></a>
@@ -728,10 +730,11 @@ dataset column inside the loop body.</p>
 <h3 id="feasibility-after-s2-s3_feasibility">Feasibility after s2: <code>$s3_feasibility()</code><a class="anchor" aria-label="anchor" href="#feasibility-after-s2-s3_feasibility"></a>
 </h3>
 <p><code>$s3_feasibility()</code> runs after s2 and before s3. It
-applies the minimum-events rule of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>
-to the per-protocol estimand of each ETT, and it fits no outcome model.
-The intention-to-treat estimand follows the per-protocol decision. Use
-it to choose the comparisons and the horizons before you register the
+applies the minimum-events rule of
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section 1.8.6, to the
+per-protocol estimand of each ETT, and it fits no outcome model. The
+intention-to-treat estimand follows the per-protocol decision. Use it to
+choose the comparisons and the horizons before you register the
 study.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">s3_feasibility</span><span class="op">(</span>n_workers <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
@@ -797,7 +800,7 @@ each arm keeps. For each comparison and arm, <code>N (ITT)</code> counts
 the person-trials still observed and <code>N (PP)</code> those still on
 protocol. The sheet shows weeks 13 and 26 and every multiple of 52, up
 to the last follow-up week of the raw panel. Section 1.8.5 of
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> defines the counts.</p>
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> defines the counts.</p>
 <p>Minimum events and Longest reportable hold one row per comparison and
 one column group per outcome, for the per-protocol estimand. Each cell
 of Minimum events is the largest cut at which the estimate passes the
@@ -936,8 +939,8 @@ clustered standard errors via <code>survey</code>.</li>
 incrementally rebuilds the skeleton files that a <code>TTEPlan</code>
 consumes.</li>
 <li>
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>: mapping to reference
-papers.</li>
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>: estimators, reference
+papers and validation.</li>
 <li>
 <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code>: one-page glossary.</li>
 <li>

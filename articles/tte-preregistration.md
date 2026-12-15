@@ -123,21 +123,22 @@ come from `$print_target_checklist()` on the same plan.
 | Manipulated variables | None | n/a |
 | Measured variables | `enrollments[]$treatment`, `outcomes[]`, `confounders[]`, the criteria, `subgroups[]` | Enrollments; Outcomes; Confounders; the criteria sections. The sheet does not list `subgroups[]`. |
 | Indices | `confounders[]` with `implementation$computed: true`, and their `source_variable` and `window` | Confounders, rows “Variable:” and “Window:” |
-| Statistical models | Fixed by swereg | [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md), section 1. TARGET item 6h. |
+| Statistical models | Fixed by swereg | [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md), section 1. TARGET item 6h. |
 | Transformations | n/a | See “Transformations”. |
-| Inference criteria | `study$implementation$conf_level`, default 0.95, and `min_expected_events_per_arm_per_year` | [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md), section 1.8.6. [`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md) writes the minimum-events rule as the `Inference criteria` field. |
+| Inference criteria | `study$implementation$conf_level`, default 0.95, and `min_expected_events_per_arm_per_year` | [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md), section 1.8.6. [`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md) writes the minimum-events rule as the `Inference criteria` field. |
 | Data inclusion and exclusion | The criteria of “Data collection procedures”, and `rare_condition_rule` | Confounders, rows of “Rare-condition rule (rare_condition_rule)”. TARGET items 6a and 7. See “The rare-condition rule”. |
-| Missing data | Fixed rules, and the `impute_fn` argument of s1 | [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md), section 1.8.7. TARGET item 11. |
-| Other planned analyses | `subgroups[]`, the untruncated weights of both estimands, and the intention-to-treat estimand beside the per-protocol one | [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md), sections 1.8.8 and 1.9 |
+| Missing data | Fixed rules, and the `impute_fn` argument of s1 | [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md), section 1.8.7. TARGET item 11. |
+| Other planned analyses | `subgroups[]`, the untruncated weights of both estimands, and the intention-to-treat estimand beside the per-protocol one | [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md), sections 1.8.8 and 1.9 |
 | Context and additional information | `study$implementation$version` | Study, row “Version:”. See “Deviations after registration”. |
 
 ### Statistical models
 
 Section 1 of
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 states the estimators as swereg implements them. Copy it without change,
-so the protocol matches the code. Then state each value of its list
-“Values your protocol must state”.
+so the protocol matches the code. Then state each value of the list
+“Values your protocol must state” in
+[`vignette("tte-methods-sap")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.md).
 
 ### Transformations
 
@@ -150,7 +151,7 @@ first level is the reference.
 
 Derive any other coding in the skeleton, and register the derived
 column. Section 1.8.9 of
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 states the time terms of the outcome and censoring models.
 
 ### Inference criteria

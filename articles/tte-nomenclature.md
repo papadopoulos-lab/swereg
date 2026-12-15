@@ -1,4 +1,4 @@
-# Target trial emulation nomenclature
+# TTE nomenclature
 
 ## Overview
 
@@ -27,7 +27,7 @@ the interval number is `tstart / period_width + 1`.
 | **`enrollment_period_id`** | The trial: the enrollment period of the person-trial, which ends at time zero. It is constant within a person-trial. The comparator draw and the outcome models read it. The attrition table and the comparator-draw counts that `$get_matching()` returns carry it as a key column. |
 | **time since time zero** | The weeks from time zero to the start of the follow-up interval, held in `tstart` (`design$tstart_var`). Every outcome and censoring model reads it at the interval start, and not at `tstop`. On the last row of a person-trial, `tstop` is the week where follow-up stops, which can fall inside the interval. |
 
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 section 1.8.9 states which axes each model holds, and why.
 
 ## Classes
@@ -128,14 +128,14 @@ intention-to-treat via `$irr(weight_col = "ipw_trunc")`, reported side
 by side (and as separate forest plots) in the exported tables. It also
 repeats each estimand on its untruncated weight, `analysis_weight_pp`
 and `ipw`, as the sensitivity analysis of
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 section 1.9.
 
 ## Minimum-events rule
 
 The flat key `min_expected_events_per_arm_per_year` of the specification
 sets the threshold.
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 section 1.8.6 states the rule.
 
 | Term | Meaning |
@@ -198,7 +198,7 @@ enrollment period. Deviation after time zero censors per-protocol
 follow-up at the start of the first discordant week beyond the arm’s
 tolerance. See
 [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
-for the same statement, mapped to the reference papers.
+section 2.3 for the same statement, mapped to the reference papers.
 
 Set `period_width = 1` when the protocol defines treatment at a single
 time point. Set it wider when initiation is gradual.

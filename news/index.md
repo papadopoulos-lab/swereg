@@ -1,5 +1,37 @@
 # Changelog
 
+## swereg 27.3.41
+
+### Documentation
+
+- **The TTE articles have a new layout.** The “TTE reference” menu holds
+  [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md),
+  [`vignette("tte-timing")`](https://papadopoulos-lab.github.io/swereg/articles/tte-timing.md)
+  and
+  [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md).
+  The new “TTE writing” menu holds
+  [`vignette("tte-preregistration")`](https://papadopoulos-lab.github.io/swereg/articles/tte-preregistration.md)
+  and
+  [`vignette("tte-methods-sap")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.md).
+- **[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
+  replaces `vignette("tte-methods")`.** It holds the estimator
+  specification, the mapping to the reference papers, the validation
+  evidence and the implementation mapping. The site redirects
+  `articles/tte-methods.html` to it.
+- **The new
+  [`vignette("tte-methods-sap")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.md)
+  holds the manuscript methods and the statistical analysis plan
+  (SAP).** The SAP part lists the values each protocol states, and a
+  checklist after Gamble et al. (2017).
+- **The estimator specification adds section 1.11, Negative control
+  exposures, and section 1.12, Software.**
+
+### Changes
+
+- **[`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md)
+  links `articles/tte-methodology.html`.** Before, it linked
+  `articles/tte-methods.html`.
+
 ## swereg 27.3.40
 
 ### New features
@@ -27,11 +59,10 @@
 
 ### Documentation
 
-- **The weighting paragraph of
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  names the comparator sample of each trial.** Before, it stated a
-  comparator count per intervention person-trial, but the draw takes one
-  sample per trial and forms no matched sets.
+- **The weighting paragraph of `vignette("tte-methods")` names the
+  comparator sample of each trial.** Before, it stated a comparator
+  count per intervention person-trial, but the draw takes one sample per
+  trial and forms no matched sets.
 
 ## swereg 27.3.38
 
@@ -88,13 +119,11 @@
 
 ### Documentation
 
-- The manuscript methods text in
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  now defines the trial index and the person-trial, names the population
-  that the treatment weights target and the models that calendar time
-  enters, and adds a paragraph on negative control exposures. Rates and
-  risk differences now share one placeholder denominator,
-  `[denominator]`.
+- The manuscript methods text in `vignette("tte-methods")` now defines
+  the trial index and the person-trial, names the population that the
+  treatment weights target and the models that calendar time enters, and
+  adds a paragraph on negative control exposures. Rates and risk
+  differences now share one placeholder denominator, `[denominator]`.
 
 ### Reporting
 
@@ -471,8 +500,7 @@ treatment weight. A plan gets the new rows on its next rerun of
   `estimand == "itt" & weights == "truncated"` for the primary estimate.
 - **The vignettes and
   [`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md)
-  describe both estimands on both weights.**
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md),
+  describe both estimands on both weights.** `vignette("tte-methods")`,
   [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md),
   [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md)
   and
@@ -837,8 +865,7 @@ only on the next `$s3_feasibility()`.
 - **A custom `impute_fn` MUST fit on the baseline rows only
   (`tstart == 0`).** s1 can build panels to the feasibility horizon.
 - **[`vignette("tte-spec-schema")`](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.md)
-  documents `feasibility_follow_up_weeks`.**
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+  documents `feasibility_follow_up_weeks`.** `vignette("tte-methods")`
   says that the writers stop on a stored result with no horizon record.
 - The protocol-table line for a threshold of 0 is two sentences.
   `$reload_spec()` names `min_expected_events_per_arm_per_year`, and
@@ -875,19 +902,16 @@ only on the next `$s3_feasibility()`.
 
 ### Documentation
 
-- **Section 1 of
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  names no code, so it can be copied whole into a supplement.** Section
-  4 now holds the column names, spec keys, methods, files, workbook
-  labels and pipeline steps that Section 1 named, and the note on stored
-  enrollments and plans.
+- **Section 1 of `vignette("tte-methods")` names no code, so it can be
+  copied whole into a supplement.** Section 4 now holds the column
+  names, spec keys, methods, files, workbook labels and pipeline steps
+  that Section 1 named, and the note on stored enrollments and plans.
 
 ## swereg 27.3.6
 
 ### Documentation
 
-- [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  and
+- `vignette("tte-methods")` and
   [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md)
   say which year a boundary week belongs to: an event at exactly week 52
   is in the first year, so in whole weeks the years are weeks 1 to 52
@@ -1056,9 +1080,7 @@ only on the next `$s3_feasibility()`.
 - **The minimum-events text of
   [`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md)
   says that the survival curve is still reported** for a withheld
-  estimand, as
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  states.
+  estimand, as `vignette("tte-methods")` states.
 
 ## swereg 27.2.16
 
@@ -1121,9 +1143,8 @@ only on the next `$s3_feasibility()`.
 ### Documentation
 
 - **The OSF Inference criteria field, TARGET item 6h, the protocol table
-  and
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  say that the expected events are computed under the null.**
+  and `vignette("tte-methods")` say that the expected events are
+  computed under the null.**
 
 ## swereg 27.2.14
 
@@ -1183,10 +1204,10 @@ only on the next `$s3_feasibility()`.
 
 ### Documentation
 
-- **[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  states the horizon rule in sections 1.6, 1.8.5 and 1.8.6 and in the
-  manuscript methods.** The text says that the rule depends on the
-  observed events and does not guarantee precision.
+- **`vignette("tte-methods")` states the horizon rule in sections 1.6,
+  1.8.5 and 1.8.6 and in the manuscript methods.** The text says that
+  the rule depends on the observed events and does not guarantee
+  precision.
 
 ## swereg 27.2.13
 
@@ -1314,8 +1335,7 @@ only on the next `$s3_feasibility()`.
 
 ### Documentation
 
-- **[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  and
+- **`vignette("tte-methods")` and
   [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
   cite Cole and Hernán (2008) for the truncation at the 1st and 99th
   percentiles.** Both cited Danaei et al. (2013), who truncated the
@@ -1427,9 +1447,7 @@ only on the next `$s3_feasibility()`.
 ### Documentation
 
 - **The `$get_baselines()`, `$get_matching()` and `$get_estimates()`
-  help pages,
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  and
+  help pages, `vignette("tte-methods")` and
   [`vignette("tte-timing")`](https://papadopoulos-lab.github.io/swereg/articles/tte-timing.md)
   state that the per-protocol analysis set omits the person-trials that
   deviate at time zero.** The intention-to-treat analysis keeps them,
@@ -1772,9 +1790,8 @@ only on the next `$s3_feasibility()`.
   ([\#55](https://github.com/papadopoulos-lab/swereg/issues/55)).** The
   [\#55](https://github.com/papadopoulos-lab/swereg/issues/55) item said
   that the vignette no longer claims it. That was wrong: Table 15 and
-  the claim `coverage_itt_s3_design` of
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  read the row.
+  the claim `coverage_itt_s3_design` of `vignette("tte-methods")` read
+  the row.
 - **The fast validation tier gains an s1 per-protocol cell built by
   `enroll()` from weekly rows
   ([\#55](https://github.com/papadopoulos-lab/swereg/issues/55)).** It
@@ -1782,10 +1799,8 @@ only on the next `$s3_feasibility()`.
   simulated treatment. It also checks that its estimates equal those of
   the panel that the other cells build, to 1e-6. Before, every fast-tier
   panel used the fallback read of `s5_prepare_outcome()`.
-- **Section 3 of
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  has no sentence over 25 words, and section 1.8.9 cites the rank
-  example once
+- **Section 3 of `vignette("tte-methods")` has no sentence over 25
+  words, and section 1.8.9 cites the rank example once
   ([\#55](https://github.com/papadopoulos-lab/swereg/issues/55)).**
 
 ## swereg 27.1.3
@@ -1885,8 +1900,7 @@ only on the next `$s3_feasibility()`.
   heterogeneity test and censoring weight can change. The offset
   `offset(log(person_weeks))`, the family, the engine and the
   stratification by arm are unchanged. Section 1.8.9 of
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  gives the reason for each term.
+  `vignette("tte-methods")` gives the reason for each term.
 
   | Model | Time terms in 26.15.0 | Time terms in 27.1.1 |
   |:---|:---|:---|
@@ -2001,29 +2015,25 @@ only on the next `$s3_feasibility()`.
   always runs. The other runs in the full tier and fails when
   `$meta$estimator_hash` differs from the md5 of the six estimator
   source files.
-- **Each validation claim of
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  is a named predicate in `vignettes/validation-claims.R`.** The
-  vignette stops building when a claim is false, and
-  `test-vignette-claims.R` checks every predicate against the shipped
-  evidence.
+- **Each validation claim of `vignette("tte-methods")` is a named
+  predicate in `vignettes/validation-claims.R`.** The vignette stops
+  building when a claim is false, and `test-vignette-claims.R` checks
+  every predicate against the shipped evidence.
 
 ### Documentation
 
-- **[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  has a new subsection, 1.8.9 “Time terms”.** It names the three time
-  axes and the two axes that each model uses, gives the reason for each
-  choice, and has three figures.
+- **`vignette("tte-methods")` has a new subsection, 1.8.9 “Time
+  terms”.** It names the three time axes and the two axes that each
+  model uses, gives the reason for each choice, and has three figures.
 - **[`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md),
   [`vignette("tte-timing")`](https://papadopoulos-lab.github.io/swereg/articles/tte-timing.md)
   and
   [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
   use `period_id` and `enrollment_period_id`.**
-- **The validation evidence in
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  is regenerated with swereg 27.1.1.** It came from swereg 26.7.4.
-  Section 3 adds the risk difference at horizons 5, 10 and 20 against
-  the exact truths, with its bootstrap coverage.
+- **The validation evidence in `vignette("tte-methods")` is regenerated
+  with swereg 27.1.1.** It came from swereg 26.7.4. Section 3 adds the
+  risk difference at horizons 5, 10 and 20 against the exact truths,
+  with its bootstrap coverage.
 
 ## swereg 26.15.0
 
@@ -2103,16 +2113,14 @@ only on the next `$s3_feasibility()`.
 
 ### Documentation
 
-- **[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  follows the step-3 protocol.** Section 1 opens with the values the
-  protocol must state, follows TARGET items 6a to 6h in order, and holds
-  no code.
+- **`vignette("tte-methods")` follows the step-3 protocol.** Section 1
+  opens with the values the protocol must state, follows TARGET items 6a
+  to 6h in order, and holds no code.
 - **The help pages, the vignettes and the generated text use one
   vocabulary: enrollment period, follow-up interval and time zero.**
   “Landmark” is now a defined term: time zero is a landmark.
 - **The cross-references between the vignettes point to the renumbered
-  sections of
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md).**
+  sections of `vignette("tte-methods")`.**
 
 ## swereg 26.14.0
 
@@ -2280,17 +2288,16 @@ only on the next `$s3_feasibility()`.
 
 - **The TTE methods text now covers the risk difference and the number
   needed to treat.** `$s3_analyze()` has computed both for every ETT,
-  but
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  described only the incidence rate ratio, so a methods section written
-  from it left them out. Section 1.2 defines the absolute estimand and
-  states that the risk is cause-specific: death and the end of
-  observation censor follow-up, and there is no competing-risk model.
-  Section 1.7 gives the weighted discrete-time survival estimator.
-  Section 1.8 gives the person-level percentile bootstrap, the missing
-  interval for an arm with no event, and the rule for the interval of
-  the number needed to treat. Section 1.11 lists the two limitations,
-  and Section 2 carries the same in manuscript prose.
+  but `vignette("tte-methods")` described only the incidence rate ratio,
+  so a methods section written from it left them out. Section 1.2
+  defines the absolute estimand and states that the risk is
+  cause-specific: death and the end of observation censor follow-up, and
+  there is no competing-risk model. Section 1.7 gives the weighted
+  discrete-time survival estimator. Section 1.8 gives the person-level
+  percentile bootstrap, the missing interval for an arm with no event,
+  and the rule for the interval of the number needed to treat. Section
+  1.11 lists the two limitations, and Section 2 carries the same in
+  manuscript prose.
   [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
   has a new row in its outcome-model table
   ([\#50](https://github.com/papadopoulos-lab/swereg/issues/50)).
@@ -2300,10 +2307,9 @@ only on the next `$s3_feasibility()`.
   confidence level, and the number needed to treat. Item 13 names
   `$risk_difference()` beside `$irr()`.
 
-- **Plainer wording in
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md).**
-  The introduction and Sections 1.2, 1.6, 1.8, 2 and 4 are rewritten in
-  shorter sentences, without em dashes.
+- **Plainer wording in `vignette("tte-methods")`.** The introduction and
+  Sections 1.2, 1.6, 1.8, 2 and 4 are rewritten in shorter sentences,
+  without em dashes.
 
 ## swereg 26.11.0
 
@@ -2812,9 +2818,8 @@ only on the next `$s3_feasibility()`.
   hot-deck imputation at trial entry, carry-forward through follow-up,
   and
   [`tteenrollment_fill_summary()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_fill_summary.md).
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  sections 1.4, 1.5, 1.8 and 1.11 and the SAP-to-code table say the
-  same.
+  `vignette("tte-methods")` sections 1.4, 1.5, 1.8 and 1.11 and the
+  SAP-to-code table say the same.
 
 ## swereg 26.10.16
 
@@ -3463,23 +3468,20 @@ skeleton that gets written.
   [`vignette("tte-timing")`](https://papadopoulos-lab.github.io/swereg/articles/tte-timing.md)
   states that `enroll()` reads the weekly `time_treatment_var` sequence,
   and that neither follow-up end is rounded to a band boundary.
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  and
+  `vignette("tte-methods")` and
   [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md)
   state what the band width trades, with no reference to an earlier
   design.
-- **[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  section 1.1 carries a worked example of the eligible-week filter.** A
-  table follows one person through a four-week band, and shows why a
-  lifetime washout on both arms assigns that person to the treatment
-  that person started first. It also states the one case a shared
-  exposure column cannot record: both treatments covered in the same
-  week. Behaviour is unchanged.
-- **[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  section 4.2 “Provenance notes” is removed.** It restated the 26.7.3
-  event-priority change and the `admin_censor_var` error. This file
-  records both under swereg 26.7.3, in more detail. Section 4.3 is
-  renumbered to 4.2.
+- **`vignette("tte-methods")` section 1.1 carries a worked example of
+  the eligible-week filter.** A table follows one person through a
+  four-week band, and shows why a lifetime washout on both arms assigns
+  that person to the treatment that person started first. It also states
+  the one case a shared exposure column cannot record: both treatments
+  covered in the same week. Behaviour is unchanged.
+- **`vignette("tte-methods")` section 4.2 “Provenance notes” is
+  removed.** It restated the 26.7.3 event-priority change and the
+  `admin_censor_var` error. This file records both under swereg 26.7.3,
+  in more detail. Section 4.3 is renumbered to 4.2.
 
 ## swereg 26.10.0
 
@@ -3689,8 +3691,7 @@ re-run any per-protocol analysis an earlier release produced.
   It holds no person-time, so nothing can censor it, and its uncensoring
   probability is 1.
 
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-section 1.5 states the model and the weight.
+`vignette("tte-methods")` section 1.5 states the model and the weight.
 
 ### An enrollment declares how observation is encoded
 
@@ -4271,7 +4272,7 @@ state. A missing number is safer than a wrong one.
 ### Documentation, examples and shipped data
 
 - The vignettes state the mixed-band classification rule precisely.
-  [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md),
+  `vignette("tte-methods")`,
   [`vignette("tte-workflow")`](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md)
   and
   [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md)
@@ -6922,15 +6923,15 @@ callers rely on:
 
 ### Documentation
 
-- **[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  restructured so the SAP reads like a SAP.** Section 2 (statistical
-  analysis plan) is now implementation-agnostic: function names,
-  argument names, option names, and test-file paths have been moved out
-  of the SAP prose into a new Section 4 (“Implementation mapping”),
-  which tabulates SAP step -\> code (function/argument/option), records
-  estimator-behaviour provenance (the 26.7.3 event-priority change, the
-  `admin_censor_var` error), and maps each validation layer to its test
-  file and opt-in environment variable.
+- **`vignette("tte-methods")` restructured so the SAP reads like a
+  SAP.** Section 2 (statistical analysis plan) is now
+  implementation-agnostic: function names, argument names, option names,
+  and test-file paths have been moved out of the SAP prose into a new
+  Section 4 (“Implementation mapping”), which tabulates SAP step -\>
+  code (function/argument/option), records estimator-behaviour
+  provenance (the 26.7.3 event-priority change, the `admin_censor_var`
+  error), and maps each validation layer to its test file and opt-in
+  environment variable.
 - **Validation evidence is now hard numbers, not prose claims.** Section
   3 renders 17 tables and 6 figures from a committed results artifact
   (`vignettes/tte-validation-evidence.rds`) containing truth, estimate,
@@ -7036,25 +7037,25 @@ callers rely on:
 
 ### Documentation
 
-- **[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  rewritten as manuscript + statistical analysis plan text, matched to
-  the verified implementation.** The manuscript section now covers both
-  estimands (ITT and per-protocol). The former supplemental section is
-  upgraded to a full SAP: it documents the estimators exactly as
-  implemented – including the marginal (not covariate-conditional) IPCW
-  stabilization numerator, the inclusive cumulative-product IPCW
-  convention (with rationale: censoring-band rows are removed, so a row
-  at band k exists iff uncensored through k), the actual outcome-model
-  formula with its follow-up-time and trial-index splines, the
-  event-priority convention, hot-deck single imputation,
-  weight-truncation defaults and the positivity/truncation bias tradeoff
-  (with simulated attenuation magnitudes), identifying assumptions per
-  estimand, interpretation of the IRR as a person-time-weighted average
-  under non-proportional hazards, and known limitations (no grace
-  periods/cloning, no as-treated, variance conditional on estimated
-  weights). A validation-evidence section summarises the cross-package
-  matrix, the stress matrix, the full-pipeline truth recovery, and the
-  Monte-Carlo coverage calibration.
+- **`vignette("tte-methods")` rewritten as manuscript + statistical
+  analysis plan text, matched to the verified implementation.** The
+  manuscript section now covers both estimands (ITT and per-protocol).
+  The former supplemental section is upgraded to a full SAP: it
+  documents the estimators exactly as implemented – including the
+  marginal (not covariate-conditional) IPCW stabilization numerator, the
+  inclusive cumulative-product IPCW convention (with rationale:
+  censoring-band rows are removed, so a row at band k exists iff
+  uncensored through k), the actual outcome-model formula with its
+  follow-up-time and trial-index splines, the event-priority convention,
+  hot-deck single imputation, weight-truncation defaults and the
+  positivity/truncation bias tradeoff (with simulated attenuation
+  magnitudes), identifying assumptions per estimand, interpretation of
+  the IRR as a person-time-weighted average under non-proportional
+  hazards, and known limitations (no grace periods/cloning, no
+  as-treated, variance conditional on estimated weights). A
+  validation-evidence section summarises the cross-package matrix, the
+  stress matrix, the full-pipeline truth recovery, and the Monte-Carlo
+  coverage calibration.
 - **[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
   corrections.** The paper-mapping table no longer describes
   `period_width` as a grace period (a true Hernán-2016 grace period
@@ -7217,15 +7218,13 @@ callers rely on:
 
 ### Documentation
 
-- [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-  gains a “Marginal versus conditional estimands” section explaining why
-  swereg’s IPW-based marginal IRR and `TrialEmulation`’s
-  covariate-adjusted conditional OR differ (OR non-collapsibility) and
-  how the validation reconciles them.
-- [`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)’s
-  validation section now documents the three-scenario
-  swereg-vs-`TrialEmulation` matrix and the Monte Carlo coverage
-  results, and points to the executable tests
+- `vignette("tte-methods")` gains a “Marginal versus conditional
+  estimands” section explaining why swereg’s IPW-based marginal IRR and
+  `TrialEmulation`’s covariate-adjusted conditional OR differ (OR
+  non-collapsibility) and how the validation reconciles them.
+- `vignette("tte-methods")`’s validation section now documents the
+  three-scenario swereg-vs-`TrialEmulation` matrix and the Monte Carlo
+  coverage results, and points to the executable tests
   (`test-tte_validation_matrix.R`, `test-tte_coverage.R`) as the
   enforced contract – replacing the prior generic paragraph.
 

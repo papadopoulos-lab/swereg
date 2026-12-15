@@ -13,7 +13,7 @@ in-place without copy-on-write overhead."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.41</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,11 +36,13 @@ in-place without copy-on-write overhead."><meta property="og:image" content="htt
     <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
     <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">Target trial emulation nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: mapping to reference papers</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods.html">TTE methods: manuscript and statistical analysis plan text</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
     <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
@@ -116,7 +118,7 @@ its value at the recruiting week, and <code>&lt;v&gt;</code> holds the time-upda
 the follow-up interval. <code>$s2_ipw()</code> and <code>$table1()</code> read the entry column.
 <code>$s1b_fill_followup_confounders()</code> fills a missing <code>&lt;v&gt;</code> from the last
 observed value of the same person-trial, seeded from the entry column. See
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> for the full rule and
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section 1.8.7, for the full rule and
 <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> for the trade-off between bias and statistical
 power.</p>
     </div>
@@ -522,7 +524,8 @@ the covariate distribution. This contrasts with covariate-adjusted
 outcome regressions (e.g. <code>TrialEmulation</code>'s pooled logistic), which
 target a <em>conditional</em> effect. The two coincide for the (collapsible)
 rate ratio but differ for the (non-collapsible) odds ratio. See
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>, "Marginal versus conditional estimands".</p><div class="section">
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section 3.7, "Marginal versus conditional
+estimands".</p><div class="section">
 <h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">irr</span><span class="op">(</span><span class="va">weight_col</span>, conf_level <span class="op">=</span> <span class="fl">0.95</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">

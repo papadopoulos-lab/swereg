@@ -54,8 +54,8 @@ value of the follow-up interval. `$s2_ipw()` and `$table1()` read the
 entry column. `$s1b_fill_followup_confounders()` fills a missing `<v>`
 from the last observed value of the same person-trial, seeded from the
 entry column. See
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
-for the full rule and
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md),
+section 1.8.7, for the full rule and
 [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md)
 for the trade-off between bias and statistical power.
 
@@ -522,8 +522,8 @@ covariate-adjusted outcome regressions (e.g. `TrialEmulation`'s pooled
 logistic), which target a *conditional* effect. The two coincide for the
 (collapsible) rate ratio but differ for the (non-collapsible) odds
 ratio. See
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md),
-"Marginal versus conditional estimands".
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md),
+section 3.7, "Marginal versus conditional estimands".
 
 #### Usage
 

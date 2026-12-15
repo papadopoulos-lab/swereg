@@ -963,7 +963,7 @@ The message names the follow-up label and the bad value.
 The 26-week horizon above is not a whole number of years. It takes the
 minimum-events decision of the 52-week horizon of the same comparison
 and outcome. Section 1.8.6 of
-[`vignette("tte-methods")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md)
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 states that rule.
 
 ### The feasibility horizon

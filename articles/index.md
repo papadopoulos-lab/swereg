@@ -24,16 +24,19 @@
 
 ### TTE reference
 
+- [TTE
+  nomenclature](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md):
 - [TTE timing: intervals, time zero, and the
   estimand](https://papadopoulos-lab.github.io/swereg/articles/tte-timing.md):
-- [Target trial emulation
-  nomenclature](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md):
-- [TTE methodology: mapping to reference
-  papers](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md):
-- [TTE methods: manuscript and statistical analysis plan
-  text](https://papadopoulos-lab.github.io/swereg/articles/tte-methods.md):
+- [TTE methodology: estimators, reference papers and
+  validation](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md):
+
+### TTE writing
+
 - [TTE preregistration: the OSF
   form](https://papadopoulos-lab.github.io/swereg/articles/tte-preregistration.md):
+- [TTE methods and SAP: manuscript methods and the statistical analysis
+  plan](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.md):
 
 ### Manual workflow
 

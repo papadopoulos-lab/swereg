@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.41</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,11 +52,13 @@
     <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
     <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">Target trial emulation nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: mapping to reference papers</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods.html">TTE methods: manuscript and statistical analysis plan text</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
     <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
@@ -323,8 +325,8 @@ sections. The sheet does not list <code>subgroups[]</code>.</td>
 <td align="left">Statistical models</td>
 <td align="left">Fixed by swereg</td>
 <td align="left">
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>, section 1. TARGET
-item 6h.</td>
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section 1.
+TARGET item 6h.</td>
 </tr>
 <tr class="odd">
 <td align="left">Transformations</td>
@@ -338,9 +340,9 @@ item 6h.</td>
 0.95, and <code>min_expected_events_per_arm_per_year</code>
 </td>
 <td align="left">
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>, section 1.8.6.
-<code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> writes the minimum-events rule as the
-<code>Inference criteria</code> field.</td>
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section
+1.8.6. <code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> writes the minimum-events rule as
+the <code>Inference criteria</code> field.</td>
 </tr>
 <tr class="odd">
 <td align="left">Data inclusion and exclusion</td>
@@ -356,8 +358,8 @@ rule”.</td>
 <td align="left">Fixed rules, and the <code>impute_fn</code> argument of
 s1</td>
 <td align="left">
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>, section 1.8.7.
-TARGET item 11.</td>
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section
+1.8.7. TARGET item 11.</td>
 </tr>
 <tr class="odd">
 <td align="left">Other planned analyses</td>
@@ -366,8 +368,8 @@ TARGET item 11.</td>
 both estimands, and the intention-to-treat estimand beside the
 per-protocol one</td>
 <td align="left">
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code>, sections 1.8.8
-and 1.9</td>
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, sections
+1.8.8 and 1.9</td>
 </tr>
 <tr class="even">
 <td align="left">Context and additional information</td>
@@ -380,10 +382,11 @@ registration”.</td>
 <div class="section level3">
 <h3 id="statistical-models">Statistical models<a class="anchor" aria-label="anchor" href="#statistical-models"></a>
 </h3>
-<p>Section 1 of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> states the
+<p>Section 1 of <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> states the
 estimators as swereg implements them. Copy it without change, so the
-protocol matches the code. Then state each value of its list “Values
-your protocol must state”.</p>
+protocol matches the code. Then state each value of the list “Values
+your protocol must state” in
+<code><a href="../articles/tte-methods-sap.html">vignette("tte-methods-sap")</a></code>.</p>
 </div>
 <div class="section level3">
 <h3 id="transformations">Transformations<a class="anchor" aria-label="anchor" href="#transformations"></a>
@@ -395,8 +398,8 @@ term. A logical column enters as one term for <code>TRUE</code>. A
 character or factor column enters through the default treatment coding
 of R, so its first level is the reference.</p>
 <p>Derive any other coding in the skeleton, and register the derived
-column. Section 1.8.9 of <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> states the
-time terms of the outcome and censoring models.</p>
+column. Section 1.8.9 of <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> states
+the time terms of the outcome and censoring models.</p>
 </div>
 <div class="section level3">
 <h3 id="inference-criteria">Inference criteria<a class="anchor" aria-label="anchor" href="#inference-criteria"></a>

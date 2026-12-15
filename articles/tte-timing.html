@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.40</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.41</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,11 +52,13 @@
     <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
     <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">Target trial emulation nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: mapping to reference papers</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods.html">TTE methods: manuscript and statistical analysis plan text</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
     <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
@@ -562,8 +564,8 @@ weeks apart. The draw reads no other variable. It attaches no comparator
 to an intervention individual, so it forms no matched set. swereg
 adjusts for the remaining measured covariates afterwards, with inverse
 probability of treatment weights fitted on the confounders read at the
-recruiting week. <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> states that weight
-model in section 1.8.1 (Treatment weights).</p>
+recruiting week. <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> states that
+weight model in section 1.8.1 (Treatment weights).</p>
 <p>Qualification runs after the arm classification and before the draw.
 It runs after the classification, so attrition reports both arms. It
 runs before the draw, so the draw refills the ratio from qualified
@@ -903,8 +905,8 @@ the time-zero model of the censoring weight fits on that record.</p>
 <span><span class="co">#&gt; 2:    TRUE            10                    1</span></span></code></pre></div>
 <p>SWITCH’s last row carries <code>censor_deviation = 1</code>. ZERO has
 no row, and the record counts her as the one intervention person-trial
-that deviates at time zero. <code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> section
-1.8.2 states the three models and the rows each one fits on.</p>
+that deviates at time zero. <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>
+section 1.8.2 states the three models and the rows each one fits on.</p>
 <p>ZERO is in the enrolled set and in the intention-to-treat analysis,
 but not in the per-protocol analysis set. The CONSORT diagram and the
 attrition sheet count such person-trials for each arm, in the step
@@ -1039,8 +1041,11 @@ third step is performing inverse probability weighting.”</p>
 <code><a href="../articles/tte-workflow.html">vignette("tte-workflow")</a></code> for the pipeline that runs
 this.</li>
 <li>
-<code><a href="../articles/tte-methods.html">vignette("tte-methods")</a></code> for the statistical analysis
-plan and the validation evidence.</li>
+<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> for the estimator
+specification and the validation evidence.</li>
+<li>
+<code><a href="../articles/tte-methods-sap.html">vignette("tte-methods-sap")</a></code> for the manuscript methods
+and the SAP.</li>
 <li>
 <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> for the vocabulary and the
 file layout.</li>
