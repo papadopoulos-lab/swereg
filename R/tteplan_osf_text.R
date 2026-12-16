@@ -297,14 +297,17 @@ tteplan_osf_text <- function(
 
 #' One criterion or covariate as a sentence: its name, then its window
 #'
-#' @param entry A spec entry with `name` and `implementation`.
+#' @param entry A spec entry with `name` and `implementation`. An entry that
+#'   `.doc_spec()` marked with `states_window` prints its name only.
 #' @param window Logical, whether to state the window.
 #' @noRd
 .osf_entry <- function(entry, window = TRUE) {
   nm <- trimws(as.character(
     entry$name %||% .protocol_impl_variable(entry$implementation)
   ))
-  wp <- if (window) .osf_window(entry$implementation) else NULL
+  wp <- if (window && !isTRUE(entry$states_window)) {
+    .osf_window(entry$implementation)
+  }
   return(paste0(nm, if (!is.null(wp)) paste0(", ", wp), "."))
 }
 
@@ -372,23 +375,34 @@ tteplan_osf_text <- function(
 
 
 #' "comparison 1 (A versus B)"
+#'
+#' An enrollment that `.doc_spec()` gave a `document_label` has that label in
+#' place of its arms.
 #' @noRd
 .osf_comparison_label <- function(ctx, eid) {
   for (enr in ctx$spec$enrollments) {
     if (identical(as.character(enr$id), as.character(eid))) {
-      a <- .osf_arms(enr)
       return(paste0(
         "comparison ",
         ctx$comparison[[as.character(eid)]],
         " (",
-        a[["intervention"]],
-        " versus ",
-        a[["comparator"]],
+        .osf_enrollment_label(enr),
         ")"
       ))
     }
   }
   return(paste0("comparison ", eid))
+}
+
+
+#' "A versus B", or the `document_label` of the enrollment
+#' @noRd
+.osf_enrollment_label <- function(enr) {
+  a <- .osf_arms(enr)
+  return(
+    enr$document_label %||%
+      paste0(a[["intervention"]], " versus ", a[["comparator"]])
+  )
 }
 
 
@@ -597,12 +611,9 @@ tteplan_osf_text <- function(
   items <- vapply(
     ctx$spec$enrollments,
     function(e) {
-      a <- .osf_arms(e)
       d <- e$treatment$description
       return(paste0(
-        a[["intervention"]],
-        " versus ",
-        a[["comparator"]],
+        .osf_enrollment_label(e),
         ".",
         if (!is.null(d) && nzchar(trimws(d))) paste0(" ", trimws(d))
       ))
@@ -638,6 +649,7 @@ tteplan_osf_text <- function(
       d <- o$description
       return(paste0(
         trimws(o$name),
+        o$document_codes,
         if (!is.null(d) && nzchar(trimws(d))) paste0(": ", trimws(d)) else "."
       ))
     },
@@ -661,7 +673,11 @@ tteplan_osf_text <- function(
     character(1)
   )
   sparse <- if (!is.null(ctx$spec$rare_condition_rule)) {
-    "A rare condition can become an exclusion criterion instead of a covariate, by the rule under 'Data inclusion and exclusion'."
+    if (isTRUE(ctx$spec$document)) {
+      "A rare covariate can become an exclusion criterion instead, by the rule under 'Data inclusion and exclusion'."
+    } else {
+      "A rare condition can become an exclusion criterion instead of a covariate, by the rule under 'Data inclusion and exclusion'."
+    }
   }
   return(.osf_paragraphs(
     .osf_bullets(items),
@@ -674,7 +690,11 @@ tteplan_osf_text <- function(
       if (is.null(ctx$spec$rare_condition_rule)) {
         "All covariates"
       } else {
-        "All covariates that are kept under the rare-condition rule"
+        if (isTRUE(ctx$spec$document)) {
+          "All covariates that are kept under the rule on rare covariates"
+        } else {
+          "All covariates that are kept under the rare-condition rule"
+        }
       },
       " are included in the models for both sets of weights. The model for the treatment weights uses the values at the recruiting week. The models for the censoring weights use the values in each follow-up interval, together with the time since time zero and calendar time. Calendar time is not included in the model for the treatment weights. The outcome model includes no confounders. It is adjusted for the trial, which represents calendar time at time zero, as described under 'Statistical models'."
     ),
@@ -783,7 +803,7 @@ tteplan_osf_text <- function(
         .osf_comparison_label(ctx, enrs[[k]]$id)
       } else {
         paste0(
-          "comparison ",
+          "comparisons ",
           .osf_and(vapply(
             enrs[k],
             function(e) as.character(ctx$comparison[[as.character(e$id)]]),
@@ -1041,6 +1061,27 @@ tteplan_osf_text <- function(
     function(eid) .osf_comparison_label(ctx, eid),
     character(1)
   )
+  candidates <- .tte_sparse_candidate_names(list(spec = ctx$spec))
+  if (isTRUE(ctx$spec$document)) {
+    # A candidate can be a medication, so the text calls none a condition.
+    one <- length(candidates) == 1L
+    return(paste0(
+      "Rare covariates: ",
+      if (one) "the" else "each",
+      " covariate below is adjusted for only if at least ",
+      rule$min_n,
+      " ",
+      ctx$many,
+      " in the smaller arm of ",
+      .osf_and(drivers),
+      " have it at baseline. Otherwise ",
+      ctx$many,
+      " who have it are excluded from every comparison. This is ",
+      .TTE_SPARSE_BASIS,
+      ".\n\n",
+      .osf_bullets(candidates)
+    ))
+  }
   return(paste0(
     "Rare conditions: each covariate below is adjusted for only if at least ",
     rule$min_n,
@@ -1053,7 +1094,7 @@ tteplan_osf_text <- function(
     " with the condition are excluded from every comparison. This is ",
     .TTE_SPARSE_BASIS,
     ".\n\n",
-    .osf_bullets(.tte_sparse_candidate_names(list(spec = ctx$spec)))
+    .osf_bullets(candidates)
   ))
 }
 
@@ -1152,7 +1193,11 @@ tteplan_osf_text <- function(
       use_label <- if (length(own) == n_enr) {
         label
       } else {
-        paste0(label, " in comparison ", .osf_and(own))
+        paste0(
+          label,
+          if (length(own) > 1L) " in comparisons " else " in comparison ",
+          .osf_and(own)
+        )
       }
       out <- c(
         out,
@@ -1207,7 +1252,9 @@ tteplan_osf_text <- function(
 .osf_code_list <- function(ctx) {
   spec <- ctx$spec
   row <- function(entry, use, vars, window = TRUE, categories = NULL) {
-    wp <- if (window) .osf_window(entry$implementation) else NULL
+    wp <- if (window && !isTRUE(entry$states_window)) {
+      .osf_window(entry$implementation)
+    }
     codes <- .osf_codes(ctx, vars)
     cats <- unlist(categories)
     return(paste0(

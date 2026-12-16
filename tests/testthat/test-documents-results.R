@@ -83,11 +83,11 @@ test_that("a stored rate per 100,000 person-years is printed per 10,000", {
 test_that("a horizon that is withheld, failed or has no estimate is named in its paragraph", {
   x <- res_section(res_lines(doc_full_plan()), RES_MAIN)
   for (text in c(
-    "For Outcome B at 1 year, the numbers of events and the IRR were not computed. At 3 years, there were 41.3 events during 4,100 person-years in the intervention arm and 401.3",
-    "with rates of 100.60 and 25.06 per 10,000 person-years. The IRR was not computed.",
-    "At 3 years, the IRR was withheld under the minimum-events rule.",
-    "there were 0.0 events during 2,000 person-years in the intervention arm and 12.0 during 4,000 in the comparator arm, with rates of 0.00 and 30.00 per 10,000 person-years. The IRR could not be estimated.",
-    "(IRR 0.88, 95% CI not reported)."
+    "For Outcome B at 3 years, there were 41.3 events during 4,100 person-years in the intervention arm and 401.3",
+    "with rates of 100.60 and 25.06 per 10,000 person-years. The numbers of events and the IRR at 1 year were not computed. The IRR at 3 years was not computed.",
+    "The IRR at 3 years was withheld under the minimum-events rule.",
+    "there were 0.0 events during 2,000 person-years in the intervention arm and 12.0 during 4,000 in the comparator arm, with rates of 0.00 and 30.00 per 10,000 person-years. At 3 years, ",
+    "(IRR 0.88, 95% CI not reported). The IRR at 1 year could not be estimated."
   )) {
     expect_true(res_has(x, text), info = text)
   }
@@ -103,7 +103,11 @@ test_that("a rate ratio without its counts is still printed", {
   x <- res_lines(plan)
   expect_true(res_has(
     x,
-    "at 1 year, the IRR was 0.55 (95% CI 0.35 to 0.85). The numbers of events were not computed. At 3 years, there were 21.3 events during 2,100 person-years in the intervention arm"
+    "at 1 year, the IRR was 0.55 (95% CI 0.35 to 0.85). At 3 years, there were 21.3 events during 2,100 person-years in the intervention arm"
+  ))
+  expect_true(res_has(
+    x,
+    "0.39 to 0.89). The numbers of events at 1 year were not computed."
   ))
   expect_true(res_has(
     x,
@@ -112,27 +116,198 @@ test_that("a rate ratio without its counts is still printed", {
 })
 
 
+test_that("the horizons that lack the same result stand in one sentence", {
+  x <- swereg:::.results_facts(doc_full_plan(), list(stage = "results"))
+  row <- function(...) {
+    r <- list(
+      irr_stored = TRUE,
+      irr = 0.5,
+      irr_lo = 0.4,
+      irr_hi = 0.6,
+      irr_estimable = TRUE,
+      rates_stored = TRUE,
+      events_int = 10,
+      py_int = 1000,
+      rate_int = 1000,
+      events_cmp = 20,
+      py_cmp = 1000,
+      rate_cmp = 2000
+    )
+    return(utils::modifyList(r, list(...)))
+  }
+  x$spec$follow_up <- list(
+    list(label = "6 months", weeks = 26L),
+    list(label = "1 year", weeks = 52L),
+    list(label = "2 years", weeks = 104L)
+  )
+  text <- function(rows, withheld = c(FALSE, FALSE, FALSE)) {
+    testthat::local_mocked_bindings(
+      .results_row = function(x, ett_id, ...) return(rows[[ett_id]]),
+      .results_withheld = function(x, e, ...) return(withheld[e$ett_id]),
+      .package = "swereg"
+    )
+    etts <- data.frame(
+      ett_id = 1:3,
+      outcome_name = "Schizophrenia",
+      follow_up = c(26, 52, 104)
+    )
+    return(swereg:::.results_paragraph(x, etts, "For "))
+  }
+  all <- "6 months, 1 year and 2 years"
+  ok <- row()
+  none <- row(irr_stored = FALSE, rates_stored = FALSE)
+  no_irr <- row(irr_stored = FALSE)
+  expect_identical(
+    text(list(ok, ok, ok), c(TRUE, TRUE, TRUE)),
+    paste0(
+      "For Schizophrenia, the IRRs at ",
+      all,
+      " were withheld under the minimum-events rule."
+    )
+  )
+  expect_identical(
+    text(list(none, none, none)),
+    paste0(
+      "For Schizophrenia, the numbers of events and the IRRs at ",
+      all,
+      " were not computed."
+    )
+  )
+  mixed <- text(list(ok, ok, ok), c(FALSE, TRUE, TRUE))
+  expect_match(mixed, "^For Schizophrenia at 6 months, there were 10.0 events")
+  expect_match(
+    mixed,
+    "0.60\\). The IRRs at 1 year and 2 years were withheld under the minimum-events rule.$"
+  )
+  expect_match(
+    text(list(no_irr, no_irr, ok), c(FALSE, FALSE, TRUE)),
+    paste0(
+      "[^)]\\. The IRRs at 6 months and 1 year were not computed. ",
+      "The IRR at 2 years was withheld under the minimum-events rule.$"
+    )
+  )
+})
+
+
 # ---- the tables --------------------------------------------------------------
+
+# The dashes of each column, for each separator line of a Markdown text.
+res_widths <- function(lines) {
+  sep <- grep("^\\|(:?-+:?\\|)+$", lines, value = TRUE)
+  return(lapply(strsplit(sub("^\\|", "", sep), "|", fixed = TRUE), function(s) {
+    return(nchar(gsub(":", "", s, fixed = TRUE)))
+  }))
+}
+
+test_that("a column of a table is at least as wide as its longest word", {
+  long <- "Schizophrenia or hospitalization for schizoaffective disorder"
+  plan <- doc_full_plan(function(s) {
+    s$outcomes[[1L]]$name <- long
+    return(s)
+  })
+  file <- swereg:::.tte_document_write(
+    plan,
+    "results_autogenerated",
+    "results",
+    pandoc = ""
+  )
+  x <- readLines(file)
+  expect_true(any(startsWith(
+    x,
+    paste0("| ", long, " | 1 year | Per-protocol")
+  )))
+  at <- grep("^\\|(:?-+:?\\|)+$", x)
+  widths <- res_widths(x)
+  expect_length(at, 8L)
+  for (i in seq_along(at)) {
+    rows <- x[seq_along(x) == at[i] - 1L | seq_along(x) > at[i]]
+    rows <- rows[cumsum(!startsWith(rows, "|")) == 0L]
+    cells <- strsplit(gsub("^\\| | \\|$", "", rows), " | ", fixed = TRUE)
+    for (j in seq_along(widths[[i]])) {
+      words <- unlist(strsplit(vapply(cells, `[`, "", j), "[ -]"))
+      expect_gt(widths[[i]][j], max(nchar(words)), label = paste(i, j))
+    }
+  }
+  # An outcome is wider than a number, and the number keeps its column.
+  main <- widths[[grep("Risk difference", x[at - 1L])[1L]]]
+  expect_identical(which.max(main), 1L)
+  expect_gte(main[1L], nchar("hospitalization"))
+
+  skip_if(!nzchar(Sys.which("pandoc")), "pandoc is not on the PATH")
+  file <- swereg:::.tte_document_write(
+    plan,
+    "results_autogenerated",
+    "results",
+    pandoc = unname(Sys.which("pandoc"))
+  )
+  dir <- withr::local_tempdir()
+  utils::unzip(file, files = "word/document.xml", exdir = dir)
+  xml <- paste(
+    readLines(file.path(dir, "word/document.xml"), warn = FALSE),
+    collapse = " "
+  )
+  # Every run of a table has the smaller font.
+  tables <- regmatches(
+    xml,
+    gregexpr("<w:tbl>.*?</w:tbl>", xml, perl = TRUE)
+  )[[1L]]
+  runs <- unlist(regmatches(
+    tables,
+    gregexpr("<w:r>.*?</w:r>", tables, perl = TRUE)
+  ))
+  expect_gt(length(runs), 0L)
+  expect_true(all(grepl('<w:sz w:val="20"', runs, fixed = TRUE)))
+  grids <- regmatches(
+    xml,
+    gregexpr("<w:tblGrid>.*?</w:tblGrid>", xml, perl = TRUE)
+  )[[1L]]
+  shares <- lapply(
+    regmatches(grids, gregexpr("(?<=w:w=\")[0-9]+", grids, perl = TRUE)),
+    function(w) return(as.numeric(w) / sum(as.numeric(w)))
+  )
+  expect_equal(
+    shares,
+    lapply(widths, function(w) w / sum(w)),
+    tolerance = 0.002
+  )
+})
+
+test_that("the rest of a table line goes to the column with the longest text", {
+  label <- paste(rep("word", 20L), collapse = " ")
+  w <- swereg:::.doc_column_widths(
+    list(c("Step", label), c("Persons", "1")),
+    60L
+  )
+  expect_identical(w, c(49L, 11L))
+  # Three short columns keep their words, and do not fill the line.
+  w <- swereg:::.doc_column_widths(list("Persons", "Person-trials", "a"), 60L)
+  expect_true(all(w >= c(10L, 10L, 4L)))
+  # An escaped bar is text of a cell.
+  expect_identical(
+    swereg:::.doc_table_cells("| a \\| b | **c** | |"),
+    c("a | b", "c", "")
+  )
+})
 
 test_that("per-protocol and intention-to-treat each keep their own estimates, on both weights", {
   x <- res_lines(doc_full_plan())
   # ETT 6 is comparison 2, Outcome A, 3 years. `doc_estimate()` gives the four
   # combinations the ratios 0.75 to 0.78.
-  id <- "Outcome A | 3 years (156 weeks)"
+  id <- "Outcome A | 3 years"
   main <- res_section(res_section(x, RES_MAIN), RES_C2)
   expect_identical(
     main[startsWith(main, paste0("| ", id))],
     c(
-      "| Outcome A | 3 years (156 weeks) | Per-protocol | 0.75 (0.55 to 1.05) | -6.10 (-6.60 to -5.60) | NNTB 1,639 (1,515 to 1,786) |",
-      "| Outcome A | 3 years (156 weeks) | Intention-to-treat | 0.77 (0.57 to 1.07) | -6.30 (-6.80 to -5.80) | NNTB 1,587 (1,471 to 1,724) |"
+      "| Outcome A | 3 years | Per-protocol | 0.75 (0.55 to 1.05) | -6.10 (-6.60 to -5.60) | NNTB 1,639 (1,515 to 1,786) |",
+      "| Outcome A | 3 years | Intention-to-treat | 0.77 (0.57 to 1.07) | -6.30 (-6.80 to -5.80) | NNTB 1,587 (1,471 to 1,724) |"
     )
   )
   other <- res_section(res_section(x, RES_UNTRUNCATED), RES_C2)
   expect_identical(
     other[startsWith(other, paste0("| ", id))],
     c(
-      "| Outcome A | 3 years (156 weeks) | Per-protocol | 0.76 (0.56 to 1.06) | -6.20 (-6.70 to -5.70) | NNTB 1,613 (1,493 to 1,754) |",
-      "| Outcome A | 3 years (156 weeks) | Intention-to-treat | 0.78 (0.58 to 1.08) | -6.40 (-6.90 to -5.90) | NNTB 1,562 (1,449 to 1,695) |"
+      "| Outcome A | 3 years | Per-protocol | 0.76 (0.56 to 1.06) | -6.20 (-6.70 to -5.70) | NNTB 1,613 (1,493 to 1,754) |",
+      "| Outcome A | 3 years | Intention-to-treat | 0.78 (0.58 to 1.08) | -6.40 (-6.90 to -5.90) | NNTB 1,562 (1,449 to 1,695) |"
     )
   )
 })
@@ -154,10 +329,10 @@ test_that("every reported analysis has a line in both tables", {
 test_that("an estimate without a value or an interval is marked in the table", {
   x <- res_section(res_lines(doc_full_plan()), RES_MAIN)
   for (line in c(
-    "| Outcome B | 1 year (52 weeks) | Per-protocol | not computed | not computed | not computed |",
-    "| Outcome B | 1 year (52 weeks) | Per-protocol | not estimable | not reported | not reported |",
-    "| Outcome B | 3 years (156 weeks) | Per-protocol | 0.88 (CI not reported) | -12.10 (-12.60 to -11.60) | NNTB 826 (794 to 862) |",
-    "| Outcome A | 1 year (52 weeks) | Per-protocol | 0.55 (0.35 to 0.85) | -1.10 (-1.60 to +10.00) | not reported |"
+    "| Outcome B | 1 year | Per-protocol | not computed | not computed | not computed |",
+    "| Outcome B | 1 year | Per-protocol | not estimable | not reported | not reported |",
+    "| Outcome B | 3 years | Per-protocol | 0.88 (CI not reported) | -12.10 (-12.60 to -11.60) | NNTB 826 (794 to 862) |",
+    "| Outcome A | 1 year | Per-protocol | 0.55 (0.35 to 0.85) | -1.10 (-1.60 to +10.00) | not reported |"
   )) {
     expect_true(line %in% x, info = line)
   }
@@ -185,8 +360,8 @@ test_that("a withheld estimate is NE in the tables, named in the text, and never
     expect_identical(
       grep("| NE |", res_section(x, section), value = TRUE, fixed = TRUE),
       c(
-        "| Outcome B | 3 years (156 weeks) | Per-protocol | NE | NE | NE |",
-        "| Outcome B | 3 years (156 weeks) | Intention-to-treat | NE | NE | NE |"
+        "| Outcome B | 3 years | Per-protocol | NE | NE | NE |",
+        "| Outcome B | 3 years | Intention-to-treat | NE | NE | NE |"
       ),
       info = section
     )
@@ -207,7 +382,7 @@ test_that("an exempt comparison is called exempt, and its estimates are printed"
   # Outcome A, 1 year fails the rule in comparison 3.
   expect_true(res_has(
     res_section(res_section(x, RES_MAIN), RES_C3),
-    "| Outcome A | 1 year (52 weeks) | Per-protocol | 0.87 (0.67 to 1.17) |"
+    "| Outcome A | 1 year | Per-protocol | 0.87 (0.67 to 1.17) |"
   ))
 })
 
@@ -279,14 +454,14 @@ test_that("the subgroup table holds each level, the interaction test and what is
   expect_identical(
     y[startsWith(y, "| Outcome A |")],
     c(
-      "| Outcome A | 1 year (52 weeks) | Per-protocol | Sex: men | NE | NE | NE |",
-      "| Outcome A | 1 year (52 weeks) | Per-protocol | Sex: women | 1.48 (1.31 to 1.74) |  |  |",
-      "| Outcome A | 1 year (52 weeks) | Intention-to-treat | Sex: men | 0.71 (0.52 to 0.98) | not computed | not computed |",
-      "| Outcome A | 1 year (52 weeks) | Intention-to-treat | Sex: women | 1.58 (1.41 to 1.84) |  |  |",
-      "| Outcome A | 3 years (156 weeks) | Per-protocol | Sex: men | 0.61 (0.42 to 0.88) | \\<0.001 | 2.43 (1.90 to 3.10) |",
-      "| Outcome A | 3 years (156 weeks) | Per-protocol | Sex: women | 1.48 (1.31 to 1.74) |  |  |",
-      "| Outcome A | 3 years (156 weeks) | Intention-to-treat | Sex: men | 0.71 (0.52 to 0.98) | 0.420 | 2.43 (1.90 to 3.10) |",
-      "| Outcome A | 3 years (156 weeks) | Intention-to-treat | Sex: women | 1.58 (1.41 to 1.84) |  |  |"
+      "| Outcome A | 1 year | Per-protocol | Sex: men | NE | NE | NE |",
+      "| Outcome A | 1 year | Per-protocol | Sex: women | 1.48 (1.31 to 1.74) |  |  |",
+      "| Outcome A | 1 year | Intention-to-treat | Sex: men | 0.71 (0.52 to 0.98) | not computed | not computed |",
+      "| Outcome A | 1 year | Intention-to-treat | Sex: women | 1.58 (1.41 to 1.84) |  |  |",
+      "| Outcome A | 3 years | Per-protocol | Sex: men | 0.61 (0.42 to 0.88) | \\<0.001 | 2.43 (1.90 to 3.10) |",
+      "| Outcome A | 3 years | Per-protocol | Sex: women | 1.48 (1.31 to 1.74) |  |  |",
+      "| Outcome A | 3 years | Intention-to-treat | Sex: men | 0.71 (0.52 to 0.98) | 0.420 | 2.43 (1.90 to 3.10) |",
+      "| Outcome A | 3 years | Intention-to-treat | Sex: women | 1.58 (1.41 to 1.84) |  |  |"
     )
   )
   # The whole estimate is withheld, so every level is.
@@ -315,7 +490,7 @@ test_that("a subgroup analysis that failed is named, and has a line in the table
   )
   x <- res_lines(plan)
   expect_true(
-    "| Outcome A | 1 year (52 weeks) | Per-protocol | Sex | not computed | \\<0.001 | 2.43 (1.90 to 3.10) |" %in%
+    "| Outcome A | 1 year | Per-protocol | Sex | not computed | \\<0.001 | 2.43 (1.90 to 3.10) |" %in%
       x
   )
   expect_true(
@@ -473,7 +648,7 @@ test_that("$export_tables() writes the results, with the numbers of tables.xlsx"
   expect_gt(checked, 3L)
 })
 
-test_that("a full run writes the results first, then the methods, then the form", {
+test_that("a full run writes the results first, then the methods, then the form and the SAP", {
   plan <- doc_full_plan()
   testthat::local_mocked_bindings(
     .tte_documents_pandoc = function(docs) "",
@@ -487,7 +662,8 @@ test_that("a full run writes the results first, then the methods, then the form"
     c(
       "results_autogenerated.md",
       "methods_autogenerated.md",
-      "osf_autogenerated.md"
+      "osf_autogenerated.md",
+      "sap_autogenerated.md"
     )
   )
   expect_false(file.exists(old))

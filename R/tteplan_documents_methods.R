@@ -52,8 +52,8 @@
 #'   `.methods_comparison()`.
 #' @noRd
 .methods_facts <- function(plan, run) {
-  spec <- plan$spec
   ctx <- .osf_doc_ctx(plan)
+  spec <- ctx$spec
   ett <- .plan_ett_reported(plan)
   threshold <- spec[["min_expected_events_per_arm_per_year"]]
   exempt <- vapply(
@@ -98,7 +98,7 @@
 .methods_comparison <- function(plan, ctx, ett, eid) {
   enr <- Filter(
     function(e) return(identical(as.character(e$id), eid)),
-    plan$spec$enrollments
+    ctx$spec$enrollments
   )[[1L]]
   steps <- .attrition_overall(.plan_cohort_counts(plan, eid)$attrition)
   if (is.null(steps)) {
@@ -112,7 +112,8 @@
   return(list(
     label = .osf_doc_comparison(ctx, eid),
     arms = vapply(.osf_arms(enr), .doc_escape, character(1)),
-    look_back = .methods_look_back(plan$spec, enr),
+    look_back = .methods_look_back(ctx$spec, enr),
+    other_washouts = .methods_other_washouts(ctx$spec, enr),
     ratio = as.numeric(
       enr$treatment$implementation$comparator_to_intervention_ratio
     ),
@@ -128,36 +129,182 @@
 }
 
 
+#' Whether a washout excludes earlier use of the intervention
+#'
+#' Only a washout on the treatment column of the comparison itself can say so:
+#'   - a `no_prior_value` washout that names the intervention level;
+#'   - an `only_prior_value` washout with a lifetime window that names another
+#'     level. With a finite window, it requires recent use of some treatment,
+#'     for example in a study of stopping.
+#' A washout with several columns tests whether any of them is `TRUE`. It
+#' excludes the use in each column only when no earlier week may be `TRUE`.
+#'
+#' @param washout One entry of `.tte_washouts()`.
+#' @param tx The treatment implementation of the comparison.
+#' @return Logical(1).
+#' @noRd
+.methods_excludes_intervention <- function(washout, tx) {
+  if (!tx$variable %in% washout$vars) {
+    return(FALSE)
+  }
+  impl <- washout$impl
+  value <- as.character(impl[["value"]])
+  none_before <- impl[["type"]] == "no_prior_value"
+  if (length(washout$vars) > 1L) {
+    no_use <- if (none_before) "TRUE" else "FALSE"
+    if (!identical(value, no_use)) {
+      return(FALSE)
+    }
+  }
+  named <- any(value %in% as.character(tx$intervention_value))
+  return(
+    if (none_before) named else !named && is.infinite(impl[["window_weeks"]])
+  )
+}
+
+
 #' The look-back of the new-user criterion of one comparison, in weeks
 #'
-#' A new-user criterion is a washout on the treatment column that excludes
-#' earlier weeks at the intervention level. With several, the longest counts.
+#' With several criteria, the longest counts.
 #'
 #' @param spec The spec.
 #' @param enr One entry of `spec$enrollments`.
 #' @return Numeric(1), `Inf` for a lifetime washout and `NA` for none.
 #' @noRd
 .methods_look_back <- function(spec, enr) {
-  tx <- enr$treatment$implementation
-  weeks <- vapply(
-    .tte_washouts(spec, enr),
+  found <- Filter(
     function(w) {
-      same <- as.character(w$impl[["value"]]) %in%
-        as.character(tx$intervention_value)
-      covers <- if (w$impl[["type"]] == "no_prior_value") {
-        any(same)
-      } else {
-        !any(same)
-      }
-      if (!tx$variable %in% w$vars || !covers) {
-        return(NA_real_)
-      }
-      return(as.numeric(w$impl[["window_weeks"]]))
+      return(.methods_excludes_intervention(w, enr$treatment$implementation))
     },
-    numeric(1)
+    .tte_washouts(spec, enr)
   )
-  weeks <- weeks[!is.na(weeks)]
-  return(if (length(weeks) == 0L) NA_real_ else max(weeks))
+  if (length(found) == 0L) {
+    return(NA_real_)
+  }
+  return(max(vapply(
+    found,
+    function(w) return(as.numeric(w$impl[["window_weeks"]])),
+    numeric(1)
+  )))
+}
+
+
+#' The other lifetime washouts of one comparison
+#'
+#' They say nothing on earlier use of the intervention, so the text only
+#' states the rule of each criterion.
+#'
+#' @param spec The spec.
+#' @param enr One entry of `spec$enrollments`.
+#' @return A list of two character vectors, the names of the criteria:
+#'   `met`, those that every earlier week must meet, and `not_met`, the
+#'   exclusion criteria that no earlier week may meet.
+#' @noRd
+.methods_other_washouts <- function(spec, enr) {
+  names_of <- function(entries) {
+    found <- Filter(
+      function(w) {
+        return(
+          is.infinite(w$impl[["window_weeks"]]) &&
+            !.methods_excludes_intervention(w, enr$treatment$implementation)
+        )
+      },
+      .tte_washouts(list(), list(additional_inclusion = entries))
+    )
+    return(vapply(
+      found,
+      function(w) return(.osf_one_line(w$name)),
+      character(1)
+    ))
+  }
+  exclusions <- c(spec$exclusion_criteria, enr$additional_exclusion)
+  negative <- vapply(exclusions, .osf_prints_as_inclusion, logical(1))
+  return(list(
+    met = names_of(c(
+      spec$inclusion_criteria$criteria,
+      enr$additional_inclusion,
+      exclusions[negative]
+    )),
+    not_met = names_of(exclusions[!negative])
+  ))
+}
+
+
+#' Some comparisons, as "comparisons 2 to 6, 8 and 9"
+#'
+#' @param x The facts of `.methods_facts()`.
+#' @param at Integer vector, the positions in `x$comparisons`.
+#' @return Character(1). One comparison has its label.
+#' @noRd
+.methods_some_comparisons <- function(x, at) {
+  if (length(at) == 1L) {
+    label <- x$comparisons[[at]]$label
+    return(paste0(tolower(substr(label, 1L, 1L)), substring(label, 2L)))
+  }
+  # Four or more numbers in a row become a range.
+  runs <- split(at, cumsum(c(1L, diff(at) != 1L)))
+  return(paste(
+    "comparisons",
+    .osf_and(unlist(lapply(runs, function(r) {
+      if (length(r) < 4L) {
+        return(as.character(r))
+      }
+      return(paste(r[1L], "to", r[length(r)]))
+    })))
+  ))
+}
+
+
+#' One sentence for each lifetime criterion that is no new-user criterion
+#'
+#' @param x The facts of `.methods_facts()`.
+#' @param past Logical(1), whether the text is in the past tense.
+#' @return Character(1) of Markdown, `""` when the study has none.
+#' @noRd
+.methods_other_washout_text <- function(x, past = TRUE) {
+  be <- if (past) "was" else "is"
+  forms <- c(
+    met = paste0(
+      " ",
+      be,
+      " eligible only if the criterion '%s' ",
+      be,
+      " met in all earlier weeks"
+    ),
+    not_met = paste0(
+      " ",
+      be,
+      " ineligible if the criterion '%s' ",
+      be,
+      " met in any earlier week"
+    )
+  )
+  other <- .methods_setting(x, "other_washouts")
+  out <- character(0)
+  for (form in names(forms)) {
+    for (name in unique(unlist(lapply(other, `[[`, form)))) {
+      at <- which(vapply(
+        other,
+        function(o) return(name %in% o[[form]]),
+        logical(1)
+      ))
+      out <- c(
+        out,
+        paste0(
+          if (length(at) < length(other)) {
+            paste0("In ", .methods_some_comparisons(x, at), ", a week")
+          } else {
+            "A week"
+          },
+          sub("%s", .doc_escape(name), forms[[form]], fixed = TRUE),
+          ", counted from the start of the data (",
+          .doc_blank("start of the treatment records"),
+          ")."
+        )
+      )
+    }
+  }
+  return(paste(out, collapse = " "))
 }
 
 
@@ -165,10 +312,12 @@
 #'
 #' @param plan A TTEPlan.
 #' @return A list: `confounders`, the list items of the adjustment set, and
-#'   `excluded`, `min_n` and `decided_by`, which are `NULL` without a rule.
+#'   `excluded`, `kept`, `min_n` and `decided_by`, which are `NULL` without a
+#'   rule.
 #' @noRd
 .methods_rare <- function(plan) {
-  spec <- plan$spec
+  ctx <- .osf_doc_ctx(plan)
+  spec <- ctx$spec
   rule <- .tte_sparse_report(plan)
   if (!is.null(spec$rare_condition_rule) && is.null(rule)) {
     stop(
@@ -184,7 +333,6 @@
     },
     spec$confounders %||% list()
   )
-  ctx <- .osf_doc_ctx(plan)
   return(list(
     confounders = .doc_escape(vapply(
       kept,
@@ -195,6 +343,7 @@
       character(1)
     )),
     excluded = if (!is.null(rule)) .doc_escape(rule$excluded),
+    kept = if (!is.null(rule)) .doc_escape(rule$adjusted),
     min_n = rule$min_n,
     decided_by = .osf_and(vapply(
       as.character(rule$decided_by),
@@ -231,6 +380,7 @@
 #' @noRd
 .methods_parts <- function(x) {
   several <- length(x$comparisons) > 1L
+  none_rare <- length(x$rare$excluded) == 0L
   return(c(
     list(
       article = FALSE,
@@ -241,9 +391,18 @@
       inclusion = length(x$criteria$inclusion) > 0L,
       exclusion = length(x$criteria$exclusion) > 0L,
       confounders = length(x$rare$confounders) > 0L,
+      rare_excluded_one = length(x$rare$excluded) == 1L,
+      rare_excluded_several = length(x$rare$excluded) > 1L,
       rare_excluded = length(x$rare$excluded) > 0L,
-      rare_none = !is.null(x$rare$min_n) && length(x$rare$excluded) == 0L,
-      subgroups = length(x$spec$subgroups) > 0L
+      rare_none_one = none_rare && length(x$rare$kept) == 1L,
+      rare_none_several = none_rare && length(x$rare$kept) > 1L,
+      subgroups = length(x$spec$subgroups) > 0L,
+      outcome_codes = length(.methods_codes(x$spec)) > 0L,
+      outcome_codes_minus = any(grepl(
+        "!",
+        .methods_codes(x$spec),
+        fixed = TRUE
+      ))
     ),
     .methods_parts_settings(x),
     .methods_parts_rule(x)
@@ -256,13 +415,16 @@
 .methods_parts_settings <- function(x) {
   look_back <- unlist(.methods_setting(x, "look_back"))
   found <- look_back[!is.na(look_back)]
-  one_look_back <- length(found) > 0L && .methods_same(look_back)
+  one_look_back <- .methods_same(found)
   ratio_same <- .methods_same(.methods_setting(x, "ratio"))
   tolerance <- .methods_setting(x, "tolerance")
   one_tolerance <- .methods_same(unlist(tolerance))
   no_tolerance <- all(unlist(tolerance) == 0)
   return(list(
     washout = length(found) > 0L,
+    every_washout = length(found) == length(look_back),
+    some_washouts = length(found) < length(look_back),
+    other_washouts = length(unlist(.methods_setting(x, "other_washouts"))) > 0L,
     finite_look_back = one_look_back && is.finite(found[1L]),
     lifetime_look_back = one_look_back && is.infinite(found[1L]),
     several_look_backs = !one_look_back,
@@ -318,6 +480,11 @@
   return(c(
     n_comparisons = length(x$comparisons),
     outcome_names = .osf_and(x$outcomes),
+    outcome_count = if (length(x$outcomes) == 1L) {
+      x$outcomes
+    } else {
+      paste(length(x$outcomes), "outcomes")
+    },
     outcome = if (length(x$outcomes) == 1L) x$outcomes else "the outcome",
     outcome_list = .osf_bullets(.methods_outcome_items(spec)),
     confounders = "the confounders",
@@ -327,6 +494,7 @@
     min_n = x$rare$min_n %||% "",
     decided_by = x$rare$decided_by,
     excluded_list = .osf_bullets(x$rare$excluded),
+    kept_list = .osf_bullets(x$rare$kept),
     width = spec$period_width,
     end = paste0(
       .osf_isoweek_sunday(admin),
@@ -349,16 +517,23 @@
 }
 
 
-#' The outcomes with their descriptions, as list items
+#' The codes of the outcomes, for those that have any
+#' @noRd
+.methods_codes <- function(spec) {
+  return(unlist(lapply(spec$outcomes, function(o) return(o$document_codes))))
+}
+
+
+#' The outcomes with their codes, as list items
 #' @noRd
 .methods_outcome_items <- function(spec) {
   return(vapply(
     spec$outcomes,
     function(o) {
-      d <- .osf_one_line(o$description %||% "")
       return(.doc_escape(paste0(
         .osf_one_line(o$name),
-        if (nzchar(d)) paste0(": ", d) else "."
+        o$document_codes,
+        "."
       )))
     },
     character(1)
@@ -366,11 +541,11 @@
 }
 
 
-#' One list item per comparison: its label, then a value
+#' One list item per comparison of `keep`: its label, then a value
 #' @noRd
-.methods_items <- function(x, values) {
+.methods_items <- function(x, values, keep = TRUE) {
   labels <- unlist(.methods_setting(x, "label"))
-  return(.osf_bullets(paste0(labels, ": ", values)))
+  return(.osf_bullets(paste0(labels, ": ", values)[keep]))
 }
 
 
@@ -399,15 +574,19 @@
     } else {
       "that period"
     },
+    washout_comparisons = if (anyNA(look_back) && !all(is.na(look_back))) {
+      .methods_some_comparisons(x, which(!is.na(look_back)))
+    } else {
+      ""
+    },
+    other_washout_list = .methods_other_washout_text(x),
     look_back_list = .methods_items(
       x,
-      ifelse(
-        is.na(look_back),
-        "no new-user criterion",
-        ifelse(is.infinite(look_back), "lifetime", paste(look_back, "weeks"))
-      )
+      ifelse(is.infinite(look_back), "lifetime", paste(look_back, "weeks")),
+      keep = !is.na(look_back)
     ),
     k = ratio[1L],
+    k_times = if (ratio[1L] == 2) "twice" else paste(ratio[1L], "times"),
     ratio_list = .methods_items(x, paste0(ratio, ":1")),
     tolerance = tolerance[[1L]][1L],
     intervention_tolerance = tolerance[[1L]][1L],
@@ -498,19 +677,7 @@
 .methods_values_rule <- function(x) {
   return(c(
     m = format(x$threshold, trim = TRUE, scientific = FALSE),
-    exempt_list = paste(
-      vapply(
-        x$exempt,
-        function(eid) {
-          return(paste0(
-            .osf_doc_comparison(x$ctx, eid),
-            " was exempt from the minimum-events rule."
-          ))
-        },
-        character(1)
-      ),
-      collapse = " "
-    ),
+    exempt_list = .doc_exempt_sentence(x$ctx, x$exempt),
     withheld_list = if (is.null(x$withheld)) {
       ""
     } else {

@@ -15,7 +15,7 @@
 .osf_document <- function(plan, stage = "feasibility") {
   run <- .doc_run(plan, stage)
   fields <- .osf_fields(
-    plan$spec,
+    .doc_spec(plan),
     plan$code_registry,
     swereg_version = run$swereg_version,
     rule_intro = "The minimum-events rule"
@@ -192,7 +192,7 @@
 #' @noRd
 .osf_doc_ctx <- function(plan) {
   return(list(
-    spec = plan$spec,
+    spec = .doc_spec(plan),
     comparison = .osf_comparison_numbers(plan$spec)
   ))
 }
@@ -215,6 +215,7 @@
     "## Measured variables",
     "### Exposures",
     fields[["Measured variables/Exposures"]],
+    .doc_blank_treatment(),
     "### Outcomes",
     fields[["Measured variables/Outcomes"]],
     "### Baseline covariates",
@@ -294,31 +295,42 @@
 }
 
 
-#' The withheld estimates, one line each
+#' The withheld estimates, one line per comparison and outcome
 #'
-#' Two estimands with the same decision share one line.
+#' A line holds all withheld horizons. Estimands that differ in their withheld
+#' horizons or in their longest reportable horizon get a line each.
 #'
 #' @param ctx The context of `.osf_doc_ctx()`.
 #' @param x The table of `.doc_withheld()`, not `NULL`.
 #' @return Character(1) of Markdown.
 #' @noRd
 .osf_doc_withheld_lines <- function(ctx, x) {
-  key <- paste(
-    x$enrollment_id,
-    x$outcome,
-    x$follow_up,
-    x$reportable_weeks,
-    sep = "\r"
+  group <- function(...) {
+    key <- paste(..., sep = "\r")
+    return(factor(key, unique(key)))
+  }
+  # The horizons of each estimand, then the estimands that share them.
+  each <- lapply(
+    split(x, group(x$enrollment_id, x$outcome, x$estimand, x$reportable_weeks)),
+    function(g) {
+      g$horizons <- .osf_and(vapply(
+        sort(unique(g$follow_up)),
+        function(w) return(.doc_horizon(ctx$spec, w)),
+        character(1)
+      ))
+      return(g[1L, ])
+    }
   )
+  x <- do.call(rbind, each)
   lines <- vapply(
-    split(x, factor(key, unique(key))),
+    split(x, group(x$enrollment_id, x$outcome, x$horizons, x$reportable_weeks)),
     function(g) {
       return(paste0(
         .osf_doc_comparison(ctx, g$enrollment_id[1L]),
         ", ",
         .doc_escape(g$outcome[1L]),
         ", ",
-        .doc_horizon(ctx$spec, g$follow_up[1L]),
+        g$horizons[1L],
         ", ",
         .osf_and(g$estimand),
         ". Longest reportable horizon: ",

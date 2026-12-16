@@ -46,8 +46,8 @@
 #'   reasons of what s3 could not compute.
 #' @noRd
 .results_facts <- function(plan, run) {
-  spec <- plan$spec
   ctx <- .osf_doc_ctx(plan)
+  spec <- ctx$spec
   ids <- names(ctx$comparison)
   ett <- as.data.frame(.plan_ett_reported(plan))
   ett <- ett[
@@ -279,7 +279,9 @@
 #' The per-protocol results of one comparison and outcome, as one paragraph
 #'
 #' The first sentence that gives counts names the two arms. The sentences
-#' after it give the counts in the same order.
+#' after it give the counts in the same order. What was not computed, not
+#' estimable or withheld stands at the end, in one sentence for all horizons
+#' that share it.
 #'
 #' @param x The facts of `.results_facts()`.
 #' @param etts The rows of `x$ett` of that comparison and outcome, by horizon.
@@ -288,78 +290,140 @@
 #' @noRd
 .results_paragraph <- function(x, etts, start) {
   named <- FALSE
-  out <- character(0)
+  found <- character(0)
+  gaps <- list()
   for (i in seq_len(nrow(etts))) {
     e <- etts[i, ]
     row <- .results_row(x, e$ett_id, "pp", "truncated")
-    withheld <- .results_withheld(x, e, "pp")
-    out <- c(
-      out,
-      paste0(
-        if (i == 1L) {
-          paste0(start, .doc_escape(.osf_one_line(e$outcome_name)), " at ")
-        } else {
-          "At "
-        },
-        .results_horizon(x, as.numeric(e$follow_up)),
-        ", ",
-        .results_clause(row, withheld, x$pct, name_arms = !named)
-      )
-    )
-    named <- named || (!withheld && .results_has_counts(row))
+    horizon <- .results_horizon(x, as.numeric(e$follow_up))
+    gap <- .results_gap(row, .results_withheld(x, e, "pp"))
+    for (g in gap) {
+      gaps[[g]] <- c(gaps[[g]], horizon)
+    }
+    clause <- if (!"withheld" %in% gap) {
+      .results_clause(row, x$pct, name_arms = !named)
+    }
+    if (!is.null(clause)) {
+      found <- c(found, paste0("at ", horizon, ", ", clause))
+      named <- named || .results_has_counts(row)
+    }
   }
-  return(paste(out, collapse = " "))
+  kinds <- intersect(names(.RESULTS_GAPS), names(gaps))
+  found <- c(
+    found,
+    vapply(
+      kinds,
+      function(g) return(.results_gap_text(g, gaps[[g]])),
+      character(1)
+    )
+  )
+  return(paste(
+    c(
+      paste0(
+        start,
+        .doc_escape(.osf_one_line(etts$outcome_name[1L])),
+        if (length(kinds) == length(found)) ", " else " ",
+        found[1L]
+      ),
+      paste0(toupper(substr(found[-1L], 1L, 1L)), substring(found[-1L], 2L))
+    ),
+    collapse = " "
+  ))
+}
+
+
+# What a paragraph can say of a horizon without a result: the subject for one
+# horizon, the subject for several, and the end of the sentence. The order is
+# that of the sentences.
+.RESULTS_GAPS <- list(
+  all = c(
+    "the numbers of events and the IRR",
+    "the numbers of events and the IRRs",
+    "not computed"
+  ),
+  counts = c("the numbers of events", "the numbers of events", "not computed"),
+  irr = c("the IRR", "the IRRs", "not computed"),
+  estimable = c("the IRR", "the IRRs", "could not be estimated"),
+  withheld = c(
+    "the IRR",
+    "the IRRs",
+    "withheld under the minimum-events rule"
+  )
+)
+
+
+#' What the per-protocol result at one horizon lacks
+#'
+#' @param row A row of `$get_estimates()`, or `NULL`.
+#' @param withheld Logical(1), the decision of the minimum-events rule.
+#' @return Character vector, names of `.RESULTS_GAPS`. Empty when nothing is
+#'   missing.
+#' @noRd
+.results_gap <- function(row, withheld) {
+  if (withheld) {
+    return("withheld")
+  }
+  counts <- .results_has_counts(row)
+  if (!isTRUE(row$irr_stored)) {
+    return(if (counts) "irr" else "all")
+  }
+  r <- .results_ratio(row$irr, row$irr_lo, row$irr_hi, row$irr_estimable)
+  return(c(if (!counts) "counts", if (is.na(r$irr)) "estimable"))
+}
+
+
+#' The sentence on the horizons that lack the same result
+#'
+#' @param gap A name of `.RESULTS_GAPS`.
+#' @param horizons Character vector.
+#' @return Character(1), which starts with a small letter.
+#' @noRd
+.results_gap_text <- function(gap, horizons) {
+  words <- .RESULTS_GAPS[[gap]]
+  one <- length(horizons) == 1L
+  verb <- if (gap == "estimable") {
+    ""
+  } else if (one && gap %in% c("irr", "withheld")) {
+    "was "
+  } else {
+    "were "
+  }
+  return(paste0(
+    words[if (one) 1L else 2L],
+    " at ",
+    .osf_and(horizons),
+    " ",
+    verb,
+    words[3L],
+    "."
+  ))
 }
 
 
 #' The per-protocol result at one horizon, without the start of its sentence
 #'
 #' @param row A row of `$get_estimates()`, or `NULL`.
-#' @param withheld Logical(1), the decision of the minimum-events rule.
 #' @param pct Character(1), the confidence level.
 #' @param name_arms Logical(1), whether the counts name their arms.
-#' @return Character(1), one or two sentences.
+#' @return Character(1), one sentence, or `NULL` without counts and IRR.
 #' @noRd
-.results_clause <- function(row, withheld, pct, name_arms) {
-  if (withheld) {
-    return("the IRR was withheld under the minimum-events rule.")
-  }
-  has_irr <- isTRUE(row$irr_stored)
-  if (!.results_has_counts(row) && !has_irr) {
-    return("the numbers of events and the IRR were not computed.")
-  }
-  r <- if (has_irr) {
+.results_clause <- function(row, pct, name_arms) {
+  r <- if (isTRUE(row$irr_stored)) {
     .results_ratio(row$irr, row$irr_lo, row$irr_hi, row$irr_estimable)
   }
+  has_irr <- !is.na(r$irr %||% NA)
   ci <- paste0(
     pct,
     "% CI ",
     if (is.na(r$ci %||% NA)) "not reported" else r$ci
   )
   if (!.results_has_counts(row)) {
-    return(
-      if (is.na(r$irr)) {
-        "the IRR could not be estimated, and the numbers of events were not computed."
-      } else {
-        paste0(
-          "the IRR was ",
-          r$irr,
-          " (",
-          ci,
-          "). The numbers of events were not computed."
-        )
-      }
-    )
+    return(if (has_irr) paste0("the IRR was ", r$irr, " (", ci, ")."))
   }
   return(paste0(
     .results_counts_text(.results_counts(row), name_arms),
-    if (!has_irr) {
-      ". The IRR was not computed."
-    } else if (is.na(r$irr)) {
-      ". The IRR could not be estimated."
-    } else {
-      paste0(" (IRR ", r$irr, ", ", ci, ").")
-    }
+    if (has_irr) paste0(" (IRR ", r$irr, ", ", ci, ")"),
+    "."
   ))
 }
 
@@ -420,7 +484,7 @@
   name <- .TTE_ESTIMANDS[[estimand]]
   return(c(
     .doc_escape(.osf_one_line(e$outcome_name)),
-    .doc_horizon(x$spec, as.numeric(e$follow_up)),
+    .results_horizon(x, as.numeric(e$follow_up)),
     paste0(toupper(substr(name, 1L, 1L)), substring(name, 2L))
   ))
 }

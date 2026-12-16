@@ -1,4 +1,4 @@
-We emulated a sequence of target trials<!-- begin one_comparison --> of `[intervention]` versus `[comparator]`<!-- end one_comparison --><!-- document several_comparisons: in each of `[n_comparisons]` comparisons--> for <!-- begin article -->`[outcome]`<!-- end article --><!-- document always:`[outcome_names]`--> (Hernán et al. 2008; Hernán and Robins 2016; Cashin et al. 2025). <!-- begin article -->The data came from the Swedish national health registers.<!-- end article --><!-- document always:`[data_sources]`-->
+We emulated a sequence of target trials<!-- begin one_comparison --> of `[intervention]` versus `[comparator]`<!-- end one_comparison --><!-- document several_comparisons: in each of `[n_comparisons]` comparisons--> for <!-- begin article -->`[outcome]`<!-- end article --><!-- document always:`[outcome_count]`--> (Hernán et al. 2008; Hernán and Robins 2016; Cashin et al. 2025). <!-- begin article -->The data came from the Swedish national health registers.<!-- end article --><!-- document always:`[data_sources]`-->
 
 <!-- document several_comparisons:
 The comparisons were:
@@ -8,7 +8,7 @@ The comparisons were:
 
 ## Eligibility, treatment strategies and assignment
 
-Eligible persons could start treatment at many calendar times, so we emulated a sequence of trials (Hernán et al. 2008; Danaei et al. 2013; Caniglia et al. 2023). Each trial had an enrollment period of `[width]` weeks, and a new enrollment period started every `[width]` weeks.<!-- begin wide_period --> We used enrollment periods of `[width]` weeks instead of 1 week to reduce the number of trials and the computation.<!-- end wide_period --> The trials were numbered in calendar order, and this number is called the trial index. A person could enter several trials, and each entry was counted as a person-trial. The data were weekly, and all eligibility criteria were assessed in every week of the enrollment period. Look-back windows were counted in calendar weeks.<!-- begin article --> A comparison could have additional eligibility criteria, including a range of calendar years for trial entry.<!-- end article -->
+Persons could become eligible at many calendar times, so we emulated a sequence of trials (Hernán et al. 2008; Danaei et al. 2013; Caniglia et al. 2023). Each trial had an enrollment period of `[width]` weeks, and a new enrollment period started every `[width]` weeks.<!-- begin wide_period --> We used enrollment periods of `[width]` weeks instead of 1 week to reduce the number of trials and the computation.<!-- end wide_period --> The trials were numbered in calendar order, and this number is called the trial index. A person could enter several trials, and each entry was counted as a person-trial. The data were weekly, and all eligibility criteria were assessed in every week of the enrollment period. Look-back windows were counted in calendar weeks.<!-- begin article --> A comparison could have additional eligibility criteria, including a range of calendar years for trial entry.<!-- end article -->
 
 <!-- document inclusion:
 The inclusion criteria were:
@@ -22,12 +22,16 @@ The exclusion criteria were:
 `[exclusion_list]`
 -->
 
-<!-- begin washout -->We applied a new-user criterion, under which a week was ineligible if the person had used `[intervention]` <!-- begin finite_look_back -->in the preceding `[washout]`<!-- end finite_look_back --><!-- document lifetime_look_back:at any earlier time--><!-- document several_look_backs:during the look-back period before that week-->.<!-- begin lifetime_washout --> With a lifetime washout, a person could start treatment in at most one trial<!-- document several_comparisons: of a comparison-->. Earlier use of `[intervention]` could be identified only from the start of the data (`[data_start]`), so the lifetime look-back was shortest in the first trial and became longer with calendar time.<!-- end lifetime_washout --><!-- begin finite_washout --> With a finite washout, a person could start treatment again in a later trial after `[washout]` without treatment.<!-- end finite_washout --><!-- end washout -->
+<!-- begin washout --><!-- begin every_washout -->We applied<!-- end every_washout --><!-- document some_washouts:In `[washout_comparisons]`, we applied--> a new-user criterion, under which a week was ineligible if the person had used `[intervention]` <!-- begin finite_look_back -->in the preceding `[washout]`<!-- end finite_look_back --><!-- document lifetime_look_back:at any earlier time--><!-- document several_look_backs:during the look-back period before that week-->.<!-- begin lifetime_washout --> With a lifetime washout, a person could start treatment in at most one trial<!-- document several_comparisons: of such a comparison-->. Earlier use of `[intervention]` could be identified only from the start of the data (`[data_start]`), so the lifetime look-back was shortest in the first trial and became longer with calendar time.<!-- end lifetime_washout --><!-- begin finite_washout --> With a finite washout, a person could start treatment again in a later trial after `[washout]` without treatment.<!-- end finite_washout --><!-- end washout -->
 
 <!-- document look_back_list:
 The look-back period of this criterion was:
 
 `[look_back_list]`
+-->
+
+<!-- document other_washouts:
+`[other_washout_list]`
 -->
 
 Persons were assigned to an arm based on the weeks of the enrollment period in which they were eligible and were on one of the two treatment strategies. They were assigned to the intervention arm if they were on `[intervention]` in at least one of these weeks, and to the comparator arm if they were on `[comparator]` in all of them. Persons without any such week were not eligible for that trial.
@@ -44,7 +48,7 @@ The table below gives the number of persons and person-trials in each comparison
 `[persons_table]`
 -->
 
-All eligible intervention person-trials were enrolled. To limit the computation, we selected comparators by incidence density sampling within each trial<!-- begin one_ratio -->, at a ratio of `[k]`:1<!-- end one_ratio --> and with a fixed random seed. The number of comparator person-trials sampled was <!-- begin one_ratio -->`[k]` times<!-- end one_ratio --><!-- document several_ratios:a fixed multiple of--> the number of intervention person-trials in that trial, or all eligible comparator person-trials if there were fewer. Sampling was stratified by enrollment period and by no other variable. No matched sets were formed, and none were used in the analysis.
+All eligible intervention person-trials were enrolled. To limit the computation, we selected comparators by incidence density sampling within each trial<!-- begin one_ratio -->, at a ratio of `[k]`:1<!-- end one_ratio --> and with a fixed random seed. The number of comparator person-trials sampled was <!-- begin article -->`[k]` times<!-- end article --><!-- document one_ratio:`[k_times]`--><!-- document several_ratios:a fixed multiple of--> the number of intervention person-trials in that trial, or all eligible comparator person-trials if there were fewer. Sampling was stratified by enrollment period and by no other variable. No matched sets were formed, and none were used in the analysis.
 
 <!-- document several_ratios:
 The ratio of comparator to intervention person-trials was:
@@ -73,6 +77,8 @@ The outcomes were:
 
 `[outcome_list]`
 -->
+
+<!-- document outcome_codes:Each code included all codes that start with it.--><!-- document outcome_codes_minus: Codes that start with ! were excluded from the codes listed before them.-->
 
 Follow-up ended at the earliest of `[outcome]`, loss of observation, the administrative end of study (`[end]`) and the horizon<!-- begin one_horizon --> of `[horizon]`<!-- end one_horizon -->.<!-- document several_horizons: The horizons were `[horizon_names]`.--> Loss of observation was defined as the first week after time zero in which the person was not under observation, either because of a gap or because the record had ended. No tolerance was applied to gaps in observation, and outcomes in that week or later were not counted. The end of follow-up was determined to the week. Death and the end of observation were treated as censoring and were not modelled as competing risks, so the risks were cause-specific.
 
@@ -106,14 +112,25 @@ The confounders were:
 `[confounder_list]`
 -->
 
-<!-- document rare_excluded:
-Persons with any of the conditions below were excluded from all comparisons, because fewer than `[min_n]` persons had the condition at baseline in the smaller arm of `[decided_by]`.
+<!-- document rare_excluded_one:
+Persons with the characteristic below were excluded from all comparisons, because fewer than `[min_n]` persons in the smaller arm of `[decided_by]` had it at baseline.-->
+<!-- document rare_excluded_several:
+Persons with any of the characteristics below were excluded from all comparisons, because fewer than `[min_n]` persons in the smaller arm of `[decided_by]` had each of them at baseline.-->
 
+<!-- document rare_excluded:
 `[excluded_list]`
 -->
 
-<!-- document rare_none:
-All rare conditions considered for exclusion were kept as confounders, because at least `[min_n]` persons had each condition at baseline in the smaller arm of `[decided_by]`.
+<!-- document rare_none_one:
+The confounder below was adjusted for. It would have been an exclusion criterion if fewer than `[min_n]` persons in the smaller arm of `[decided_by]` had had it at baseline.
+
+`[kept_list]`
+-->
+
+<!-- document rare_none_several:
+The confounders below were adjusted for. Each of them would have been an exclusion criterion if fewer than `[min_n]` persons in the smaller arm of `[decided_by]` had had it at baseline.
+
+`[kept_list]`
 -->
 
 We adjusted for `[confounders]` using stabilised inverse probability of treatment weights (Hernán et al. 2008). The treatment weights were estimated with a logistic regression of the assigned arm on `[confounders]`, fitted once to all trials pooled and separately for each comparison. The values of the confounders were those at the recruiting week, defined as the first week of the enrollment period in which the person was eligible and on one of the two treatment strategies. The weights standardised both arms to the confounder distribution of the enrolled person-trials, which were all intervention person-trials and the sampled comparator person-trials of each trial. Both estimands are therefore marginal effects in that population, which differs from the population of all eligible persons and from the treated population.

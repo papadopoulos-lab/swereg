@@ -97,9 +97,16 @@ osf_write_spec <- function(lines = osf_spec_lines(), env = parent.frame()) {
 }
 
 osf_registry <- function(env = parent.frame()) {
-  study <- swereg::RegistryStudy$new(data_rawbatch_dir = withr::local_tempdir(.local_envir = env))
+  study <- swereg::RegistryStudy$new(
+    data_rawbatch_dir = withr::local_tempdir(.local_envir = env)
+  )
   study$register_codes(
-    codes = list(oophorectomy = c("LAE20", "LAF10"), anticoag = "B01AA", rare = "D50", outcome = "I26"),
+    codes = list(
+      oophorectomy = c("LAE20", "LAF10"),
+      anticoag = "B01AA",
+      rare = "D50",
+      outcome = "I26"
+    ),
     fn = swereg::add_diagnoses,
     groups = list(os = c("inpatient", "outpatient"))
   )
@@ -118,16 +125,39 @@ test_that("the fields are the OSF headings, in order", {
 
 test_that("every exclusion criterion appears, on a hyphen line, with its window", {
   x <- osf_text(osf_write_spec())[["Data inclusion and exclusion"]]
-  expect_match(x, "- Prior oophorectomy, at any time before baseline.", fixed = TRUE)
-  expect_match(x, "- Recent anticoagulant, in the 2 years before baseline.", fixed = TRUE)
+  expect_match(
+    x,
+    "- Prior oophorectomy, at any time before baseline.",
+    fixed = TRUE
+  )
+  expect_match(
+    x,
+    "- Recent anticoagulant, in the 2 years before baseline.",
+    fixed = TRUE
+  )
 })
 
 test_that("a criterion shared by every comparison is stated once; an own one names its comparison", {
   x <- osf_text(osf_write_spec())[["Data inclusion and exclusion"]]
-  expect_match(x, "- Trial entry in ISO years 2012 to 2018.\n- In comparison 1", fixed = TRUE)
-  expect_match(x, "In comparison 1 (Drug A versus Drug B) only: Age 50 to 59 years.", fixed = TRUE)
-  expect_match(x, "In comparison 2 (Drug C versus Drug D) only: Age 50 to 69 years.", fixed = TRUE)
-  expect_identical(lengths(regmatches(x, gregexpr("ISO years 2012 to 2018", x))), 1L)
+  expect_match(
+    x,
+    "- Trial entry in ISO years 2012 to 2018.\n- In comparison 1",
+    fixed = TRUE
+  )
+  expect_match(
+    x,
+    "In comparison 1 (Drug A versus Drug B) only: Age 50 to 59 years.",
+    fixed = TRUE
+  )
+  expect_match(
+    x,
+    "In comparison 2 (Drug C versus Drug D) only: Age 50 to 69 years.",
+    fixed = TRUE
+  )
+  expect_identical(
+    lengths(regmatches(x, gregexpr("ISO years 2012 to 2018", x))),
+    1L
+  )
 })
 
 test_that("a criterion shared by some comparisons is stated once, naming each", {
@@ -136,15 +166,25 @@ test_that("a criterion shared by some comparisons is stated once, naming each", 
   third <- lines[first:length(lines)]
   third[1L] <- "  - id: '03'"
   third <- sub("Drug D}", "Drug E}", third, fixed = TRUE)
-  x <- osf_text(osf_write_spec(c(lines, third)))[["Data inclusion and exclusion"]]
-  expect_match(x, "In comparison 2 and 3 only: No prior Drug C", fixed = TRUE)
+  x <- osf_text(osf_write_spec(c(lines, third)))[[
+    "Data inclusion and exclusion"
+  ]]
+  expect_match(x, "In comparisons 2 and 3 only: No prior Drug C", fixed = TRUE)
   expect_identical(lengths(regmatches(x, gregexpr("No prior Drug C", x))), 1L)
-  expect_match(x, "In comparison 1 (Drug A versus Drug B) only: Age 50 to 59 years.", fixed = TRUE)
+  expect_match(
+    x,
+    "In comparison 1 (Drug A versus Drug B) only: Age 50 to 59 years.",
+    fixed = TRUE
+  )
 })
 
 test_that("with several comparisons, each enrollment period opens one trial per comparison", {
   x <- osf_text(osf_write_spec())[["Study design"]]
-  expect_match(x, "one trial starts in each enrollment period of each comparison.", fixed = TRUE)
+  expect_match(
+    x,
+    "one trial starts in each enrollment period of each comparison.",
+    fixed = TRUE
+  )
   one <- osf_spec_lines()
   one <- one[seq_len(which(one == "  - id: '02'") - 1L)]
   y <- osf_text(osf_write_spec(one))[["Study design"]]
@@ -152,69 +192,163 @@ test_that("with several comparisons, each enrollment period opens one trial per 
 })
 
 test_that("the minimum-events rule says the survival curve is still reported", {
-  lines <- sub("min_expected_events_per_arm_per_year: 0", "min_expected_events_per_arm_per_year: 5", osf_spec_lines(), fixed = TRUE)
+  lines <- sub(
+    "min_expected_events_per_arm_per_year: 0",
+    "min_expected_events_per_arm_per_year: 5",
+    osf_spec_lines(),
+    fixed = TRUE
+  )
   x <- osf_text(osf_write_spec(lines))[["Inference criteria"]]
-  expect_match(x, "Events, person-time, rates and the survival curve are still reported.", fixed = TRUE)
-  expect_match(x, "The intention-to-treat estimate is reported if, and only if, the per-protocol estimate is reported, and to the same horizon.", fixed = TRUE)
+  expect_match(
+    x,
+    "Events, person-time, rates and the survival curve are still reported.",
+    fixed = TRUE
+  )
+  expect_match(
+    x,
+    "The intention-to-treat estimate is reported if, and only if, the per-protocol estimate is reported, and to the same horizon.",
+    fixed = TRUE
+  )
 })
 
 test_that("the rare-condition rule sits in the eligibility field, and the covariates point to it", {
   osf <- osf_text(osf_write_spec())
-  expect_match(osf[["Data inclusion and exclusion"]], "at least 10 persons have the condition at baseline in the smaller arm of comparison 1 (Drug A versus Drug B)", fixed = TRUE)
-  expect_match(osf[["Data inclusion and exclusion"]], "- Prior rare condition", fixed = TRUE)
-  expect_false(grepl("at least 10", osf[["Measured variables/Baseline covariates"]], fixed = TRUE))
-  expect_match(osf[["Measured variables/Baseline covariates"]], "by the rule under 'Data inclusion and exclusion'", fixed = TRUE)
+  expect_match(
+    osf[["Data inclusion and exclusion"]],
+    "at least 10 persons have the condition at baseline in the smaller arm of comparison 1 (Drug A versus Drug B)",
+    fixed = TRUE
+  )
+  expect_match(
+    osf[["Data inclusion and exclusion"]],
+    "- Prior rare condition",
+    fixed = TRUE
+  )
+  expect_false(grepl(
+    "at least 10",
+    osf[["Measured variables/Baseline covariates"]],
+    fixed = TRUE
+  ))
+  expect_match(
+    osf[["Measured variables/Baseline covariates"]],
+    "by the rule under 'Data inclusion and exclusion'",
+    fixed = TRUE
+  )
 })
 
 test_that("calendar time is in the censoring weights and not in the treatment weights", {
   x <- osf_text(osf_write_spec())[["Measured variables/Baseline covariates"]]
-  expect_match(x, "Calendar time is not included in the model for the treatment weights.", fixed = TRUE)
-  expect_match(x, "The models for the censoring weights use the values in each follow-up interval, together with the time since time zero and calendar time.", fixed = TRUE)
+  expect_match(
+    x,
+    "Calendar time is not included in the model for the treatment weights.",
+    fixed = TRUE
+  )
+  expect_match(
+    x,
+    "The models for the censoring weights use the values in each follow-up interval, together with the time since time zero and calendar time.",
+    fixed = TRUE
+  )
 })
 
 test_that("comparisons are numbered, never named by enrollment id, and carry the description", {
   x <- osf_text(osf_write_spec())[["Measured variables/Exposures"]]
-  expect_match(x, "- Comparison 1: Drug A versus Drug B.\n- Comparison 2: Drug C versus Drug D. Drug C includes the depot form.", fixed = TRUE)
+  expect_match(
+    x,
+    "- Comparison 1: Drug A versus Drug B.\n- Comparison 2: Drug C versus Drug D. Drug C includes the depot form.",
+    fixed = TRUE
+  )
   expect_false(grepl("\\b0[12]\\b", x))
 })
 
 test_that("the administrative end names the last day of its ISO week", {
   x <- osf_text(osf_write_spec())[["Study design"]]
-  expect_match(x, "at the end of ISO week 2025-01 (5 January 2025)", fixed = TRUE)
+  expect_match(
+    x,
+    "at the end of ISO week 2025-01 (5 January 2025)",
+    fixed = TRUE
+  )
   expect_identical(swereg:::.osf_isoweek_sunday("2020-53"), "3 January 2021")
   expect_identical(swereg:::.osf_isoweek_sunday("2024-01"), "7 January 2024")
 })
 
 test_that("the code list resolves a computed covariate through its source variable", {
   x <- osf_text(osf_write_spec(), code_registry = osf_registry())[["Code list"]]
-  expect_match(x, "- Prior rare condition (covariate). Codes: D50. Window: at any time before baseline.", fixed = TRUE)
-  expect_match(x, "- Prior oophorectomy (exclusion). Codes: LAE20, LAF10. Window: at any time before baseline.", fixed = TRUE)
+  expect_match(
+    x,
+    "- Prior rare condition (covariate). Codes: D50. Window: at any time before baseline.",
+    fixed = TRUE
+  )
+  expect_match(
+    x,
+    "- Prior oophorectomy (exclusion). Codes: LAE20, LAF10. Window: at any time before baseline.",
+    fixed = TRUE
+  )
   expect_match(x, "- Outcome (outcome). Codes: I26.", fixed = TRUE)
 })
 
 test_that("the participant noun is used throughout", {
   osf <- osf_text(osf_write_spec(), people = c("woman", "women"))
-  expect_match(osf[["Sample size"]], "every eligible woman in the intervention arm is enrolled", fixed = TRUE)
+  expect_match(
+    osf[["Sample size"]],
+    "every eligible woman in the intervention arm is enrolled",
+    fixed = TRUE
+  )
   expect_false(any(grepl("\\bpersons?\\b(?!-)", osf, perl = TRUE)))
-  expect_error(swereg::tteplan_osf_text(osf_write_spec(), people = "woman"), "two strings")
+  expect_error(
+    swereg::tteplan_osf_text(osf_write_spec(), people = "woman"),
+    "two strings"
+  )
 })
 
 test_that("an enrollment criterion that reads a variable has a code-list row naming its comparison", {
   x <- osf_text(osf_write_spec(), code_registry = osf_registry())[["Code list"]]
-  expect_match(x, "- No prior Drug C (inclusion in comparison 2). Derived variable, no codes. Window: at any time before baseline.", fixed = TRUE)
+  expect_match(
+    x,
+    "- No prior Drug C (inclusion in comparison 2). Derived variable, no codes. Window: at any time before baseline.",
+    fixed = TRUE
+  )
   expect_false(grepl("- Age 50-59", x, fixed = TRUE))
   expect_false(grepl("|", x, fixed = TRUE))
 })
 
 test_that("the methods sentences state where each term and offset enters", {
   osf <- osf_text(osf_write_spec())
-  expect_false(grepl("number of eligible persons in the data", osf[["Sample size"]], fixed = TRUE))
-  expect_match(osf[["Transformations"]], "The treatment model and the model for deviation at time zero are logistic regressions", fixed = TRUE)
-  expect_false(grepl("Each interval enters the models with its person-time", osf[["Transformations"]], fixed = TRUE))
-  expect_match(osf[["Transformations"]], "as a spline, as a factor, or not at all", fixed = TRUE)
-  expect_match(osf[["Measured variables/Baseline covariates"]], "All covariates that are kept under the rare-condition rule are included in the models for both sets of weights.", fixed = TRUE)
-  expect_false(grepl("counts as a deviation", osf[["Missing data"]], fixed = TRUE))
-  expect_identical(lengths(regmatches(paste(osf, collapse = "\n"), gregexpr("analysed separately", paste(osf, collapse = "\n")))), 1L)
+  expect_false(grepl(
+    "number of eligible persons in the data",
+    osf[["Sample size"]],
+    fixed = TRUE
+  ))
+  expect_match(
+    osf[["Transformations"]],
+    "The treatment model and the model for deviation at time zero are logistic regressions",
+    fixed = TRUE
+  )
+  expect_false(grepl(
+    "Each interval enters the models with its person-time",
+    osf[["Transformations"]],
+    fixed = TRUE
+  ))
+  expect_match(
+    osf[["Transformations"]],
+    "as a spline, as a factor, or not at all",
+    fixed = TRUE
+  )
+  expect_match(
+    osf[["Measured variables/Baseline covariates"]],
+    "All covariates that are kept under the rare-condition rule are included in the models for both sets of weights.",
+    fixed = TRUE
+  )
+  expect_false(grepl(
+    "counts as a deviation",
+    osf[["Missing data"]],
+    fixed = TRUE
+  ))
+  expect_identical(
+    lengths(regmatches(
+      paste(osf, collapse = "\n"),
+      gregexpr("analysed separately", paste(osf, collapse = "\n"))
+    )),
+    1L
+  )
 })
 
 test_that("a spec without a rare-condition rule says every covariate enters", {
@@ -222,16 +356,42 @@ test_that("a spec without a rare-condition rule says every covariate enters", {
   i <- which(lines == "rare_condition_rule:")
   lines <- lines[-(i:(i + 3L))]
   osf <- osf_text(osf_write_spec(lines))
-  expect_match(osf[["Measured variables/Baseline covariates"]], "All covariates are included in the models for both sets of weights.", fixed = TRUE)
-  expect_false(grepl("Rare conditions", osf[["Data inclusion and exclusion"]], fixed = TRUE))
+  expect_match(
+    osf[["Measured variables/Baseline covariates"]],
+    "All covariates are included in the models for both sets of weights.",
+    fixed = TRUE
+  )
+  expect_false(grepl(
+    "Rare conditions",
+    osf[["Data inclusion and exclusion"]],
+    fixed = TRUE
+  ))
 })
 
 test_that("subgroups add their analysis and their missing-value rule", {
-  lines <- c(osf_spec_lines(), "subgroups:", "  - name: Age group", "    implementation:", "      variable: rd_agegroup")
+  lines <- c(
+    osf_spec_lines(),
+    "subgroups:",
+    "  - name: Age group",
+    "    implementation:",
+    "      variable: rd_agegroup"
+  )
   osf <- osf_text(osf_write_spec(lines))
-  expect_match(osf[["Other planned analysis"]], "within each level of Age group", fixed = TRUE)
-  expect_match(osf[["Missing data"]], "Observations with a missing subgroup value are not included in the analyses of that subgroup.", fixed = TRUE)
-  expect_false(grepl("subgroup", osf_text(osf_write_spec())[["Missing data"]], fixed = TRUE))
+  expect_match(
+    osf[["Other planned analysis"]],
+    "within each level of Age group",
+    fixed = TRUE
+  )
+  expect_match(
+    osf[["Missing data"]],
+    "Observations with a missing subgroup value are not included in the analyses of that subgroup.",
+    fixed = TRUE
+  )
+  expect_false(grepl(
+    "subgroup",
+    osf_text(osf_write_spec())[["Missing data"]],
+    fixed = TRUE
+  ))
 })
 
 test_that("the minimum-events rule sits in the Inference criteria field, after Transformations", {
@@ -240,7 +400,9 @@ test_that("the minimum-events rule sits in the Inference criteria field, after T
     c(7L, 8L)
   )
   lines <- osf_spec_lines()
-  lines[lines == "min_expected_events_per_arm_per_year: 0"] <- "min_expected_events_per_arm_per_year: 5"
+  lines[
+    lines == "min_expected_events_per_arm_per_year: 0"
+  ] <- "min_expected_events_per_arm_per_year: 5"
   osf <- osf_text(osf_write_spec(lines))
   expect_match(
     osf[["Inference criteria"]],

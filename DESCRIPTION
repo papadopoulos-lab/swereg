@@ -1,6 +1,6 @@
 Package: swereg
 Title: Manipulating Swedish Registry Data
-Version: 27.3.41
+Version: 27.3.42
 Author: Richard Aubrey White [aut, cre] (<https://orcid.org/0000-0002-6747-1726>)
 Maintainer: Richard Aubrey White <hello@rwhite.no>
 Authors@R: c(
@@ -183,6 +183,7 @@ Collate:
     'tteplan_documents_methods.R'
     'tteplan_documents_osf.R'
     'tteplan_documents_results.R'
+    'tteplan_documents_sap.R'
     'tteplan_excel_spec_summary.R'
     'tteplan_export.R'
     'tteplan_export_figure.R'
