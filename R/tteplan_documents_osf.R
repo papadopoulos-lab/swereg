@@ -30,8 +30,7 @@
     .osf_doc_analysis(plan, run, fields),
     "# Other",
     "## Context and additional information",
-    .doc_blank("ethics approval numbers"),
-    "Deviations from this registration will be recorded with the date and the reason in a deviations log, which will be reported with the paper."
+    .doc_blank("ethics approval numbers")
   )
   out <- c(
     "# OSF Preregistration",
@@ -209,7 +208,6 @@
     "## Measured variables",
     "### Exposures",
     fields[["Measured variables/Exposures"]],
-    .doc_blank_treatment(),
     "### Outcomes",
     fields[["Measured variables/Outcomes"]],
     "### Baseline covariates",

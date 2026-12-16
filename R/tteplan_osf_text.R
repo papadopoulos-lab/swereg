@@ -649,7 +649,6 @@ tteplan_osf_text <- function(
       d <- o$description
       return(paste0(
         trimws(o$name),
-        o$document_codes,
         if (!is.null(d) && nzchar(trimws(d))) paste0(": ", trimws(d)) else "."
       ))
     },
@@ -686,18 +685,6 @@ tteplan_osf_text <- function(
       ctx$one,
       " is eligible and on one of the two compared strategies."
     ),
-    paste0(
-      if (is.null(ctx$spec$rare_condition_rule)) {
-        "All covariates"
-      } else {
-        if (isTRUE(ctx$spec$document)) {
-          "All covariates that are kept under the rule on rare covariates"
-        } else {
-          "All covariates that are kept under the rare-condition rule"
-        }
-      },
-      " are included in the models for both sets of weights. The model for the treatment weights uses the values at the recruiting week. The models for the censoring weights use the values in each follow-up interval, together with the time since time zero and calendar time. Calendar time is not included in the model for the treatment weights. The outcome model includes no confounders. It is adjusted for the trial, which represents calendar time at time zero, as described under 'Statistical models'."
-    ),
     sparse
   ))
 }
@@ -716,12 +703,12 @@ tteplan_osf_text <- function(
       ctx$swereg_version,
       " at registration. The version used will be reported with the results. swereg implements sequential target trial emulation as described in its methods article (",
       .OSF_METHODS_URL,
-      "). Any changes to the method between registration and analysis will be recorded in the deviations log."
+      ")."
     ),
     paste0(
       "The ",
       .osf_and(unname(.TTE_ESTIMANDS)),
-      " effects are estimated. Stabilized inverse probability of treatment weights are estimated with a logistic regression of the assigned arm on the covariates. The per-protocol analysis also uses stabilized inverse probability of censoring weights, estimated with three models in each arm, for loss of observation, deviation during follow-up and deviation at time zero. The intention-to-treat weight, and the per-protocol product of the treatment and censoring weights, are truncated at the 1st and 99th percentiles."
+      " effects are estimated. Stabilized inverse probability of treatment weights are estimated with a logistic regression of the assigned arm on the covariate values at the recruiting week. Calendar time is not included in this model. The per-protocol analysis also uses stabilized inverse probability of censoring weights, estimated with three models in each arm, for loss of observation, deviation during follow-up and deviation at time zero. These models use the covariate values in each follow-up interval, together with the time since time zero and calendar time. The intention-to-treat weight, and the per-protocol product of the treatment and censoring weights, are truncated at the 1st and 99th percentiles."
     ),
     paste0(
       "The outcome model is a weighted quasi-Poisson regression of the outcome on the treatment, the time since time zero and the trial, with a person-time offset. The model includes no confounders, so the exponentiated treatment coefficient is the marginal incidence rate ratio. Standard errors are clustered on the ",
@@ -1170,18 +1157,16 @@ tteplan_osf_text <- function(
 
 #' The code-list items of the enrollment criteria that read a variable
 #'
-#' An age or ISO-year range reads no code, so it has no item. A criterion that
-#' every enrollment shares gets one item; any other names its comparisons.
+#' An age or ISO-year range reads no code, so it has no item. Each distinct
+#' criterion gets one item. 'Data inclusion and exclusion' names the
+#' comparisons of a criterion, so the code list does not.
 #' @noRd
 .osf_enrollment_code_rows <- function(ctx, row) {
   out <- character()
-  n_enr <- length(ctx$spec$enrollments)
   for (use in c("additional_inclusion", "additional_exclusion")) {
     found <- .osf_enrollment_code_entries(ctx, use)
     entries <- found$entries
-    owners <- found$owners
     for (key in names(entries)) {
-      own <- unique(owners[[key]])
       label <- if (
         use == "additional_inclusion" ||
           .osf_prints_as_inclusion(entries[[key]])
@@ -1190,20 +1175,11 @@ tteplan_osf_text <- function(
       } else {
         "exclusion"
       }
-      use_label <- if (length(own) == n_enr) {
-        label
-      } else {
-        paste0(
-          label,
-          if (length(own) > 1L) " in comparisons " else " in comparison ",
-          .osf_and(own)
-        )
-      }
       out <- c(
         out,
         row(
           entries[[key]],
-          use_label,
+          label,
           .protocol_impl_variable(entries[[key]]$implementation)
         )
       )
@@ -1251,10 +1227,7 @@ tteplan_osf_text <- function(
 #' @noRd
 .osf_code_list <- function(ctx) {
   spec <- ctx$spec
-  row <- function(entry, use, vars, window = TRUE, categories = NULL) {
-    wp <- if (window && !isTRUE(entry$states_window)) {
-      .osf_window(entry$implementation)
-    }
+  row <- function(entry, use, vars, categories = NULL) {
     codes <- .osf_codes(ctx, vars)
     cats <- unlist(categories)
     return(paste0(
@@ -1268,7 +1241,6 @@ tteplan_osf_text <- function(
       } else {
         paste0("Codes: ", .osf_one_line(codes), ".")
       },
-      if (!is.null(wp)) paste0(" Window: ", wp, "."),
       if (length(cats) > 0L) {
         paste0(
           " Categories: ",
@@ -1299,12 +1271,11 @@ tteplan_osf_text <- function(
         e,
         "covariate",
         vars,
-        window = computed,
         categories = e$categories
       ))
     }),
     lapply(spec$outcomes, function(e) {
-      return(row(e, "outcome", e$implementation$variable, window = FALSE))
+      return(row(e, "outcome", e$implementation$variable))
     })
   )
   return(.osf_paragraphs(

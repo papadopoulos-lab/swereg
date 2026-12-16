@@ -236,15 +236,15 @@ test_that("the rare-condition rule sits in the eligibility field, and the covari
 })
 
 test_that("calendar time is in the censoring weights and not in the treatment weights", {
-  x <- osf_text(osf_write_spec())[["Measured variables/Baseline covariates"]]
+  x <- osf_text(osf_write_spec())[["Statistical models"]]
   expect_match(
     x,
-    "Calendar time is not included in the model for the treatment weights.",
+    "on the covariate values at the recruiting week. Calendar time is not included in this model.",
     fixed = TRUE
   )
   expect_match(
     x,
-    "The models for the censoring weights use the values in each follow-up interval, together with the time since time zero and calendar time.",
+    "deviation at time zero. These models use the covariate values in each follow-up interval, together with the time since time zero and calendar time.",
     fixed = TRUE
   )
 })
@@ -274,12 +274,12 @@ test_that("the code list resolves a computed covariate through its source variab
   x <- osf_text(osf_write_spec(), code_registry = osf_registry())[["Code list"]]
   expect_match(
     x,
-    "- Prior rare condition (covariate). Codes: D50. Window: at any time before baseline.",
+    "- Prior rare condition (covariate). Codes: D50.",
     fixed = TRUE
   )
   expect_match(
     x,
-    "- Prior oophorectomy (exclusion). Codes: LAE20, LAF10. Window: at any time before baseline.",
+    "- Prior oophorectomy (exclusion). Codes: LAE20, LAF10.",
     fixed = TRUE
   )
   expect_match(x, "- Outcome (outcome). Codes: I26.", fixed = TRUE)
@@ -299,11 +299,11 @@ test_that("the participant noun is used throughout", {
   )
 })
 
-test_that("an enrollment criterion that reads a variable has a code-list row naming its comparison", {
+test_that("an enrollment criterion that reads a variable has one code-list row", {
   x <- osf_text(osf_write_spec(), code_registry = osf_registry())[["Code list"]]
   expect_match(
     x,
-    "- No prior Drug C (inclusion in comparison 2). Derived variable, no codes. Window: at any time before baseline.",
+    "- No prior Drug C (inclusion). Derived variable, no codes.",
     fixed = TRUE
   )
   expect_false(grepl("- Age 50-59", x, fixed = TRUE))
@@ -334,9 +334,10 @@ test_that("the methods sentences state where each term and offset enters", {
   )
   expect_match(
     osf[["Measured variables/Baseline covariates"]],
-    "All covariates that are kept under the rare-condition rule are included in the models for both sets of weights.",
+    "A rare condition can become an exclusion criterion instead of a covariate",
     fixed = TRUE
   )
+  expect_false(grepl("both sets of weights", paste(osf, collapse = "\n"), fixed = TRUE))
   expect_false(grepl(
     "counts as a deviation",
     osf[["Missing data"]],
@@ -351,16 +352,16 @@ test_that("the methods sentences state where each term and offset enters", {
   )
 })
 
-test_that("a spec without a rare-condition rule says every covariate enters", {
+test_that("a spec without a rare-condition rule has no sentence on rare covariates", {
   lines <- osf_spec_lines()
   i <- which(lines == "rare_condition_rule:")
   lines <- lines[-(i:(i + 3L))]
   osf <- osf_text(osf_write_spec(lines))
-  expect_match(
+  expect_false(grepl(
+    "exclusion criterion instead",
     osf[["Measured variables/Baseline covariates"]],
-    "All covariates are included in the models for both sets of weights.",
     fixed = TRUE
-  )
+  ))
   expect_false(grepl(
     "Rare conditions",
     osf[["Data inclusion and exclusion"]],

@@ -1,3 +1,13 @@
+# swereg 27.3.44
+
+## Changes
+
+* **The OSF form states each fact once.** The code list gives only the codes and categories of each variable. The windows and the comparisons of a criterion are under "Data inclusion and exclusion" only. The outcomes are named without codes. The paragraph on the weight models under "Baseline covariates" is gone, and "Statistical models" now says which covariate values each weight model uses.
+* **The OSF form has no blank for the weekly treatment status and no sentence on a deviations log.** `tteplan_osf_text()` drops the deviations-log sentence too.
+* **The SAP cites by number.** A citation is "[1]", numbered in the order of first citation, and the reference list holds only the cited references.
+* **The SAP version section is one sentence.** The sentences on the version number and on the SAP guidelines are gone.
+* **Every table of a Word document has a 9-point font, a border on every cell and around the table, and an empty line before and after it.** `inst/templates/reference.docx` holds the table style.
+
 # swereg 27.3.43
 
 ## Changes

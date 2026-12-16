@@ -9,6 +9,14 @@
 #'
 #' The text holds no person-years, no event count and no estimate.
 #'
+#' The sections of the SAP follow these two sources:
+#' - Gamble C, Krishan A, Stocken D, et al. Guidelines for the content of
+#'   statistical analysis plans in clinical trials. JAMA
+#'   2017;318(23):2337-2343. DOI 10.1001/jama.2017.18556.
+#' - Hiemstra B, Keus F, Wetterslev J, Gluud C, van der Horst ICC.
+#'   DEBATE-statistical analysis plans for observational studies. BMC Med Res
+#'   Methodol 2019;19:233. DOI 10.1186/s12874-019-0879-5.
+#'
 #' @param plan A TTEPlan with the result of `stage`.
 #' @param stage A name of `.TTE_DOCUMENT_STAGES`.
 #' @return Character vector of Markdown: the blocks, with an empty element
@@ -23,14 +31,12 @@
     parts = c(.methods_parts(x), .sap_parts(x)),
     values = .sap_values(plan, x)
   )
+  # The list of the methods template holds the references of the SAP too.
+  cited <- .doc_number_citations(text, .doc_template("methods")$references)
   body <- c(
-    strsplit(text, "\n{2,}", perl = TRUE)[[1L]],
+    strsplit(cited$text, "\n{2,}", perl = TRUE)[[1L]],
     "## References",
-    # The list of the methods template holds the references of the SAP too.
-    paste(
-      .doc_cited(.doc_template("methods")$references, text),
-      collapse = "\n"
-    )
+    paste(cited$references, collapse = "\n\n")
   )
   out <- c(
     "# Statistical analysis plan",

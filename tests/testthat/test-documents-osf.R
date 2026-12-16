@@ -93,14 +93,15 @@ test_that("the fields are those of tteplan_osf_text(), from the plan and not fro
   ))
   unlink(plan$spec_path)
   md <- doc_osf(plan)
-  # The form prints the codes of an outcome in place of its description.
+  # The form prints the name of an outcome without its description. The codes
+  # are in the code list.
   outcomes <- "Measured variables/Outcomes"
   want[[outcomes]] <- sub(
     "Outcome A: invented event.",
-    "Outcome A (codes X10, X11).",
+    "Outcome A.",
     sub(
       "Outcome B: invented event.",
-      "Outcome B (codes X20).",
+      "Outcome B.",
       want[[outcomes]],
       fixed = TRUE
     ),
@@ -151,8 +152,8 @@ test_that("an exclusion criterion named 'No ...' is printed under inclusion, wit
   for (start in c(
     "- No earlier event a (inclusion). ",
     "- Prior event b (exclusion). ",
-    "- No earlier rare event (inclusion in comparison 2). ",
-    "- Nose event (exclusion in comparison 2). "
+    "- No earlier rare event (inclusion). ",
+    "- Nose event (exclusion). "
   )) {
     expect_identical(sum(startsWith(codes, start)), 1L, info = start)
   }
@@ -169,7 +170,7 @@ test_that("an exclusion criterion named 'No ...' is printed under inclusion, wit
 
 test_that("the code list prints a code without its leading ^, in the form and in tteplan_osf_text()", {
   plan <- doc_plan()
-  want <- "- Prior rare condition A (covariate). Codes: X30, !X301, !X302, X3[34], X3^5. Window: at any time before baseline."
+  want <- "- Prior rare condition A (covariate). Codes: X30, !X301, !X302, X3[34], X3^5."
   osf <- suppressWarnings(swereg::tteplan_osf_text(
     plan$spec_path,
     code_registry = plan$code_registry
@@ -201,7 +202,7 @@ test_that("the sample size gives the person-trials of each arm of each compariso
 test_that("the form and tteplan_osf_text() hold no table and no numbered list", {
   plan <- doc_plan()
   osf <- suppressWarnings(swereg::tteplan_osf_text(plan$spec_path))
-  outcome <- c("- Outcome B (codes X20).", "- Outcome B: invented event.")
+  outcome <- c("- Outcome B.", "- Outcome B: invented event.")
   texts <- list(doc_osf(plan), osf)
   for (i in seq_along(texts)) {
     text <- texts[[i]]

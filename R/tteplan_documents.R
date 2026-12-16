@@ -267,6 +267,15 @@
           mustWork = TRUE
         ))
       ),
+      paste0(
+        "--reference-doc=",
+        shQuote(system.file(
+          "templates",
+          "reference.docx",
+          package = "swereg",
+          mustWork = TRUE
+        ))
+      ),
       paste0("--output=", shQuote(docx)),
       shQuote(md)
     ),
@@ -797,6 +806,67 @@
     perl = TRUE
   )
   return(trimws(gsub("\n{3,}", "\n\n", text)))
+}
+
+
+#' The citation of a reference, as the templates write it
+#'
+#' One author gives "Altman 1998", two give "Cole and Hernán 2008", and three
+#' or more give "Danaei et al. 2013".
+#'
+#' @param ref Character(1), one Markdown list item of a reference list.
+#' @return Character(1).
+#' @noRd
+.doc_reference_key <- function(ref) {
+  ref <- sub("^- ", "", ref)
+  authors <- trimws(strsplit(sub("\\. .*$", "", ref), ",", fixed = TRUE)[[1L]])
+  first <- sub(" .*$", "", authors)
+  year <- regmatches(ref, regexpr("\\b(19|20)[0-9]{2}(?=[;.,])", ref, perl = TRUE))
+  who <- if (length(authors) >= 3L || "et al" %in% authors) {
+    paste(first[1L], "et al.")
+  } else if (length(authors) == 2L) {
+    paste(first[1L], "and", first[2L])
+  } else {
+    first[1L]
+  }
+  return(paste(who, year))
+}
+
+
+#' Number the citations of a text
+#'
+#' Each citation in parentheses, such as "(Danaei et al. 2013; Su et al.
+#' 2024)", becomes "\[1, 2\]". The numbers follow the order of first citation.
+#' A parenthesis that is not wholly citations of `references` is kept.
+#'
+#' @param text Character(1).
+#' @param references Character vector, one Markdown list item per reference.
+#' @return A list: `text`, the text with numbered citations, and
+#'   `references`, the cited references in the order of their numbers, each
+#'   as "\[n\] reference".
+#' @noRd
+.doc_number_citations <- function(text, references) {
+  keys <- vapply(references, .doc_reference_key, character(1), USE.NAMES = FALSE)
+  m <- gregexpr("\\(([^()]*\\b(19|20)[0-9]{2}[^()]*)\\)", text, perl = TRUE)
+  hits <- regmatches(text, m)[[1L]]
+  cited <- character(0)
+  for (i in seq_along(hits)) {
+    parts <- trimws(strsplit(
+      substr(hits[i], 2L, nchar(hits[i]) - 1L),
+      ";",
+      fixed = TRUE
+    )[[1L]])
+    if (all(parts %in% keys)) {
+      cited <- union(cited, parts)
+      hits[i] <- paste0("[", paste(match(parts, cited), collapse = ", "), "]")
+    }
+  }
+  regmatches(text, m) <- list(hits)
+  refs <- sub("^- ", "", references[match(cited, keys)])
+  return(list(
+    text = text,
+    references = paste0("[", seq_along(refs), "] ", refs, recycle0 = TRUE)
+  ))
 }
 
 

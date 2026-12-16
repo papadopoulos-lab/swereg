@@ -8,9 +8,7 @@
 
 ## Version and date
 
-This is version `[spec_version]` of the statistical analysis plan, dated `[run_date]`. The version number is that of the study specification.
-
-The content of the plan follows the guideline for statistical analysis plans of clinical trials (Gamble et al. 2017), as far as it applies to an observational study (Hiemstra et al. 2019).
+This is version `[spec_version]` of the statistical analysis plan, dated `[run_date]`.
 
 ## Contributors and roles
 

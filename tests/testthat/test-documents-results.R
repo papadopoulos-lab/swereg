@@ -246,17 +246,35 @@ test_that("a column of a table is at least as wide as its longest word", {
     readLines(file.path(dir, "word/document.xml"), warn = FALSE),
     collapse = " "
   )
-  # Every run of a table has the smaller font.
+  # An empty paragraph stands before and after each table.
   tables <- regmatches(
     xml,
     gregexpr("<w:tbl>.*?</w:tbl>", xml, perl = TRUE)
   )[[1L]]
-  runs <- unlist(regmatches(
-    tables,
-    gregexpr("<w:r>.*?</w:r>", tables, perl = TRUE)
-  ))
-  expect_gt(length(runs), 0L)
-  expect_true(all(grepl('<w:sz w:val="20"', runs, fixed = TRUE)))
+  expect_gt(length(tables), 0L)
+  expect_identical(
+    lengths(regmatches(xml, gregexpr("<w:p/>\\s*<w:tbl>", xml, perl = TRUE))),
+    length(tables)
+  )
+  expect_identical(
+    lengths(regmatches(xml, gregexpr("</w:tbl>\\s*<w:p/>", xml, perl = TRUE))),
+    length(tables)
+  )
+  # The style "Table" has a 9-point font and draws every border of the cells
+  # and of the table.
+  utils::unzip(file, files = "word/styles.xml", exdir = dir)
+  styles <- paste(
+    readLines(file.path(dir, "word/styles.xml"), warn = FALSE),
+    collapse = " "
+  )
+  table_style <- regmatches(
+    styles,
+    regexpr('<w:style [^>]*w:styleId="Table"[ >].*?</w:style>', styles, perl = TRUE)
+  )
+  expect_match(table_style, '<w:sz w:val="18" />', fixed = TRUE)
+  for (edge in c("top", "left", "bottom", "right", "insideH", "insideV")) {
+    expect_match(table_style, paste0("<w:", edge, ' [^>]*w:val="single"'), info = edge)
+  }
   grids <- regmatches(
     xml,
     gregexpr("<w:tblGrid>.*?</w:tblGrid>", xml, perl = TRUE)

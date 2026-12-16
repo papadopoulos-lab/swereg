@@ -1,4 +1,4 @@
--- Set the font size of each table, and its column widths from the dashes of its
+-- Set the style of each table, and its column widths from the dashes of its
 -- separator line.
 -- The CommonMark reader of pandoc ignores them, so this filter reads the
 -- Markdown file again. The n-th separator line belongs to the n-th table.
@@ -17,27 +17,11 @@ for line in io.lines(PANDOC_STATE.input_files[1]) do
   end
 end
 
--- Half points: 20 is a font of 10 points.
-local SIZE = "20"
+-- The "Table" style of reference.docx sets the smaller font and draws a
+-- border on every cell and around the table.
 
--- The text of a cell as one run with that size. A cell with other Markdown,
--- such as bold text, keeps its own runs and the size of the body text.
-local function smaller(plain)
-  for _, x in ipairs(plain.content) do
-    if x.t ~= "Str" and x.t ~= "Space" then
-      return nil
-    end
-  end
-  local text = pandoc.utils.stringify(plain)
-  text = text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
-  return pandoc.Plain({
-    pandoc.RawInline(
-      "openxml",
-      '<w:r><w:rPr><w:sz w:val="' .. SIZE .. '"/><w:szCs w:val="' .. SIZE ..
-        '"/></w:rPr><w:t xml:space="preserve">' .. text .. "</w:t></w:r>"
-    )
-  })
-end
+-- An empty paragraph keeps a table apart from the text before and after it.
+local EMPTY = pandoc.RawBlock("openxml", "<w:p/>")
 
 local at = 0
 
@@ -54,5 +38,5 @@ function Table(t)
   for i, spec in ipairs(t.colspecs) do
     spec[2] = w[i] / total
   end
-  return t:walk({ Plain = smaller })
+  return { EMPTY, t, EMPTY }
 end
