@@ -37,13 +37,12 @@ Comparisons with the same arm labels are named by the `name` of their
 enrollment.
 
 The PI writes the texts that the plan does not hold, such as the
-background and the registration number. Each place is marked in bold,
-for example **\[PI: contributors and their roles\]**. Each document
-lists these places at its start.
+background and the registration number. Each place is marked in red, for
+example **\[PI: contributors and their roles\]**.
 
-The first line of an OSF form or SAP from `$export_tables()` says that
-it was written after the results. It also says that it is not a
-preregistration.
+Below the title of the OSF form and of the SAP, two red blanks give the
+two preregistration statements. The PI keeps the true one and deletes
+the other.
 
 `$write_documents()` writes the documents from a saved plan, and no
 stage runs again:

@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.42</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.43</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -172,12 +172,11 @@ They print no <code>description</code>, because it can be an internal
 note. Comparisons with the same arm labels are named by the
 <code>name</code> of their enrollment.</p>
 <p>The PI writes the texts that the plan does not hold, such as the
-background and the registration number. Each place is marked in bold,
-for example <strong>[PI: contributors and their roles]</strong>. Each
-document lists these places at its start.</p>
-<p>The first line of an OSF form or SAP from
-<code>$export_tables()</code> says that it was written after the
-results. It also says that it is not a preregistration.</p>
+background and the registration number. Each place is marked in red, for
+example <strong>[PI: contributors and their roles]</strong>.</p>
+<p>Below the title of the OSF form and of the SAP, two red blanks give
+the two preregistration statements. The PI keeps the true one and
+deletes the other.</p>
 <p><code>$write_documents()</code> writes the documents from a saved
 plan, and no stage runs again:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
