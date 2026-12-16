@@ -1,3 +1,13 @@
+# swereg 27.3.43
+
+## Changes
+
+* **The generated documents have no preamble.** Each document starts with its title. The note on how it was generated and the list of the PI blanks are gone.
+* **The PI blanks are red in the Word files.** `inst/templates/pi-blanks.lua` gives each `[PI: <what to write>]` a bold red run. The Markdown files keep it in bold.
+* **The OSF form and the SAP offer two preregistration statements below the title.** Option 1 says that the text was written after the results were available and is not a preregistration. Option 2 says that it is a preregistration. The PI deletes the one that is wrong.
+* **The SAP holds no run history.** It no longer says when a feasibility run or a full run was made, or that the minimum-events rule was applied in a run, and it has no PI blank for the date of the feasibility run. The version of the SAP is still the spec version.
+* **The methods text has no first line on when it was written.** The text after feasibility and the text after a full run are now the same.
+
 # swereg 27.3.42
 
 ## New features

@@ -30,14 +30,10 @@
   )
   title <- plan$spec$study$title
   out <- c(
-    if (!run$results_exist) {
-      "**This text was written before the analysis. No outcome model has been fitted.**"
-    },
     paste0(
       "# Methods",
       if (!is.null(title)) paste0(": ", .doc_escape(.osf_one_line(title)))
     ),
-    .doc_preamble(run, body),
     body
   )
   return(utils::head(as.vector(rbind(out, "")), -1L))

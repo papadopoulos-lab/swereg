@@ -12,8 +12,8 @@
 #' @param plan A TTEPlan with the result of `stage`.
 #' @param stage A name of `.TTE_DOCUMENT_STAGES`.
 #' @return Character vector of Markdown: the blocks, with an empty element
-#'   between two of them. When the plan holds results, the first line says
-#'   that the SAP is not a preregistration.
+#'   between two of them. Below the title, two PI blanks offer the two
+#'   preregistration statements, and the PI deletes the one that is wrong.
 #' @noRd
 .sap_document <- function(plan, stage) {
   run <- .doc_run(plan, stage)
@@ -33,11 +33,8 @@
     )
   )
   out <- c(
-    if (run$results_exist) {
-      "**This plan was written after the results were available. It is not a preregistration.**"
-    },
     "# Statistical analysis plan",
-    .doc_preamble(run, body, replaced_by = "feasibility run"),
+    .doc_preregistration_options("plan"),
     body
   )
   return(utils::head(as.vector(rbind(out, "")), -1L))
@@ -51,12 +48,6 @@
 #' @noRd
 .sap_parts <- function(x) {
   return(list(
-    after_feasibility = x$run$stage == "feasibility",
-    after_full_run = x$run$stage == "results",
-    feasibility_before = isTRUE(x$run$feasibility_before),
-    feasibility_after = isFALSE(x$run$feasibility_before),
-    feasibility_unknown = is.null(x$run$feasibility_date),
-    results_known = x$run$stage == "feasibility" && x$run$results_exist,
     primary_outcome = length(.sap_primary_outcome(x$spec)) > 0L,
     no_subgroups = length(x$spec$subgroups) == 0L
   ))
@@ -111,11 +102,6 @@
     ),
     spec_version = x$run$spec_version,
     run_date = x$run$date,
-    run_label = x$run$label,
-    feasibility_date = x$run$feasibility_date %||%
-      .doc_blank(
-        "date of the feasibility run, or 'No separate feasibility run was made.'"
-      ),
     primary_outcome = .osf_and(.sap_primary_outcome(x$spec)),
     n_boot = .S3_RD_N_BOOT,
     treatment_status = .doc_blank_treatment(),

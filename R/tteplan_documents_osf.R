@@ -9,8 +9,8 @@
 #' @param plan A TTEPlan with the result of `stage`.
 #' @param stage A name of `.TTE_DOCUMENT_STAGES`.
 #' @return Character vector of Markdown: the paragraphs, with an empty element
-#'   between two of them. When the plan holds results, the first line says
-#'   that the form is not a preregistration.
+#'   between two of them. Below the title, two PI blanks offer the two
+#'   preregistration statements, and the PI deletes the one that is wrong.
 #' @noRd
 .osf_document <- function(plan, stage = "feasibility") {
   run <- .doc_run(plan, stage)
@@ -34,11 +34,8 @@
     "Deviations from this registration will be recorded with the date and the reason in a deviations log, which will be reported with the paper."
   )
   out <- c(
-    if (run$results_exist) {
-      "**This form was written after the results were available. It is not a preregistration.**"
-    },
     "# OSF Preregistration",
-    .doc_preamble(run, body, replaced_by = "feasibility run"),
+    .doc_preregistration_options("form"),
     body
   )
   return(utils::head(as.vector(rbind(out, "")), -1L))
@@ -97,9 +94,6 @@
         run$spec_version,
         ". The outcome models were fitted and the effects were estimated."
       )
-    },
-    if (run$results_exist) {
-      "This form was written after the results of the study were available."
     },
     .doc_blank("what each author had seen of the data"),
     "## Explanation of foreknowledge and managing unintended influences",

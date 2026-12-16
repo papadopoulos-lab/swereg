@@ -8,7 +8,7 @@
 
 ## Version and date
 
-This is version `[spec_version]` of the statistical analysis plan, dated `[run_date]`. The version number is that of the study specification. <!-- document after_feasibility:A feasibility run was made on that date with swereg version `[swereg_version]`, before this plan was written. The run used the pooled event rate of both arms to determine which estimates can be reported, as described under 'Minimum-events rule'. During the run, no outcome model was fitted and no effect was estimated.--><!-- document after_full_run:A full run was made on that date with swereg version `[swereg_version]`, before this plan was written. During the run, the outcome models were fitted and the effects were estimated.<!-- begin feasibility_before --> The feasibility run of `[feasibility_date]` preceded the full run and this plan.<!-- end feasibility_before --><!-- begin feasibility_after --> A feasibility run was made on `[feasibility_date]`, after the full run and before this plan was written.<!-- end feasibility_after --><!-- begin feasibility_unknown --> Feasibility run before the full run and this plan: `[feasibility_date]`<!-- end feasibility_unknown -->--><!-- document results_known: This plan was written after the results of the study were available.-->
+This is version `[spec_version]` of the statistical analysis plan, dated `[run_date]`. The version number is that of the study specification.
 
 The content of the plan follows the guideline for statistical analysis plans of clinical trials (Gamble et al. 2017), as far as it applies to an observational study (Hiemstra et al. 2019).
 
@@ -253,13 +253,13 @@ The minimum number of expected events per arm in each year of follow-up is set t
 -->
 
 <!-- document withheld:
-The rule was applied in the `[run_label]` of `[run_date]`. The estimates below do not meet the rule and are not reported. The longest reportable horizon is the longest horizon at which the estimate meets the rule for that comparison and outcome.
+The estimates below do not meet the rule and are not reported. The longest reportable horizon is the longest horizon at which the estimate meets the rule for that comparison and outcome.
 
 `[withheld_list]`
 -->
 
 <!-- document none_withheld:
-The rule was applied in the `[run_label]` of `[run_date]`. No estimates are withheld.
+No estimates are withheld.
 -->
 
 <!-- document subgroups_withheld:

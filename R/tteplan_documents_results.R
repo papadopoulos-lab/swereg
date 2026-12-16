@@ -28,7 +28,6 @@
       "# Results",
       if (!is.null(title)) paste0(": ", .doc_escape(.osf_one_line(title)))
     ),
-    .doc_preamble(run, body, replaced_by = "full run"),
     body
   )
   return(utils::head(as.vector(rbind(out, "")), -1L))

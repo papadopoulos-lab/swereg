@@ -521,22 +521,13 @@ test_that("the study population is that of the methods document", {
   )
 })
 
-test_that("the text starts with its source and its two blanks", {
+test_that("the text starts with its title and the study population, and holds two blanks", {
   x <- res_lines(doc_full_plan())
-  expect_identical(x[1L], "# Results: Synthetic study of three treatments")
-  expect_match(
-    x[2L],
-    "specification v001 with swereg 99.1.2, after the full run of 7 April 2026. The next full run",
-    fixed = TRUE
-  )
   expect_identical(
-    x[4:6],
-    c(
-      "- baseline characteristics, from Table 1",
-      "- which result is primary",
-      "## Study population"
-    )
+    x[1:2],
+    c("# Results: Synthetic study of three treatments", "## Study population")
   )
+  expect_false(any(grepl("This document was generated", x, fixed = TRUE)))
   hits <- unlist(regmatches(x, gregexpr("\\[PI: [^]]+\\]", x)))
   expect_identical(
     hits,
