@@ -49,6 +49,11 @@ field, and the names are the OSF field headings: `Study design`,
 and `Code list`. `Inference criteria` states the minimum-events rule
 from `min_expected_events_per_arm_per_year`.
 
+The text is made to be pasted into the OSF website, which shows plain
+text. Each list item is one line that starts with a hyphen. The text has
+no numbered list and no table. The code list prints a code without the
+`^` that starts it.
+
 ## Details
 
 The function reads the spec and the code registry only. It reads no
@@ -56,7 +61,9 @@ skeleton, rawbatch or registry data file, so it runs before s0. The
 width of the enrollment period and the administrative censoring week
 come from the spec keys `period_width` and
 `admin_censoring_isoyearweek`. Every spec entry appears in the text: no
-criterion, covariate or outcome is left out.
+criterion, covariate or outcome is left out. An exclusion entry whose
+name starts with "No " is printed as an inclusion criterion, because the
+name states what a person in the study has.
 
 The text uses the `name` of each criterion, covariate and outcome, the
 `arms` and `description` of each treatment, and the `description` of
@@ -139,16 +146,16 @@ writeLines(
 )
 osf <- tteplan_osf_text(spec_path)
 cat(osf[["Data inclusion and exclusion"]])
-#> Each criterion is assessed in each week of the enrollment period. A look-back window counts the calendar weeks before the week assessed, not that week itself. 'At any time before baseline' means from the start of the data.
+#> Each criterion is assessed in each week of the enrollment period. Look-back windows are counted in calendar weeks before the week assessed, and do not include that week. 'At any time before baseline' means from the start of the data.
 #> 
 #> Inclusion criteria:
 #> 
-#> 1. Trial entry in ISO years 2010 to 2020.
-#> 2. Age 50 to 59 years.
+#> - Trial entry in ISO years 2010 to 2020.
+#> - Age 50 to 59 years.
 #> 
 #> Exclusion criteria:
 #> 
-#> 1. Prior oophorectomy, at any time before baseline.
+#> - Prior oophorectomy, at any time before baseline.
 #> 
 #> No person is excluded for an extreme value of a measured variable. Extreme weights are truncated, as described under 'Statistical models'.
 unlink(spec_dir, recursive = TRUE)
