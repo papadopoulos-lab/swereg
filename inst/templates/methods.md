@@ -80,7 +80,7 @@ The outcomes were:
 
 <!-- document outcome_codes:Each code included all codes that start with it.--><!-- document outcome_codes_minus: Codes that start with ! were excluded from the codes listed before them.-->
 
-Follow-up ended at the earliest of `[outcome]`, loss of observation, the administrative end of study (`[end]`) and the horizon<!-- begin one_horizon --> of `[horizon]`<!-- end one_horizon -->.<!-- document several_horizons: The horizons were `[horizon_names]`.--> Loss of observation was defined as the first week after time zero in which the person was not under observation, either because of a gap or because the record had ended. No tolerance was applied to gaps in observation, and outcomes in that week or later were not counted. The end of follow-up was determined to the week. Death and the end of observation were treated as censoring and were not modelled as competing risks, so the risks were cause-specific.
+Follow-up ended at the earliest of `[outcome]`, loss of observation, the administrative end of study (`[end]`) and the horizon<!-- begin one_horizon --> of `[horizon]`<!-- end one_horizon -->.<!-- document several_horizons: The horizons were `[horizon_names]`.--> Loss of observation was defined as the first week after time zero in which the person was not under observation, either because of a gap or because the record had ended. No tolerance was applied to gaps in observation, and outcomes in that week or later were not counted. The end of follow-up was determined to the week. Death and the end of observation were treated as censoring and were not modelled as competing risks, so the risks were net risks.
 
 <!-- document horizon_list:
 The horizons of each comparison were:
@@ -177,7 +177,7 @@ As a <!-- begin article -->pre-specified <!-- end article -->sensitivity analysi
 
 ## Negative control exposures
 
-We used `[nce]` as a negative control exposure, which is an exposure that shares the confounding of `[intervention]` but is not expected to affect `[outcome]`. The trials of <!-- begin article -->`[nce]`<!-- end article --><!-- document always:the negative control exposure--> had their own population, with the same eligibility criteria, weights and analysis as the trials of `[intervention]`. They therefore tested whether the design and the confounders controlled this type of confounding, although not in the same persons. An association of <!-- begin article -->`[nce]`<!-- end article --><!-- document always:the negative control exposure--> with `[outcome]` may indicate residual confounding or other bias.
+We used `[nce]` as a negative control exposure, which is an exposure that shares the confounding of `[intervention]` but is not expected to affect `[outcome]`. The trials of <!-- begin article -->`[nce]`<!-- end article --><!-- document always:the negative control exposure--> had their own population and eligibility criteria, and the same weights and analysis as the trials of `[intervention]`. They therefore tested whether the design and the confounders controlled this type of confounding, although not in the same persons. An association of <!-- begin article -->`[nce]`<!-- end article --><!-- document always:the negative control exposure--> with `[outcome]` may indicate residual confounding or other bias.
 
 ## Software
 

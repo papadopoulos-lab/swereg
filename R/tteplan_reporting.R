@@ -89,6 +89,13 @@
   cat(.target_bold("METHODS \u2014 TARGET TRIAL SPECIFICATION"), "\n")
   cat(strrep("\u2500", 59), "\n\n")
 
+  .target_item(
+    "5",
+    NULL,
+    "Data sources.",
+    "Cite the data sources used for the analyses and for each one describe the following: original purpose, type, the geographic locations, setting and time period. If relevant, describe how the data were linked or pooled."
+  )
+
   # 6a: Eligibility
   elig_text <- .target_6a_text(plan, spec)
   .target_item(
@@ -1101,13 +1108,13 @@
 #' A count with a thousands mark, right-justified to width `w`.
 #' @noRd
 .target_fmt_num <- function(x, w) {
-    return(formatC(format(x, big.mark = ","), width = w))
+  return(formatC(format(x, big.mark = ","), width = w))
 }
 
 #' The width of the widest count among `vals` and `abs(deltas)`.
 #' @noRd
 .target_col_width <- function(vals, deltas) {
-    return(max(nchar(format(c(vals, abs(deltas)), big.mark = ","))))
+  return(max(nchar(format(c(vals, abs(deltas)), big.mark = ","))))
 }
 
 #' The participant-flow lines of one enrollment for item 8.

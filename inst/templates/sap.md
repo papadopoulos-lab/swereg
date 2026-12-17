@@ -155,7 +155,7 @@ The outcomes are:
 The primary outcome is `[primary_outcome]`.
 -->
 
-The first occurrence of an outcome at or after time zero is counted. Each comparison is analysed separately for each outcome and each horizon<!-- document horizon_list: that applies to it-->. Death and the end of observation are treated as censoring and are not modelled as competing risks, so the risks are cause-specific.
+The first occurrence of an outcome at or after time zero is counted. Each comparison is analysed separately for each outcome and each horizon<!-- document horizon_list: that applies to it-->. Death and the end of observation are treated as censoring and are not modelled as competing risks, so the risks are net risks.
 
 ## Causal contrasts and identifying assumptions
 
@@ -288,7 +288,7 @@ As a sensitivity analysis, we repeat the per-protocol and the intention-to-treat
 
 ## Negative control exposures
 
-We use `[nce]` as a negative control exposure, which is an exposure that shares the confounding of `[intervention]` but is not expected to affect `[outcome]`. The trials of the negative control exposure have their own population, with the same eligibility criteria, weights and analysis as the trials of `[intervention]`. They therefore test whether the design and the confounders control this type of confounding, although not in the same persons. An association of the negative control exposure with `[outcome]` may indicate residual confounding or other bias.
+We use `[nce]` as a negative control exposure, which is an exposure that shares the confounding of `[intervention]` but is not expected to affect `[outcome]`. The trials of the negative control exposure have their own population and eligibility criteria, and the same weights and analysis as the trials of `[intervention]`. They therefore test whether the design and the confounders control this type of confounding, although not in the same persons. An association of the negative control exposure with `[outcome]` may indicate residual confounding or other bias.
 
 ## Software
 

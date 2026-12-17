@@ -1194,7 +1194,7 @@ unmeasured confounding in the registers.
 
 ## 1.11 Negative control exposures
 
-A negative control exposure is an enrollment of its own. It has the same eligibility criteria, weights and analysis as the enrollment of the intervention. Its specification sets `minimum_events_rule_exempt: true`, because a negative control is read for its estimate, whatever its precision. The minimum-events rule of 1.8.6 then withholds none of its estimates.
+A negative control exposure is an enrollment of its own. It has its own eligibility criteria, and the same weights and analysis as the enrollment of the intervention. Its specification sets `minimum_events_rule_exempt: true`, because a negative control is read for its estimate, whatever its precision. The minimum-events rule of 1.8.6 then withholds none of its estimates.
 
 ## 1.12 Software
 
