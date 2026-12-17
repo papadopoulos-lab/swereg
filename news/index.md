@@ -1,5 +1,20 @@
 # Changelog
 
+## swereg 27.3.45
+
+### Changes
+
+- **The TARGET checklist prints item 5, “Data sources”.**
+  `$print_target_checklist()` prints it after the METHODS header and
+  before item 6a, with the guidance of Cashin et al. (2025).
+- **The SAP and the methods text call the risks net risks.** Death
+  censors follow-up, so each risk is a net risk. “Cause-specific” names
+  a hazard, and the two templates no longer use it for a risk.
+- **The SAP, the methods text and the methodology vignette no longer say
+  that the negative-control trials have the same eligibility criteria.**
+  These trials have their own population and eligibility criteria, and
+  the same weights and analysis.
+
 ## swereg 27.3.44
 
 ### Changes

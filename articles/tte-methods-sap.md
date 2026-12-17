@@ -142,7 +142,7 @@ because the record had ended. No tolerance was applied to gaps in
 observation, and outcomes in that week or later were not counted. The
 end of follow-up was determined to the week. Death and the end of
 observation were treated as censoring and were not modelled as competing
-risks, so the risks were cause-specific.
+risks, so the risks were net risks.
 
 In the per-protocol analysis, follow-up also ended at deviation from the
 assigned treatment, defined as more than `[tolerance]` consecutive weeks
@@ -277,8 +277,8 @@ estimates of an estimand was taken to indicate unstable weights.
 
 We used `[nce]` as a negative control exposure, which is an exposure
 that shares the confounding of `[intervention]` but is not expected to
-affect `[outcome]`. The trials of `[nce]` had their own population, with
-the same eligibility criteria, weights and analysis as the trials of
+affect `[outcome]`. The trials of `[nce]` had their own population and
+eligibility criteria, and the same weights and analysis as the trials of
 `[intervention]`. They therefore tested whether the design and the
 confounders controlled this type of confounding, although not in the
 same persons. An association of `[nce]` with `[outcome]` may indicate
