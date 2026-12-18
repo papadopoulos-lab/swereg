@@ -45,7 +45,8 @@
 #' @param plan A TTEPlan.
 #' @param run The run, from `.doc_run()`.
 #' @return A list. `comparisons` has one element per comparison, from
-#'   `.methods_comparison()`.
+#'   `.methods_comparison()`. `reported` has one row per reported ETT:
+#'   `enrollment_id`, `outcome` and `follow_up`.
 #' @noRd
 .methods_facts <- function(plan, run) {
   ctx <- .osf_doc_ctx(plan)
@@ -66,16 +67,64 @@
       function(eid) return(.methods_comparison(plan, ctx, ett, eid))
     ),
     weeks = sort(unique(as.numeric(ett$follow_up))),
+    reported = data.frame(
+      enrollment_id = as.character(ett$enrollment_id),
+      outcome = as.character(ett$outcome_name),
+      follow_up = as.numeric(ett$follow_up)
+    ),
     outcomes = vapply(
       spec$outcomes,
       function(o) return(.doc_escape(.osf_one_line(o$name))),
       character(1)
     ),
-    criteria = lapply(.osf_criteria(ctx), .doc_escape),
+    criteria = lapply(.osf_criteria_grouped(ctx), function(k) {
+      return(list(
+        common = .doc_escape(k$common),
+        groups = lapply(k$groups, function(g) {
+          return(list(
+            where = .doc_escape(g$where),
+            criteria = .doc_escape(g$criteria)
+          ))
+        })
+      ))
+    }),
     rare = .methods_rare(plan),
     threshold = threshold,
     exempt = names(exempt)[exempt],
     withheld = .doc_withheld(plan, run$stage)
+  ))
+}
+
+
+#' The number of the criteria in one list of `.osf_criteria_grouped()`
+#'
+#' @param k The `inclusion` or the `exclusion` element.
+#' @return Integer(1).
+#' @noRd
+.methods_criteria_count <- function(k) {
+  return(length(k$common) + sum(lengths(lapply(k$groups, `[[`, "criteria"))))
+}
+
+
+#' One list of the criteria, as Markdown
+#'
+#' The criteria of every comparison come first, as bullets. Then each set of
+#' comparisons has a lead-in line, "In comparisons 2 and 3 only:", and its
+#' criteria as bullets. A blank line goes before and after each lead-in.
+#' Without it, commonmark joins the lead-in to the last bullet above it.
+#'
+#' @param k The `inclusion` or the `exclusion` element of `x$criteria`.
+#' @return Character(1). Without a group, `.osf_bullets()` of the criteria.
+#' @noRd
+.methods_criteria_list <- function(k) {
+  if (length(k$groups) == 0L) {
+    return(.osf_bullets(k$common))
+  }
+  return(.osf_paragraphs(
+    if (length(k$common) > 0L) .osf_bullets(k$common),
+    lapply(k$groups, function(g) {
+      return(c(paste0("In ", g$where, " only:"), .osf_bullets(g$criteria)))
+    })
   ))
 }
 
@@ -86,10 +135,10 @@
 #' @param ctx The context of `.osf_doc_ctx()`.
 #' @param ett The reported ETTs.
 #' @param eid Character(1), the enrollment id.
-#' @return A list: the label, the arms, the look-back of the new-user
-#'   criterion in weeks, the sampling ratio, the tolerance of each arm, the
-#'   horizons in weeks, the first and the last eligibility step, and the arm
-#'   sizes.
+#' @return A list: the label, the family, the arms, the look-back of the
+#'   new-user criterion in weeks, the sampling ratio, the tolerance of each
+#'   arm, the horizons in weeks, the first and the last eligibility step, and
+#'   the arm sizes.
 #' @noRd
 .methods_comparison <- function(plan, ctx, ett, eid) {
   enr <- Filter(
@@ -107,6 +156,7 @@
   }
   return(list(
     label = .osf_doc_comparison(ctx, eid),
+    family = enr[["family"]],
     arms = vapply(.osf_arms(enr), .doc_escape, character(1)),
     look_back = .methods_look_back(ctx$spec, enr),
     other_washouts = .methods_other_washouts(ctx$spec, enr),
@@ -251,7 +301,29 @@
 }
 
 
+#' Whether the other lifetime washouts join the new-user paragraph
+#'
+#' They join it when every look-back of the new-user criterion is lifetime.
+#' The paragraph then states the start of the data once, for all of them.
+#'
+#' @param x The facts of `.methods_facts()`.
+#' @return Logical(1).
+#' @noRd
+.methods_washouts_merged <- function(x) {
+  look_back <- unlist(.methods_setting(x, "look_back"))
+  found <- look_back[!is.na(look_back)]
+  return(
+    length(found) > 0L &&
+      all(is.infinite(found)) &&
+      length(unlist(.methods_setting(x, "other_washouts"))) > 0L
+  )
+}
+
+
 #' One sentence for each lifetime criterion that is no new-user criterion
+#'
+#' In the new-user paragraph, each sentence states the rule only. The
+#' paragraph then states the start of the data once.
 #'
 #' @param x The facts of `.methods_facts()`.
 #' @param past Logical(1), whether the text is in the past tense.
@@ -259,22 +331,52 @@
 #' @noRd
 .methods_other_washout_text <- function(x, past = TRUE) {
   be <- if (past) "was" else "is"
-  forms <- c(
-    met = paste0(
-      " ",
-      be,
-      " eligible only if the criterion '%s' ",
-      be,
-      " met in all earlier weeks"
-    ),
-    not_met = paste0(
-      " ",
-      be,
-      " ineligible if the criterion '%s' ",
-      be,
-      " met in any earlier week"
+  merged <- .methods_washouts_merged(x)
+  forms <- if (merged) {
+    meet <- if (past) "met" else "meets"
+    c(
+      met = paste0(
+        " ",
+        be,
+        " eligible only if every earlier week ",
+        meet,
+        " the criterion '%s'"
+      ),
+      not_met = paste0(
+        " ",
+        be,
+        " eligible only if no earlier week ",
+        meet,
+        " the criterion '%s'"
+      )
     )
-  )
+  } else {
+    c(
+      met = paste0(
+        " ",
+        be,
+        " eligible only if the criterion '%s' ",
+        be,
+        " met in all earlier weeks"
+      ),
+      not_met = paste0(
+        " ",
+        be,
+        " ineligible if the criterion '%s' ",
+        be,
+        " met in any earlier week"
+      )
+    )
+  }
+  end <- if (merged) {
+    "."
+  } else {
+    paste0(
+      ", counted from the start of the data (",
+      .doc_blank("start of the treatment records"),
+      ")."
+    )
+  }
   other <- .methods_setting(x, "other_washouts")
   out <- character(0)
   for (form in names(forms)) {
@@ -293,9 +395,7 @@
             "A week"
           },
           sub("%s", .doc_escape(name), forms[[form]], fixed = TRUE),
-          ", counted from the start of the data (",
-          .doc_blank("start of the treatment records"),
-          ")."
+          end
         )
       )
     }
@@ -384,8 +484,8 @@
       one_comparison = !several,
       several_comparisons = several,
       wide_period = x$spec$period_width > 1,
-      inclusion = length(x$criteria$inclusion) > 0L,
-      exclusion = length(x$criteria$exclusion) > 0L,
+      inclusion = .methods_criteria_count(x$criteria$inclusion) > 0L,
+      exclusion = .methods_criteria_count(x$criteria$exclusion) > 0L,
       confounders = length(x$rare$confounders) > 0L,
       rare_excluded_one = length(x$rare$excluded) == 1L,
       rare_excluded_several = length(x$rare$excluded) > 1L,
@@ -420,7 +520,10 @@
     washout = length(found) > 0L,
     every_washout = length(found) == length(look_back),
     some_washouts = length(found) < length(look_back),
-    other_washouts = length(unlist(.methods_setting(x, "other_washouts"))) > 0L,
+    other_washouts = length(unlist(.methods_setting(x, "other_washouts"))) >
+      0L &&
+      !.methods_washouts_merged(x),
+    merged_washouts = .methods_washouts_merged(x),
     finite_look_back = one_look_back && is.finite(found[1L]),
     lifetime_look_back = one_look_back && is.infinite(found[1L]),
     several_look_backs = !one_look_back,
@@ -451,7 +554,8 @@
     rule_off = !on,
     part_year = any(x$weeks %% .HORIZON_WINDOW_WEEKS != 0),
     exempt = length(x$exempt) > 0L,
-    withheld = !is.null(x$withheld),
+    withheld = !is.null(.methods_withheld_reported(x)),
+    not_reported = length(.methods_not_reported(x)) > 0L,
     none_withheld = on && is.null(x$withheld),
     subgroups_withheld = on && length(x$spec$subgroups) > 0L
   ))
@@ -485,8 +589,8 @@
     outcome_list = .osf_bullets(.methods_outcome_items(spec)),
     confounders = "the confounders",
     confounder_list = .osf_bullets(x$rare$confounders),
-    inclusion_list = .osf_bullets(x$criteria$inclusion),
-    exclusion_list = .osf_bullets(x$criteria$exclusion),
+    inclusion_list = .methods_criteria_list(x$criteria$inclusion),
+    exclusion_list = .methods_criteria_list(x$criteria$exclusion),
     min_n = x$rare$min_n %||% "",
     decided_by = x$rare$decided_by,
     excluded_list = .osf_bullets(x$rare$excluded),
@@ -545,6 +649,156 @@
 }
 
 
+#' The list of the comparisons, grouped by family where there are families
+#'
+#' The list groups the comparisons only when every comparison has a family
+#' and there are two or more families. Each family is one item, with its
+#' comparisons as items below it. The families come in the order of their
+#' first comparison. The comparisons of `.methods_not_reported()` come last,
+#' under "Planned, not reported", and one sentence after the list gives the
+#' reason.
+#'
+#' @param x The facts of `.methods_facts()`.
+#' @return Character(1) of Markdown.
+#' @noRd
+.methods_comparison_list <- function(x) {
+  labels <- unlist(.methods_setting(x, "label"))
+  family <- .methods_setting(x, "family")
+  named <- vapply(
+    family,
+    function(f) {
+      return(is.character(f) && length(f) == 1L && !is.na(f) && nzchar(f))
+    },
+    logical(1)
+  )
+  grouped <- all(named) && length(unique(unlist(family))) >= 2L
+  out <- names(x$ctx$comparison) %in% .methods_not_reported(x)
+  items <- character(0)
+  if (any(!out) && grouped) {
+    items <- .methods_family_items(labels[!out], unlist(family)[!out])
+  } else if (any(!out)) {
+    items <- .osf_bullets(labels[!out])
+  }
+  if (!any(out)) {
+    return(items)
+  }
+  several <- length(.sap_primary_outcome(x$spec)) > 1L
+  return(paste0(
+    paste(
+      c(
+        items,
+        "- Planned, not reported",
+        paste0("  - ", labels[out], collapse = "\n")
+      ),
+      collapse = "\n"
+    ),
+    # Without the blank line, commonmark adds the sentence to the last item.
+    "\n\n",
+    if (several) "The primary outcomes" else "The primary outcome",
+    " of these comparisons did not meet the minimum-events rule at any",
+    " horizon."
+  ))
+}
+
+
+#' One item per family, with the items of its comparisons below it
+#'
+#' @param labels Character, the labels of the comparisons.
+#' @param family Character, the family of each comparison.
+#' @return Character(1), a Markdown list.
+#' @noRd
+.methods_family_items <- function(labels, family) {
+  groups <- vapply(
+    unique(family),
+    function(f) {
+      return(paste0(
+        "- ",
+        .doc_escape(.osf_one_line(f)),
+        "\n",
+        paste0("  - ", labels[family == f], collapse = "\n")
+      ))
+    },
+    character(1)
+  )
+  return(paste(groups, collapse = "\n"))
+}
+
+
+#' The comparisons that report no estimate of the primary outcome
+#'
+#' A comparison is not reported when the minimum-events rule withholds each
+#' estimand of each primary outcome at each of its reported horizons. An exempt
+#' comparison is always reported. With one comparison, or no outcome whose role
+#' is primary, no comparison is in this set.
+#'
+#' @param x The facts of `.methods_facts()`.
+#' @return Character, the enrollment ids, in the order of the spec.
+#' @noRd
+.methods_not_reported <- function(x) {
+  primary <- vapply(
+    Filter(function(o) return(identical(o$role, "primary")), x$spec$outcomes),
+    function(o) return(as.character(o$name)),
+    character(1)
+  )
+  ids <- names(x$ctx$comparison)
+  if (length(ids) < 2L || length(primary) == 0L || is.null(x$withheld)) {
+    return(character(0))
+  }
+  held <- paste(
+    x$withheld$enrollment_id,
+    x$withheld$outcome,
+    x$withheld$follow_up,
+    x$withheld$estimand,
+    sep = "\r"
+  )
+  out <- vapply(
+    ids,
+    function(eid) {
+      if (eid %in% x$exempt) {
+        return(FALSE)
+      }
+      r <- x$reported
+      all_held <- vapply(
+        primary,
+        function(p) {
+          weeks <- unique(r$follow_up[r$enrollment_id == eid & r$outcome == p])
+          need <- paste(
+            eid,
+            p,
+            rep(weeks, each = length(.TTE_ESTIMANDS)),
+            .TTE_ESTIMANDS,
+            sep = "\r"
+          )
+          return(length(weeks) > 0L && all(need %in% held))
+        },
+        logical(1)
+      )
+      return(all(all_held))
+    },
+    logical(1)
+  )
+  return(ids[out])
+}
+
+
+#' The withheld estimates of the comparisons that are reported
+#'
+#' @param x The facts of `.methods_facts()`.
+#' @return `x$withheld` without the rows of `.methods_not_reported()`, or
+#'   `NULL` when no row remains.
+#' @noRd
+.methods_withheld_reported <- function(x) {
+  if (is.null(x$withheld)) {
+    return(NULL)
+  }
+  keep <- !x$withheld$enrollment_id %in% .methods_not_reported(x)
+  if (!any(keep)) {
+    return(NULL)
+  }
+  return(x$withheld[keep, , drop = FALSE])
+}
+
+
 #' The values that come from the settings of each comparison
 #' @noRd
 .methods_values_settings <- function(x) {
@@ -564,7 +818,7 @@
   return(c(
     intervention = if (several) "the intervention" else arms[["intervention"]],
     comparator = if (several) "the comparator" else arms[["comparator"]],
-    comparison_list = .osf_bullets(unlist(.methods_setting(x, "label"))),
+    comparison_list = .methods_comparison_list(x),
     washout = if (length(finite) == 1L) {
       paste(finite, "weeks")
     } else {
@@ -674,10 +928,46 @@
   return(c(
     m = format(x$threshold, trim = TRUE, scientific = FALSE),
     exempt_list = .doc_exempt_sentence(x$ctx, x$exempt),
-    withheld_list = if (is.null(x$withheld)) {
+    withheld_list = if (is.null(.methods_withheld_reported(x))) {
       ""
     } else {
-      .osf_doc_withheld_lines(x$ctx, x$withheld)
-    }
+      .osf_doc_withheld_lines(x$ctx, .methods_withheld_reported(x))
+    },
+    not_reported_list = .methods_not_reported_sentence(x, past = TRUE),
+    not_reported_list_sap = .methods_not_reported_sentence(x, past = FALSE)
+  ))
+}
+
+
+#' The sentence that names the comparisons whose estimates are not listed
+#'
+#' @param x The facts of `.methods_facts()`.
+#' @param past Logical(1), whether the text is in the past tense.
+#' @return Character(1), `""` when every comparison is reported.
+#' @noRd
+.methods_not_reported_sentence <- function(x, past) {
+  ids <- .methods_not_reported(x)
+  if (length(ids) == 0L) {
+    return("")
+  }
+  one <- length(ids) == 1L
+  return(paste0(
+    "The estimates of ",
+    if (one) {
+      .osf_doc_comparison(x$ctx, ids)
+    } else {
+      paste(
+        "Comparisons",
+        .osf_and(as.character(unlist(x$ctx$comparison[ids])))
+      )
+    },
+    " are not listed, because ",
+    if (one) "this comparison " else "these comparisons ",
+    if (past) {
+      if (one) "was" else "were"
+    } else {
+      if (one) "is" else "are"
+    },
+    " not reported."
   ))
 }

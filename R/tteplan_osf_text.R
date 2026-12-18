@@ -826,7 +826,8 @@ tteplan_osf_text <- function(
 
 #' The inclusion and the exclusion criteria, as printed
 #'
-#' The OSF text and the methods document both print these lists. The exclusion
+#' The OSF text prints these lists. `.osf_criteria_grouped()` holds the same
+#' criteria for the SAP and the methods text. The exclusion
 #' entries of `.osf_prints_as_inclusion()` come last in `inclusion`.
 #'
 #' @param ctx The context list.
@@ -865,6 +866,116 @@ tteplan_osf_text <- function(
       excluded(TRUE)
     ),
     exclusion = excluded(FALSE)
+  ))
+}
+
+
+#' Criteria that every enrollment shares, and those of some enrollments, apart
+#'
+#' The same split as `.osf_split_common()`, without the prefix. `where`
+#' names the comparisons of each criterion in `specific`, in the words of the
+#' prefix of `.osf_split_common()`.
+#'
+#' @param ctx The context list.
+#' @param f A function from an enrollment to its criteria sentences.
+#' @return A list with `common`, `specific` and `where`, all character
+#'   vectors. `specific` and `where` have the same length.
+#' @noRd
+.osf_split_where <- function(ctx, f) {
+  enrs <- ctx$spec$enrollments
+  per <- lapply(enrs, f)
+  common <- Reduce(intersect, per)
+  own <- lapply(per, setdiff, common)
+  sentences <- unique(unlist(own)) %||% character()
+  where <- vapply(
+    sentences,
+    function(x) {
+      k <- which(vapply(own, function(o) x %in% o, logical(1)))
+      if (length(k) == 1L) {
+        return(.osf_comparison_label(ctx, enrs[[k]]$id))
+      }
+      return(paste0(
+        "comparisons ",
+        .osf_and(vapply(
+          enrs[k],
+          function(e) as.character(ctx$comparison[[as.character(e$id)]]),
+          character(1)
+        ))
+      ))
+    },
+    character(1),
+    USE.NAMES = FALSE
+  )
+  return(list(
+    common = common %||% character(),
+    specific = as.character(sentences),
+    where = where
+  ))
+}
+
+
+#' The inclusion and the exclusion criteria, grouped by comparisons
+#'
+#' The SAP and the methods text print these lists. They hold the criteria of
+#' `.osf_criteria()`. A criterion of some comparisons goes into the group of
+#' those comparisons, without the prefix "In ... only: ". The OSF form does
+#' not call this function.
+#'
+#' @param ctx The context list.
+#' @return A list with `inclusion` and `exclusion`. Each is a list with
+#'   `common`, the criteria of every comparison in the order of
+#'   `.osf_criteria()`, and `groups`. `groups` has one element per set of
+#'   comparisons, in order of first appearance. Each element is a list with
+#'   `where`, such as "comparisons 2 and 3", and `criteria`, a character
+#'   vector.
+#' @noRd
+.osf_criteria_grouped <- function(ctx) {
+  spec <- ctx$spec
+  yrs <- spec$inclusion_criteria$isoyears
+  pick <- function(entries, as_inclusion) {
+    entries <- Filter(
+      function(e) return(.osf_prints_as_inclusion(e) == as_inclusion),
+      entries %||% list()
+    )
+    return(vapply(entries, .osf_entry, character(1)))
+  }
+  own_ex <- function(as_inclusion) {
+    return(.osf_split_where(ctx, function(enr) {
+      return(pick(enr$additional_exclusion, as_inclusion))
+    }))
+  }
+  group <- function(common, splits) {
+    specific <- unlist(lapply(splits, `[[`, "specific")) %||% character()
+    where <- unlist(lapply(splits, `[[`, "where")) %||% character()
+    groups <- lapply(unique(where), function(w) {
+      return(list(where = w, criteria = specific[where == w]))
+    })
+    return(list(common = common, groups = groups))
+  }
+  own_in <- .osf_split_where(ctx, .osf_enrollment_inclusion)
+  ex_in <- own_ex(TRUE)
+  ex_out <- own_ex(FALSE)
+  return(list(
+    inclusion = group(
+      c(
+        if (length(yrs) == 2L) {
+          paste0("Trial entry in ISO years ", yrs[[1L]], " to ", yrs[[2L]], ".")
+        },
+        vapply(
+          spec$inclusion_criteria$criteria %||% list(),
+          .osf_entry,
+          character(1)
+        ),
+        own_in$common,
+        pick(spec$exclusion_criteria, TRUE),
+        ex_in$common
+      ),
+      list(own_in, ex_in)
+    ),
+    exclusion = group(
+      c(pick(spec$exclusion_criteria, FALSE), ex_out$common),
+      list(ex_out)
+    )
   ))
 }
 

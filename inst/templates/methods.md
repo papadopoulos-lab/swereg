@@ -22,7 +22,7 @@ The exclusion criteria were:
 `[exclusion_list]`
 -->
 
-<!-- begin washout --><!-- begin every_washout -->We applied<!-- end every_washout --><!-- document some_washouts:In `[washout_comparisons]`, we applied--> a new-user criterion, under which a week was ineligible if the person had used `[intervention]` <!-- begin finite_look_back -->in the preceding `[washout]`<!-- end finite_look_back --><!-- document lifetime_look_back:at any earlier time--><!-- document several_look_backs:during the look-back period before that week-->.<!-- begin lifetime_washout --> With a lifetime washout, a person could start treatment in at most one trial<!-- document several_comparisons: of such a comparison-->. Earlier use of `[intervention]` could be identified only from the start of the data (`[data_start]`), so the lifetime look-back was shortest in the first trial and became longer with calendar time.<!-- end lifetime_washout --><!-- begin finite_washout --> With a finite washout, a person could start treatment again in a later trial after `[washout]` without treatment.<!-- end finite_washout --><!-- end washout -->
+<!-- begin washout --><!-- begin every_washout -->We applied<!-- end every_washout --><!-- document some_washouts:In `[washout_comparisons]`, we applied--> a new-user criterion, under which a week was ineligible if the person had used `[intervention]` <!-- begin finite_look_back -->in the preceding `[washout]`<!-- end finite_look_back --><!-- document lifetime_look_back:at any earlier time--><!-- document several_look_backs:during the look-back period before that week-->.<!-- document merged_washouts: `[other_washout_list]`--><!-- begin lifetime_washout --> With a lifetime washout, a person could start treatment in at most one trial<!-- document several_comparisons: of such a comparison-->. Earlier use of `[intervention]` could be identified only from the start of the data (`[data_start]`), so the lifetime look-back was shortest in the first trial and became longer with calendar time.<!-- end lifetime_washout --><!-- begin finite_washout --> With a finite washout, a person could start treatment again in a later trial after `[washout]` without treatment.<!-- end finite_washout --><!-- end washout -->
 
 <!-- document look_back_list:
 The look-back period of this criterion was:
@@ -159,6 +159,10 @@ Confidence intervals were not reported at times by which either arm had no weigh
 The estimates below did not meet the minimum-events rule and were not reported. The longest reportable horizon is the longest horizon at which the estimate met the rule for that comparison and outcome.
 
 `[withheld_list]`
+-->
+
+<!-- document not_reported:
+`[not_reported_list]`
 -->
 
 <!-- document none_withheld:

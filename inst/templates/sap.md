@@ -83,7 +83,7 @@ The confounders below are adjusted for. Each of them would have been an exclusio
 `[kept_list]`
 -->
 
-<!-- begin washout --><!-- begin every_washout -->We apply<!-- end every_washout --><!-- document some_washouts:In `[washout_comparisons]`, we apply--> a new-user criterion, under which a week is ineligible if the person has used `[intervention]` <!-- document finite_look_back:in the preceding `[washout]`--><!-- document lifetime_look_back:at any earlier time--><!-- document several_look_backs:during the look-back period before that week-->.<!-- begin lifetime_washout --> With a lifetime washout, a person can start treatment in at most one trial<!-- document several_comparisons: of such a comparison-->. Earlier use of `[intervention]` can be identified only from the start of the data (`[data_start]`), so the lifetime look-back is shortest in the first trial and becomes longer with calendar time.<!-- end lifetime_washout --><!-- document finite_washout: With a finite washout, a person can start treatment again in a later trial after `[washout]` without treatment.--><!-- end washout -->
+<!-- begin washout --><!-- begin every_washout -->We apply<!-- end every_washout --><!-- document some_washouts:In `[washout_comparisons]`, we apply--> a new-user criterion, under which a week is ineligible if the person has used `[intervention]` <!-- document finite_look_back:in the preceding `[washout]`--><!-- document lifetime_look_back:at any earlier time--><!-- document several_look_backs:during the look-back period before that week-->.<!-- document merged_washouts: `[other_washout_list]`--><!-- begin lifetime_washout --> With a lifetime washout, a person can start treatment in at most one trial<!-- document several_comparisons: of such a comparison-->. Earlier use of `[intervention]` can be identified only from the start of the data (`[data_start]`), so the lifetime look-back is shortest in the first trial and becomes longer with calendar time.<!-- end lifetime_washout --><!-- document finite_washout: With a finite washout, a person can start treatment again in a later trial after `[washout]` without treatment.--><!-- end washout -->
 
 <!-- document look_back_list:
 The look-back period of this criterion is:
@@ -254,6 +254,10 @@ The minimum number of expected events per arm in each year of follow-up is set t
 The estimates below do not meet the rule and are not reported. The longest reportable horizon is the longest horizon at which the estimate meets the rule for that comparison and outcome.
 
 `[withheld_list]`
+-->
+
+<!-- document not_reported:
+`[not_reported_list_sap]`
 -->
 
 <!-- document none_withheld:
