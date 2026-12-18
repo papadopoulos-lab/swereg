@@ -1,5 +1,28 @@
 # Changelog
 
+## swereg 27.3.46
+
+### Changes
+
+- **The SAP and the methods text listed the comparisons under their
+  families.** This applied when every enrollment had a `family` and the
+  spec held at least two families. The families kept the order of their
+  first appearance.
+- **A comparison whose primary outcome did not meet the minimum-events
+  rule at any horizon moved to a last group, “Planned, not reported”.**
+  This applied to a comparison that was not exempt, in a plan with at
+  least two comparisons. One sentence after the list gave the reason.
+  The minimum-events section named the comparison once and no longer
+  listed its withheld estimates. The OSF form and the results document
+  still listed every withheld estimate.
+- **The new-user rule became one paragraph when every look-back was
+  lifetime.** The paragraph stated the start of the data once, and the
+  other lifetime criteria no longer said “met in all earlier weeks”.
+- **The criteria of some comparisons followed one lead-in line per set
+  of comparisons, in place of a prefix on every bullet.** An example of
+  a lead-in line is “In comparisons 1 and 2 only:”. The OSF form was
+  unchanged.
+
 ## swereg 27.3.45
 
 ### Changes
