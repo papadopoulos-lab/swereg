@@ -19,7 +19,7 @@
 # Phase 2 (codes): hand the per-entry diff to Skeleton$sync_with_registry().
 #
 # Phase 3 (randvars): hand the divergence-point rewind-and-replay logic
-# to Skeleton$sync_randvars(). It runs LAST, so a randvars step may read a
+# to .sync_randvars(). It runs LAST, so a randvars step may read a
 # code column.
 #
 # batch_data is loaded lazily inside `load_bd()` so the rawbatch read is
@@ -207,7 +207,11 @@
   # $randvars_hashes() folds the code registry fingerprints into every
   # step's hash. So a registry edit moves every hash, the rewind starts at
   # the first step, and the replay reads the freshly-applied code columns.
-  sk$sync_randvars(
+  #
+  # `.sync_randvars()`, never `sk$sync_randvars()`, for the reason given at
+  # phase 2.
+  .sync_randvars(
+    sk,
     randvars_fns = study$randvars_fns,
     randvars_hashes = randvars_hashes,
     batch_data_loader = load_bd,
@@ -269,6 +273,9 @@
   phase_order
 ) {
   base_dt <- study$framework_fn(bd, study)
+  # Directly after the call, in the process that ran it. A package that only
+  # the trim loads is therefore not in this entry.
+  framework_packages <- .loaded_package_versions()
   if (!data.table::is.data.table(base_dt)) {
     stop(
       "framework_fn must return a data.table; got ",
@@ -295,6 +302,7 @@
   sk$framework_fn_hash <- framework_hash
   sk$trim_fn_hash <- trim_hash
   sk$phase_order <- phase_order
+  sk$framework_packages <- framework_packages
   # New base -> phase-2 and phase-3 state must re-apply
   sk$applied_registry <- list()
   sk$randvars_state <- list()

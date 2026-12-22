@@ -67,8 +67,15 @@
 #'     = ...)`. `fn_hash` is the hash of the function that ran; `added_columns`
 #'     is the character vector of column names it wrote, recorded via a
 #'     before/after diff at apply time (since randvars functions are
-#'     arbitrary user code whose outputs can't be predicted from metadata).}
+#'     arbitrary user code whose outputs can't be predicted from metadata).
+#'     A step that swereg 27.3.47 or later ran also has `packages`, the
+#'     versions of the packages loaded directly after the step ran.}
+#'   \item{`framework_packages`}{Named character vector: the versions of the
+#'     packages loaded directly after the framework function ran. `NULL` on
+#'     a skeleton that a swereg before 27.3.47 built.}
 #' }
+#' The two package records take no part in `$pipeline_identity()`, so they
+#' start no rebuild.
 #'
 #' @examples
 #' \dontrun{
@@ -136,8 +143,14 @@ Skeleton <- R6::R6Class(
 
     #' @field randvars_state Named ordered list, one entry per phase-3 step
     #'   that's been applied. Each value is
-    #'   `list(fn_hash = ..., added_columns = ...)`.
+    #'   `list(fn_hash = ..., added_columns = ..., packages = ...)`. A step
+    #'   that a swereg before 27.3.47 ran has no `packages`.
     randvars_state = NULL,
+
+    #' @field framework_packages Named character vector of the package
+    #'   versions loaded directly after the framework function ran, or
+    #'   `NULL` when no framework run recorded them.
+    framework_packages = NULL,
 
     #' @field created_at POSIXct timestamp for when this `Skeleton` object
     #'   was constructed.
@@ -159,6 +172,7 @@ Skeleton <- R6::R6Class(
       self$phase_order        <- NULL
       self$applied_registry   <- list()
       self$randvars_state     <- list()
+      self$framework_packages <- NULL
       self$created_at         <- Sys.time()
       private$.schema_version <- .SKELETON_SCHEMA_VERSION
       return(invisible(self))
@@ -400,28 +414,13 @@ Skeleton <- R6::R6Class(
     #' @param config The owning `RegistryStudy` (passed as the third
     #'   argument to each randvars function).
     sync_randvars = function(randvars_fns, randvars_hashes, batch_data_loader, config) {
-      stored <- self$randvars_state
-      new_names <- names(randvars_fns)
-      old_names <- names(stored)
-      diverge_at <- .randvars_diverge_at(
-        stored, new_names, old_names, randvars_hashes
-      )
-      if (is.na(diverge_at)) return(invisible(self))
-
-      # Rewind: drop stored columns of every step from diverge_at forward
-      if (diverge_at <= length(old_names)) {
-        .randvars_rewind(self, stored, old_names, diverge_at)
-      }
-
-      # Replay: run current steps from diverge_at forward.
-      if (diverge_at <= length(new_names)) {
-        .randvars_replay(
-          self, randvars_fns, randvars_hashes, batch_data_loader, config,
-          new_names, diverge_at
-        )
-      }
-
-      return(invisible(self))
+      return(.sync_randvars(
+        self,
+        randvars_fns = randvars_fns,
+        randvars_hashes = randvars_hashes,
+        batch_data_loader = batch_data_loader,
+        config = config
+      ))
     },
 
     #' @description Write this `Skeleton` to `skeleton_NNN.qs2` inside
@@ -473,6 +472,56 @@ Skeleton <- R6::R6Class(
   )
 )
 
+
+#' Phase 3 of `$process_skeletons()`: rewind and replay the randvars steps
+#'
+#' A free function for the reason `.sync_code_registry()` is one. A
+#' deserialized `Skeleton` carries the method bodies of the swereg that wrote
+#' it. An old `$sync_randvars()` body can hold its own replay loop, which
+#' records no package versions.
+#' @param sk The `Skeleton`. The other arguments are those of
+#'   `Skeleton$sync_randvars()`.
+#' @return `sk`, invisibly.
+#' @noRd
+.sync_randvars <- function(
+  sk,
+  randvars_fns,
+  randvars_hashes,
+  batch_data_loader,
+  config
+) {
+  stored <- sk$randvars_state
+  new_names <- names(randvars_fns)
+  old_names <- names(stored)
+  diverge_at <- .randvars_diverge_at(
+    stored,
+    new_names,
+    old_names,
+    randvars_hashes
+  )
+  if (is.na(diverge_at)) {
+    return(invisible(sk))
+  }
+
+  # Rewind: drop stored columns of every step from diverge_at forward.
+  if (diverge_at <= length(old_names)) {
+    .randvars_rewind(sk, stored, old_names, diverge_at)
+  }
+
+  # Replay: run current steps from diverge_at forward.
+  if (diverge_at <= length(new_names)) {
+    .randvars_replay(
+      sk,
+      randvars_fns,
+      randvars_hashes,
+      batch_data_loader,
+      config,
+      new_names,
+      diverge_at
+    )
+  }
+  return(invisible(sk))
+}
 
 #' The first step where the stored and the current randvars sequences differ
 #'
@@ -536,6 +585,9 @@ Skeleton <- R6::R6Class(
     before <- copy(names(sk$data))
     nrow_before <- nrow(sk$data)
     result <- fn(sk$data, batch_data, config)
+    # Directly after the call: `pkg::` loads a package at the call, and the
+    # next step can load more.
+    packages <- .loaded_package_versions()
     if (data.table::is.data.table(result)) {
       sk$data <- result
     }
@@ -555,7 +607,8 @@ Skeleton <- R6::R6Class(
     }
     sk$randvars_state[[new_nm]] <- list(
       fn_hash       = unname(randvars_hashes[[new_nm]]),
-      added_columns = setdiff(names(sk$data), before)
+      added_columns = setdiff(names(sk$data), before),
+      packages      = packages
     )
   }
   return(invisible(NULL))

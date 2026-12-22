@@ -1,5 +1,6 @@
-# Helpers the censoring model uses: the missing-confounder guard, the
-# time-term helper that every model shares, and the entry-window slice.
+# Helpers the weight models use: the missing-confounder guard, the one-level
+# confounder guard, the time-term helper that every model shares, and the
+# entry-window slice.
 
 #' Stop when a time-updated confounder is missing on the IPCW fitting rows.
 #'
@@ -67,6 +68,113 @@
     "entry-window value. That value describes the recruiting week.",
     call. = FALSE
   )
+}
+
+#' Stop when a character or factor confounder has fewer than 2 levels.
+#'
+#' `stats::glm()` and `mgcv::bam()` build contrasts for such a confounder, and
+#' contrasts need 2 levels. Their error does not name the confounder. A
+#' constant logical or numeric confounder does not stop here, because both
+#' functions fit it. The function drops no confounder.
+#'
+#' Both functions fit the rows that hold no `NA` in any variable of the
+#' formula, so the function counts the levels on those rows only. A level that
+#' a factor declares and no such row holds does not count.
+#'
+#' @param data The data that the fit receives.
+#' @param model_formula The formula of the fit.
+#' @param confounder_vars Character vector of confounder names. The function
+#'   skips a name that `data` lacks, and the fit stops with its own error.
+#' @param id_var Character, the person-trial identifier column.
+#' @param step The step that fits the model, such as `"s2_ipw()"`.
+#' @param what The model, such as `"the propensity model"`.
+#' @return `invisible(NULL)`, or an error.
+#' @noRd
+.tte_stop_on_single_level_confounders <- function(
+  data,
+  model_formula,
+  confounder_vars,
+  id_var,
+  step,
+  what
+) {
+  cols <- intersect(confounder_vars, names(data))
+  cols <- cols[vapply(
+    cols,
+    function(v) is.character(data[[v]]) || is.factor(data[[v]]),
+    logical(1)
+  )]
+  if (length(cols) == 0L) {
+    return(invisible(NULL))
+  }
+  used <- rep(TRUE, nrow(data))
+  for (v in intersect(all.vars(model_formula), names(data))) {
+    used <- used & !is.na(data[[v]])
+  }
+  levels_used <- lapply(cols, function(v) {
+    return(as.character(unique(data[[v]][used])))
+  })
+  single <- lengths(levels_used) < 2L
+  if (!any(single)) {
+    return(invisible(NULL))
+  }
+  detail <- vapply(
+    which(single),
+    function(i) {
+      found <- if (length(levels_used[[i]]) == 0L) {
+        "no level"
+      } else {
+        paste0("only the level \"", levels_used[[i]], "\"")
+      }
+      return(paste0("  ", cols[i], ": ", found))
+    },
+    character(1)
+  )
+  stop(
+    step,
+    " cannot fit ",
+    what,
+    ".\n",
+    "  enrollment: ",
+    .tte_enrollment_label(data[[id_var]]),
+    "\n",
+    "A character or factor confounder needs 2 or more levels on the rows ",
+    "that the model uses. These have fewer:\n",
+    paste(detail, collapse = "\n"),
+    "\n  rows used: ",
+    sum(used),
+    " of ",
+    nrow(data),
+    "\n",
+    "swereg drops no confounder. Remove it from the confounders of this ",
+    "enrollment, or change its categories.",
+    call. = FALSE
+  )
+}
+
+#' Name the enrollment that a set of person-trials belongs to.
+#'
+#' A [TTEEnrollment] holds no enrollment id. The s1 worker writes the id into
+#' each person-trial identifier, as
+#' `<enrollment_id>.<person>.<enrollment_period_id>`, so the function reads it
+#' there. This also works for an enrollment that an earlier swereg saved.
+#'
+#' @param ids The person-trial identifiers, or `NULL`.
+#' @return The quoted enrollment id. An enrollment built outside a plan can
+#'   lack one id that all identifiers share. The return value is then a text
+#'   that says so and gives the first identifier.
+#' @noRd
+.tte_enrollment_label <- function(ids) {
+  ids <- unique(as.character(ids))
+  pattern <- "^(.+)\\.[^.]+\\.[^.]+$"
+  found <- unique(sub(pattern, "\\1", ids))
+  if (length(found) == 1L && all(grepl(pattern, ids))) {
+    return(paste0("'", found, "'"))
+  }
+  return(paste0(
+    "no single enrollment id in the person-trial identifiers",
+    if (length(ids) > 0L) paste0(", the first is '", ids[1L], "'")
+  ))
 }
 
 #' Name the time term of one model.
@@ -210,6 +318,7 @@
 #' @param cause `"loss"` or `"deviation"`.
 #' @param label The stratum label.
 #' @param use_gam Logical. `TRUE` fits with `mgcv::bam()`.
+#' @param id_var The person-trial identifier.
 #' @return `list(q = , formula = , fit = )`. `fit` names the fit that made
 #'   `q`: `"glm"`, `"bam, discrete = TRUE"`, or
 #'   `"bam, discrete = FALSE, after the discrete prediction failed with an
@@ -222,7 +331,8 @@
   role,
   cause,
   label,
-  use_gam
+  use_gam,
+  id_var
 ) {
   terms <- terms[nzchar(terms)]
   rhs <- if (length(terms) == 0L) "1" else paste(terms, collapse = " + ")
@@ -232,8 +342,17 @@
     paste0(cause_col, " ~ ", rhs, " + offset(log(person_weeks))"),
     env = topenv()
   )
-  fit_data <- .tte_ipcw_factor_char_cols(fit_data, model_formula)
   what <- paste0("the ", cause, " ", role, " model for ", label)
+  # A term that is a column name is a confounder. Every time term is a call.
+  .tte_stop_on_single_level_confounders(
+    fit_data,
+    model_formula,
+    terms,
+    id_var,
+    "s6_ipcw_pp()",
+    what
+  )
+  fit_data <- .tte_ipcw_factor_char_cols(fit_data, model_formula)
   counts <- paste0(
     "  rows: ",
     nrow(fit_data),
@@ -433,6 +552,9 @@
 #' @param confounder_vars Character vector of confounder names.
 #' @param tstart_var The column of the interval start.
 #' @param use_gam Logical. `TRUE` fits with `mgcv::bam()`.
+#' @param id_var The person-trial identifier. The default serves an
+#'   enrollment that an earlier swereg saved. It carries the method body of
+#'   that swereg, which passes no `id_var`.
 #' @return `list(q_denominator = , q_numerator = , record = )`. `record` is
 #'   `list(fitted = TRUE, denominator = , numerator = )` for a fitted cause,
 #'   and `list(fitted = FALSE, reason = )` otherwise.
@@ -444,7 +566,8 @@
   label,
   confounder_vars,
   tstart_var,
-  use_gam
+  use_gam,
+  id_var = "enrollment_person_trial_id"
 ) {
   n_rows <- nrow(fit_data)
   n_censor <- sum(fit_data[[cause_col]])
@@ -503,7 +626,8 @@
     "denominator",
     cause,
     label,
-    use_gam
+    use_gam,
+    id_var
   )
   num <- .tte_ipcw_fit_one(
     fit_data,
@@ -512,7 +636,8 @@
     "numerator",
     cause,
     label,
-    use_gam
+    use_gam,
+    id_var
   )
   return(list(
     q_denominator = den$q,
@@ -579,6 +704,14 @@
     env = topenv()
   )
   num_formula <- stats::as.formula("deviation_time_zero ~ 1", env = topenv())
+  .tte_stop_on_single_level_confounders(
+    tz,
+    den_formula,
+    confounder_vars,
+    id_var,
+    "s6_ipcw_pp()",
+    paste0("the time-zero deviation model for ", label)
+  )
   fit <- tryCatch(
     stats::glm(den_formula, data = tz, family = stats::binomial()),
     error = function(e) {

@@ -80,7 +80,8 @@ test_that("meta payload carries the expected fields", {
       "annual_min_isoyear",
       "annual_max_isoyear",
       "population_aggregations",
-      "built_at"
+      "built_at",
+      "packages"
     )
   )
   expect_identical(meta$schema_version, swereg:::.REGISTRY_STUDY_SCHEMA_VERSION)

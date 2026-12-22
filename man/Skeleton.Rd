@@ -68,8 +68,15 @@ drop time anyway.}
 that's been applied. Each value is \code{list(fn_hash = ..., added_columns = ...)}. \code{fn_hash} is the hash of the function that ran; \code{added_columns}
 is the character vector of column names it wrote, recorded via a
 before/after diff at apply time (since randvars functions are
-arbitrary user code whose outputs can't be predicted from metadata).}
+arbitrary user code whose outputs can't be predicted from metadata).
+A step that swereg 27.3.47 or later ran also has \code{packages}, the
+versions of the packages loaded directly after the step ran.}
+\item{\code{framework_packages}}{Named character vector: the versions of the
+packages loaded directly after the framework function ran. \code{NULL} on
+a skeleton that a swereg before 27.3.47 built.}
 }
+The two package records take no part in \verb{$pipeline_identity()}, so they
+start no rebuild.
 }
 
 \examples{
@@ -138,7 +145,12 @@ shapes omit \code{fn}.}
 
     \item{\code{randvars_state}}{Named ordered list, one entry per phase-3 step
 that's been applied. Each value is
-\code{list(fn_hash = ..., added_columns = ...)}.}
+\code{list(fn_hash = ..., added_columns = ..., packages = ...)}. A step
+that a swereg before 27.3.47 ran has no \code{packages}.}
+
+    \item{\code{framework_packages}}{Named character vector of the package
+versions loaded directly after the framework function ran, or
+\code{NULL} when no framework run recorded them.}
 
     \item{\code{created_at}}{POSIXct timestamp for when this \code{Skeleton} object
 was constructed.}

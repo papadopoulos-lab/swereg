@@ -89,6 +89,10 @@ TTEEnrollment$set(
 #' dropped for a missing confounder. `stats::glm()` drops such a row and says
 #' nothing. The method prints a message when the count is above zero.
 #'
+#' The method stops when a character or factor confounder has fewer than 2
+#' levels on the rows the fit uses. The error names the enrollment, the model
+#' and each such confounder.
+#'
 #' @param stabilize Logical, default TRUE.
 TTEEnrollment$set("public", "s2_ipw", function(stabilize = TRUE) {
   if (self$data_level != "trial") {
@@ -146,6 +150,14 @@ TTEEnrollment$set("public", "s2_ipw", function(stabilize = TRUE) {
 
   ps_formula <- stats::as.formula(
     paste(treatment_var, "~", paste(confounder_vars, collapse = " + "))
+  )
+  .tte_stop_on_single_level_confounders(
+    fit_dt,
+    ps_formula,
+    confounder_vars,
+    id_var,
+    "s2_ipw()",
+    "the propensity model"
   )
   ps_model <- stats::glm(
     ps_formula,
@@ -528,7 +540,8 @@ TTEEnrollment$set(
         label,
         confounder_vars,
         tstart_var,
-        use_gam
+        use_gam,
+        id_var
       )
       data.table::set(working_data, rows, "q_den_loss", loss$q_denominator)
       data.table::set(working_data, rows, "q_num_loss", loss$q_numerator)
@@ -542,7 +555,8 @@ TTEEnrollment$set(
         label,
         confounder_vars,
         tstart_var,
-        use_gam
+        use_gam,
+        id_var
       )
       data.table::set(working_data, rows, "q_den_dev", dev$q_denominator)
       data.table::set(working_data, rows, "q_num_dev", dev$q_numerator)

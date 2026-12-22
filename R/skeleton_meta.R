@@ -204,6 +204,35 @@
   ))
 }
 
+# The versions of every namespace loaded in this process, base packages
+# included, as a character vector named by package in C-locale order. The
+# version is the one that is loaded. The library can hold another one when a
+# package was installed after the session loaded it.
+.loaded_package_versions <- function() {
+  pkgs <- sort(loadedNamespaces(), method = "radix")
+  return(vapply(
+    pkgs,
+    function(pkg) as.character(unname(getNamespaceVersion(pkg))),
+    character(1)
+  ))
+}
+
+# The `packages` field of the meta: one entry per build step that recorded
+# its package versions, `framework` first and then the randvars steps in
+# order. A step that ran before swereg recorded versions has no entry. The
+# entries live on the skeleton, so a refresh of the meta copies them.
+#
+# A randvars step MAY carry the name "framework". Its entry then follows the
+# one of the framework function under the same name, and neither is lost.
+.skeleton_packages <- function(sk) {
+  framework <- list()
+  if (!is.null(sk$framework_packages)) {
+    framework <- list(framework = sk$framework_packages)
+  }
+  steps <- lapply(sk$randvars_state %||% list(), function(s) s[["packages"]])
+  return(c(framework, Filter(Negate(is.null), steps)))
+}
+
 # Build the meta sidecar payload from a fully-built skeleton + the per-batch
 # code-check accumulator snapshot. Stored next to the skeleton file as
 # meta_%05d.qs2 by RegistryStudy$save_skeleton(). The meta-only fast path
@@ -224,13 +253,18 @@
   # skeleton -- not the skeleton's own row-key.
   d <- sk$data
   ids <- d[["id"]]
+  packages <- .skeleton_packages(sk)
   meta <- list(
     schema_version = .REGISTRY_STUDY_SCHEMA_VERSION,
     swereg_version = as.character(utils::packageVersion("swereg")),
     framework_fn_hash = sk$framework_fn_hash,
     trim_fn_hash = sk$trim_fn_hash,
     phase_order = sk$phase_order,
-    randvars_state = sk$randvars_state,
+    # The package versions of each step go into `packages` below, once.
+    randvars_state = lapply(sk$randvars_state, function(s) {
+      s[["packages"]] <- NULL
+      return(s)
+    }),
     applied_registry = sk$applied_registry
   )
   meta <- c(meta, .skeleton_meta_shape(d, ids))
@@ -245,11 +279,14 @@
     )
   )
 
-  # Three optional fields. Each one is written only when it carries
-  # something, so a study with no phase-3 step and a framework that reports
-  # no removals keeps the field set it had before these counts existed.
+  # Four optional fields. Each one is written only when it carries
+  # something. A skeleton that no step ran on since swereg 27.3.47 has no
+  # `packages`. A study with no phase-3 step has no randvars counts.
   # `.process_one_batch()` reads the absence of `randvars_counts` as its
   # signal to backfill a meta written by an earlier swereg.
+  if (length(packages) > 0L) {
+    meta$packages <- packages
+  }
   rc <- .compute_randvars_counts(sk)
   if (length(rc$counts) > 0L) {
     meta$randvars_counts <- rc$counts
