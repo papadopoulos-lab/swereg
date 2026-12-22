@@ -351,7 +351,7 @@
   )
   lines <- c(
     lines,
-    sprintf("  qs2::qs_read(\"<data_skeleton_dir>/summary.qs2\")")
+    "  qs2::qs_read(\"<data_skeleton_dir>/summary.qs2\")"
   )
 
   writeLines(lines, path)
@@ -369,7 +369,7 @@
   meta <- summary$meta
   rw <- summary$registry_wide
   header <- c(
-    sprintf("# swereg compute_summary"),
+    "# swereg compute_summary",
     sprintf("# built_at\t%s", format(meta$built_at, "%Y-%m-%dT%H:%M:%SZ")),
     sprintf("# swereg_version\t%s", meta$swereg_version),
     sprintf(

@@ -801,7 +801,7 @@
     lines <- c(lines, .consort_dot_analysis(ana[1L], arms, box_width, prev_node))
   }
 
-  lines <- c(lines, sprintf("}"))
+  lines <- c(lines, "}")
   return(paste(lines, collapse = "\n"))
 }
 
@@ -843,18 +843,18 @@
 .consort_dot_head <- function(eid, box_width, label) {
   return(c(
     sprintf("digraph CONSORT_%s {", gsub("[^a-zA-Z0-9]", "_", eid)),
-    sprintf("  rankdir = TB; splines = ortho; nodesep = 0.4; ranksep = 0.5;"),
+    "  rankdir = TB; splines = ortho; nodesep = 0.4; ranksep = 0.5;",
     sprintf(
       "  node [shape = box, fontname = 'Helvetica', fontsize = 10, margin = '0.2,0.1', width = %.1f];",
       box_width
     ),
-    sprintf("  edge [arrowsize = 0.7];"),
+    "  edge [arrowsize = 0.7];",
     # Title
     sprintf(
       "  title [label = '%s', shape = plaintext, fontsize = 13];",
       .consort_split_label(label)
     ),
-    sprintf("  title -> n1 [style = invis];")
+    "  title -> n1 [style = invis];"
   ))
 }
 
@@ -922,9 +922,9 @@
       arms[[2L]],
       .consort_fmt(last$n_comparator)
     ),
-    sprintf("  n1 -> e1 [constraint = false];"),
-    sprintf("  {rank = same; n1; e1}"),
-    sprintf("  n1 -> n2;")
+    "  n1 -> e1 [constraint = false];",
+    "  {rank = same; n1; e1}",
+    "  n1 -> n2;"
   ))
 }
 
