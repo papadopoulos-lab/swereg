@@ -1,3 +1,20 @@
+# swereg 27.3.48
+
+## Breaking changes
+
+* **`$export_tables()` stops on a plan whose s3 ran before this version.** The stored results do not name their spec, files and packages. Run `$s3_analyze()` again.
+
+## New features
+
+* **`results.qs2` has a manifest.** `writeit::write_results()` writes it. It holds the md5 of the spec file, and the size and modification time of each analysis file and raw file (#77). It also holds the package versions of s3, of the skeleton steps and of the export.
+* **`results.qs2` has the table `arms`.** It has one row per arm of each enrollment, and `reference` marks the comparator.
+
+## Changes
+
+* **`$s3_analyze()` stamps the spec, the files and the package versions on each stored result.** It stops when the spec file of the plan is not there.
+* **The skeleton summary holds the package versions of each build step.** s1 freezes them in `plan$skeleton_summary`.
+* **swereg imports writeit.**
+
 # swereg 27.3.47
 
 ## Changes

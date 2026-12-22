@@ -1,6 +1,6 @@
 Package: swereg
 Title: Manipulating Swedish Registry Data
-Version: 27.3.47
+Version: 27.3.48
 Author: Richard Aubrey White [aut, cre] (<https://orcid.org/0000-0002-6747-1726>)
 Maintainer: Richard Aubrey White <hello@rwhite.no>
 Authors@R: c(
@@ -45,9 +45,13 @@ Imports:
     stringr,
     survey,
     utils,
+    writeit (>= 2026.12.7),
     yaml
 Remotes:
     papadopoulos-lab/batchit,
+    raubreywhite/checkit,
+    raubreywhite/org,
+    raubreywhite/writeit,
     PRE2DUPR=piavat/PRE2DUP-R@43b6d89
 Suggests:
     csutil,

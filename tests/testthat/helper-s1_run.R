@@ -54,5 +54,39 @@ tte_stamp_stages <- function(plan) {
       }
     }
   }
+  return(invisible(tte_stamp_provenance(plan)))
+}
+
+# Give each stored result of a hand-built plan the provenance stamps of s3
+# (swereg#77). `$export_tables()` stops without them. `tte_stamp_stages()`
+# calls this. A test that runs s3 with a mocked dispatcher, or that adds a
+# result later, calls it again. A stamp that is already there stays.
+#
+# The file names start with `synthetic_`. A baseline refresh that reads a real
+# file of the plan then adds a file, and never a second state of one.
+tte_stamp_provenance <- function(plan) {
+  spec <- swereg:::.s3_spec_stamps(plan)
+  add <- function(results) {
+    for (k in names(results)) {
+      stamps <- c(
+        spec,
+        list(
+          data_files = data.frame(
+            file = paste0("synthetic_", k, ".qs2"),
+            size = 1000,
+            mtime = 1767225600
+          ),
+          packages_s3 = c(swereg = "27.3.48")
+        )
+      )
+      for (s in setdiff(names(stamps), names(results[[k]]))) {
+        results[[k]][[s]] <- stamps[[s]]
+      }
+    }
+    return(results)
+  }
+  # `plan$`, not `plan[[`: `[[` on a TTEPlan gives an enrollment spec.
+  plan$results_enrollment <- add(plan$results_enrollment)
+  plan$results_ett <- add(plan$results_ett)
   return(invisible(plan))
 }

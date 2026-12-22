@@ -375,6 +375,51 @@
   return(calls)
 }
 
+#' The md5 digest of a spec object
+#'
+#' Serialisation version 2 expands the compact vectors of R, so the digest is
+#' the same before and after a save.
+#'
+#' @param spec A parsed specification, or `NULL`.
+#' @return Character(1), 32 lower-case hex digits.
+#' @noRd
+.tte_spec_digest <- function(spec) {
+  return(digest::digest(spec, algo = "md5", serializeVersion = 2L))
+}
+
+#' The md5 of the spec file of a plan
+#'
+#' A plan built in code has no `dir_spec_cp`, so it has no spec file. Its
+#' value is the digest of its spec object.
+#'
+#' @param plan A `TTEPlan`.
+#' @return Character(1), 32 lower-case hex digits. It stops when the plan
+#'   names a spec file that is not there.
+#' @noRd
+.tte_spec_md5 <- function(plan) {
+  if (is.null(plan$dir_spec_cp)) {
+    return(.tte_spec_digest(plan$spec))
+  }
+  path <- plan$spec_path
+  if (!file.exists(path)) {
+    stop("The spec file of the plan is not there: ", path, call. = FALSE)
+  }
+  return(digest::digest(file = path, algo = "md5"))
+}
+
+#' The spec stamps that s3 sets on every result it stores
+#'
+#' @param plan A `TTEPlan`.
+#' @return A list: `spec_md5_s3`, from `.tte_spec_md5()`, and
+#'   `spec_digest_s3`, the digest of the spec object that s3 uses.
+#' @noRd
+.s3_spec_stamps <- function(plan) {
+  return(list(
+    spec_md5_s3 = .tte_spec_md5(plan),
+    spec_digest_s3 = .tte_spec_digest(plan$spec)
+  ))
+}
+
 #' Run the s3 enrollment loop and store its results
 #'
 #' Both s3 loops go through the ONE generic runner. The generic worker calls
@@ -388,6 +433,7 @@
 #' @param enr_items The work items, from `.s3_enrollment_items()`.
 #' @param enr_s2_run The s2 run id of each item.
 #' @param s3_version Character(1), the swereg version that runs s3.
+#' @param spec_stamps From `.s3_spec_stamps()`.
 #' @param n_workers,swereg_dev_path,p The pool settings and the progressor.
 #' @return Character vector, the s2 version of each stored result.
 #' @noRd
@@ -397,6 +443,7 @@
   enr_items,
   enr_s2_run,
   s3_version,
+  spec_stamps,
   n_workers,
   swereg_dev_path,
   p
@@ -425,6 +472,9 @@
     self$results_enrollment[[enr_todo[i]]][["s1_run_id"]] <- self$s1_run_id
     self$results_enrollment[[enr_todo[i]]][["s2_run_id"]] <-
       enr_s2_run[[enr_todo[i]]]
+    for (k in names(spec_stamps)) {
+      self$results_enrollment[[enr_todo[i]]][[k]] <- spec_stamps[[k]]
+    }
     s2_versions <- c(
       s2_versions,
       enr_results[[i]][["swereg_version_s2"]] %||% NA_character_
@@ -448,6 +498,7 @@
 #' @param ett_todo The ETT rows this call analyses.
 #' @param all_items,item_map From `.s3_ett_items()`.
 #' @param s3_version Character(1), the swereg version that runs s3.
+#' @param spec_stamps From `.s3_spec_stamps()`.
 #' @param n_workers,swereg_dev_path,p The pool settings and the progressor.
 #' @return A list: `irr_id`, `irr_na` and `irr_warn`, one element per stored
 #'   ratio row, and `s2_versions`, the s2 version of each worker return.
@@ -458,6 +509,7 @@
   all_items,
   item_map,
   s3_version,
+  spec_stamps,
   n_workers,
   swereg_dev_path,
   p
@@ -483,7 +535,16 @@
   for (j in seq_along(all_results)) {
     m <- item_map[[j]]
     eid <- ett_todo$ett_id[m$ett_i]
-    .s3_store_ett_result(self, ett_todo, all_results, j, m, eid, s3_version)
+    .s3_store_ett_result(
+      self,
+      ett_todo,
+      all_results,
+      j,
+      m,
+      eid,
+      s3_version,
+      spec_stamps
+    )
     out$s2_versions <- c(
       out$s2_versions,
       all_results[[j]][["swereg_version_s2"]] %||% NA_character_
@@ -515,6 +576,7 @@
 #' @param m The map entry of the return: the ETT row and the slot.
 #' @param eid Character(1), the ETT id.
 #' @param s3_version Character(1), the swereg version that runs s3.
+#' @param spec_stamps From `.s3_spec_stamps()`.
 #' @return `NULL`, invisibly. It changes the plan.
 #' @noRd
 .s3_store_ett_result <- function(
@@ -524,7 +586,8 @@
   j,
   m,
   eid,
-  s3_version
+  s3_version,
+  spec_stamps
 ) {
   if (is.null(self$results_ett[[eid]])) {
     self$results_ett[[eid]] <- list(
@@ -540,8 +603,10 @@
   } else {
     list()
   }
-  for (k in names(all_results[[j]])) {
-    self$results_ett[[eid]][[k]] <- all_results[[j]][[k]]
+  # The file and package stamps are merged for the same reason.
+  res <- .s3_merge_stamps(all_results[[j]], self$results_ett[[eid]])
+  for (k in names(res)) {
+    self$results_ett[[eid]][[k]] <- res[[k]]
   }
   if (!is.null(all_results[[j]])) {
     self$results_ett[[eid]]$swereg_version_s2 <- do.call(
@@ -550,6 +615,9 @@
     )
   }
   self$results_ett[[eid]][["swereg_version_s3"]] <- s3_version
+  for (k in names(spec_stamps)) {
+    self$results_ett[[eid]][[k]] <- spec_stamps[[k]]
+  }
   self$results_ett[[eid]][["s1_run_id"]] <- self$s1_run_id
   self$results_ett[[eid]][["s2_run_id"]] <-
     .tte_s2_run_of(ett_todo)[m$ett_i]

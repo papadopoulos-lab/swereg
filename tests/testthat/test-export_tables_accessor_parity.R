@@ -200,6 +200,10 @@ test_that("images match on inventory, dimensions and renderer input", {
   # beside each result, for the Provenance sheet and the export warning. The
   # stamps are provenance, and no accessor returns them.
   ".plan_computing_versions" = "cache inspector",
+  # A reporter and a GUARD ON THE CACHE. It reads the spec, file and package
+  # stamps that s3 set beside each result, for the manifest of `results.qs2`,
+  # and stops when one is absent. No accessor returns them.
+  ".plan_s3_stamps" = "cache inspector",
   # A reporter ON THE CACHE. It reads the two s2 censoring-model settings that
   # s3 stored beside each result, for item 6h of the TARGET checklist. They
   # describe how a result was computed, and no accessor returns them.
@@ -297,16 +301,19 @@ test_that("images match on inventory, dimensions and renderer input", {
     "self$results_enrollment[[enr_todo[i]]] <- enr_results[[i]]",
     "self$results_enrollment[[enr_todo[i]]][[\"swereg_version_s3\"]] <- s3_version",
     "self$results_enrollment[[enr_todo[i]]][[\"s1_run_id\"]] <- self$s1_run_id",
-    "self$results_enrollment[[enr_todo[i]]][[\"s2_run_id\"]] <- enr_s2_run[[enr_todo[i]]]"
+    "self$results_enrollment[[enr_todo[i]]][[\"s2_run_id\"]] <- enr_s2_run[[enr_todo[i]]]",
+    "self$results_enrollment[[enr_todo[i]]][[k]] <- spec_stamps[[k]]"
   ),
   `.s3_store_ett_result` = c(
     "if (is.null(self$results_ett[[eid]])) {",
     "self$results_ett[[eid]] <- list(enrollment_id = ett_todo$enrollment_id[m$ett_i],",
     "s2_prev <- if (\"swereg_version_s2\" %in% names(self$results_ett[[eid]])) {",
     "list(self$results_ett[[eid]][[\"swereg_version_s2\"]])",
-    "self$results_ett[[eid]][[k]] <- all_results[[j]][[k]]",
+    "res <- .s3_merge_stamps(all_results[[j]], self$results_ett[[eid]])",
+    "self$results_ett[[eid]][[k]] <- res[[k]]",
     "self$results_ett[[eid]]$swereg_version_s2 <- do.call(.s2_version_union,",
     "self$results_ett[[eid]][[\"swereg_version_s3\"]] <- s3_version",
+    "self$results_ett[[eid]][[k]] <- spec_stamps[[k]]",
     "self$results_ett[[eid]][[\"s1_run_id\"]] <- self$s1_run_id",
     "self$results_ett[[eid]][[\"s2_run_id\"]] <- .tte_s2_run_of(ett_todo)[m$ett_i]"
   ),
@@ -345,6 +352,9 @@ test_that("images match on inventory, dimensions and renderer input", {
   `.tte_assert_one_s2_run` = c(
     "stale <- c(ok_of(plan$results_enrollment, function(k) ett$enrollment_id ==",
     "k), ok_of(plan$results_ett, function(k) ett$ett_id =="
+  ),
+  `.plan_s3_stamps` = c(
+    "results <- c(plan$results_enrollment, plan$results_ett)"
   ),
   `.plan_computing_versions` = c(
     "results <- c(plan$results_enrollment, plan$results_ett)"

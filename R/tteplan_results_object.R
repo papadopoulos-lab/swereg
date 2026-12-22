@@ -13,6 +13,9 @@
 #' ETT grid without its file columns, the protocol table and the design
 #' values. A manuscript step therefore needs no plan for them.
 #'
+#' The last field, `arms`, has one row per arm of each enrollment.
+#' `.plan_write_results()` adds the manifest.
+#'
 #' @param plan A `TTEPlan`.
 #' @return A named list. See `$export_tables()` for the fields.
 #' @noRd
@@ -81,8 +84,149 @@
     design = list(
       period_width = plan$period_width,
       global_max_isoyearweek = plan$global_max_isoyearweek
-    )
+    ),
+    arms = .plan_results_arms(plan, eids)
   ))
+}
+
+#' The arms of each enrollment
+#'
+#' @param plan A `TTEPlan`.
+#' @param eids Character vector, the enrollment ids.
+#' @return A data.table with two rows per enrollment: `enrollment_id`, `arm`,
+#'   `arm_name` and `reference`. `arm` is a factor whose first level is the
+#'   comparator, and `reference` is `TRUE` for the comparator. `arm_name` is
+#'   `NA` when the spec names no arms.
+#' @noRd
+.plan_results_arms <- function(plan, eids) {
+  levels <- c("comparator", "intervention")
+  arm <- rep(levels, times = length(eids))
+  arm_name <- unlist(lapply(eids, function(eid) {
+    labels <- .lookup_arm_labels(plan$spec, eid)
+    if (is.null(labels)) {
+      return(rep(NA_character_, length(levels)))
+    }
+    return(vapply(
+      levels,
+      function(a) return(as.character(labels[[a]])),
+      character(1),
+      USE.NAMES = FALSE
+    ))
+  }))
+  return(data.table::data.table(
+    enrollment_id = rep(eids, each = length(levels)),
+    arm = factor(arm, levels = levels),
+    arm_name = as.character(arm_name),
+    reference = arm == "comparator"
+  ))
+}
+
+#' The provenance stamps of every stored s3 result, merged
+#'
+#' `$export_tables()` copies them into the manifest of `results.qs2`. The
+#' results of a feasibility-horizon ETT count too, because the horizon
+#' decision of another ETT can come from them.
+#'
+#' @param plan A `TTEPlan` with stored results.
+#' @return A list: `data_files`, one row per file, `packages_s3`, and the
+#'   sorted distinct values of `spec_md5_s3` and `spec_digest_s3`. A scoped
+#'   `$s3_analyze()` can leave results of two specs in one plan. It stops when
+#'   a result lacks a stamp, and when two results saw two states of one file.
+#' @noRd
+.plan_s3_stamps <- function(plan) {
+  results <- c(plan$results_enrollment, plan$results_ett)
+  stamps <- c("spec_md5_s3", "spec_digest_s3", "data_files", "packages_s3")
+  bare <- vapply(
+    results,
+    function(r) {
+      return(any(vapply(
+        stamps,
+        function(k) return(is.null(r[[k, exact = TRUE]])),
+        logical(1)
+      )))
+    },
+    logical(1)
+  )
+  if (any(bare)) {
+    stop(
+      "export_tables(): these stored results do not name the spec, the files ",
+      "and the packages they came from: ",
+      paste(names(results)[bare], collapse = ", "),
+      ". Run $s3_analyze() again.",
+      call. = FALSE
+    )
+  }
+  pick <- function(k) return(unname(lapply(results, function(r) r[[k]])))
+  data_files <- do.call(.s3_files_union, pick("data_files"))
+  twice <- unique(data_files$file[duplicated(data_files$file)])
+  if (length(twice) > 0L) {
+    stop(
+      "export_tables(): the stored results saw two different states (size or ",
+      "modification time) of: ",
+      paste(twice, collapse = ", "),
+      ". Run $s3_analyze() again.",
+      call. = FALSE
+    )
+  }
+  return(list(
+    data_files = data_files,
+    packages_s3 = do.call(.s3_packages_union, pick("packages_s3")),
+    spec_md5_s3 = sort(unique(unlist(pick("spec_md5_s3")))),
+    spec_digest_s3 = sort(unique(unlist(pick("spec_digest_s3"))))
+  ))
+}
+
+#' The name and md5 of the spec of a plan, for the manifest
+#'
+#' The study folder is the parent of the folder that holds the spec. The name
+#' of a spec file is its path relative to the study folder, as
+#' `specs/spec_v001.yaml`.
+#'
+#' @param plan A `TTEPlan`.
+#' @return A named character(1). The name is `spec (in memory)` for a plan
+#'   built in code, and the value is then the digest of its spec object.
+#' @noRd
+.plan_spec_source <- function(plan) {
+  md5 <- .tte_spec_md5(plan)
+  if (is.null(plan$dir_spec_cp)) {
+    return(c("spec (in memory)" = md5))
+  }
+  dir_spec <- normalizePath(plan$dir_spec, winslash = "/")
+  name <- paste0(basename(dir_spec), "/", basename(plan$spec_path))
+  return(stats::setNames(md5, name))
+}
+
+#' Write `results.qs2` with its manifest
+#'
+#' `writeit::write_results()` adds the manifest, checks the object and writes
+#' the file in one step. `source_md5` is the spec file at export. The spec that
+#' s3 used and the spec object in the file MAY differ from it.
+#' `$reload_spec()` skips a structural change, and a script can edit
+#' `plan$spec`. The manifest holds the digest of each.
+#'
+#' @param plan A `TTEPlan` with stored results.
+#' @param path Character(1), the output path.
+#' @return `path`, invisibly.
+#' @noRd
+.plan_write_results <- function(plan, path) {
+  results <- .plan_results_object(plan)
+  stamps <- .plan_s3_stamps(plan)
+  writeit::write_results(
+    results,
+    path = path,
+    version = results$spec_version,
+    source_md5 = .plan_spec_source(plan),
+    data_files = stamps$data_files,
+    manifest_extra = list(
+      spec_md5_s3 = stamps$spec_md5_s3,
+      spec_digest_s3 = stamps$spec_digest_s3,
+      spec_digest = .tte_spec_digest(results$spec),
+      packages_s3 = stamps$packages_s3,
+      # Frozen at s1. The skeleton files can be of a later build.
+      packages_skeleton = plan$skeleton_summary[["packages"]]
+    )
+  )
+  return(invisible(path))
 }
 
 # The columns of `plan$ett` that name a file on the host that ran the plan.

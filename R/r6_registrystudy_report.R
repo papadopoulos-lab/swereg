@@ -595,12 +595,17 @@ RegistryStudy$set(
 
     live_labels <- .study_summary_live_labels(self$code_registry %||% list())
     acc <- .study_summary_new_acc()
+    packages_parts <- vector("list", n_present)
     for (i in seq_along(meta_paths)) {
-      acc <- .study_summary_add_batch(
-        acc,
-        qs2_read(meta_paths[i]),
-        i,
-        live_labels
+      m <- qs2_read(meta_paths[i])
+      acc <- .study_summary_add_batch(acc, m, i, live_labels)
+      packages_parts[[i]] <- list(
+        batch = as.integer(sub(
+          "^meta_(\\d+)\\.qs2$",
+          "\\1",
+          basename(meta_paths[i])
+        )),
+        packages = m[["packages"]]
       )
     }
     columns_dt <- .study_summary_columns(acc)
@@ -615,7 +620,8 @@ RegistryStudy$set(
         missing_counts_batches = unique(acc$missing_counts_batches)
       ),
       registry_wide = .study_summary_registry_wide(acc),
-      columns = columns_dt
+      columns = columns_dt,
+      packages = .group_skeleton_packages(packages_parts)
     )
 
     if (isTRUE(write_status_txt)) {

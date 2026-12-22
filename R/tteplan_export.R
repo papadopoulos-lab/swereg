@@ -49,6 +49,9 @@
   if (is.null(plan$results_ett) || length(plan$results_ett) == 0L) {
     stop("No ETT results. Run $s3_analyze() first.", call. = FALSE)
   }
+  # Before the refresh and before any file is written. The manifest reads the
+  # stamps again after the refresh, which can add records.
+  .plan_s3_stamps(plan)
   table1_enrollment <- .plan_export_tables_check_table1(
     plan,
     table1_enrollment
@@ -348,13 +351,13 @@
     widths = c(8, 25, 60)
   )
 
-  # Built before the workbook is saved. A build error then leaves no new
-  # workbook beside an older results.qs2.
-  results <- .plan_results_object(plan)
+  # Written before the workbook is saved. A build error, or a results object
+  # that fails the checks of writeit, then leaves no new workbook beside an
+  # older results.qs2.
+  results_path <- file.path(dirname(path), "results.qs2")
+  .plan_write_results(plan, results_path)
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
   cat("Saved:", path, "\n")
-  results_path <- file.path(dirname(path), "results.qs2")
-  qs2_write_atomic(results, results_path)
   cat("Saved:", results_path, "\n")
   feasibility_path <- file.path(dirname(path), .FILENAME_FEASIBILITY_XLSX)
   .plan_export_feasibility(plan, feasibility_path, enrollment_ids)

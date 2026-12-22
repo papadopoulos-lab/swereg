@@ -560,7 +560,8 @@ TTEPlan$set(
 #'
 #' Runs the s3 enrollment worker on the smallest analysis file of the
 #' enrollment. The result keeps every field of `prev` that the worker did not
-#' return. It takes the stamps of this version and of the s1 and s2 runs.
+#' return. It takes the stamps of this version and of the s1 and s2 runs. Its
+#' `data_files` and `packages_s3` hold those of `prev` and of this worker.
 #'
 #' @param self The plan.
 #' @param eid The enrollment id.
@@ -606,6 +607,10 @@ TTEPlan$set(
       new_result[[k]] <- prev[[k]]
     }
   }
+  # The carried fields come from the files that s3 read, and the new ones from
+  # the files that the worker read here. The result names both sets. The two
+  # spec stamps are carried: only s3 sets them.
+  new_result <- .s3_merge_stamps(new_result, prev)
   # This version ran the recompute, so it replaces the carried s3 stamp.
   # `swereg_version_s2` comes back from the worker, read off the file.
   # A stamp carried forward keeps every version it holds, in the form s3

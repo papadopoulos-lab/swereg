@@ -967,6 +967,17 @@ TTEPlan$set(
 #' bootstrap is 9.7% of the compute. The three items on `ipw` add 32.7% to
 #' the compute of the other 8 items. The file reads are not in these numbers.
 #'
+#' Each stored result carries the provenance that `$export_tables()` copies
+#' into the manifest of `results.qs2`:
+#' \itemize{
+#'   \item `spec_md5_s3`, the md5 of the spec file, and `spec_digest_s3`, the
+#'     md5 digest of the spec object that s3 used;
+#'   \item `data_files`, the `file`, `size` and `mtime` of each analysis file
+#'     and raw file that its workers read;
+#'   \item `packages_s3`, the package versions of its workers.
+#' }
+#' The method stops when the spec file of the plan is not there.
+#'
 #' Results are stored in `self$results_enrollment` and `self$results_ett`.
 #' Every targeted result is recomputed on each call (no skip cache). Use
 #' `plan$save()` to persist.
@@ -1034,6 +1045,9 @@ TTEPlan$set(
       "s3_analyze()",
       ett$ett_id[ett$enrollment_id %in% all_enrollment_ids]
     )
+    # Before the clear. A spec file that is not there then stops the call
+    # while the stored results are still in the plan.
+    spec_stamps <- .s3_spec_stamps(self)
     .s3_clear_scope(self, ett, all_enrollment_ids, enrollment_ids, ett_ids)
 
     # --- Enrollment loop: baseline characteristics (subprocess-isolated) ---
@@ -1084,6 +1098,7 @@ TTEPlan$set(
       enr_items,
       enr$s2_run,
       s3_version,
+      spec_stamps,
       n_workers,
       swereg_dev_path,
       p
@@ -1094,6 +1109,7 @@ TTEPlan$set(
       all_items,
       built$map,
       s3_version,
+      spec_stamps,
       n_workers,
       swereg_dev_path,
       p

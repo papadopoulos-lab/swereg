@@ -522,7 +522,7 @@ numbers. \verb{$export()} still draws one for a manuscript.
 
 The method also writes \code{results.qs2} to the directory of the workbook. A
 manuscript reads that file, and needs no plan for these fields. It is a
-named list of 19 fields:
+named list of 21 fields:
 \describe{
 \item{\code{estimates}}{\verb{$get_estimates()}.}
 \item{\code{curves}}{\verb{$get_curves()}.}
@@ -552,7 +552,40 @@ columns \code{file_raw}, \code{file_imp}, \code{file_analysis} and
 a spec or without a reported ETT.}
 \item{\code{design}}{A list with the \code{period_width} and the
 \code{global_max_isoyearweek} of the plan.}
+\item{\code{arms}}{Two rows per enrollment: \code{enrollment_id}, \code{arm},
+\code{arm_name} and \code{reference}. \code{arm} is a factor with the levels
+\code{comparator} and \code{intervention}. \code{reference} is \code{TRUE} for the
+comparator.}
+\item{\code{manifest}}{The provenance of the file, which
+\code{\link[writeit:write_results]{writeit::write_results()}} writes.}
 }
+The manifest holds the fields of \code{\link[writeit:write_results]{writeit::write_results()}}. Its
+\code{packages} are the packages of the export. These fields come from the plan:
+\describe{
+\item{\code{source_md5}}{The md5 of the spec file at the export. Its name is
+the path relative to the study folder, as \code{specs/spec_v001.yaml}. The
+study folder is the parent of the folder that holds the spec. For a
+plan built in code, the value is the digest of \verb{$spec}, under the name
+\verb{spec (in memory)}.}
+\item{\code{data_files}}{The \code{file}, \code{size} and \code{mtime} of each analysis file
+and raw file that \verb{$s3_analyze()} or a baseline refresh read. \code{mtime}
+is in seconds since 1970-01-01 UTC. \code{file} has no directory.}
+\item{\code{spec_md5_s3}, \code{spec_digest_s3}}{The md5 of the spec file, and the
+digest of the spec object, when \verb{$s3_analyze()} ran.}
+\item{\code{spec_digest}}{The digest of the \code{spec} field:
+\code{digest::digest(spec, algo = "md5", serializeVersion = 2L)}.}
+\item{\code{packages_s3}}{The package versions of the s3 workers.}
+\item{\code{packages_skeleton}}{The package versions of each build step of the
+skeletons, as s1 froze them. Each element holds \code{batches} and
+\code{packages}. NULL when the skeleton summary has none.}
+}
+The spec values MAY differ. \verb{$reload_spec()} skips a structural change, and
+a script can edit \verb{$spec} after s3.
+
+The method stops when a stored result has no provenance stamps, as a result
+from before swereg 27.3.48. It also stops when two results saw a file with
+two sizes or modification times. Run \verb{$s3_analyze()} again in both cases.
+
 The file holds no person-level data. No table has a person or person-trial
 identifier, and no table has a row per person or per person-trial.
 
@@ -1032,6 +1065,17 @@ synthetic panel of 50,000 person-trials. Each time is the mean CPU time of
 3.96 s. The 11 items of an ETT without subgroups took 40.74 s, so that
 bootstrap is 9.7\% of the compute. The three items on \code{ipw} add 32.7\% to
 the compute of the other 8 items. The file reads are not in these numbers.
+
+Each stored result carries the provenance that \verb{$export_tables()} copies
+into the manifest of \code{results.qs2}:
+\itemize{
+\item \code{spec_md5_s3}, the md5 of the spec file, and \code{spec_digest_s3}, the
+md5 digest of the spec object that s3 used;
+\item \code{data_files}, the \code{file}, \code{size} and \code{mtime} of each analysis file
+and raw file that its workers read;
+\item \code{packages_s3}, the package versions of its workers.
+}
+The method stops when the spec file of the plan is not there.
 
 Results are stored in \code{self$results_enrollment} and \code{self$results_ett}.
 Every targeted result is recomputed on each call (no skip cache). Use

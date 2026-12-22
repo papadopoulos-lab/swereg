@@ -44,14 +44,17 @@ suppressMessages(suppressWarnings(
   "s1_run_id",
   "s2_run_id"
 )
-# The fields that swereg 27.3.26 adds after them.
+# The fields that swereg 27.3.26 adds after them, and `arms` of 27.3.48.
+# `writeit::write_results()` adds `manifest` to the file, and the object that
+# `.plan_results_object()` builds has none.
 .ro_new_names <- c(
   "matching",
   "sparse_decision",
   "spec",
   "ett",
   "protocol_table",
-  "design"
+  "design",
+  "arms"
 )
 .ro_file_cols <- c("file_raw", "file_imp", "file_analysis", "file_analysis_itt")
 
@@ -131,7 +134,7 @@ suppressMessages(suppressWarnings(
 
 test_that("results.qs2 holds the named fields, next to tables.xlsx", {
   expect_true(file.exists(file.path(.ro_dir, "tables.xlsx")))
-  expect_identical(names(.ro), c(.ro_old_names, .ro_new_names))
+  expect_identical(names(.ro), c(.ro_old_names, .ro_new_names, "manifest"))
   expect_equal(.ro$estimates, .ro_plan$get_estimates())
   expect_equal(.ro$curves, .ro_plan$get_curves())
   expect_equal(.ro$subgroups, .ro_plan$get_subgroups())

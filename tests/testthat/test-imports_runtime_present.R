@@ -27,7 +27,8 @@
   "MASS", # MASS::ginv() in table1.R
   "scales", # scales::percent in tte_survival_render.R
   "openxlsx", # workbook export
-  "patchwork" # forest plot composition
+  "patchwork", # forest plot composition
+  "writeit" # the manifest and the checks of results.qs2
 )
 
 .CONSORT_OPTIONAL <- c("DiagrammeR", "DiagrammeRsvg", "rsvg")

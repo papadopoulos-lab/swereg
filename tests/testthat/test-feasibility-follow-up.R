@@ -420,8 +420,8 @@ test_that("(d) the reported fields of results.qs2, the TARGET checklist and the 
   expect_identical(names(ra), names(rb))
   # A feasibility horizon changes no reported result. `spec` and `ett` are
   # the plan's own spec and grid, so the key and the horizon-only rows
-  # reach them.
-  own <- c("spec", "ett")
+  # reach them. `manifest` names the spec and the files of each plan.
+  own <- c("spec", "ett", "manifest")
   expect_true(all(own %in% names(ra)))
   for (nm in setdiff(names(ra), own)) {
     expect_identical(ra[[nm]], rb[[nm]], info = nm)

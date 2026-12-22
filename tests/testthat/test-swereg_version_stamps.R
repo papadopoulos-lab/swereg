@@ -386,6 +386,50 @@ test_that("one ETT keeps the s2 version of both its PP and ITT analysis files", 
   expect_match(hit, "s2: 27.2.0, unknown. s3: ", fixed = TRUE)
 })
 
+test_that("one ETT keeps the package versions of its PP and its ITT workers", {
+  plan <- .sv_plan()
+  plan$ett$file_analysis_itt <- c(
+    "analysis_itt_001.qs2",
+    "analysis_itt_002.qs2"
+  )
+  # The workers that read the PP file loaded another `survey` than the ones
+  # that read the ITT file, and each side loaded one package of its own.
+  pp <- c(survey = "4.4", onlypp = "1.0", shared = "3.0")
+  itt <- c(survey = "4.5", onlyitt = "2.0", shared = "3.0")
+  fake <- .sv_fake_batch_run(.sv_running())
+  testthat::local_mocked_bindings(
+    .batch_run = function(target, items, n_workers, ...) {
+      out <- fake(target, items, n_workers, ...)
+      for (i in seq_along(items)) {
+        is_itt <- any(grepl(
+          "analysis_itt_",
+          items[[i]]$analysis_path,
+          fixed = TRUE
+        ))
+        out[[i]]$packages_s3 <- if (is_itt) itt else pp
+      }
+      return(out)
+    },
+    .package = "swereg"
+  )
+  utils::capture.output(suppressMessages(
+    plan$s3_analyze(output_dir = withr::local_tempdir(), n_workers = 1L)
+  ))
+  for (eid in c("ETT00001", "ETT00002")) {
+    expect_identical(
+      plan$results_ett[[eid]][["packages_s3"]],
+      c(
+        onlyitt = "2.0",
+        onlypp = "1.0",
+        shared = "3.0",
+        survey = "4.4",
+        survey = "4.5"
+      ),
+      label = eid
+    )
+  }
+})
+
 test_that("a re-run of s3 replaces a stored s2 stamp", {
   skip_if_not_installed("openxlsx")
   plan <- .sv_run_s3_pp_itt(pp = "27.2.0", itt = "27.2.0")

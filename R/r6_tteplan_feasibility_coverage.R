@@ -620,8 +620,11 @@
 #' sheet can say when a reclean was running as s1 froze it.
 #'
 #' @param plan A TTEPlan.
-#' @return A list of `columns`, `built_at`, `swereg_version` and
-#'   `is_complete`, or `NULL` when the study has no summary.
+#' @return A list of `columns`, `built_at`, `swereg_version`, `is_complete`
+#'   and `packages`, or `NULL` when the study has no summary. `packages` holds
+#'   the package versions of each build step, from
+#'   `.group_skeleton_packages()`. It is `NULL` when a swereg before 27.3.48
+#'   wrote the summary.
 #' @noRd
 .tte_freeze_skeleton_summary <- function(plan) {
   s <- .tte_live_skeleton_summary(plan)
@@ -632,7 +635,8 @@
     columns = data.table::copy(data.table::as.data.table(s$columns)),
     built_at = s$meta$built_at %||% NA,
     swereg_version = s$meta$swereg_version %||% NA_character_,
-    is_complete = !isFALSE(s$meta$is_complete)
+    is_complete = !isFALSE(s$meta$is_complete),
+    packages = s[["packages", exact = TRUE]]
   ))
 }
 
@@ -1021,27 +1025,30 @@
     }
     for (k in 2:nrow(g)) {
       removed <- g$n_persons[k - 1L] - g$n_persons[k]
-      rows <- c(rows, .coverage_ett_row(
-        enrollment_id = eid,
-        ett_id = "",
-        section = "Eligibility",
-        name = g$step_name[k],
-        variable = "",
-        level = "",
-        intervention = .coverage_count(
-          g$n_arm_intervention[k - 1L] - g$n_arm_intervention[k]
-        ),
-        comparator = .coverage_count(
-          g$n_arm_comparator[k - 1L] - g$n_arm_comparator[k]
-        ),
-        persons = .coverage_count(removed),
-        flag = if (isTRUE(removed == 0)) {
-          .COVERAGE_FLAGS[["removes_nobody"]]
-        } else {
-          ""
-        },
-        note = "Removed by this criterion, after the criteria above it"
-      ))
+      rows <- c(
+        rows,
+        .coverage_ett_row(
+          enrollment_id = eid,
+          ett_id = "",
+          section = "Eligibility",
+          name = g$step_name[k],
+          variable = "",
+          level = "",
+          intervention = .coverage_count(
+            g$n_arm_intervention[k - 1L] - g$n_arm_intervention[k]
+          ),
+          comparator = .coverage_count(
+            g$n_arm_comparator[k - 1L] - g$n_arm_comparator[k]
+          ),
+          persons = .coverage_count(removed),
+          flag = if (isTRUE(removed == 0)) {
+            .COVERAGE_FLAGS[["removes_nobody"]]
+          } else {
+            ""
+          },
+          note = "Removed by this criterion, after the criteria above it"
+        )
+      )
     }
   }
   return(rows)
@@ -1228,24 +1235,27 @@
     }
     cut <- rec$max_passing_cut
     no_cut <- length(cut) == 1L && is.na(cut)
-    rows <- c(rows, .coverage_ett_row(
-      enrollment_id = as.character(ett$enrollment_id[j]),
-      ett_id = eid_ett,
-      section = "Outcome",
-      name = as.character(ett$outcome_name[j] %||% ett$outcome_var[j]),
-      variable = as.character(ett$outcome_var[j]),
-      level = paste0(ett$follow_up[j], " weeks"),
-      intervention = "",
-      comparator = "",
-      persons = "",
-      flag = if (no_cut) .COVERAGE_FLAGS[["no_cut"]] else "",
-      note = paste0(
-        "Largest passing cut: ",
-        if (length(cut) == 1L && !is.na(cut)) format(cut) else "none",
-        "; ",
-        rec$status %||% ""
+    rows <- c(
+      rows,
+      .coverage_ett_row(
+        enrollment_id = as.character(ett$enrollment_id[j]),
+        ett_id = eid_ett,
+        section = "Outcome",
+        name = as.character(ett$outcome_name[j] %||% ett$outcome_var[j]),
+        variable = as.character(ett$outcome_var[j]),
+        level = paste0(ett$follow_up[j], " weeks"),
+        intervention = "",
+        comparator = "",
+        persons = "",
+        flag = if (no_cut) .COVERAGE_FLAGS[["no_cut"]] else "",
+        note = paste0(
+          "Largest passing cut: ",
+          if (length(cut) == 1L && !is.na(cut)) format(cut) else "none",
+          "; ",
+          rec$status %||% ""
+        )
       )
-    ))
+    )
   }
   return(rows)
 }

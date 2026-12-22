@@ -28,6 +28,26 @@
   ])
 }
 
+# Group the `packages` entries of the skeleton metas, so that a study of many
+# batches holds each distinct set of entries once.
+#
+# `parts` has one element per present batch: `batch`, its number, and
+# `packages`, the field of its meta. A meta from before swereg 27.3.47 has no
+# such field, and its batch gets an empty list. Returns one element per
+# distinct set, with `batches`, the numbers of the batches that hold it, and
+# `packages`, the entries as the meta holds them.
+.group_skeleton_packages <- function(parts) {
+  entries <- lapply(parts, function(p) return(p$packages %||% list()))
+  key <- vapply(entries, digest::digest, character(1))
+  return(lapply(unique(key), function(k) {
+    hit <- which(key == k)
+    return(list(
+      batches = vapply(parts[hit], function(p) return(p$batch), integer(1)),
+      packages = entries[[hit[1L]]]
+    ))
+  }))
+}
+
 # Try to capture a short git SHA of the repo containing `dir` so the
 # git-tracked TSV filename pins to the project's git state. Returns NULL
 # if `git` is unavailable, the dir is not in a repo, or anything else

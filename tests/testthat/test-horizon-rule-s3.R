@@ -469,6 +469,41 @@ test_that("(c) s3 withholds the 2-window ETT and reports the 1-window ETT", {
   expect_identical(unique(hw$min_expected_events_per_arm_per_year), 5)
 })
 
+test_that("s3 names the PP and ITT files of each ETT, and the export names them once", {
+  .hz_skip()
+  fx <- .hz_fixture()
+  files_of <- function(r) r[["data_files"]]$file
+  res <- fx$plan$results_ett
+  expect_identical(
+    files_of(res$ETT00001),
+    c("analysis_52.qs2", "analysis_itt_52.qs2")
+  )
+  expect_identical(
+    files_of(res$ETT00002),
+    c("analysis_104.qs2", "analysis_itt_104.qs2")
+  )
+  expect_identical(
+    files_of(fx$plan$results_enrollment[["01"]]),
+    c("analysis_52.qs2", "raw_01.qs2")
+  )
+  m <- swereg::qs2_read(file.path(fx$dir, "results.qs2"))$manifest
+  info <- file.info(file.path(fx$dir, m$data_files$file))
+  expect_identical(
+    m$data_files,
+    data.frame(
+      file = c(
+        "analysis_104.qs2",
+        "analysis_52.qs2",
+        "analysis_itt_104.qs2",
+        "analysis_itt_52.qs2",
+        "raw_01.qs2"
+      ),
+      size = as.numeric(info$size),
+      mtime = as.numeric(info$mtime)
+    )
+  )
+})
+
 test_that("(h) the window person-years sum to the person-years of $rates()", {
   .hz_skip()
   fx <- .hz_fixture()
@@ -1732,8 +1767,13 @@ test_that("the worker names the intention-to-treat slots exactly", {
   }
 
   # The exact names of one worker return, method by method. The worker adds
-  # the two stamps to every return.
-  stamps <- c("swereg_version_s2", "ipcw_pp_options")
+  # the stamps to every return.
+  stamps <- c(
+    "swereg_version_s2",
+    "ipcw_pp_options",
+    "data_files",
+    "packages_s3"
+  )
   call_on <- function(method, weight_col, subgroup_var = NULL) {
     out <- swereg:::.s3_ett_worker(
       analysis_path = file.path(fx$dir, "analysis_itt_52.qs2"),

@@ -82,7 +82,7 @@
 #'
 #' The method also writes `results.qs2` to the directory of the workbook. A
 #' manuscript reads that file, and needs no plan for these fields. It is a
-#' named list of 19 fields:
+#' named list of 21 fields:
 #' \describe{
 #'   \item{`estimates`}{`$get_estimates()`.}
 #'   \item{`curves`}{`$get_curves()`.}
@@ -112,7 +112,40 @@
 #'     a spec or without a reported ETT.}
 #'   \item{`design`}{A list with the `period_width` and the
 #'     `global_max_isoyearweek` of the plan.}
+#'   \item{`arms`}{Two rows per enrollment: `enrollment_id`, `arm`,
+#'     `arm_name` and `reference`. `arm` is a factor with the levels
+#'     `comparator` and `intervention`. `reference` is `TRUE` for the
+#'     comparator.}
+#'   \item{`manifest`}{The provenance of the file, which
+#'     [writeit::write_results()] writes.}
 #' }
+#' The manifest holds the fields of [writeit::write_results()]. Its
+#' `packages` are the packages of the export. These fields come from the plan:
+#' \describe{
+#'   \item{`source_md5`}{The md5 of the spec file at the export. Its name is
+#'     the path relative to the study folder, as `specs/spec_v001.yaml`. The
+#'     study folder is the parent of the folder that holds the spec. For a
+#'     plan built in code, the value is the digest of `$spec`, under the name
+#'     `spec (in memory)`.}
+#'   \item{`data_files`}{The `file`, `size` and `mtime` of each analysis file
+#'     and raw file that `$s3_analyze()` or a baseline refresh read. `mtime`
+#'     is in seconds since 1970-01-01 UTC. `file` has no directory.}
+#'   \item{`spec_md5_s3`, `spec_digest_s3`}{The md5 of the spec file, and the
+#'     digest of the spec object, when `$s3_analyze()` ran.}
+#'   \item{`spec_digest`}{The digest of the `spec` field:
+#'     `digest::digest(spec, algo = "md5", serializeVersion = 2L)`.}
+#'   \item{`packages_s3`}{The package versions of the s3 workers.}
+#'   \item{`packages_skeleton`}{The package versions of each build step of the
+#'     skeletons, as s1 froze them. Each element holds `batches` and
+#'     `packages`. NULL when the skeleton summary has none.}
+#' }
+#' The spec values MAY differ. `$reload_spec()` skips a structural change, and
+#' a script can edit `$spec` after s3.
+#'
+#' The method stops when a stored result has no provenance stamps, as a result
+#' from before swereg 27.3.48. It also stops when two results saw a file with
+#' two sizes or modification times. Run `$s3_analyze()` again in both cases.
+#'
 #' The file holds no person-level data. No table has a person or person-trial
 #' identifier, and no table has a row per person or per person-trial.
 #'

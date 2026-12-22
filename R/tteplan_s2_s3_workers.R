@@ -61,6 +61,85 @@
 }
 
 
+# --- the provenance stamps of an s3 worker ------------------------------------
+
+#' The record of one file that an s3 worker reads
+#'
+#' The worker takes the record before it reads the file. `file` is the base
+#' name. The directory is a path on the host that ran the plan, and
+#' `results.qs2` holds no such path. One plan keeps its files in one
+#' directory, so the base name identifies the file.
+#'
+#' @param path Character(1), the path of an existing file.
+#' @return A data.frame with one row: `file`, `size` in bytes and `mtime` in
+#'   seconds since 1970-01-01 UTC. The last two are numbers.
+#' @noRd
+.s3_file_record <- function(path) {
+  info <- file.info(path, extra_cols = FALSE)
+  return(data.frame(
+    file = basename(path),
+    size = as.numeric(info$size),
+    mtime = as.numeric(info$mtime)
+  ))
+}
+
+#' Merge file records and keep each distinct observation once
+#'
+#' Two different observations of one file stay two rows. `$export_tables()`
+#' stops on them.
+#'
+#' @param ... Data.frames of `.s3_file_record()`, or `NULL`.
+#' @return A data.frame sorted by file, or `NULL` without a record.
+#' @noRd
+.s3_files_union <- function(...) {
+  # `Filter()` keeps the names of its input, and `rbind()` would put them in
+  # the row names.
+  parts <- unname(Filter(Negate(is.null), list(...)))
+  if (length(parts) == 0L) {
+    return(NULL)
+  }
+  out <- unique(do.call(rbind, parts))
+  out <- out[order(out$file, out$size, out$mtime, method = "radix"), ]
+  row.names(out) <- NULL
+  return(out)
+}
+
+#' Merge the package versions of several s3 workers
+#'
+#' @param ... Character vectors of versions named by package, or `NULL`.
+#' @return A character vector named by package, sorted by package. A package
+#'   that two workers loaded in two versions is there twice. `NULL` without
+#'   an input.
+#' @noRd
+.s3_packages_union <- function(...) {
+  v <- do.call(c, unname(Filter(Negate(is.null), list(...))))
+  if (is.null(v)) {
+    return(NULL)
+  }
+  v <- v[!duplicated(paste(names(v), v))]
+  return(v[order(names(v), v, method = "radix")])
+}
+
+#' Add the file and package stamps of an earlier result to a new one
+#'
+#' @param new The result that takes the merged stamps.
+#' @param prev The result whose stamps MUST stay, or `NULL`.
+#' @return `new`, with `data_files` and `packages_s3` of both. A stamp that
+#'   neither one holds stays absent.
+#' @noRd
+.s3_merge_stamps <- function(new, prev) {
+  new[["data_files"]] <- .s3_files_union(
+    prev[["data_files"]],
+    new[["data_files"]]
+  )
+  new[["packages_s3"]] <- .s3_packages_union(
+    prev[["packages_s3"]],
+    new[["packages_s3"]]
+  )
+  return(new)
+}
+
+
 # --- s3_enrollment_worker: Loop 3a enrollment-level baseline worker -----------
 
 #' Compute a single Table 1 panel from the baseline slice of a loaded
@@ -110,7 +189,9 @@
 #'   the raw file. The list holds that name only when the worker counted,
 #'   that is, when `raw_path` exists and `subgroup_vars` is not empty. So
 #'   `$recompute_baselines()`, which passes no `subgroup_vars`, keeps the
-#'   stored counts.
+#'   stored counts. `data_files` holds one record of `.s3_file_record()` for
+#'   each file the worker read. `packages_s3` holds the versions of the
+#'   packages that were loaded when the worker finished.
 #' @param subgroup_vars Character, the subgroup columns of the reported ETTs
 #'   of the enrollment.
 #' @noRd
@@ -123,6 +204,7 @@
   subgroup_vars = character(0)
 ) {
   data.table::setDTthreads(n_threads)
+  data_files <- .s3_file_record(analysis_path)
   enrollment <- swereg::qs2_read(analysis_path, nthreads = 1L)
   enrollment_s2_version <- enrollment$swereg_version_s2 %||% NA_character_
 
@@ -208,6 +290,7 @@
   coverage <- NULL
   subgroup_counts <- NULL
   if (file.exists(raw_path)) {
+    data_files <- .s3_files_union(data_files, .s3_file_record(raw_path))
     enrollment_raw <- swereg::qs2_read(raw_path, nthreads = 1L)
     adherence <- .tte_adherence_counts(enrollment_raw)
     # The enrolled person-trials of each subgroup level per arm. An error
@@ -260,6 +343,8 @@
     adherence = adherence,
     coverage = coverage,
     swereg_version_s2 = enrollment_s2_version,
+    data_files = data_files,
+    packages_s3 = .loaded_package_versions(),
     computed_at = Sys.time()
   )
   if (!is.null(subgroup_counts)) {
@@ -435,7 +520,12 @@
 #'   as `hsub_<subgroup_var>_<estimand>`. The `horizon` method returns them
 #'   for each variable of `subgroup_var`.
 #' @param follow_up Numeric(1), the follow-up of the ETT in weeks, or `NULL`.
-#' @return The method result (data.table, list, etc.).
+#' @return A named list: the result slots of the method, `swereg_version_s2`,
+#'   `data_files` and `packages_s3`. `data_files` is the record of the
+#'   analysis file, from `.s3_file_record()`. `packages_s3` holds the versions
+#'   of the packages that were loaded when the worker finished. A
+#'   per-protocol file MAY add `ipcw_pp_options` and
+#'   `n_trials_deviated_time_zero`.
 #' @noRd
 .s3_ett_worker <- function(
   analysis_path,
@@ -449,6 +539,7 @@
   follow_up = NULL
 ) {
   data.table::setDTthreads(n_threads)
+  data_files <- .s3_file_record(analysis_path)
   enrollment <- swereg::qs2_read(analysis_path, nthreads = 1L)
   res <- .s3_ett_dispatch(
     enrollment,
@@ -473,6 +564,9 @@
   res$n_trials_deviated_time_zero <- .s3_time_zero_deviation_counts(
     enrollment
   )
+  # `pkg::` loads a package at the call, so the versions are taken last.
+  res$data_files <- data_files
+  res$packages_s3 <- .loaded_package_versions()
   return(res)
 }
 
