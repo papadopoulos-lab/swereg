@@ -1081,6 +1081,10 @@ fit dropped for a missing confounder.
 [`stats::glm()`](https://rdrr.io/r/stats/glm.html) drops such a row and
 says nothing. The method prints a message when the count is above zero.
 
+The method stops when a character or factor confounder has fewer than 2
+levels on the rows the fit uses. The error names the enrollment, the
+model and each such confounder.
+
 #### Usage
 
     TTEEnrollment$s2_ipw(stabilize = TRUE)

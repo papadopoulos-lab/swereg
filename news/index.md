@@ -1,5 +1,19 @@
 # Changelog
 
+## swereg 27.3.47
+
+### Changes
+
+- **A skeleton record names the package versions that built it.**
+  `meta_*.qs2` has the optional field `packages`: one entry for
+  `framework` and one for each randvars step, taken directly after the
+  step ran. A step that ran before this version has no entry. No hash
+  changes, so no skeleton rebuilds.
+- **A character or factor confounder with fewer than 2 levels stops with
+  its name.** The propensity model and each censoring model check the
+  rows they use before the fit. The error names the enrollment, the
+  model and each such confounder.
+
 ## swereg 27.3.46
 
 ### Changes

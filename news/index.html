@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.46</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.47</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,6 +66,16 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="27.3.47" id="swereg-27347">swereg 27.3.47<a class="anchor" aria-label="anchor" href="#swereg-27347"></a></h2>
+<div class="section level3">
+<h3 id="changes-27-3-47">Changes<a class="anchor" aria-label="anchor" href="#changes-27-3-47"></a></h3>
+<ul><li>
+<strong>A skeleton record names the package versions that built it.</strong> <code>meta_*.qs2</code> has the optional field <code>packages</code>: one entry for <code>framework</code> and one for each randvars step, taken directly after the step ran. A step that ran before this version has no entry. No hash changes, so no skeleton rebuilds.</li>
+<li>
+<strong>A character or factor confounder with fewer than 2 levels stops with its name.</strong> The propensity model and each censoring model check the rows they use before the fit. The error names the enrollment, the model and each such confounder.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="27.3.46" id="swereg-27346">swereg 27.3.46<a class="anchor" aria-label="anchor" href="#swereg-27346"></a></h2>
 <div class="section level3">

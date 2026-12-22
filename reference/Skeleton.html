@@ -35,7 +35,7 @@ RegistryStudy$save_skeleton(sk) to write one back."><meta property="og:image" co
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.46</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.47</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -161,10 +161,19 @@ drop time anyway.</p></dd>
 that's been applied. Each value is <code>list(fn_hash = ..., added_columns = ...)</code>. <code>fn_hash</code> is the hash of the function that ran; <code>added_columns</code>
 is the character vector of column names it wrote, recorded via a
 before/after diff at apply time (since randvars functions are
-arbitrary user code whose outputs can't be predicted from metadata).</p></dd>
+arbitrary user code whose outputs can't be predicted from metadata).
+A step that swereg 27.3.47 or later ran also has <code>packages</code>, the
+versions of the packages loaded directly after the step ran.</p></dd>
+
+<dt><code>framework_packages</code></dt>
+<dd><p>Named character vector: the versions of the
+packages loaded directly after the framework function ran. <code>NULL</code> on
+a skeleton that a swereg before 27.3.47 built.</p></dd>
 
 
-</dl></div>
+</dl><p>The two package records take no part in <code>$pipeline_identity()</code>, so they
+start no rebuild.</p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><a href="RegistryStudy.html">RegistryStudy</a> for the pipeline that produces and consumes
@@ -219,7 +228,14 @@ shapes omit <code>fn</code>.</p></dd>
     <dt><code>randvars_state</code></dt>
 <dd><p>Named ordered list, one entry per phase-3 step
 that's been applied. Each value is
-<code>list(fn_hash = ..., added_columns = ...)</code>.</p></dd>
+<code>list(fn_hash = ..., added_columns = ..., packages = ...)</code>. A step
+that a swereg before 27.3.47 ran has no <code>packages</code>.</p></dd>
+
+
+    <dt><code>framework_packages</code></dt>
+<dd><p>Named character vector of the package
+versions loaded directly after the framework function ran, or
+<code>NULL</code> when no framework run recorded them.</p></dd>
 
 
     <dt><code>created_at</code></dt>

@@ -1302,7 +1302,7 @@ that the package’s test suite enforces in continuous integration.
 Section 4.2 maps each layer to its test file and describes how to
 regenerate the artifact.
 
-Provenance: generated 2026-12-05 19:06:15 UTC with swereg 27.3.30,
+Provenance: generated 2026-12-21 21:52:28 UTC with swereg 27.3.47,
 TrialEmulation 0.0.5, under R version 4.6.2 (2026-10-29).
 
 ### 3.1 Design of the validation battery

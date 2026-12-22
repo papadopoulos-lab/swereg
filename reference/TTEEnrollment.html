@@ -13,7 +13,7 @@ in-place without copy-on-write overhead."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.46</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.47</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -1013,7 +1013,10 @@ downstream by <code>survey::svydesign(ids = ~person_id_var)</code> in
 <code>$irr()</code> (Hernan 2008, Danaei 2013).</p>
 <p><code>$ps_fit</code> also records <code>n_dropped_na_snapshot</code>, the person-trials the fit
 dropped for a missing confounder. <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm()</a></code> drops such a row and says
-nothing. The method prints a message when the count is above zero.</p><div class="section">
+nothing. The method prints a message when the count is above zero.</p>
+<p>The method stops when a character or factor confounder has fewer than 2
+levels on the rows the fit uses. The error names the enrollment, the model
+and each such confounder.</p><div class="section">
 <h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">s2_ipw</span><span class="op">(</span>stabilize <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">

@@ -84,7 +84,18 @@ to write one back.
   the hash of the function that ran; `added_columns` is the character
   vector of column names it wrote, recorded via a before/after diff at
   apply time (since randvars functions are arbitrary user code whose
-  outputs can't be predicted from metadata).
+  outputs can't be predicted from metadata). A step that swereg 27.3.47
+  or later ran also has `packages`, the versions of the packages loaded
+  directly after the step ran.
+
+- `framework_packages`:
+
+  Named character vector: the versions of the packages loaded directly
+  after the framework function ran. `NULL` on a skeleton that a swereg
+  before 27.3.47 built.
+
+The two package records take no part in `$pipeline_identity()`, so they
+start no rebuild.
 
 ## See also
 
@@ -141,7 +152,15 @@ Other skeleton_pipeline:
 - `randvars_state`:
 
   Named ordered list, one entry per phase-3 step that's been applied.
-  Each value is `list(fn_hash = ..., added_columns = ...)`.
+  Each value is
+  `list(fn_hash = ..., added_columns = ..., packages = ...)`. A step
+  that a swereg before 27.3.47 ran has no `packages`.
+
+- `framework_packages`:
+
+  Named character vector of the package versions loaded directly after
+  the framework function ran, or `NULL` when no framework run recorded
+  them.
 
 - `created_at`:
 
