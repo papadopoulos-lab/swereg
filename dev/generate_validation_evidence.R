@@ -77,12 +77,15 @@ ev$validation_reps <- rbindlist(lapply(seq_len(nrow(val_cells)), function(i) {
     cores = val_cores(min(6L, MAX_WORKERS))
   )
 }))
-ev$validation_summary <- rbindlist(lapply(seq_len(nrow(val_cells)), function(i) {
-  g <- val_cells[i]
-  val_summary(ev$validation_reps[
-    scenario == g$scenario & estimand == g$estimand
-  ])
-}))
+ev$validation_summary <- rbindlist(lapply(
+  seq_len(nrow(val_cells)),
+  function(i) {
+    g <- val_cells[i]
+    val_summary(ev$validation_reps[
+      scenario == g$scenario & estimand == g$estimand
+    ])
+  }
+))
 ev$validation_summary
 saveRDS(ev, EVIDENCE_PATH, version = 2)
 
@@ -780,3 +783,44 @@ ev$coverage <- rbindlist(rows)
 ev$coverage
 
 saveRDS(ev, EVIDENCE_PATH, version = 2)
+
+# PART 5 -- THE PERIOD IN THE WEIGHTS, AND THE THREE RATE RATIOS==============
+# The full tier of test-period-irr-comparison.R. helper-tte_period.R states the
+# four situations and their parameters. Each has 200 replicates of about 40,000
+# person-trials at seeds .PER_SEEDS + r, both estimands on the same panel, and
+# truncated and untruncated weights. For `effect`, `period_truth` also holds the
+# value of each fitted ratio in one data set of 2.04 million person-trials. A
+# fitted ratio can differ there from the marginal ratio. Each such fit needs
+# about 27 GB of memory with R_MAX_VSIZE at 20 GB, and more without the limit.
+# The replicates run in at most 10 worker processes. The truth and the large
+# data sets run in the main process, when no worker runs.
+R_PERIOD <- 200L
+ev$period_truth <- rbindlist(lapply(.PER_SITUATIONS, function(situation) {
+  rbindlist(lapply(c("itt", "pp"), function(estimand) {
+    per_truth(situation, estimand)
+  }))
+}))
+ev$period_truth
+ev$period_reps <- NULL
+for (situation in .PER_SITUATIONS) {
+  ev$period_reps <- rbind(
+    ev$period_reps,
+    per_replicates(
+      situation,
+      R = R_PERIOD,
+      cores = val_cores(min(10L, MAX_WORKERS))
+    )
+  )
+  ev$period_summary <- per_summary(ev$period_reps, ev$period_truth)
+  saveRDS(ev, EVIDENCE_PATH, version = 2)
+}
+for (estimand in c("itt", "pp")) {
+  ev$period_truth <- rbind(
+    ev$period_truth,
+    per_large_sample("effect", estimand, ev$period_reps),
+    fill = TRUE
+  )
+  saveRDS(ev, EVIDENCE_PATH, version = 2)
+}
+ev$period_summary
+per_paired(ev$period_reps)

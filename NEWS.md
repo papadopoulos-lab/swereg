@@ -18,6 +18,7 @@
 * **`$s3_analyze()` stamps the spec, the files and the package versions on each stored result.** It stops when the spec file of the plan is not there.
 * **The skeleton summary holds the package versions of each build step.** s1 freezes them in `plan$skeleton_summary`.
 * **swereg imports writeit.**
+* **A simulation measures what the enrollment period in the weights changes.** It changes little when every initiator gets 2 comparators. When late periods lack comparators, the intention-to-treat risk difference (untruncated weights, true value -0.00141) has a bias of 0.00041 without the period and 0.00001 with it.
 
 # swereg 27.3.47
 
