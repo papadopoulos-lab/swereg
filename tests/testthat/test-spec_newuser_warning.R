@@ -96,7 +96,8 @@ skip_if_not_installed("data.table")
     "  - weeks: 52\n",
     "min_expected_events_per_arm_per_year: 0\n",
     "period_width: 4\n",
-    "admin_censoring_isoyearweek: \"2015-52\"\n"
+    "admin_censoring_isoyearweek: \"2015-52\"\n",
+    "death_var: rd_death_any_cause\n"
   )
 }
 
@@ -120,7 +121,8 @@ skip_if_not_installed("data.table")
     rd_other = "y",
     rd_src1 = c(TRUE, FALSE, FALSE, FALSE, FALSE, FALSE),
     rd_src2 = c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE),
-    os_x = FALSE
+    os_x = FALSE,
+    rd_death_any_cause = FALSE
   )
 }
 
@@ -138,7 +140,8 @@ skip_if_not_installed("data.table")
     rd_other = "y",
     rd_src1 = FALSE,
     rd_src2 = FALSE,
-    os_x = FALSE
+    os_x = FALSE,
+    rd_death_any_cause = FALSE
   )
 }
 
@@ -358,7 +361,8 @@ test_that("only weekly rows are measured", {
       rd_other = "y",
       rd_src1 = FALSE,
       rd_src2 = FALSE,
-      os_x = FALSE
+      os_x = FALSE,
+      rd_death_any_cause = NA
     )[rep(1L, 2L)]
   )
   yaml_txt <- .newuser_spec_yaml(

@@ -210,11 +210,21 @@ test_that("(b2) a bare id and a list of one id give identical grids", {
   return(utils::capture.output(print(plan)))
 }
 
+# The ETT table without `death_var`, a column that swereg 27.3.1 did not have.
+.oe_ett <- function(plan) {
+  expect_identical(
+    unique(plan$ett[["death_var"]]),
+    plan$spec[["death_var"]]
+  )
+  ett <- as.data.frame(plan$ett)
+  return(ett[setdiff(names(ett), "death_var")])
+}
+
 test_that("(c) a spec without the key gives the grid, print and OSF text of 27.3.1", {
   want <- .oe_2731()
   built <- .oe_plan(.oe_spec(.OE_FU_C))
   plan <- built$plan
-  expect_identical(as.data.frame(plan$ett), want$ett)
+  expect_identical(.oe_ett(plan), want$ett)
   expect_identical(.oe_print(plan), want$print)
   # The OSF literal holds the present wording, and "<version>" for the version.
   osf_want <- gsub(
@@ -230,7 +240,7 @@ test_that("(c) a spec without the key gives the grid, print and OSF text of 27.3
     return(c(f, list(only_enrollments = list("01", "02"))))
   })
   plan_all <- .oe_plan(.oe_spec(fu_all))$plan
-  expect_identical(as.data.frame(plan_all$ett), want$ett)
+  expect_identical(.oe_ett(plan_all), want$ett)
   expect_identical(.oe_print(plan_all), want$print)
 })
 

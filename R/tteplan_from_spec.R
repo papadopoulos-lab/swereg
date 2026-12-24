@@ -439,6 +439,7 @@ tteplan_from_spec_and_registrystudy <- function(
         time_treatment_var = "rd_intervention",
         eligible_var = "eligible",
         observed_var = enrollment$observed_var,
+        death_var = spec[["death_var"]],
         intervention_tolerance_weeks = enrollment$intervention_tolerance_weeks,
         comparator_tolerance_weeks = enrollment$comparator_tolerance_weeks,
         argset = list(

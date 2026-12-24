@@ -30,7 +30,7 @@ four-week follow-up intervals span \verb{[0, 12)}. That is 12 person-weeks, and
 the intervals bill 4, 4 and 4. The inclusive convention bills 5, 5 and 5.
 
 Every \verb{weeks_to_*} column is a boundary on the same scale, counted from
-time zero at week 0. \code{weeks_to_event}, \code{weeks_to_protocol_deviation},
+time zero at week 0. \code{weeks_to_event}, \code{weeks_to_death}, \code{weeks_to_protocol_deviation},
 \code{weeks_to_loss}, \code{weeks_to_admin_end}, \code{weeks_to_record_end} and
 \code{weeks_to_observation_gap} each name the first week the person no longer
 contributes. A \code{weeks_to_record_end} of
@@ -47,8 +47,10 @@ One place adds a week, and it converts a calendar reading into a stop.
 week. The stop is one week later, because the person holds the whole of the
 administrative week.
 
-\code{tests/testthat/test-interval-convention.R} pins each of the five
-boundaries.
+\code{tests/testthat/test-interval-convention.R} pins \code{weeks_to_event},
+\code{weeks_to_protocol_deviation}, \code{weeks_to_loss}, \code{weeks_to_admin_end} and
+\code{weeks_to_record_end}. \code{tests/testthat/test-competing-death.R} pins
+\code{weeks_to_death}.
 }
 
 \examples{
@@ -81,7 +83,8 @@ design_trimmed <- TTEDesign$new(
   confounder_vars = c("age", "education"),
   follow_up_time = 156L,
   eligible_var = "eligible",
-  observed_var = list(sentinel = "row_presence")
+  observed_var = list(sentinel = "row_presence"),
+  death_var = "death"
 )
 
 }
@@ -127,6 +130,11 @@ See the Baseline treatment section of TTEEnrollment for the full rule.}
 of which is set. \code{column} names a real logical person-week column.
 \code{sentinel} of \code{"row_presence"} asserts a trimmed skeleton, where a
 row exists if and only if the person was observed that week.}
+
+    \item{\code{death_var}}{Character or NULL, the logical person-week column that
+is \code{TRUE} in the week of death. \code{NULL} means that no death is known.
+Without \code{observed_var}, swereg places a death by interval, and not by
+week.}
 
     \item{\code{intervention_tolerance_weeks}}{Integer, the tolerance in weeks for
 the intervention arm.}
@@ -181,7 +189,8 @@ time zero, which the interval convention section defines.}
   comparator_tolerance_weeks = 0L,
   admin_censor_var = NULL,
   admin_censor_isoyearweek = NULL,
-  period_width = 4L
+  period_width = 4L,
+  death_var = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -244,6 +253,15 @@ periods, and each enrollment period opens exactly one trial. With
 week. Initiation in any week of an enrollment period enrolls the person
 in that period's trial. Follow-up starts at time zero, which the
 interval convention section defines. Must be a positive integer.}
+      \item{\code{death_var}}{Character or NULL, the name of a logical person-week column
+that is \code{TRUE} in the week of death (default: NULL). A death without the
+outcome is then a competing event, and never loss of observation. \code{NULL}
+means that no death is known. A record that ends at a death then counts
+as loss. A spec MUST name the column, see \code{\link[=tteplan_read_spec]{tteplan_read_spec()}}.
+With \code{observed_var}, a death stops follow-up at the end of its week. A
+design without \code{observed_var} places the death by interval, and not by
+week: follow-up stops at the end of the follow-up interval that holds it.
+The outcome follows the same rule.}
     }
     \if{html}{\out{</div>}}
   }

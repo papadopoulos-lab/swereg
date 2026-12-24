@@ -40,6 +40,11 @@
 #'   also adds one at the next whole year of a follow-up that is not a whole
 #'   number of years. It adds none where the enrollment already has an ETT of
 #'   that length. See [tteplan_read_spec()].
+#' @param death_var Character or NULL, the logical column that is `TRUE` in the
+#'   week of death (default: NULL). Every ETT of one enrollment MUST have the
+#'   same value.
+#'   An enrollment without `observed_var` places a death by interval, and not
+#'   by week. See [TTEDesign].
 TTEPlan$set(
   "public",
   "add_one_ett",
@@ -56,7 +61,8 @@ TTEPlan$set(
     intervention_tolerance_weeks = 0L,
     comparator_tolerance_weeks = 0L,
     argset = list(),
-    feasibility_horizon = FALSE
+    feasibility_horizon = FALSE,
+    death_var = NULL
   ) {
     .ett_check_feasibility_horizon(feasibility_horizon)
     outcome_description <- argset$outcome_description %||% NA_character_
@@ -79,6 +85,8 @@ TTEPlan$set(
     }
     elig <- if (is.null(eligible_var)) NA_character_ else eligible_var
     observed_var <- .tte_observed_var(observed_var, "observed_var")
+    .design_check_death_var(death_var)
+    death_name <- death_var %||% NA_character_
     intervention_tolerance_weeks <- .tte_tolerance_weeks(
       intervention_tolerance_weeks,
       "intervention_tolerance_weeks"
@@ -98,6 +106,7 @@ TTEPlan$set(
       elig = elig,
       confounder_vars = confounder_vars,
       observed_var = observed_var,
+      death_name = death_name,
       intervention_tolerance_weeks = intervention_tolerance_weeks,
       comparator_tolerance_weeks = comparator_tolerance_weeks
     )
@@ -140,6 +149,7 @@ TTEPlan$set(
       time_treatment_var = tv_intervention,
       eligible_var = elig,
       observed_var = list(observed_var),
+      death_var = death_name,
       intervention_tolerance_weeks = intervention_tolerance_weeks,
       comparator_tolerance_weeks = comparator_tolerance_weeks,
       feasibility_horizon = feasibility_horizon
@@ -200,7 +210,7 @@ TTEPlan$set(
 #' @param enrollment_id The enrollment of the new ETT.
 #' @param person_id_var,treatment_var,tv_intervention,elig,confounder_vars The
 #'   design of the new ETT, as the ETT row stores it.
-#' @param observed_var,intervention_tolerance_weeks,comparator_tolerance_weeks
+#' @param observed_var,death_name,intervention_tolerance_weeks,comparator_tolerance_weeks
 #'   The design values that a grid MAY hold no column for.
 #' @return `invisible(NULL)`.
 #' @noRd
@@ -213,6 +223,7 @@ TTEPlan$set(
   elig,
   confounder_vars,
   observed_var,
+  death_name,
   intervention_tolerance_weeks,
   comparator_tolerance_weeks
 ) {
@@ -250,6 +261,10 @@ TTEPlan$set(
   ) {
     .ett_stop_mismatch("observed_var", enrollment_id)
   }
+  # A grid without the column knows no death, so it reads as NA.
+  if (.ett_optional_differs(.ett_death_name(first), death_name)) {
+    .ett_stop_mismatch("death_var", enrollment_id)
+  }
   if (
     .ett_column_differs(
       existing,
@@ -285,6 +300,20 @@ TTEPlan$set(
     !identical(is.na(first), is.na(new)) ||
       (!is.na(first) && first != new)
   )
+}
+
+
+#' The death column that one ETT names
+#'
+#' @param ett_row One row of `$ett`.
+#' @return The name, or `NA` when the row names none or the grid lacks the
+#'   column.
+#' @noRd
+.ett_death_name <- function(ett_row) {
+  if (!"death_var" %in% names(ett_row)) {
+    return(NA_character_)
+  }
+  return(as.character(ett_row[["death_var"]])[1L])
 }
 
 
@@ -325,7 +354,7 @@ TTEPlan$set(
 #'   \describe{
 #'     \item{design}{A [TTEDesign] object with column mappings. It carries
 #'       the observation encoding and both arm tolerances that the spec
-#'       declared for this enrollment.}
+#'       declared for this enrollment, and the death column of the spec.}
 #'     \item{enrollment_id}{Character, the enrollment group ID}
 #'     \item{age_range}{Numeric vector of length 2: c(min, max)}
 #'     \item{n_threads}{Integer, number of data.table threads to use}
@@ -366,6 +395,10 @@ TTEPlan$set("public", "enrollment_spec", function(i = 1L) {
   } else {
     NULL
   }
+  x_death <- .ett_death_name(first)
+  if (is.na(x_death)) {
+    x_death <- NULL
+  }
   x_tol_intervention <- if (
     "intervention_tolerance_weeks" %in% names(self$ett)
   ) {
@@ -386,6 +419,7 @@ TTEPlan$set("public", "enrollment_spec", function(i = 1L) {
       time_treatment_var = x_time_treatment,
       eligible_var = x_eligible,
       observed_var = x_observed,
+      death_var = x_death,
       intervention_tolerance_weeks = x_tol_intervention,
       comparator_tolerance_weeks = x_tol_comparator,
       outcome_vars = rows$outcome_var,

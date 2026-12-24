@@ -201,7 +201,7 @@ test_that("a scalar where a mapping belongs gives a row and no error", {
   writeLines(c("study: 3", "enrollments: 4"), path)
 
   expect_no_error(r <- tteplan_check_spec(path))
-  expect_identical(r$kind, c("version_mismatch", "read_error"))
+  expect_identical(r$kind, c("version_mismatch", "death_var", "read_error"))
 })
 
 

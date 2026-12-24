@@ -16,13 +16,13 @@
 #'       `$/study/implementation/version`. A problem with the whole file has
 #'       the path `$`.}
 #'     \item{`kind`}{The problem kind. The Details section lists the
-#'       thirteen kinds.}
+#'       fourteen kinds.}
 #'     \item{`message`}{What is wrong, and the repair where swereg knows it.}
 #'   }
 #'   The table has zero rows when the checker finds no problem.
 #'
 #' @details
-#' The checker reports thirteen kinds of problem:
+#' The checker reports fourteen kinds of problem:
 #' \describe{
 #'   \item{`unreadable`}{The file is missing, is not valid UTF-8, or is not
 #'     valid YAML. This row is the only row, because the checker has no
@@ -62,6 +62,9 @@
 #'   \item{`feasibility_follow_up_weeks`}{The top-level key
 #'     `feasibility_follow_up_weeks` is not one positive whole number of
 #'     weeks. The checker writes one row, and the message names the key.}
+#'   \item{`death_var`}{The top-level key `death_var` is missing, or it is not
+#'     one column name. The checker writes one row, and the message shows the
+#'     line to add.}
 #'   \item{`follow_up_only_enrollments`}{A `follow_up` entry sets
 #'     `only_enrollments` to a bad value. The value MUST be a non-empty
 #'     list of enrollment ids. A single id is a list of one. The list MUST
@@ -185,6 +188,15 @@ tteplan_check_spec <- function(spec_path) {
   rows <- c(rows, .tte_check_spec_exempt(exempt_found))
   feasibility_found <- .tte_feasibility_follow_up_problems(spec)
   rows <- c(rows, .tte_check_spec_feasibility_follow_up(feasibility_found))
+  death_message <- NULL
+  death_found <- .tte_death_var_problem(spec)
+  if (length(death_found) > 0L) {
+    death_message <- .tte_death_var_message(death_found)
+    rows <- c(
+      rows,
+      list(.tte_check_spec_row("$/death_var", "death_var", death_message))
+    )
+  }
   only_found <- .tte_follow_up_only_enrollments_problems(spec)
   rows <- c(rows, .tte_check_spec_only_enrollments(only_found))
   # The design keys get their row also when the key gate fails.
@@ -211,7 +223,8 @@ tteplan_check_spec <- function(spec_path) {
     exempt_found = exempt_found,
     feasibility_found = feasibility_found,
     only_found = only_found,
-    design_message = design_message
+    design_message = design_message,
+    death_message = death_message
   ))
 }
 
@@ -306,6 +319,7 @@ tteplan_check_spec <- function(spec_path) {
   only_if <- function(n, message) if (n > 0L) message
   return(list(
     found$design_message,
+    found$death_message,
     only_if(
       length(found$id_value_rows),
       .tte_enrollment_id_message(found$id_value_rows)

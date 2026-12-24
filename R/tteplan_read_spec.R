@@ -33,8 +33,9 @@
 #' Validation checks:
 #' \itemize{
 #'   \item Required sections: study, enrollments, outcomes, follow_up,
-#'     min_expected_events_per_arm_per_year, period_width and
-#'     admin_censoring_isoyearweek
+#'     min_expected_events_per_arm_per_year, period_width,
+#'     admin_censoring_isoyearweek and death_var
+#'   \item `death_var` MUST be one column name
 #'   \item `min_expected_events_per_arm_per_year` MUST be one finite number of
 #'     at least 0
 #'   \item `study$implementation$project_prefix` must exist
@@ -215,6 +216,26 @@
 #' skeleton. `standing_methods$admin_censoring` MAY still describe the rule in
 #' prose. swereg does not read it.
 #'
+#' @section The death column:
+#'
+#' Every spec MUST declare the flat top-level key `death_var`. It names one
+#' skeleton column that is `TRUE` in the week of death. The skeleton MUST keep
+#' the row of that week, because swereg finds no death in a week without a row.
+#'
+#' \preformatted{
+#' death_var: rd_death_any_cause
+#' }
+#'
+#' swereg reads a death in a week without the outcome as a competing event, and
+#' not as loss of observation. `$s4_prepare_for_analysis()` gives the order of
+#' two stops in one week. The key covers death from any cause, also when an
+#' outcome is death from one cause.
+#'
+#' The function cannot check the column, because it reads no data.
+#' [tteplan_validate_spec()] checks the first skeleton file, and s1 checks
+#' every file. The column MUST be logical, and it MUST NOT hold a missing
+#' value outside the rows where `is_isoyear` is `TRUE`.
+#'
 #' @seealso [tteplan_check_spec()], which reports every problem as a row and
 #'   does not stop.
 #' @family tte_spec
@@ -347,6 +368,7 @@ tteplan_read_spec <- function(spec_path) {
     stop(.tte_design_keys_message(design_problems), call. = FALSE)
   }
   spec[["period_width"]] <- as.integer(spec[["period_width"]])
+  # `death_var` has a message of its own, below.
   missing <- setdiff(missing, .TTE_DESIGN_KEYS)
   if (length(missing) > 0) {
     stop(
@@ -354,6 +376,11 @@ tteplan_read_spec <- function(spec_path) {
       paste(missing, collapse = ", "),
       call. = FALSE
     )
+  }
+
+  death_problem <- .tte_death_var_problem(spec)
+  if (length(death_problem) > 0L) {
+    stop(.tte_death_var_message(death_problem), call. = FALSE)
   }
 
   # Validate study has implementation$project_prefix
@@ -918,6 +945,47 @@ tteplan_read_spec <- function(spec_path) {
     paste(problems, collapse = "\n  "),
     "\nFor example: period_width: 4 and admin_censoring_isoyearweek: ",
     "\"2025-01\"."
+  ))
+}
+
+
+#' State what is wrong with the key `death_var` of a specification
+#'
+#' [tteplan_read_spec()], [tteplan_check_spec()] and
+#' [tteplan_validate_spec()] all call it.
+#'
+#' @param spec The parsed specification.
+#' @return A sentence, or an empty character vector when the key holds one
+#'   column name.
+#' @noRd
+.tte_death_var_problem <- function(spec) {
+  if (!"death_var" %in% names(spec)) {
+    return("death_var is missing.")
+  }
+  value <- spec[["death_var"]]
+  if (.tte_observed_is_name(value)) {
+    return(character())
+  }
+  return(paste0(
+    "death_var MUST be one column name. It holds: ",
+    .tte_design_key_show(value),
+    "."
+  ))
+}
+
+
+#' The message for a missing or bad `death_var`
+#'
+#' @param problem The sentence of `.tte_death_var_problem()`.
+#' @return A string that ends with the line to add to the spec.
+#' @noRd
+.tte_death_var_message <- function(problem) {
+  return(paste0(
+    "The spec MUST declare the top-level key death_var, the logical skeleton ",
+    "column that is TRUE in the week of death.\n  ",
+    problem,
+    "\nAdd this line to a new version of the spec, with the column name of ",
+    "your skeleton:\ndeath_var: rd_death_any_cause"
   ))
 }
 

@@ -33,6 +33,7 @@ skip_if_not_installed("data.table")
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2025-01",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",
@@ -58,6 +59,7 @@ skip_if_not_installed("data.table")
     isoyearweek = "2020-01",
     osd_x = FALSE,
     osd_a = FALSE,
+    rd_death_any_cause = FALSE,
     rd_age_continuous = c(50, 55, 60),
     rd_tx = c("i_val", "c_val", "i_val") # contains both arm values
   )
@@ -231,6 +233,7 @@ test_that("tteplan_validate_spec: errors when intervention_value is not in the t
     isoyearweek = c("2020-01", "2020-02", "2020-01", "2020-01"),
     osd_x = FALSE,
     osd_a = FALSE,
+    rd_death_any_cause = FALSE,
     rd_age_continuous = c(50, 50, 55, 60),
     rd_tx = c("i_val", "i_val", "c_val", "i_val")
   )

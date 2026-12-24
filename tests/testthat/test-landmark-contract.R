@@ -99,6 +99,7 @@ lc_write_spec <- function(
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     confounders = list(
       list(name = "Age", implementation = list(variable = "rd_age_continuous"))
     )
@@ -124,6 +125,7 @@ lc_skeleton <- function() {
     rd_exposure = c("treated", "control"),
     rd_observed = TRUE,
     osd_a = FALSE,
+    rd_death_any_cause = FALSE,
     eligible = TRUE
   )
   data.table::setattr(sk, "eligible_cols", "eligible")

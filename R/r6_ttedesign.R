@@ -58,6 +58,15 @@
 #'   week. Initiation in any week of an enrollment period enrolls the person
 #'   in that period's trial. Follow-up starts at time zero, which the
 #'   interval convention section defines. Must be a positive integer.
+#' @param death_var Character or NULL, the name of a logical person-week column
+#'   that is `TRUE` in the week of death (default: NULL). A death without the
+#'   outcome is then a competing event, and never loss of observation. `NULL`
+#'   means that no death is known. A record that ends at a death then counts
+#'   as loss. A spec MUST name the column, see [tteplan_read_spec()].
+#'   With `observed_var`, a death stops follow-up at the end of its week. A
+#'   design without `observed_var` places the death by interval, and not by
+#'   week: follow-up stops at the end of the follow-up interval that holds it.
+#'   The outcome follows the same rule.
 #'
 #' @section The interval convention:
 #'
@@ -75,7 +84,7 @@
 #' the intervals bill 4, 4 and 4. The inclusive convention bills 5, 5 and 5.
 #'
 #' Every `weeks_to_*` column is a boundary on the same scale, counted from
-#' time zero at week 0. `weeks_to_event`, `weeks_to_protocol_deviation`,
+#' time zero at week 0. `weeks_to_event`, `weeks_to_death`, `weeks_to_protocol_deviation`,
 #' `weeks_to_loss`, `weeks_to_admin_end`, `weeks_to_record_end` and
 #' `weeks_to_observation_gap` each name the first week the person no longer
 #' contributes. A `weeks_to_record_end` of
@@ -92,8 +101,10 @@
 #' week. The stop is one week later, because the person holds the whole of the
 #' administrative week.
 #'
-#' `tests/testthat/test-interval-convention.R` pins each of the five
-#' boundaries.
+#' `tests/testthat/test-interval-convention.R` pins `weeks_to_event`,
+#' `weeks_to_protocol_deviation`, `weeks_to_loss`, `weeks_to_admin_end` and
+#' `weeks_to_record_end`. `tests/testthat/test-competing-death.R` pins
+#' `weeks_to_death`.
 #'
 #' @examples
 #' # Design for post-panel (trial-level) data
@@ -125,7 +136,8 @@
 #'   confounder_vars = c("age", "education"),
 #'   follow_up_time = 156L,
 #'   eligible_var = "eligible",
-#'   observed_var = list(sentinel = "row_presence")
+#'   observed_var = list(sentinel = "row_presence"),
+#'   death_var = "death"
 #' )
 #'
 #' @family tte_classes
@@ -167,6 +179,11 @@ TTEDesign <- R6::R6Class(
     #'   `sentinel` of `"row_presence"` asserts a trimmed skeleton, where a
     #'   row exists if and only if the person was observed that week.
     observed_var = NULL,
+    #' @field death_var Character or NULL, the logical person-week column that
+    #'   is `TRUE` in the week of death. `NULL` means that no death is known.
+    #'   Without `observed_var`, swereg places a death by interval, and not by
+    #'   week.
+    death_var = NULL,
     #' @field intervention_tolerance_weeks Integer, the tolerance in weeks for
     #'   the intervention arm.
     intervention_tolerance_weeks = 0L,
@@ -204,7 +221,8 @@ TTEDesign <- R6::R6Class(
       comparator_tolerance_weeks = 0L,
       admin_censor_var = NULL,
       admin_censor_isoyearweek = NULL,
-      period_width = 4L
+      period_width = 4L,
+      death_var = NULL
     ) {
       # Validation
       .design_check_trial_vars(
@@ -221,6 +239,7 @@ TTEDesign <- R6::R6Class(
         eligible_var
       )
       observed_var <- .tte_observed_var(observed_var, "observed_var")
+      .design_check_death_var(death_var)
       intervention_tolerance_weeks <- .tte_tolerance_weeks(
         intervention_tolerance_weeks,
         "intervention_tolerance_weeks"
@@ -246,6 +265,7 @@ TTEDesign <- R6::R6Class(
       self$time_treatment_var <- time_treatment_var
       self$eligible_var <- eligible_var
       self$observed_var <- observed_var
+      self$death_var <- death_var
       self$intervention_tolerance_weeks <- intervention_tolerance_weeks
       self$comparator_tolerance_weeks <- comparator_tolerance_weeks
       self$admin_censor_var <- admin_censor_var
@@ -310,6 +330,11 @@ TTEDesign <- R6::R6Class(
           cat("  Observation: column", col, "\n")
         }
       }
+      if (is.null(self$death_var)) {
+        cat("  Death: not known (death_var is NULL)\n")
+      } else {
+        cat("  Death: column", self$death_var, "\n")
+      }
       cat(
         "  Arm tolerance:",
         self$intervention_tolerance_weeks,
@@ -373,6 +398,14 @@ TTEDesign <- R6::R6Class(
   }
   if (!is.null(eligible_var) && length(eligible_var) != 1) {
     stop("eligible_var must be length 1 or NULL", call. = FALSE)
+  }
+  return(invisible(NULL))
+}
+
+# The column that holds the week of death, or NULL.
+.design_check_death_var <- function(death_var) {
+  if (!is.null(death_var) && !.tte_observed_is_name(death_var)) {
+    stop("death_var must be one column name or NULL", call. = FALSE)
   }
   return(invisible(NULL))
 }

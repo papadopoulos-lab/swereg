@@ -78,7 +78,8 @@ skip_if_not_installed("qs2")
     follow_up = list(list(label = "1 year", weeks = 52L)),
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
-    admin_censoring_isoyearweek = "2020-52"
+    admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause"
   )
   if (identical(block, "global_inclusion")) {
     spec$inclusion_criteria$criteria <- list(entry)
@@ -121,7 +122,8 @@ skip_if_not_installed("qs2")
     is_isoyear = FALSE,
     rd_approach1_single = values,
     rd_age_continuous = 55,
-    osd_a = FALSE
+    osd_a = FALSE,
+    rd_death_any_cause = FALSE
   ))
 }
 

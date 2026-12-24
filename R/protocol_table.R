@@ -802,7 +802,7 @@
       ),
       .protocol_draw_stratum(ctx[["period_width"]]),
       "Comparator pairing: none, so no matched set exists and no later step conditions on one",
-      "Confounding adjustment: inverse probability weighting on the covariates taken at the recruiting week",
+      "Confounding adjustment: inverse probability weighting on the covariates taken at the recruiting week and on the enrollment period",
       paste0("Treatment variable: ", tx_label),
       paste0("Arm values: ", intervention, " versus ", comparator)
     ),
@@ -889,13 +889,15 @@
       c(
         paste0(
           "Treatment weights: stabilized inverse probability weights from a ",
-          "logistic model fitted on the baseline rows"
+          "logistic model with a term for the enrollment period, fitted on ",
+          "the baseline rows"
         ),
         paste0(
           "Censoring weights (per-protocol): inverse probability of ",
           "censoring weights from three models in each arm, one each for ",
           "loss to follow-up, protocol deviation and protocol deviation at ",
-          "time zero"
+          "time zero. The time-zero model also holds a term for the ",
+          "enrollment period"
         ),
         adjust,
         ctx$sparse_analysis,

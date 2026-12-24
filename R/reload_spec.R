@@ -194,12 +194,13 @@
 
 
 #' Classify the two criteria containers, the follow-up grid, the feasibility
-#' horizon, the rare_condition_rule and the two design keys.
+#' horizon, the rare_condition_rule, the two design keys and the death column.
 #'
 #' Each one decides who enters the study, or for how long swereg follows them.
 #' A cached result cannot be refreshed with a new value, so every change inside
-#' the seven blocks is structural. The design keys are `period_width` and
-#' `admin_censoring_isoyearweek`. `feasibility_follow_up_weeks` adds ETTs to
+#' the eight blocks is structural. The design keys are `period_width` and
+#' `admin_censoring_isoyearweek`. `death_var` decides which stops of follow-up
+#' are a competing death and which are loss. `feasibility_follow_up_weeks` adds ETTs to
 #' the grid and changes the s2 output. A changed `follow_up` can also add or
 #' remove a horizon-only ETT. That ETT is the next whole year of a follow-up
 #' that is not a whole number of years.
@@ -220,9 +221,10 @@
   if (!identical(a, b)) {
     ps("feasibility_follow_up_weeks", a, b)
   }
-  # The enrollment periods, the follow-up intervals and the administrative
-  # censoring of every cached result were computed against these two values.
-  for (k in c("period_width", "admin_censoring_isoyearweek")) {
+  # The enrollment periods, the follow-up intervals, the administrative
+  # censoring and the competing deaths of every cached result were computed
+  # against these three values.
+  for (k in c("period_width", "admin_censoring_isoyearweek", "death_var")) {
     if (!identical(old[[k]], new[[k]])) {
       ps(k, old[[k]], new[[k]])
     }
@@ -613,6 +615,7 @@
 .DS_TOP_LEVEL_BLOCKS <- c(
   "admin_censoring_isoyearweek",
   "confounders",
+  "death_var",
   "enrollments",
   "exclusion_criteria",
   "feasibility_follow_up_weeks",

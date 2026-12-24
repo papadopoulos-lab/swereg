@@ -54,7 +54,7 @@ four-week follow-up intervals span \verb{[0, 12)}. That is 12 person-weeks, and
 the intervals bill 4, 4 and 4. The inclusive convention bills 5, 5 and 5.
 
 Every \verb{weeks_to_*} column is a boundary on the same scale, counted from
-time zero at week 0. \code{weeks_to_event}, \code{weeks_to_protocol_deviation},
+time zero at week 0. \code{weeks_to_event}, \code{weeks_to_death}, \code{weeks_to_protocol_deviation},
 \code{weeks_to_loss}, \code{weeks_to_admin_end}, \code{weeks_to_record_end} and
 \code{weeks_to_observation_gap} each name the first week the person no longer
 contributes. A \code{weeks_to_record_end} of
@@ -71,8 +71,10 @@ One place adds a week, and it converts a calendar reading into a stop.
 week. The stop is one week later, because the person holds the whole of the
 administrative week.
 
-\code{tests/testthat/test-interval-convention.R} pins each of the five
-boundaries.
+\code{tests/testthat/test-interval-convention.R} pins \code{weeks_to_event},
+\code{weeks_to_protocol_deviation}, \code{weeks_to_loss}, \code{weeks_to_admin_end} and
+\code{weeks_to_record_end}. \code{tests/testthat/test-competing-death.R} pins
+\code{weeks_to_death}.
 }
 
 \examples{
@@ -1844,7 +1846,8 @@ re-enrollment for each outcome/follow-up combo.
   intervention_tolerance_weeks = 0L,
   comparator_tolerance_weeks = 0L,
   argset = list(),
-  feasibility_horizon = FALSE
+  feasibility_horizon = FALSE,
+  death_var = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -1877,6 +1880,11 @@ it. The spec key \code{feasibility_follow_up_weeks} adds these ETTs. The grid
 also adds one at the next whole year of a follow-up that is not a whole
 number of years. It adds none where the enrollment already has an ETT of
 that length. See \code{\link[=tteplan_read_spec]{tteplan_read_spec()}}.}
+      \item{\code{death_var}}{Character or NULL, the logical column that is \code{TRUE} in the
+week of death (default: NULL). Every ETT of one enrollment MUST have the
+same value.
+An enrollment without \code{observed_var} places a death by interval, and not
+by week. See \link{TTEDesign}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -1904,7 +1912,7 @@ that length. See \code{\link[=tteplan_read_spec]{tteplan_read_spec()}}.}
 \describe{
 \item{design}{A \link{TTEDesign} object with column mappings. It carries
 the observation encoding and both arm tolerances that the spec
-declared for this enrollment.}
+declared for this enrollment, and the death column of the spec.}
 \item{enrollment_id}{Character, the enrollment group ID}
 \item{age_range}{Numeric vector of length 2: c(min, max)}
 \item{n_threads}{Integer, number of data.table threads to use}

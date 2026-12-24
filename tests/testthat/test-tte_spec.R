@@ -63,6 +63,7 @@
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     exclusion_criteria = list(
       list(
         name = "Prior event A",
@@ -146,6 +147,7 @@
     isoyear = rep(c(2015L, 2015L, 2015L, 2015L, 2015L), 2),
     isoyearweek = rep(paste0("2015-0", 1:5), 2),
     rd_age_continuous = rep(c(55, 45), each = 5),
+    rd_death_any_cause = FALSE,
     diag_event_a = c(
       FALSE,
       FALSE,
@@ -244,7 +246,8 @@ test_that("tteplan_read_spec errors on missing required sections", {
     list(
       study = list(title = "X"),
       period_width = 4L,
-      admin_censoring_isoyearweek = "2025-01"
+      admin_censoring_isoyearweek = "2025-01",
+      death_var = "rd_death_any_cause"
     ),
     path
   )
@@ -1495,6 +1498,7 @@ test_that("print_spec_summary prints expected sections", {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",
@@ -1638,6 +1642,7 @@ test_that("print_spec_summary annotates matched code registry entries", {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",
@@ -1720,6 +1725,7 @@ test_that("print_spec_summary works without code_registry", {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",
@@ -1780,6 +1786,7 @@ test_that("print_spec_summary annotates computed confounder source_variable", {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",
@@ -1843,6 +1850,7 @@ test_that("print_spec_summary shows date and status from implementation", {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",
@@ -1928,6 +1936,7 @@ test_that("print_target_checklist shows attrition counts in Item 8", {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",
@@ -2026,6 +2035,7 @@ test_that("print_target_checklist shows placeholder when no enrollment_counts", 
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",

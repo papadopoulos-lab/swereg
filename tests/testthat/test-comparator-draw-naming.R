@@ -147,6 +147,7 @@ skip_if_not_installed("data.table")
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",
@@ -285,7 +286,7 @@ test_that("the generated protocol table names incidence density sampling and the
     fixed = TRUE
   )))
   expect_true(any(grepl(
-    "Confounding adjustment: inverse probability weighting on the covariates taken at the recruiting week",
+    "Confounding adjustment: inverse probability weighting on the covariates taken at the recruiting week and on the enrollment period",
     cells,
     fixed = TRUE
   )))

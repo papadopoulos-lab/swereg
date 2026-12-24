@@ -370,11 +370,12 @@ TTEEnrollment$set("public", "weight_summary", function() {
 #
 # Three censoring models, fitted in each stratum in the order the data imply.
 #
-# 1. Loss. Loss is observed at the end of a row, after its outcome, so the
-#    model fits on the rows without an event. An event row cannot be lost.
+# 1. Loss. Loss is observed at the end of a row, after its outcome and its
+#    death, and a row that ends in either cannot be lost. The model fits on
+#    the rows without an outcome and without a competing death.
 # 2. Deviation. A deviation is observed at the start of the next row, and a
-#    person who is lost cannot be seen to deviate. The model fits on the rows
-#    without an event that were not lost.
+#    person who is lost cannot be seen to deviate. The model fits on the
+#    rows of the loss model that were not lost.
 # 3. Time zero. A person-trial that is discordant in its first follow-up week
 #    stops at time zero and keeps no row. A logistic model of that deviation
 #    on the confounders at the recruiting week and the enrollment period fits
@@ -450,7 +451,7 @@ TTEEnrollment$set(
     # `working_data` holds only the columns this step reads, so the copy of a
     # wide panel costs a few columns. The fits read the two cause columns,
     # `person_weeks`, `tstart_var`, `period_id` and the confounders. The rest
-    # of this step reads `id_var`, `treatment_var`, `event` and
+    # of this step reads `id_var`, `treatment_var`, `event`, `event_death` and
     # `censor_loss`. `tstop_var` makes `person_weeks` when the panel lacks
     # it, and it is a key of the join that writes the weights back.
     # `period_id` stays only when the panel has it, because
@@ -465,6 +466,7 @@ TTEEnrollment$set(
         tstop_var,
         treatment_var,
         "event",
+        "event_death",
         "censor_loss",
         "censor_deviation",
         confounder_vars,
@@ -473,11 +475,10 @@ TTEEnrollment$set(
       )),
       names(self$data)
     )
-    working_data <- self$data[
-      !is.na(get(treatment_var)),
-      keep_cols,
-      with = FALSE
-    ]
+    # `i` and `j` read a column of the panel before a local object, so the
+    # index has a reserved name. The same holds for `.tte_from` below.
+    .tte_rows <- which(!is.na(self$data[[treatment_var]]))
+    working_data <- self$data[.tte_rows, keep_cols, with = FALSE]
 
     # The censoring models read the TIME-UPDATED confounder, and never the
     # entry-window snapshot. A missing value there makes `predict()` return
@@ -501,9 +502,11 @@ TTEEnrollment$set(
     # `person_weeks`, and a panel that arrives without it holds the same
     # quantity in its own interval.
     if (!"person_weeks" %in% names(working_data)) {
-      working_data[,
-        person_weeks := get(tstop_var) - get(tstart_var)
-      ]
+      data.table::set(
+        working_data,
+        j = "person_weeks",
+        value = working_data[[tstop_var]] - working_data[[tstart_var]]
+      )
     }
     # `log(0)` is `-Inf`, so a zero-width row MUST NOT enter the offset. It
     # holds no person-time, so nothing can censor it. A row outside the risk
@@ -511,7 +514,11 @@ TTEEnrollment$set(
     # keeps an uncensoring probability of exactly 1.
     has_time <- !is.na(working_data$person_weeks) &
       working_data$person_weeks > 0
-    no_event <- working_data$event == 0L
+    # A row that ends in the outcome or in a competing death is in neither
+    # risk set. Both models describe the persons who pass the row without
+    # either event.
+    no_event <- working_data[["event"]] == 0L &
+      working_data[["event_death"]] == 0L
     not_lost <- working_data$censor_loss == 0L
     q_cols <- c("q_den_loss", "q_num_loss", "q_den_dev", "q_num_dev")
     working_data[, (q_cols) := 1]
@@ -548,7 +555,7 @@ TTEEnrollment$set(
       .tte_rows <- which(is.na(arm) | tz_all[[treatment_var]] == arm)
       tz <- tz_all[.tte_rows]
 
-      # 1. Loss, on the rows without an event.
+      # 1. Loss, on the rows without an outcome or a competing death.
       rows <- which(in_stratum & has_time & no_event)
       loss <- .tte_ipcw_fit_cause(
         working_data[rows, fit_cols$loss, with = FALSE],
@@ -563,7 +570,7 @@ TTEEnrollment$set(
       data.table::set(working_data, rows, "q_den_loss", loss$q_denominator)
       data.table::set(working_data, rows, "q_num_loss", loss$q_numerator)
 
-      # 2. Deviation, on the rows without an event that were not lost.
+      # 2. Deviation, on those rows that were not lost.
       rows <- which(in_stratum & has_time & no_event & not_lost)
       dev <- .tte_ipcw_fit_cause(
         working_data[rows, fit_cols$deviation, with = FALSE],
@@ -644,9 +651,10 @@ TTEEnrollment$set(
     # shares its stop with the row before it, so a stop alone does not name one
     # row.
     join_on <- c(id_var, tstart_var, tstop_var)
+    .tte_from <- paste0("i.", out_cols)
     self$data[
       working_data,
-      (out_cols) := mget(paste0("i.", out_cols)),
+      (out_cols) := mget(.tte_from),
       on = join_on
     ]
 
@@ -707,7 +715,7 @@ TTEEnrollment$set(
 # Stops unless $s4_prepare_for_analysis() wrote the event and censoring
 # columns and the time-zero record.
 .s6_check_prepared <- function(enrollment) {
-  needed <- c("event", "censor_loss", "censor_deviation")
+  needed <- c("event", "event_death", "censor_loss", "censor_deviation")
   if (
     !all(needed %in% names(enrollment$data)) ||
       is.null(enrollment$time_zero_deviation)

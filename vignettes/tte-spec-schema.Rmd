@@ -151,6 +151,33 @@ specification. It does not compare the week with the skeleton.
 swereg does not read it. When the note states a week, keep it equal to
 `admin_censoring_isoyearweek`.
 
+# The death column
+
+Every specification MUST declare the flat top-level key `death_var`. It names
+one skeleton column that is `TRUE` in the week of death. The skeleton MUST keep
+the row of that week, because swereg finds no death in a week without a row.
+
+```yaml
+death_var: rd_death_any_cause
+```
+
+The column holds death from any cause. swereg reads a death in a week without
+the outcome as a competing event, and never as loss of observation.
+`vignette("tte-methodology")`, section 1.4, gives the order of two stops in one
+week.
+
+- `tteplan_read_spec()` stops on a specification without the key, or with a
+  value that is not one column name. The message shows the line to add.
+- `tteplan_check_spec()` reports the same message as one `death_var` row on
+  the path `$/death_var`.
+- `tteplan_validate_spec()` stops when the first skeleton file lacks the
+  column. It also stops when the column is not logical, or holds a missing
+  value outside the rows where `is_isoyear` is `TRUE`.
+- s1 checks each skeleton file in the same way, and the error names the file.
+
+`$reload_spec()` refuses a change of the key, because the stops of the stored
+panels depend on it. Rebuild the plan with s0 and re-run s1, then s2 and s3.
+
 # Open questions
 
 `open_questions` is optional. When present, it MUST be a list of positive

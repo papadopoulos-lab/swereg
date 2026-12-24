@@ -4,6 +4,8 @@
 
 utils::globalVariables(c(
   "weeks_to_event",
+  "weeks_to_death",
+  "event_death",
   ".protocol_deviated",
   "weeks_to_protocol_deviation",
   ".baseline_isoyearweek",
@@ -51,14 +53,25 @@ utils::globalVariables(c(
 #' record end at the same week is loss. A planned end at the same week is
 #' complete follow-up.
 #'
+#' A death stops follow-up under both estimands when the design names
+#' `death_var`. swereg compares the stops in exact weeks. When two are
+#' equal, the order is: the outcome, the death, the administrative or
+#' requested end, loss, deviation. A death that stops follow-up without
+#' the outcome is a competing event. The last row of that person-trial has
+#' `event_death` 1, `event` 0, `censor_loss` 0 and `censor_deviation` 0. A
+#' deviation stops at the start of its week, so a deviation in the week of
+#' death comes before the death. `event_death` is 0 on every row when
+#' `death_var` is NULL, and when the outcome is death from any cause.
+#'
 #' The per-protocol censoring weight `ipcw_pp` is the product of three
 #' factors. By default each is fitted in each arm.
 #' \itemize{
 #'   \item `ipcw_pp_loss` comes from a loss model fitted on the rows
-#'     without an outcome. Loss is observed after the outcome of a row.
+#'     without an outcome or a competing death. Loss is observed after both
+#'     events of a row.
 #'   \item `ipcw_pp_deviation` comes from a deviation model fitted on the
-#'     rows without an outcome that were not lost. A person who is not
-#'     observed cannot be seen to deviate.
+#'     rows without an outcome or a competing death that were not lost. A
+#'     person who is not observed cannot be seen to deviate.
 #'   \item `ipcw_pp_time_zero` comes from a logistic model of a deviation
 #'     at time zero on the confounders at the recruiting week and the
 #'     enrollment period. It is fitted
@@ -146,11 +159,20 @@ TTEEnrollment$set(
 
     design <- self$design
     data <- self$data
+    # A data.table expression reads a column of the panel before a local
+    # object of the same name. So no `i` and no `j` of this step reads a local
+    # name, apart from one with the reserved prefix `.tte_`. Every other value
+    # is computed outside the brackets and written with `set()`.
+    id_var <- design$id_var
+    tstart_var <- design$tstart_var
+    tstop_var <- design$tstop_var
 
     self$active_outcome <- outcome
 
-    # weeks_to_event, weeks_to_protocol_deviation and weeks_to_admin_end
+    # weeks_to_event, weeks_to_death, weeks_to_protocol_deviation and
+    # weeks_to_admin_end
     data <- .tte_s5_weeks_to_event(data, design, outcome)
+    data <- .tte_s5_weeks_to_death(data, design)
     data <- .tte_s5_weeks_to_deviation(data, design, estimand)
     data <- .tte_s5_weeks_to_admin_end(data, design)
 
@@ -164,15 +186,21 @@ TTEEnrollment$set(
     # end. Both are exact to the week. Neither is rounded to a follow-up
     # interval boundary, so a six-week requested follow-up stops at week six
     # and not at week eight.
-    data[,
-      .planned_end := pmin(
-        weeks_to_admin_end,
+    data.table::set(
+      data,
+      j = ".planned_end",
+      value = pmin(
+        data[["weeks_to_admin_end"]],
         effective_follow_up,
         na.rm = TRUE
       )
-    ]
+    )
 
-    data[, .max_tstop := max(get(design$tstop_var)), by = c(design$id_var)]
+    data[,
+      .max_tstop := max(.SD[[1L]]),
+      by = c(id_var),
+      .SDcols = tstop_var
+    ]
     # Boundary priority 2: the week the record stops at. `.max_tstop` is the
     # stop of the LAST follow-up interval, so it credits a record that ends
     # inside an interval with weeks the person was never observed for.
@@ -202,6 +230,7 @@ TTEEnrollment$set(
     # The deviation clips only when it comes strictly before every other
     # boundary. On a tie the other boundary labels the stop:
     # - an event at the same week counts, and the row is not censored;
+    # - a death at the same week is a competing event, for the same reason;
     # - a record end or a gap at the same week is loss, because a person
     #   who is not observed cannot be seen to deviate;
     # - a planned end at the same week is complete follow-up, because the
@@ -209,12 +238,22 @@ TTEEnrollment$set(
     data[, .deviation_clip := weeks_to_protocol_deviation]
     data[
       .deviation_clip >=
-        pmin(weeks_to_event, .planned_end, .record_end, na.rm = TRUE),
+        pmin(
+          weeks_to_event,
+          weeks_to_death,
+          .planned_end,
+          .record_end,
+          na.rm = TRUE
+        ),
       .deviation_clip := NA_integer_
     ]
+    # The death is in this minimum, so a record that ends at the death is
+    # not loss. The skeleton holds no week after a death, so the two are then
+    # the same number.
     data[,
       .first_planned_stop := pmin(
         weeks_to_event,
+        weeks_to_death,
         .deviation_clip,
         .planned_end,
         na.rm = TRUE
@@ -236,6 +275,7 @@ TTEEnrollment$set(
     data[,
       censor_week := pmin(
         weeks_to_event,
+        weeks_to_death,
         .deviation_clip,
         weeks_to_loss,
         .planned_end,
@@ -247,42 +287,51 @@ TTEEnrollment$set(
     # A row that opens at or after the boundary contributes no exposure, so
     # it is dropped. Every retained row then has `tstop > tstart`, and
     # `log(person_weeks)` is finite in every offset model.
-    data <- data[get(design$tstart_var) < censor_week | is.na(censor_week)]
+    .tte_rows <- which(
+      is.na(data[["censor_week"]]) |
+        data[[tstart_var]] < data[["censor_week"]]
+    )
+    data <- data[.tte_rows]
     new_tstop <- pmin(
-      data[[design$tstop_var]],
+      data[[tstop_var]],
       data[["censor_week"]],
       na.rm = TRUE
     )
-    storage.mode(new_tstop) <- storage.mode(data[[design$tstop_var]])
-    data.table::set(data, j = design$tstop_var, value = new_tstop)
-    data[,
-      person_weeks := get(design$tstop_var) - get(design$tstart_var)
-    ]
+    storage.mode(new_tstop) <- storage.mode(data[[tstop_var]])
+    data.table::set(data, j = tstop_var, value = new_tstop)
+    data.table::set(
+      data,
+      j = "person_weeks",
+      value = new_tstop - data[[tstart_var]]
+    )
 
     # event indicator
-    data[, event := as.integer(get(design$tstop_var) == weeks_to_event)]
-    data[is.na(event), event := 0L]
+    is_event <- (new_tstop == data[["weeks_to_event"]]) %in% TRUE
+    data.table::set(data, j = "event", value = as.integer(is_event))
+
+    # The competing event: a death that stops follow-up without the outcome.
+    # An outcome at the same week wins, so an all-cause death outcome leaves
+    # no competing death. A death after an earlier stop has no row here.
+    is_death <- !is_event & (new_tstop == data[["weeks_to_death"]]) %in% TRUE
+    data.table::set(data, j = "event_death", value = as.integer(is_death))
 
     # The censoring indicator of each cause. The tie rule above leaves
     # `.deviation_clip` NA when a record end or a gap falls on the same
     # week, and `weeks_to_loss` is then set. `is.na(weeks_to_loss)` states
     # that rule again here, so the two causes never mark the same row.
-    data[,
-      censor_loss := as.integer(
-        !is.na(weeks_to_loss) & get(design$tstop_var) == weeks_to_loss
-      )
-    ]
-    data[,
-      censor_deviation := as.integer(
-        !is.na(.deviation_clip) &
-          is.na(weeks_to_loss) &
-          get(design$tstop_var) == .deviation_clip
-      )
-    ]
+    is_loss <- (new_tstop == data[["weeks_to_loss"]]) %in% TRUE
+    is_deviation <- is.na(data[["weeks_to_loss"]]) &
+      (new_tstop == data[[".deviation_clip"]]) %in% TRUE
+    data.table::set(data, j = "censor_loss", value = as.integer(is_loss))
+    data.table::set(
+      data,
+      j = "censor_deviation",
+      value = as.integer(is_deviation)
+    )
     # An event row is never a censoring. `.deviation_clip` and
-    # `weeks_to_loss` above both stop strictly before the event, so no event
-    # row matches them. This line keeps the IPCW models from seeing a
-    # censoring where the trial ended in an event.
+    # `weeks_to_loss` above both stop strictly before the event and before
+    # the death, so no such row matches them. This line keeps the IPCW models
+    # from seeing a censoring where the trial ended in an event.
     data[event == 1L, `:=`(censor_loss = 0L, censor_deviation = 0L)]
     data[, censor_this_period := censor_loss + censor_deviation]
 
@@ -364,20 +413,68 @@ TTEEnrollment$set(
   # before this one did.
   exact_event_col <- paste0("weeks_to_event_", outcome)
   if (exact_event_col %in% names(data)) {
-    data[, weeks_to_event := as.integer(get(exact_event_col))]
+    data.table::set(
+      data,
+      j = "weeks_to_event",
+      value = as.integer(data[[exact_event_col]])
+    )
   } else {
+    id_var <- design$id_var
     data[,
       weeks_to_event := {
-        event_rows <- which(get(outcome) == 1)
+        event_rows <- which(.SD[[1L]] == 1)
         if (length(event_rows) > 0) {
-          min(get(design$tstop_var)[event_rows])
+          min(.SD[[2L]][event_rows])
         } else {
           NA_integer_
         }
       },
-      by = c(design$id_var)
+      by = c(id_var),
+      .SDcols = c(outcome, design$tstop_var)
     ]
   }
+  return(data)
+}
+
+# The column `weeks_to_death`, the exclusive stop of the week of death of each
+# person-trial. It is NA for every person-trial when the design names no
+# `death_var`, because no death is then known.
+.tte_s5_weeks_to_death <- function(data, design) {
+  tt_id <- tt_stop <- NULL # nolint
+  death_col <- design$death_var
+  if (is.null(death_col)) {
+    data.table::set(data, j = "weeks_to_death", value = NA_integer_)
+    return(data)
+  }
+  # `enroll()` writes the exact week.
+  if ("weeks_to_death" %in% names(data)) {
+    return(data)
+  }
+  if (!death_col %in% names(data)) {
+    stop(
+      "The design names the death column '",
+      death_col,
+      "', and the panel holds neither `weeks_to_death` nor that column.",
+      call. = FALSE
+    )
+  }
+  # A panel without the weekly boundary. The death takes the stop of its
+  # follow-up interval, as `.tte_s5_weeks_to_event()` places the outcome.
+  ids <- data[[design$id_var]]
+  died <- which(data[[death_col]] == 1)
+  if (length(died) == 0L) {
+    data.table::set(data, j = "weeks_to_death", value = NA_integer_)
+    return(data)
+  }
+  first <- data.table::data.table(
+    tt_id = ids[died],
+    tt_stop = data[[design$tstop_var]][died]
+  )[, list(tt_stop = min(tt_stop)), by = tt_id]
+  data.table::set(
+    data,
+    j = "weeks_to_death",
+    value = as.integer(first$tt_stop[match(ids, first$tt_id)])
+  )
   return(data)
 }
 
@@ -407,24 +504,28 @@ TTEEnrollment$set(
       # exists. It stays here for a caller who hands in trial data
       # directly. It stops at the start of the first discordant interval,
       # the left edge, as the weekly read does.
-      data[,
-        .protocol_deviated := data.table::fcase(
-          get(design$treatment_var) == TRUE & (get(design$time_treatment_var) == FALSE | is.na(get(design$time_treatment_var))) ,
-          TRUE                                                                                                                  ,
-          get(design$treatment_var) == FALSE & (get(design$time_treatment_var) == TRUE | is.na(get(design$time_treatment_var))) ,
-          TRUE                                                                                                                  ,
+      assigned <- data[[design$treatment_var]]
+      current <- data[[design$time_treatment_var]]
+      data.table::set(
+        data,
+        j = ".protocol_deviated",
+        value = data.table::fcase(
+          assigned == TRUE & (current == FALSE | is.na(current)) , TRUE ,
+          assigned == FALSE & (current == TRUE | is.na(current)) , TRUE ,
           default = FALSE
         )
-      ]
+      )
+      id_var <- design$id_var
       data[,
         weeks_to_protocol_deviation := {
           if (any(.protocol_deviated)) {
-            min(get(design$tstart_var)[.protocol_deviated])
+            min(.SD[[1L]][.protocol_deviated])
           } else {
             NA_integer_
           }
         },
-        by = c(design$id_var)
+        by = c(id_var),
+        .SDcols = design$tstart_var
       ]
     }
   }
@@ -444,17 +545,24 @@ TTEEnrollment$set(
     study_end_date <- cstime::isoyearweek_to_last_date(
       design$admin_censor_isoyearweek
     )
+    id_var <- design$id_var
     data[,
-      .baseline_isoyearweek := isoyearweek[get(design$tstart_var) == 0][1],
-      by = c(design$id_var)
+      .baseline_isoyearweek := isoyearweek[.SD[[1L]] == 0][1],
+      by = c(id_var),
+      .SDcols = design$tstart_var
     ]
-    data[,
-      weeks_to_admin_end := as.integer(difftime(
+    baseline_date <- cstime::isoyearweek_to_last_date(
+      data[[".baseline_isoyearweek"]]
+    )
+    data.table::set(
+      data,
+      j = "weeks_to_admin_end",
+      value = as.integer(difftime(
         study_end_date,
-        cstime::isoyearweek_to_last_date(.baseline_isoyearweek),
+        baseline_date,
         units = "weeks"
       ))
-    ]
+    )
     data[, .baseline_isoyearweek := NULL]
 
     # `difftime()` measures last date to last date, so it counts the whole
@@ -467,10 +575,9 @@ TTEEnrollment$set(
     # trial that enters two weeks before it keeps those two weeks instead of
     # losing them. Only a trial that enters at or after the administrative
     # week now has nothing to contribute.
-    n_dropped <- data[
-      weeks_to_admin_end <= 0L,
-      uniqueN(get(design$id_var))
-    ]
+    n_dropped <- data.table::uniqueN(
+      data[[id_var]][which(data[["weeks_to_admin_end"]] <= 0L)]
+    )
     if (n_dropped > 0) {
       warning(
         n_dropped,

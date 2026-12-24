@@ -20,7 +20,9 @@ utils::globalVariables(c(
   "weeks_to_protocol_deviation",
   "i.weeks_to_protocol_deviation",
   "weeks_to_record_end",
-  "i.weeks_to_record_end"
+  "i.weeks_to_record_end",
+  "weeks_to_death",
+  "i.weeks_to_death"
 ))
 
 #' @include r6_tteenrollment.R
@@ -45,6 +47,7 @@ TTEEnrollment$set(
 
     design <- self$design
     data <- self$data
+    .tte_check_death_column(design, data)
     person_id_col <- design$person_id_var
     treatment_col <- design$treatment_var
     eligible_col <- design$eligible_var
@@ -170,6 +173,17 @@ TTEEnrollment$set(
       n_follow_up_intervals = n_follow_up_intervals
     )
 
+    # ---- Death boundary ---- The week of death, on the same scale and from
+    # the same weekly rows as the outcome above.
+    death_dt <- .tte_death_boundary(
+      entry_dt = entry_dt,
+      data_enrolled = data_enrolled,
+      design = design,
+      person_id_col = person_id_col,
+      id_var = id_var,
+      n_follow_up_intervals = n_follow_up_intervals
+    )
+
     # ---- Phase D: Panel expansion, one row per follow-up interval ----
     panel <- .tte_enroll_expand(
       entry_dt = entry_dt,
@@ -192,6 +206,7 @@ TTEEnrollment$set(
       gap_dt = gap_dt,
       record_end_dt = record_end_dt,
       event_dt = event_dt,
+      death_dt = death_dt,
       id_var = id_var
     )
 
@@ -393,8 +408,11 @@ TTEEnrollment$set(
     # `%in%` for selecting enrolled persons from a multi-million-row
     # panel: O(M log N) vs O(N + M) hash, but more importantly avoids
     # the temporary hash allocation that drives GC pressure here.
+    # `i`, `j` and a bare `by` read a column before a local object, so every
+    # local that they need has a reserved name.
+    .tte_ids <- unique(enrolled_person_ids)
     data_enrolled <- data[
-      .(unique(enrolled_person_ids)),
+      .(.tte_ids),
       on = person_id_col,
       nomatch = NULL
     ]
@@ -419,7 +437,16 @@ TTEEnrollment$set(
     )
   }
 
-  collapse_max_cols <- intersect(design$outcome_vars, names(data_enrolled))
+  # Without `observed_var` no boundary comes from the weekly rows. The panel
+  # then keeps the outcome and the death of each follow-up interval, and
+  # `s5_prepare_outcome()` reads both from there.
+  collapse_max_cols <- intersect(
+    unique(c(
+      design$outcome_vars,
+      if (is.null(design$observed_var)) design$death_var
+    )),
+    names(data_enrolled)
+  )
 
   # Aggregate within each (person_id, period_id) — single pass.
   # setkeyv sorts in place AND marks the key, replacing the previous
@@ -459,10 +486,8 @@ TTEEnrollment$set(
     )
   }
 
-  interval_data <- data_enrolled[,
-    eval(as.call(c(quote(list), agg_exprs))),
-    by = by_cols
-  ]
+  .tte_agg <- as.call(c(quote(list), agg_exprs))
+  interval_data <- data_enrolled[, eval(.tte_agg), by = c(by_cols)]
 
   return(list(data_enrolled = data_enrolled, interval_data = interval_data))
 }
@@ -520,9 +545,10 @@ TTEEnrollment$set(
       )
     }
     if (nrow(panel) > 0L) {
+      .tte_from <- paste0("i.", ecols)
       panel[
         entry_snapshot,
-        (ecols) := mget(paste0("i.", ecols)),
+        (ecols) := mget(.tte_from),
         on = id_var
       ]
     }
@@ -555,11 +581,12 @@ TTEEnrollment$set(
   panel[, baseline_tx := NULL]
 
   # trial_week: 0-indexed offset of the follow-up interval from time zero
-  panel[, trial_week := (seq_len(.N) - 1L) * period_width, by = c(id_var)]
+  .tte_width <- period_width
+  panel[, trial_week := (seq_len(.N) - 1L) * .tte_width, by = c(id_var)]
 
   # tstart/tstop in week units
   panel[, tstart := trial_week]
-  panel[, tstop := trial_week + period_width]
+  panel[, tstop := trial_week + .tte_width]
   # Person-time is the width of the row, and never the number of source
   # weeks the follow-up interval collapsed. `s5_prepare_outcome()` clips the
   # terminal row at the boundary and recomputes this column from the clipped
@@ -569,13 +596,14 @@ TTEEnrollment$set(
   return(panel)
 }
 
-# The four boundary columns of each person-trial, joined onto the panel.
+# The boundary columns of each person-trial, joined onto the panel.
 .tte_enroll_write_boundaries <- function(
   panel,
   deviation_dt,
   gap_dt,
   record_end_dt,
   event_dt,
+  death_dt,
   id_var
 ) {
   # The boundary travels as one integer per person-trial.
@@ -616,9 +644,21 @@ TTEEnrollment$set(
       data.table::set(panel, j = ev_col, value = NA_integer_)
     }
     if (nrow(panel) > 0L) {
+      .tte_from <- paste0("i.", ev_cols)
       panel[
         event_dt,
-        (ev_cols) := mget(paste0("i.", ev_cols)),
+        (ev_cols) := mget(.tte_from),
+        on = id_var
+      ]
+    }
+  }
+
+  if (!is.null(death_dt)) {
+    data.table::set(panel, j = "weeks_to_death", value = NA_integer_)
+    if (nrow(panel) > 0L) {
+      panel[
+        death_dt,
+        weeks_to_death := i.weeks_to_death,
         on = id_var
       ]
     }

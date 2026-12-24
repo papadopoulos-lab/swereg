@@ -105,7 +105,7 @@ four-week follow-up intervals span \verb{[0, 12)}. That is 12 person-weeks, and
 the intervals bill 4, 4 and 4. The inclusive convention bills 5, 5 and 5.
 
 Every \verb{weeks_to_*} column is a boundary on the same scale, counted from
-time zero at week 0. \code{weeks_to_event}, \code{weeks_to_protocol_deviation},
+time zero at week 0. \code{weeks_to_event}, \code{weeks_to_death}, \code{weeks_to_protocol_deviation},
 \code{weeks_to_loss}, \code{weeks_to_admin_end}, \code{weeks_to_record_end} and
 \code{weeks_to_observation_gap} each name the first week the person no longer
 contributes. A \code{weeks_to_record_end} of
@@ -122,8 +122,10 @@ One place adds a week, and it converts a calendar reading into a stop.
 week. The stop is one week later, because the person holds the whole of the
 administrative week.
 
-\code{tests/testthat/test-interval-convention.R} pins each of the five
-boundaries.
+\code{tests/testthat/test-interval-convention.R} pins \code{weeks_to_event},
+\code{weeks_to_protocol_deviation}, \code{weeks_to_loss}, \code{weeks_to_admin_end} and
+\code{weeks_to_record_end}. \code{tests/testthat/test-competing-death.R} pins
+\code{weeks_to_death}.
 }
 
 \examples{
@@ -314,7 +316,8 @@ column \code{enrollment_period_id}. Schema 6 names the calendar period of
 each row \code{period_id}. Schema 7 carries the rare-condition rule. In
 schema 8, an outcome excludes a candidate person-trial only when it
 falls inside the enrollment period. In schema 9, the treatment model and the
-time-zero deviation model hold a term for the enrollment period.
+time-zero deviation model hold a term for the enrollment period, and
+\code{weeks_to_death} holds the week of death when the design names \code{death_var}.
 \code{\link[=qs2_read]{qs2_read()}} refuses every enrollment below schema 9 before this check
 runs. The check refuses the same objects.
   }
@@ -354,6 +357,12 @@ runs. The check refuses the same objects.
       \item{\code{pretty}}{Logical, default FALSE. If TRUE, prints formatted output.}
     }
     \if{html}{\out{</div>}}
+  }
+  \subsection{Details}{
+    After \verb{$s4_prepare_for_analysis()}, the list also counts, for each
+arm, the person-trials that stopped at a competing death and at loss of
+observation. The deaths are \code{NA} when the design names no \code{death_var},
+because no death is then known. All four counts are \code{NA} before that step.
   }
   \subsection{Returns}{
     If \code{pretty = FALSE}, a list with summary stats. If TRUE, prints
@@ -865,14 +874,25 @@ before the deviation counts, and the row is not censored. A gap or a
 record end at the same week is loss. A planned end at the same week is
 complete follow-up.
 
+A death stops follow-up under both estimands when the design names
+\code{death_var}. swereg compares the stops in exact weeks. When two are
+equal, the order is: the outcome, the death, the administrative or
+requested end, loss, deviation. A death that stops follow-up without
+the outcome is a competing event. The last row of that person-trial has
+\code{event_death} 1, \code{event} 0, \code{censor_loss} 0 and \code{censor_deviation} 0. A
+deviation stops at the start of its week, so a deviation in the week of
+death comes before the death. \code{event_death} is 0 on every row when
+\code{death_var} is NULL, and when the outcome is death from any cause.
+
 The per-protocol censoring weight \code{ipcw_pp} is the product of three
 factors. By default each is fitted in each arm.
 \itemize{
 \item \code{ipcw_pp_loss} comes from a loss model fitted on the rows
-without an outcome. Loss is observed after the outcome of a row.
+without an outcome or a competing death. Loss is observed after both
+events of a row.
 \item \code{ipcw_pp_deviation} comes from a deviation model fitted on the
-rows without an outcome that were not lost. A person who is not
-observed cannot be seen to deviate.
+rows without an outcome or a competing death that were not lost. A
+person who is not observed cannot be seen to deviate.
 \item \code{ipcw_pp_time_zero} comes from a logistic model of a deviation
 at time zero on the confounders at the recruiting week and the
 enrollment period. It is fitted

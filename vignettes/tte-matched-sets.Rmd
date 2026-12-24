@@ -81,6 +81,7 @@ for (p in 1:4) {
 }
 sk[, rd_age_continuous := 50 + id / 2]
 sk[, osd_a := rbinom(.N, 1L, 0.005)]
+sk[, rd_death_any_cause := FALSE]
 sk[, week := NULL]
 setkey(sk, id, isoyearweek)
 ```
@@ -175,6 +176,7 @@ write_spec <- function(path) {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2019-52",
+    death_var = "rd_death_any_cause",
     enrollments = list(list(
       id = "01",
       name = "Treated vs control",

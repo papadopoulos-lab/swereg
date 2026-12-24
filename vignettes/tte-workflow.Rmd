@@ -269,6 +269,7 @@ follow_up:
 min_expected_events_per_arm_per_year: 5    # number >= 0
 period_width: 4                            # weeks per enrollment period
 admin_censoring_isoyearweek: "2025-01"     # last ISO week of follow-up
+death_var: rd_death_any_cause              # TRUE in the week of death
 
 enrollments:
   - id: "01"
@@ -337,6 +338,14 @@ data.
 To migrate an existing spec, copy it to a new version and add
 `observed_var` to every enrollment. Never edit a released spec version. That
 version is the record of what produced a run.
+
+### The death column
+
+`death_var` names the logical skeleton column that is `TRUE` in the week of
+death. swereg then counts a death without the outcome as a competing event,
+and not as loss of observation. The key is required.
+`tteplan_validate_spec()` checks the column against the first skeleton file,
+and s1 checks it against every file.
 
 ### Anatomy of an exclusion criterion
 
@@ -417,7 +426,8 @@ worker subprocess that:
 7. Carries the last observed confounder value forward through
    follow-up via `$s1b_fill_followup_confounders()`.
 8. Fits the baseline IPW model (stabilized logistic regression of
-   treatment on confounders) via `$s2_ipw()`.
+   treatment on the confounders and the enrollment period) via
+   `$s2_ipw()`.
 9. Truncates extreme weights at 1/99 percentiles via
    `$s3_truncate_weights()`.
 10. Saves the result as `file_imp` (`{prefix}_imp_{enrollment_id}.qs2`).

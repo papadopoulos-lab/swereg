@@ -163,6 +163,7 @@ spr_spec_list <- function(rule = NULL, project_prefix = "sprtest") {
     period_width = 4L,
     # The last week of `spr_skeleton()`, whose `date_max` is 2019-06-30.
     admin_censoring_isoyearweek = "2019-26",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       spr_enrollment("01", age_max = 80, seed = 1L),
       spr_enrollment("02", age_max = 55, seed = 2L)

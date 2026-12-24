@@ -44,7 +44,8 @@ TTEEnrollment$set(
 #' each row `period_id`. Schema 7 carries the rare-condition rule. In
 #' schema 8, an outcome excludes a candidate person-trial only when it
 #' falls inside the enrollment period. In schema 9, the treatment model and the
-#' time-zero deviation model hold a term for the enrollment period.
+#' time-zero deviation model hold a term for the enrollment period, and
+#' `weeks_to_death` holds the week of death when the design names `death_var`.
 #' [qs2_read()] refuses every enrollment below schema 9 before this check
 #' runs. The check refuses the same objects.
 #' @return `invisible(TRUE)` when the versions match. It stops otherwise.
@@ -84,6 +85,10 @@ TTEEnrollment$set(
 )
 
 #' @description Summarize trial data statistics.
+#' @details After `$s4_prepare_for_analysis()`, the list also counts, for each
+#' arm, the person-trials that stopped at a competing death and at loss of
+#' observation. The deaths are `NA` when the design names no `death_var`,
+#' because no death is then known. All four counts are `NA` before that step.
 #' @param pretty Logical, default FALSE. If TRUE, prints formatted output.
 #' @return If `pretty = FALSE`, a list with summary stats. If TRUE, prints
 #'   formatted output and invisibly returns the list.
@@ -114,12 +119,23 @@ TTEEnrollment$set(
 
     size_mb <- as.numeric(utils::object.size(data)) / 1e6
 
+    deaths <- .tte_stops_by_arm(
+      data,
+      design,
+      if (!is.null(design$death_var)) "event_death"
+    )
+    losses <- .tte_stops_by_arm(data, design, "censor_loss")
+
     result <- list(
       n_rows = n_rows,
       person_weeks = person_weeks,
       n_trials = n_trials,
       n_individuals = n_individuals,
       n_events = n_events,
+      n_competing_deaths_intervention = deaths[["intervention"]],
+      n_competing_deaths_comparator = deaths[["comparator"]],
+      n_losses_intervention = losses[["intervention"]],
+      n_losses_comparator = losses[["comparator"]],
       size_mb = size_mb
     )
 
@@ -141,7 +157,12 @@ TTEEnrollment$set(
       if (!is.na(n_events)) {
         parts <- c(parts, paste(format(n_events, big.mark = ","), "events"))
       }
-      parts <- c(parts, paste(round(size_mb, 1), "MB"))
+      parts <- c(
+        parts,
+        .tte_stops_by_arm_text(deaths, "competing deaths"),
+        .tte_stops_by_arm_text(losses, "losses"),
+        paste(round(size_mb, 1), "MB")
+      )
       cat(paste(parts, collapse = ", "), "\n")
       return(invisible(result))
     } else {
@@ -149,6 +170,49 @@ TTEEnrollment$set(
     }
   }
 )
+
+#' Count the rows that one cause stops, in each arm
+#'
+#' At most one row of a person-trial carries the indicator, so the count is a
+#' count of person-trials.
+#'
+#' @param data The panel.
+#' @param design The [TTEDesign].
+#' @param indicator Character(1), a 0/1 column, or `NULL`.
+#' @return A list of two integers, `intervention` and `comparator`. Both are
+#'   `NA` when `indicator` is `NULL` or the panel lacks it.
+#' @noRd
+.tte_stops_by_arm <- function(data, design, indicator) {
+  if (is.null(indicator) || !indicator %in% names(data)) {
+    return(list(intervention = NA_integer_, comparator = NA_integer_))
+  }
+  arm <- data[[design$treatment_var]]
+  stopped <- data[[indicator]] %in% 1L
+  return(list(
+    intervention = sum(stopped & arm %in% TRUE),
+    comparator = sum(stopped & arm %in% FALSE)
+  ))
+}
+
+#' The text of one count per arm, for the printed summary
+#'
+#' @param counts The list of `.tte_stops_by_arm()`.
+#' @param label Character(1), what the counts count.
+#' @return A string, or `NULL` when the counts are `NA`.
+#' @noRd
+.tte_stops_by_arm_text <- function(counts, label) {
+  if (is.na(counts$intervention)) {
+    return(NULL)
+  }
+  return(paste0(
+    format(counts$intervention, big.mark = ","),
+    " + ",
+    format(counts$comparator, big.mark = ","),
+    " ",
+    label,
+    " (intervention + comparator)"
+  ))
+}
 
 #' @description Generate baseline characteristics table.
 #'

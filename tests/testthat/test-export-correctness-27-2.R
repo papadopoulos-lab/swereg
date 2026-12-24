@@ -61,7 +61,8 @@ ec_plan <- function() {
     # The writers stop on a result without one.
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
-    admin_censoring_isoyearweek = "2020-52"
+    admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause"
   )
   one <- function(eid, enr) {
     rt <- data.table::data.table(

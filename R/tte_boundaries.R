@@ -296,6 +296,82 @@
 }
 
 
+#' Mark the person-weeks that the week boundaries read as observed
+#'
+#' A row counts when `design$observed_var` marks it as observed. The
+#' `row_presence` sentinel marks every row.
+#'
+#' With `design$death_var`, the week of a recorded death counts too. A study
+#' can mark that week as not observed, because the person did not live through
+#' it. When observation stopped in an earlier week, that week is then a gap
+#' before the death, and `.tte_observation_gap_boundary()` stops follow-up
+#' there as loss.
+#'
+#' `.tte_deviation_observed_weeks()` does not use this function. swereg reads
+#' no treatment in a week that `observed_var` marks as not observed, so such a
+#' week of death is never a deviation.
+#'
+#' @param data_enrolled,design As for `.tte_record_end_boundary()`.
+#' @param week_index Integer, the 0-based week index of each row.
+#' @return A logical vector with one element per row, never `NA`.
+#' @noRd
+.tte_boundary_observed <- function(data_enrolled, design, week_index) {
+  has_week <- !is.na(week_index)
+  observed_col <- .tte_observed_column(design$observed_var)
+  if (is.null(observed_col)) {
+    return(has_week)
+  }
+  observed <- has_week & .tte_is_true(data_enrolled[[observed_col]])
+  if (!is.null(design$death_var)) {
+    observed <- observed |
+      (has_week & .tte_is_true(data_enrolled[[design$death_var]]))
+  }
+  return(observed)
+}
+
+
+#' The exclusive stop of the first marked week at or after time zero
+#'
+#' `.tte_event_boundary()` and `.tte_death_boundary()` both read their week
+#' here, so an outcome and a death in one week give the same number.
+#'
+#' A week is a half-open interval, so a mark in week `u` stops at `u + 1`. A
+#' stop past the last follow-up interval reads `NA`. A mark in the last week
+#' of follow-up gives `span`, and it is kept.
+#'
+#' @param mark_pid,mark_week The person and the 0-based week index of each
+#'   marked person-week. A duplicated person-week gives one stop.
+#' @param entry_pid,lm_week The person and the 0-based time-zero week of each
+#'   person-trial.
+#' @param span Integer, the weeks of follow-up that the panel holds.
+#' @return An integer vector with one element per person-trial, `NA` where no
+#'   mark falls inside follow-up.
+#' @noRd
+.tte_first_mark_stop <- function(
+  mark_pid,
+  mark_week,
+  entry_pid,
+  lm_week,
+  span
+) {
+  mk_hit <- mk_week <- NULL # nolint
+  if (length(mark_pid) == 0L) {
+    return(rep(NA_integer_, length(entry_pid)))
+  }
+  marks <- unique(data.table::data.table(
+    mk_pid = mark_pid,
+    mk_week = mark_week
+  ))
+  data.table::setkeyv(marks, c("mk_pid", "mk_week"))
+  marks[, mk_hit := mk_week]
+  query <- data.table::data.table(mk_pid = entry_pid, mk_week = lm_week)
+  hit <- marks[query, on = c("mk_pid", "mk_week"), roll = -Inf, mk_hit]
+  weeks <- as.integer((hit + 1L) - lm_week)
+  weeks[!is.na(weeks) & weeks > span] <- NA_integer_
+  return(weeks)
+}
+
+
 #' Place the observation-gap boundary of every enrolled person-trial.
 #'
 #' The boundary is the first absent week after time zero, counted from time
@@ -333,12 +409,8 @@
   period_width <- as.integer(design$period_width)
   span <- as.integer(n_follow_up_intervals) * period_width
 
-  observed_col <- .tte_observed_column(design$observed_var)
   week_index <- .tte_week_index0(data_enrolled[["isoyearweek"]])
-  keep <- !is.na(week_index)
-  if (!is.null(observed_col)) {
-    keep <- keep & .tte_is_true(data_enrolled[[observed_col]])
-  }
+  keep <- .tte_boundary_observed(data_enrolled, design, week_index)
 
   lm_week <- (as.integer(entry_dt[["enrollment_period_id"]]) + 1L) *
     period_width
@@ -415,7 +487,8 @@
     return(FALSE)
   }
   return(
-    "enroll" %in% steps_completed &&
+    "enroll" %in%
+      steps_completed &&
       !is.null(design$observed_var) &&
       nrow(data) > 0L &&
       !"weeks_to_observation_gap" %in% names(data)
@@ -526,12 +599,8 @@
   period_width <- as.integer(design$period_width)
   span <- as.integer(n_follow_up_intervals) * period_width
 
-  observed_col <- .tte_observed_column(design$observed_var)
   week_index <- .tte_week_index0(data_enrolled[["isoyearweek"]])
-  keep <- !is.na(week_index)
-  if (!is.null(observed_col)) {
-    keep <- keep & .tte_is_true(data_enrolled[[observed_col]])
-  }
+  keep <- .tte_boundary_observed(data_enrolled, design, week_index)
   if (!any(keep)) {
     return(NULL)
   }
@@ -605,8 +674,6 @@
   id_var,
   n_follow_up_intervals
 ) {
-  ev_pid <- ev_week <- ev_hit <- q_week <- NULL # nolint
-
   # The same gate as `.tte_deviation_boundary()` and
   # `.tte_record_end_boundary()`. Without an observation encoding swereg
   # cannot say whether a week without the outcome was observed at all, and the
@@ -628,12 +695,8 @@
   period_width <- as.integer(design$period_width)
   span <- as.integer(n_follow_up_intervals) * period_width
 
-  observed_col <- .tte_observed_column(design$observed_var)
   week_index <- .tte_week_index0(data_enrolled[["isoyearweek"]])
-  keep <- !is.na(week_index)
-  if (!is.null(observed_col)) {
-    keep <- keep & .tte_is_true(data_enrolled[[observed_col]])
-  }
+  keep <- .tte_boundary_observed(data_enrolled, design, week_index)
   if (!any(keep)) {
     return(NULL)
   }
@@ -642,39 +705,139 @@
   week_kept <- week_index[keep]
   lm_week <- (as.integer(entry_dt[["enrollment_period_id"]]) + 1L) *
     period_width
-  q <- data.table::data.table(
-    ev_pid = entry_dt[[".tte_person_id"]],
-    q_week = lm_week
-  )
 
   out <- data.table::data.table(seq_len(nrow(entry_dt)))
   data.table::set(out, j = 1L, value = entry_dt[[id_var]])
   data.table::setnames(out, 1L, id_var)
 
   for (col in outcome_cols) {
-    weeks <- rep(NA_integer_, nrow(entry_dt))
     hit_rows <- .tte_is_true(data_enrolled[[col]][keep])
-    if (any(hit_rows)) {
-      # The first outcome week at or after the landmark. A duplicated
-      # person-week would return two rows for one person-trial.
-      ew <- unique(data.table::data.table(
-        ev_pid = pid_kept[hit_rows],
-        ev_week = week_kept[hit_rows]
-      ))
-      data.table::setkeyv(ew, c("ev_pid", "ev_week"))
-      ew[, ev_hit := ev_week]
-      hit <- ew[q, on = c("ev_pid", ev_week = "q_week"), roll = -Inf, ev_hit]
-      # A week is a half-open interval, so an outcome in week `u` stops at
-      # `u + 1`.
-      weeks <- (hit + 1L) - lm_week
-      weeks[!is.na(weeks) & weeks > span] <- NA_integer_
-    }
     data.table::set(
       out,
       j = paste0("weeks_to_event_", col),
-      value = as.integer(weeks)
+      value = .tte_first_mark_stop(
+        mark_pid = pid_kept[hit_rows],
+        mark_week = week_kept[hit_rows],
+        entry_pid = entry_dt[[".tte_person_id"]],
+        lm_week = lm_week,
+        span = span
+      )
     )
   }
   data.table::setkeyv(out, id_var)
   return(out[])
+}
+
+
+#' Place the death boundary of every enrolled person-trial.
+#'
+#' The boundary is the exclusive stop of the week of death, counted from time
+#' zero. `.tte_first_mark_stop()` places it, as it places an outcome, so a
+#' death in the last week of follow-up is kept. The function reads the first
+#' week at or after time zero in which `design$death_var` is `TRUE`.
+#'
+#' The function reads no outcome. `s5_prepare_outcome()` compares the two
+#' boundaries for the outcome it prepares.
+#'
+#' @inheritParams .tte_record_end_boundary
+#' @return A data.table keyed by `id_var`, with one integer column
+#'   `weeks_to_death`. `NULL` when the design names no `death_var`, and when
+#'   it cannot support the weekly read.
+#' @noRd
+.tte_death_boundary <- function(
+  entry_dt,
+  data_enrolled,
+  design,
+  person_id_col,
+  id_var,
+  n_follow_up_intervals
+) {
+  death_col <- design$death_var
+  # The same gate as `.tte_event_boundary()`. Both boundaries MUST come from
+  # the weekly sequence, or both from the collapsed intervals.
+  if (
+    is.null(death_col) ||
+      is.null(design$observed_var) ||
+      !"isoyearweek" %in% names(data_enrolled) ||
+      nrow(entry_dt) == 0L
+  ) {
+    return(NULL)
+  }
+
+  period_width <- as.integer(design$period_width)
+  week_index <- .tte_week_index0(data_enrolled[["isoyearweek"]])
+  died <- .tte_boundary_observed(data_enrolled, design, week_index) &
+    .tte_is_true(data_enrolled[[death_col]])
+  weeks <- .tte_first_mark_stop(
+    mark_pid = data_enrolled[[person_id_col]][died],
+    mark_week = week_index[died],
+    entry_pid = entry_dt[[".tte_person_id"]],
+    lm_week = (as.integer(entry_dt[["enrollment_period_id"]]) + 1L) *
+      period_width,
+    span = as.integer(n_follow_up_intervals) * period_width
+  )
+
+  out <- data.table::data.table(weeks_to_death = weeks)
+  data.table::set(out, j = id_var, value = entry_dt[[id_var]])
+  data.table::setkeyv(out, id_var)
+  return(out[])
+}
+
+
+#' Stop unless the person-week data hold the death column of the design
+#'
+#' @param design A [TTEDesign].
+#' @param data The person-week data.
+#' @return `invisible(NULL)`.
+#' @noRd
+.tte_check_death_column <- function(design, data) {
+  problem <- .tte_death_column_problem(data, design$death_var)
+  if (length(problem) > 0L) {
+    stop("Enrollment cannot read death: ", problem, ".", call. = FALSE)
+  }
+  return(invisible(NULL))
+}
+
+
+#' State what is wrong with a death column
+#'
+#' [tteplan_validate_spec()], the s1a worker and `enroll()` all call it.
+#'
+#' @param data A person-week data.table.
+#' @param death_var Character(1), the name of the column, or `NULL`.
+#' @return A string that names the column when it is absent, is not logical,
+#'   or holds a missing value in a row where `is_isoyear` is not `TRUE`.
+#'   Otherwise an empty character vector.
+#' @noRd
+.tte_death_column_problem <- function(data, death_var) {
+  if (is.null(death_var)) {
+    return(character(0))
+  }
+  label <- paste0("death_var column '", death_var, "'")
+  if (!death_var %in% names(data)) {
+    return(paste(label, "not found in skeleton"))
+  }
+  value <- data[[death_var]]
+  if (!is.logical(value)) {
+    return(paste0(label, " must be logical, and it is ", class(value)[1]))
+  }
+  missing <- is.na(value)
+  if (!any(missing)) {
+    return(character(0))
+  }
+  if ("is_isoyear" %in% names(data)) {
+    missing <- missing & !(data[["is_isoyear"]] %in% TRUE)
+  } else if ("isoyearweek" %in% names(data)) {
+    # The s1 cache holds no `is_isoyear`. An annual row has no ISO week.
+    missing <- missing & !is.na(.tte_week_index0(data[["isoyearweek"]]))
+  }
+  if (any(missing)) {
+    return(paste0(
+      label,
+      " holds a missing value in ",
+      sum(missing),
+      " weekly row(s). It must be TRUE or FALSE in every weekly row"
+    ))
+  }
+  return(character(0))
 }

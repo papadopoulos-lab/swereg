@@ -475,7 +475,7 @@
 #'
 #' The record holds one row for each person-trial with a known arm that is
 #' under follow-up at time zero apart from the deviation. Its outcome, its
-#' record end and its planned end all fall after time zero. A person-trial
+#' death, its record end and its planned end all fall after time zero. A person-trial
 #' whose follow-up is empty for one of those reasons cannot be seen to deviate,
 #' so the record leaves it out.
 #'
@@ -498,11 +498,16 @@
   treatment_var <- design$treatment_var
   # A grouped lookup. Base `order()` on a character identifier does not use
   # the radix sort, and it took 69 s against 5.9 s for 20 million rows.
-  first <- data[, .I[which.min(get(tstart_var))], by = c(id_var)][["V1"]]
-  base <- data[first]
+  .tte_rows <- data[,
+    .I[which.min(.SD[[1L]])],
+    by = c(id_var),
+    .SDcols = tstart_var
+  ][["V1"]]
+  base <- data[.tte_rows]
   start <- base[[tstart_var]]
   other_stop <- pmin(
     base[["weeks_to_event"]],
+    base[["weeks_to_death"]],
     base[[".planned_end"]],
     base[[".record_end"]],
     na.rm = TRUE
@@ -510,8 +515,9 @@
   at_risk <- !is.na(base[[treatment_var]]) &
     (is.na(other_stop) | other_stop > start)
   clip <- base[[".deviation_clip"]][at_risk]
+  .tte_rows <- which(at_risk)
   tz <- .tte_entry_view(
-    base[at_risk],
+    base[.tte_rows],
     design$confounder_vars,
     keep_cols = c(id_var, treatment_var, "enrollment_period_id")
   )
@@ -728,7 +734,8 @@
 #' column and every confounder. It reads `period_id` only when the panel has
 #' it, because `.tte_ipcw_fit_cause()` adds the period term only then. The
 #' prediction reads the same columns. The fit data also carries the
-#' identifier, the treatment, `event` and `censor_loss`. With them, the data
+#' identifier, the treatment, `event`, `event_death` and `censor_loss`. With
+#' them, the data
 #' of each fit names its arm and shows its risk set.
 #'
 #' The result holds only the names that are in `panel_cols`. A confounder
@@ -759,6 +766,7 @@
     confounder_vars,
     treatment_var,
     "event",
+    "event_death",
     "censor_loss",
     id_var
   ))

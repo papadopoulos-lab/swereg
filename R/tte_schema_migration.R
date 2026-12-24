@@ -10,7 +10,8 @@
 #
 # TTEEnrollment schema 8 becomes 9 because the weights changed. The treatment
 # model and the time-zero deviation model hold a term for the enrollment
-# period, so a stored panel below schema 9 holds weights of another model.
+# period, so a stored panel below schema 9 holds weights of another model. It
+# also has no `weeks_to_death`, so it cannot tell a death from loss.
 #
 # swereg does not migrate an older object. A deserialised R6 object keeps the
 # method bodies it was saved with, and its panel keeps the old column names.

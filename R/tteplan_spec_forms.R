@@ -29,8 +29,14 @@
 # The eight ISO weeks of every worked case. 2018 has 52 ISO weeks, so the
 # panel crosses into 2019 with no week 53.
 .TTE_SPEC_FORM_WEEKS <- c(
-  "2018-49", "2018-50", "2018-51", "2018-52",
-  "2019-01", "2019-02", "2019-03", "2019-04"
+  "2018-49",
+  "2018-50",
+  "2018-51",
+  "2018-52",
+  "2019-01",
+  "2019-02",
+  "2019-03",
+  "2019-04"
 )
 
 # The blocks a form can sit in. The name is the key the registry uses, and the
@@ -200,8 +206,14 @@
     case = list(
       columns = list(
         rd_tx = c(
-          "control", NA, "control", "treated",
-          "control", "control", "control", "control"
+          "control",
+          NA,
+          "control",
+          "treated",
+          "control",
+          "control",
+          "control",
+          "control"
         )
       ),
       expect = rep(c(TRUE, FALSE), each = 4L)
@@ -241,8 +253,14 @@
     case = list(
       columns = list(
         rd_tx = c(
-          "treated", "treated", "control", "treated",
-          "treated", "treated", NA, "treated"
+          "treated",
+          "treated",
+          "control",
+          "treated",
+          "treated",
+          "treated",
+          NA,
+          "treated"
         )
       ),
       expect = c(TRUE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE, TRUE)
@@ -529,6 +547,7 @@
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2019-26",
+    death_var = "rd_death_any_cause",
     enrollments = list(list(
       id = "01",
       name = "Treated vs control",
@@ -645,8 +664,12 @@
   written <- form[["written"]]
   if (!written %in% names(skeleton)) {
     stop(
-      "Rule form '", form[["id"]], "' in block '", block,
-      "' wrote no column named ", written,
+      "Rule form '",
+      form[["id"]],
+      "' in block '",
+      block,
+      "' wrote no column named ",
+      written,
       call. = FALSE
     )
   }

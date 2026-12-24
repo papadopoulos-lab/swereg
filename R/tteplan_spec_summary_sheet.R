@@ -105,7 +105,9 @@
   if (!is.null(impl$date)) {
     add("Spec date", impl$date)
   }
-  if (!is.null(impl$status)) add("Spec status", impl$status)
+  if (!is.null(impl$status)) {
+    add("Spec status", impl$status)
+  }
   return(invisible(NULL))
 }
 
@@ -493,7 +495,12 @@
 #' Add a bold item row.
 #' @noRd
 .spec_sheet_add_item <- function(acc, text, tint = NULL) {
-  sa <- .spec_sheet_tinted(tint, acc$st$incl_item, acc$st$excl_item, acc$st$item)
+  sa <- .spec_sheet_tinted(
+    tint,
+    acc$st$incl_item,
+    acc$st$excl_item,
+    acc$st$item
+  )
   return(.spec_sheet_push(acc, text, NA_character_, sa, NULL))
 }
 
@@ -640,7 +647,13 @@
 #' @noRd
 .spec_sheet_legend <- function(acc) {
   .spec_sheet_add_header(acc, "Colour legend")
-  .spec_sheet_add_row(acc, "Variable name (resolved)", "e.g. osd_f64", NULL, acc$st$cyan)
+  .spec_sheet_add_row(
+    acc,
+    "Variable name (resolved)",
+    "e.g. osd_f64",
+    NULL,
+    acc$st$cyan
+  )
   .spec_sheet_add_row(
     acc,
     "Code annotation",
@@ -655,9 +668,27 @@
     NULL,
     acc$st$green
   )
-  .spec_sheet_add_row(acc, "Categories / arm values", "e.g. drug_a", NULL, acc$st$yellow)
-  .spec_sheet_add_row(acc, "Inclusion criterion", NA_character_, acc$st$incl_item, NULL)
-  .spec_sheet_add_row(acc, "Exclusion criterion", NA_character_, acc$st$excl_item, NULL)
+  .spec_sheet_add_row(
+    acc,
+    "Categories / arm values",
+    "e.g. drug_a",
+    NULL,
+    acc$st$yellow
+  )
+  .spec_sheet_add_row(
+    acc,
+    "Inclusion criterion",
+    NA_character_,
+    acc$st$incl_item,
+    NULL
+  )
+  .spec_sheet_add_row(
+    acc,
+    "Exclusion criterion",
+    NA_character_,
+    acc$st$excl_item,
+    NULL
+  )
   .spec_sheet_add_blank(acc)
   return(invisible(NULL))
 }
@@ -680,6 +711,9 @@
   if (!is.null(plan$global_max_isoyearweek)) {
     .spec_sheet_add_kv(acc, "Admin censoring:", plan$global_max_isoyearweek)
   }
+  if (!is.null(spec[["death_var"]])) {
+    .spec_sheet_add_kv(acc, "Death column:", spec[["death_var"]])
+  }
   .spec_sheet_add_blank(acc)
   return(invisible(NULL))
 }
@@ -700,8 +734,8 @@
     "Per-protocol censoring weights:",
     paste(
       "Three models in each arm.",
-      "Loss: fitted on the intervals without an outcome.",
-      "Deviation: fitted on the intervals without an outcome that were not lost.",
+      "Loss: fitted on the intervals without an outcome or a competing death.",
+      "Deviation: fitted on those intervals that were not lost.",
       "Deviation at time zero: a logistic model fitted on every person-trial,",
       "including those that deviate at time zero and have no follow-up."
     )
@@ -720,7 +754,12 @@
   # exclusion criterion: name, variable, window.
   .spec_sheet_add_header(acc, "Inclusion criteria (global)")
   iso <- spec$inclusion_criteria$isoyears
-  .spec_sheet_add_kv(acc, "Isoyears:", paste0(iso[1], " - ", iso[2]), tint = "incl")
+  .spec_sheet_add_kv(
+    acc,
+    "Isoyears:",
+    paste0(iso[1], " - ", iso[2]),
+    tint = "incl"
+  )
   for (ic in spec[["inclusion_criteria"]][["criteria"]] %||% list()) {
     .spec_sheet_add_item(acc, ic$name, tint = "incl")
     .spec_sheet_add_var(
@@ -756,7 +795,12 @@
         ec$implementation$source_variable,
       tint = "excl"
     )
-    .spec_sheet_add_kv(acc, "Window:", .format_window_human(ec$implementation), tint = "excl")
+    .spec_sheet_add_kv(
+      acc,
+      "Window:",
+      .format_window_human(ec$implementation),
+      tint = "excl"
+    )
   }
   .spec_sheet_add_blank(acc)
   return(invisible(NULL))
@@ -800,12 +844,15 @@
     cimpl <- conf$implementation
     # The spec reader accepts a confounder without a `name`. Such a row shows
     # its variable, so the sheet never gets an empty item.
-    .spec_sheet_add_item(acc, paste0(
-      conf$name %||% cimpl$variable,
-      if (isTRUE(cimpl$variable %in% sparse_excluded)) {
-        " (excluded by the rare-condition rule)"
-      }
-    ))
+    .spec_sheet_add_item(
+      acc,
+      paste0(
+        conf$name %||% cimpl$variable,
+        if (isTRUE(cimpl$variable %in% sparse_excluded)) {
+          " (excluded by the rare-condition rule)"
+        }
+      )
+    )
     if (isTRUE(cimpl$computed)) {
       sv_display <- cimpl$source_variable_combined %||% cimpl$source_variable
       derived <- cimpl$variable %||% sv_display
@@ -815,7 +862,11 @@
       .spec_sheet_add_var(acc, "Variable:", cimpl$variable)
     }
     if (!is.null(conf$categories)) {
-      .spec_sheet_add_yellow(acc, "Categories:", paste(conf$categories, collapse = ", "))
+      .spec_sheet_add_yellow(
+        acc,
+        "Categories:",
+        paste(conf$categories, collapse = ", ")
+      )
     }
   }
   .spec_sheet_add_blank(acc)
@@ -869,7 +920,12 @@
     # Treatment
     .spec_sheet_add_sub_item(acc, "Treatment:")
     tx <- enr$treatment
-    .spec_sheet_add_var(acc, "Variable:", tx$implementation$variable, sub = TRUE)
+    .spec_sheet_add_var(
+      acc,
+      "Variable:",
+      tx$implementation$variable,
+      sub = TRUE
+    )
     .spec_sheet_add_yellow(
       acc,
       "Intervention:",
@@ -999,7 +1055,6 @@
   }
   return(openxlsx::setColWidths(wb, sht, cols = 1:2, widths = c(35, 70)))
 }
-
 
 
 #' The Follow-up rows of the Study Specification sheet

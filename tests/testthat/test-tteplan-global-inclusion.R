@@ -77,6 +77,7 @@ gi_spec_path <- function(criteria = NULL, enrollment_has_event = NULL) {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2025-01",
+    death_var = "rd_death_any_cause",
     exclusion_criteria = list(list(
       name = "Prior intervention",
       implementation = list(
@@ -126,6 +127,7 @@ gi_skeleton <- function() {
     isoyear = rep(2015L, 10),
     isoyearweek = rep(paste0("2015-0", 1:5), 2),
     rd_age_continuous = rep(55, 10),
+    rd_death_any_cause = FALSE,
     rd_exposure = c(
       rep("control", 5),
       "control",

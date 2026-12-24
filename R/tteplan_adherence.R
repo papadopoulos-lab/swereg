@@ -14,17 +14,18 @@
 #' `treatment_var`. `TRUE` is the intervention arm and `FALSE` is the
 #' comparator arm. A person with several trials counts once per trial.
 #'
-#' Each person-trial has four boundaries. Each is an integer week, or NA when
+#' Each person-trial has five boundaries. Each is an integer week, or NA when
 #' the panel holds no such boundary:
 #'
 #' * `d`, from `weeks_to_protocol_deviation`.
 #' * `r`, from `weeks_to_record_end`.
 #' * `g`, from `weeks_to_observation_gap`.
+#' * `m`, from `weeks_to_death`. It is NA when the design names no `death_var`.
 #' * `a`, the administrative end. The formula is the `weeks_to_admin_end`
 #'   formula of `s5_prepare_outcome()`. It is NA when
 #'   `design$admin_censor_isoyearweek` is NULL.
 #'
-#' A person-trial is observed at week `t` when `t <= min(r, g, a)`, with NA
+#' A person-trial is observed at week `t` when `t <= min(r, g, m, a)`, with NA
 #' ignored. It is on protocol at week `t` when it is observed at `t`, and
 #' `t <= d` or `d` is NA. A deviation at time zero, `d <= 0`, is off protocol
 #' at every week. The comparison is inclusive because a row of a risk set
@@ -67,6 +68,11 @@
   d <- as.integer(data[["weeks_to_protocol_deviation"]][unit])
   r <- as.integer(data[["weeks_to_record_end"]][unit])
   g <- as.integer(data[["weeks_to_observation_gap"]][unit])
+  m <- if ("weeks_to_death" %in% names(data)) {
+    as.integer(data[["weeks_to_death"]][unit])
+  } else {
+    NA_integer_
+  }
   a <- rep(NA_integer_, sum(unit))
   if (!is.null(admin_end)) {
     # The `weeks_to_admin_end` formula of `s5_prepare_outcome()`, read on the
@@ -81,7 +87,7 @@
       1L
   }
 
-  end_observed <- pmin(r, g, a, na.rm = TRUE)
+  end_observed <- pmin(r, g, m, a, na.rm = TRUE)
   end_protocol <- pmin(end_observed, d, na.rm = TRUE)
 
   arms <- list(intervention = tx %in% TRUE, comparator = tx %in% FALSE)
@@ -391,8 +397,8 @@
     sh,
     paste0(
       "Unweighted counts of person-trials, counted before any outcome. ",
-      "N (ITT): the person-trials not yet at a record end, an observation ",
-      "gap or the administrative end. N (PP): those of them not yet deviated ",
+      "N (ITT): the person-trials not yet at a death, a record end, an ",
+      "observation gap or the administrative end. N (PP): those of them not yet deviated ",
       "from protocol. %: 100 x N (PP) / N (ITT), blank when N (ITT) is 0. ",
       "A blank milestone is past the follow-up of the comparison."
     ),

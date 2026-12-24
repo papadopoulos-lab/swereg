@@ -108,6 +108,7 @@
 #'     "min_expected_events_per_arm_per_year: 5",
 #'     "period_width: 4",
 #'     "admin_censoring_isoyearweek: '2025-01'",
+#'     "death_var: rd_death_any_cause",
 #'     "enrollments:",
 #'     "  - id: '01'",
 #'     "    name: A vs B",

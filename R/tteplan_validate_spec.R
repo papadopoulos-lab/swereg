@@ -39,6 +39,10 @@
 #'   [tteplan_read_spec()] cannot run this check, because it reads no data.
 #'   The `row_presence` sentinel names no column, so there is nothing to
 #'   check.
+#' - Death column: the spec MUST declare `death_var`. That column MUST be in
+#'   the skeleton, and it MUST be logical. It MUST NOT hold a missing value,
+#'   except in the rows where `is_isoyear` is `TRUE`. The s1a worker makes the
+#'   same check on every skeleton file.
 #' - Subgroups: the `variable` MUST be a skeleton column or the `variable` of
 #'   a computed confounder. It MUST also be the `variable` of a confounder.
 #'   The marginal weights are valid within a stratum only when the PS and
@@ -125,7 +129,8 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
   parts <- c(
     list(
       .tte_validate_global_rules(spec, skel_cols),
-      .tte_validate_confounders(spec, skeleton, skel_cols)
+      .tte_validate_confounders(spec, skeleton, skel_cols),
+      .tte_validate_death(spec, skeleton)
     ),
     lapply(
       spec$enrollments,
@@ -243,6 +248,22 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
     }
   }
   return(.tte_validate_part(errors, n = n_checked))
+}
+
+#' Check the death column against the skeleton
+#'
+#' @param spec Parsed study specification.
+#' @param skeleton The skeleton batch.
+#' @return A part, from `.tte_validate_part()`.
+#' @noRd
+.tte_validate_death <- function(spec, skeleton) {
+  errors <- .tte_death_var_problem(spec)
+  if (length(errors) > 0L) {
+    errors <- .tte_death_var_message(errors)
+  } else {
+    errors <- .tte_death_column_problem(skeleton, spec[["death_var"]])
+  }
+  return(.tte_validate_part(errors, n = 1L))
 }
 
 #' Check the confounders against the skeleton
@@ -883,8 +904,13 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
 #'   character vector, one sentence per washout, or one sentence that says no
 #'   washout applies.
 #' @noRd
-.tte_prevalent_uncovered_parts <- function(spec, enr, skeleton, weekly,
-                                           prevalent) {
+.tte_prevalent_uncovered_parts <- function(
+  spec,
+  enr,
+  skeleton,
+  weekly,
+  prevalent
+) {
   washouts <- .tte_washouts(spec, enr)
   parts <- character()
   for (washout in washouts) {
@@ -920,8 +946,14 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
 #' @param parts Character vector, from `.tte_prevalent_uncovered_parts()`.
 #' @return `invisible(NULL)`, called for the warning.
 #' @noRd
-.tte_warn_prevalent_enrollment <- function(enr, tx_var, tx_level,
-                                           skeleton_batch, prevalent, parts) {
+.tte_warn_prevalent_enrollment <- function(
+  enr,
+  tx_var,
+  tx_level,
+  skeleton_batch,
+  prevalent,
+  parts
+) {
   warning(
     "enrollment '",
     enr$id %||% enr$name,

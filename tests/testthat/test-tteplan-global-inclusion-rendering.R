@@ -106,6 +106,7 @@ gir_spec <- function(
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2025-01",
+    death_var = "rd_death_any_cause",
     exclusion_criteria = list(list(
       name = "Prior intervention",
       implementation = list(

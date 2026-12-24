@@ -178,22 +178,26 @@
 }
 
 
-#' The treatment and observation columns, in `.tte_canonical_needed_cols()`
+#' The treatment, observation and death columns, in `.tte_canonical_needed_cols()`
 #'
 #' @param needed The columns found so far.
 #' @param enrollment_specs The enrollment specs of the batch.
-#' @return `needed`, with the treatment variable and the observation column
-#'   of each enrollment added.
+#' @return `needed`, with the treatment variable, the observation column and
+#'   the death column of each enrollment added.
 #' @noRd
 .tte_needed_enrollment_cols <- function(needed, enrollment_specs) {
   for (es in enrollment_specs) {
     if (!is.null(es$treatment_impl$variable)) {
       needed <- c(needed, es$treatment_impl$variable)
     }
-    # The observation column, when the design names one. This projection runs
+    # The observation and death columns, when the design names them. This projection runs
     # BEFORE .tte_s1_cache_columns(), so a column missing here never reaches
     # the cache allow-list at all.
-    needed <- c(needed, .tte_observed_column(es$design$observed_var))
+    needed <- c(
+      needed,
+      .tte_observed_column(es$design$observed_var),
+      es$design$death_var
+    )
   }
   return(needed)
 }
@@ -245,6 +249,7 @@
   skel_basename <- basename(file_path)
 
   canonical <- .s1_load_skeleton(file_path, n_threads)
+  .s1a_check_death(canonical, enrollment_specs, skel_basename)
   # A person's other copies, which the parent chose in
   # .tte_copies_to_drop(). They go before eligibility, so no count, tuple or
   # cache below ever holds them. NULL on a study without copies.
@@ -301,6 +306,24 @@
   return(invisible(NULL))
 }
 
+# --- internal: check the death column of one skeleton file -----------------
+#
+# `.tteplan_validate_first_skeleton()` reads the first skeleton file only, and
+# it is skipped when that file is absent. So every worker makes the same check
+# on its own file. It runs before the projection drops `is_isoyear`.
+.s1a_check_death <- function(skeleton, enrollment_specs, file_name) {
+  death_cols <- unique(unlist(
+    lapply(enrollment_specs, function(es) es$design$death_var)
+  ))
+  for (death_col in death_cols) {
+    problem <- .tte_death_column_problem(skeleton, death_col)
+    if (length(problem) > 0L) {
+      stop("Skeleton file '", file_name, "': ", problem, ".", call. = FALSE)
+    }
+  }
+  return(invisible(NULL))
+}
+
 # --- internal: enumerate columns s1d will actually read from the cache -----
 #
 # The cache must contain:
@@ -314,6 +337,7 @@
 #     see it. Drop the observation column here and every later landmark step
 #     reads an unobserved person as an ineligible one. Nothing errors and
 #     nothing warns.
+#   - the death column, when the design names one. enroll() stops without it.
 #   - all eligible_* columns             (comparator draw + attrition)
 #   - source variables for any `computed = TRUE` confounder, because
 #     tteplan_apply_derived_confounders() runs against the cached
@@ -334,6 +358,7 @@
     design$treatment_var,
     design$outcome_vars,
     .tte_observed_column(design$observed_var),
+    design$death_var,
     attr(skeleton, "eligible_cols")
   )
   derived <- character(0)

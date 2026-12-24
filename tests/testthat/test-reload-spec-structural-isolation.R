@@ -87,6 +87,7 @@ rsi_spec <- function(tag = "old", criterion_source = "osd_f20_to_f29") {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2016-52",
+    death_var = "rd_death_any_cause",
     confounders = list(list(
       name = "Age",
       implementation = list(variable = "rd_age_continuous")
@@ -492,6 +493,7 @@ rsi_full_spec <- function(variant = "sentinel") {
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2016-52",
+    death_var = "rd_death_any_cause",
     open_questions = c(12L, 15L)
   ))
 }
@@ -654,6 +656,9 @@ RSI_LEAF_SIDE <- c(
   # administrative censoring was computed against them.
   "$/period_width" = "structural",
   "$/admin_censoring_isoyearweek" = "structural",
+
+  # Death column. It decides which stops are a competing death.
+  "$/death_var" = "structural",
 
   # Global inclusion. The container decides who enters the study.
   "$/inclusion_criteria/criteria[]/implementation/computed" = "structural",

@@ -56,6 +56,10 @@ that column MUST be in the skeleton, and it MUST be logical.
 \code{\link[=tteplan_read_spec]{tteplan_read_spec()}} cannot run this check, because it reads no data.
 The \code{row_presence} sentinel names no column, so there is nothing to
 check.
+\item Death column: the spec MUST declare \code{death_var}. That column MUST be in
+the skeleton, and it MUST be logical. It MUST NOT hold a missing value,
+except in the rows where \code{is_isoyear} is \code{TRUE}. The s1a worker makes the
+same check on every skeleton file.
 \item Subgroups: the \code{variable} MUST be a skeleton column or the \code{variable} of
 a computed confounder. It MUST also be the \code{variable} of a confounder.
 The marginal weights are valid within a stratum only when the PS and

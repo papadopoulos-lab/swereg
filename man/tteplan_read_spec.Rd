@@ -35,8 +35,9 @@ every rule form, every window form and what no rule can express.
 Validation checks:
 \itemize{
 \item Required sections: study, enrollments, outcomes, follow_up,
-min_expected_events_per_arm_per_year, period_width and
-admin_censoring_isoyearweek
+min_expected_events_per_arm_per_year, period_width,
+admin_censoring_isoyearweek and death_var
+\item \code{death_var} MUST be one column name
 \item \code{min_expected_events_per_arm_per_year} MUST be one finite number of
 at least 0
 \item \code{study$implementation$project_prefix} must exist
@@ -225,6 +226,28 @@ stops with the same form of message. \code{\link[=tteplan_from_spec_and_registry
 reads both values from the spec, and it does not compare the week with the
 skeleton. \code{standing_methods$admin_censoring} MAY still describe the rule in
 prose. swereg does not read it.
+}
+
+\section{The death column}{
+
+
+Every spec MUST declare the flat top-level key \code{death_var}. It names one
+skeleton column that is \code{TRUE} in the week of death. The skeleton MUST keep
+the row of that week, because swereg finds no death in a week without a row.
+
+\preformatted{
+death_var: rd_death_any_cause
+}
+
+swereg reads a death in a week without the outcome as a competing event, and
+not as loss of observation. \verb{$s4_prepare_for_analysis()} gives the order of
+two stops in one week. The key covers death from any cause, also when an
+outcome is death from one cause.
+
+The function cannot check the column, because it reads no data.
+\code{\link[=tteplan_validate_spec]{tteplan_validate_spec()}} checks the first skeleton file, and s1 checks
+every file. The column MUST be logical, and it MUST NOT hold a missing
+value outside the rows where \code{is_isoyear} is \code{TRUE}.
 }
 
 \seealso{

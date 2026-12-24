@@ -3,8 +3,8 @@
 #
 # 1. `working_data` holds only the columns that step reads. The data that
 #    reaches `mgcv::bam()` holds the cause column, `person_weeks`, `tstart`,
-#    `period_id`, the confounders, the treatment, `event`, `censor_loss` and
-#    the identifier, and nothing else.
+#    `period_id`, the confounders, the treatment, `event`, `event_death`,
+#    `censor_loss` and the identifier, and nothing else.
 # 2. The weights are `identical()` to those of the 27.3.6 code, on a panel
 #    that carries `period_id` and two columns that no step reads.
 #
@@ -82,6 +82,7 @@ skip_if_not_installed("mgcv")
   "tstop",
   "exposed",
   "event",
+  "event_death",
   "censor_loss",
   "censor_deviation",
   "x",
@@ -96,6 +97,7 @@ skip_if_not_installed("mgcv")
     "x",
     "exposed",
     "event",
+    "event_death",
     "censor_loss",
     "enrollment_person_trial_id"
   )

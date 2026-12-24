@@ -65,6 +65,7 @@
     consumed = c(
       "admin_censoring_isoyearweek",
       "confounders",
+      "death_var",
       "enrollments",
       "exclusion_criteria",
       "feasibility_follow_up_weeks",

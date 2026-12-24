@@ -60,6 +60,7 @@ skip_if_not_installed("openxlsx")
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = "2020-52",
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",

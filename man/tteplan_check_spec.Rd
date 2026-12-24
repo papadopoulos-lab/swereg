@@ -17,7 +17,7 @@ character columns:
 \verb{$/study/implementation/version}. A problem with the whole file has
 the path \code{$}.}
 \item{\code{kind}}{The problem kind. The Details section lists the
-thirteen kinds.}
+fourteen kinds.}
 \item{\code{message}}{What is wrong, and the repair where swereg knows it.}
 }
 The table has zero rows when the checker finds no problem.
@@ -28,7 +28,7 @@ It never stops on a bad specification, so a caller can check many files in
 one pass.
 }
 \details{
-The checker reports thirteen kinds of problem:
+The checker reports fourteen kinds of problem:
 \describe{
 \item{\code{unreadable}}{The file is missing, is not valid UTF-8, or is not
 valid YAML. This row is the only row, because the checker has no
@@ -68,6 +68,9 @@ the message names the enrollment id.}
 \item{\code{feasibility_follow_up_weeks}}{The top-level key
 \code{feasibility_follow_up_weeks} is not one positive whole number of
 weeks. The checker writes one row, and the message names the key.}
+\item{\code{death_var}}{The top-level key \code{death_var} is missing, or it is not
+one column name. The checker writes one row, and the message shows the
+line to add.}
 \item{\code{follow_up_only_enrollments}}{A \code{follow_up} entry sets
 \code{only_enrollments} to a bad value. The value MUST be a non-empty
 list of enrollment ids. A single id is a list of one. The list MUST

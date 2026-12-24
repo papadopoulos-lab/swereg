@@ -148,6 +148,7 @@ ttm_skeleton <- function(
     hz <- hz * data.table::fifelse(sk$ri_highrisk == 1L, TTM_RR_HR, 1)
   }
   sk[, osd_a := stats::rbinom(.N, 1L, hz)]
+  sk[, rd_death_any_cause := FALSE]
 
   if (loss != "none") {
     h_loss <- if (loss == "independent") {
@@ -255,6 +256,7 @@ ttm_write_spec <- function(
     min_expected_events_per_arm_per_year = 0,
     period_width = 4L,
     admin_censoring_isoyearweek = admin,
+    death_var = "rd_death_any_cause",
     enrollments = list(
       list(
         id = "01",

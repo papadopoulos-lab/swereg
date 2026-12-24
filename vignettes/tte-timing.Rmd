@@ -54,20 +54,22 @@ one week after that count.
 a duration, and the two rows that reach that boundary already bill exactly the
 weeks between them.
 
-## The five boundary quantities
+## The six boundary quantities
 
 | Column | What it names |
 |---|---|
 | `weeks_to_event` | the week the first outcome occurrence stops in |
+| `weeks_to_death` | the week of death stops in, when the design names `death_var` |
 | `weeks_to_protocol_deviation` | the week per-protocol follow-up stops in |
 | `weeks_to_loss` | the week observation stops in |
 | `weeks_to_admin_end` | the week the administrative end stops in |
 | `weeks_to_record_end` | the week the person's record stops in |
 
-Each of the five is an exclusive stop on the follow-up scale.
-`tests/testthat/test-interval-convention.R` pins each one with its own test.
-Every fixture there places its boundary where the exclusive and the inclusive
-reading disagree, and each test asserts both numbers.
+Each of the six is an exclusive stop on the follow-up scale.
+`tests/testthat/test-competing-death.R` pins `weeks_to_death`, and
+`tests/testthat/test-interval-convention.R` pins each of the others with its
+own test. Every fixture in that second file places its boundary where the
+exclusive and the inclusive reading disagree, and each test asserts both numbers.
 
 # The worked skeleton
 
@@ -656,8 +658,9 @@ strategy at time zero".
   probability that covers it is still an interval-level quantity.
 * **Within-week ordering is unidentifiable.** A week is the finest resolution
   the source data carries. Two things in one week have no order. swereg orders
-  them by convention: a discordant week ends per-protocol follow-up at its
-  start, so an outcome in the same week does not count.
+  them by convention. A discordant week ends per-protocol follow-up at its
+  start, so an outcome or a death in the same week does not count. An outcome
+  and a death in one week count as the outcome.
 * **Timing is weekly, and not date-level.** A registry date is known to the
   day. The skeleton is a person-week grid, so every boundary rounds to a week.
 * **Trials still open every `period_width` weeks.** Time zero after the
