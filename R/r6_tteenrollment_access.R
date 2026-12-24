@@ -36,15 +36,16 @@ TTEEnrollment$set(
 
 #' @description Check this object's schema version against the current
 #' class version. It stops when the object carries an older schema.
-#' @details `.TTE_ENROLLMENT_SCHEMA_VERSION` is `8L`. It rises when a
+#' @details `.TTE_ENROLLMENT_SCHEMA_VERSION` is `9L`. It rises when a
 #' stored field changes meaning, or when a reader needs a new field.
 #' Schema 4 stores the fill summary in `fill_summary` and the
 #' propensity-model diagnostics in `ps_fit`. Schema 5 names the panel
 #' column `enrollment_period_id`. Schema 6 names the calendar period of
 #' each row `period_id`. Schema 7 carries the rare-condition rule. In
 #' schema 8, an outcome excludes a candidate person-trial only when it
-#' falls inside the enrollment period.
-#' [qs2_read()] refuses every enrollment below schema 8 before this check
+#' falls inside the enrollment period. In schema 9, the treatment model and the
+#' time-zero deviation model hold a term for the enrollment period.
+#' [qs2_read()] refuses every enrollment below schema 9 before this check
 #' runs. The check refuses the same objects.
 #' @return `invisible(TRUE)` when the versions match. It stops otherwise.
 TTEEnrollment$set(

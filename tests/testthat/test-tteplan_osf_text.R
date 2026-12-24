@@ -235,16 +235,16 @@ test_that("the rare-condition rule sits in the eligibility field, and the covari
   )
 })
 
-test_that("calendar time is in the censoring weights and not in the treatment weights", {
+test_that("the treatment weights hold the trial and the censoring weights hold calendar time", {
   x <- osf_text(osf_write_spec())[["Statistical models"]]
   expect_match(
     x,
-    "on the covariate values at the recruiting week. Calendar time is not included in this model.",
+    "on the covariate values at the recruiting week and the trial. The per-protocol analysis",
     fixed = TRUE
   )
   expect_match(
     x,
-    "deviation at time zero. These models use the covariate values in each follow-up interval, together with the time since time zero and calendar time.",
+    "deviation at time zero. The first two models use the covariate values in each follow-up interval, together with the time since time zero and calendar time. The model for deviation at time zero uses the covariate values at the recruiting week and the trial.",
     fixed = TRUE
   )
 })
@@ -330,6 +330,12 @@ test_that("the methods sentences state where each term and offset enters", {
   expect_match(
     osf[["Transformations"]],
     "as a spline, as a factor, or not at all",
+    fixed = TRUE
+  )
+  # The linear term belongs to the trial in the two baseline models only.
+  expect_match(
+    osf[["Transformations"]],
+    "Only the treatment model and the model for deviation at time zero have one more rule: if the spline of the trial cannot be fitted, a factor or a linear term replaces it.",
     fixed = TRUE
   )
   expect_match(

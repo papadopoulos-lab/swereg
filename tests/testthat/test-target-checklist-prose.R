@@ -236,6 +236,12 @@ test_that("checklist item 6h points at item 6f and cites the estimator", {
     "the trial index, which numbers the enrollment period of each trial",
     fixed = TRUE
   )
+  # The treatment model holds the enrollment period, as the outcome model does.
+  expect_match(
+    it6h,
+    "conditional on measured baseline covariates and the enrollment period, fitted on baseline rows only.",
+    fixed = TRUE
+  )
   # Truncation is not component-wise: the per-protocol weight truncates the
   # product of the untruncated treatment weight and the censoring weight.
   expect_false(grepl("after each weighting step", it6h, fixed = TRUE))
@@ -276,7 +282,7 @@ test_that("checklist items 6d and 6h describe the three censoring models", {
   )
   expect_match(
     it6h,
-    "a logistic model for a deviation at time zero, conditional on the baseline confounders",
+    "a logistic model for a deviation at time zero, conditional on the baseline confounders and the enrollment period.",
     fixed = TRUE
   )
   expect_match(

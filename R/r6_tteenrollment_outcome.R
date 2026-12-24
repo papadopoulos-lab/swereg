@@ -60,7 +60,8 @@ utils::globalVariables(c(
 #'     rows without an outcome that were not lost. A person who is not
 #'     observed cannot be seen to deviate.
 #'   \item `ipcw_pp_time_zero` comes from a logistic model of a deviation
-#'     at time zero on the confounders at the recruiting week. It is fitted
+#'     at time zero on the confounders at the recruiting week and the
+#'     enrollment period. It is fitted
 #'     on every person-trial in `$time_zero_deviation`, including those
 #'     that keep no row.
 #' }

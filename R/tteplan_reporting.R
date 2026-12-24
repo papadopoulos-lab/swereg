@@ -122,7 +122,7 @@
   assign_text <- .target_assign_paragraph(
     assign_ctx,
     intervention_line = "Every intervention individual entered its trial. ",
-    ipw_line = "Inverse probability weighting then adjusted for confounding by the remaining measured covariates, taken at the recruiting week."
+    ipw_line = "Inverse probability weighting then adjusted for confounding by the remaining measured covariates, taken at the recruiting week, and by the enrollment period."
   )
   .target_item(
     "6",
@@ -879,7 +879,7 @@
 .target_6h_text <- function(spec, ipcw_settings) {
   return(paste0(
     "Treatment weights were estimated using stabilized inverse probability weights derived from a logistic regression model ",
-    "for the probability of treatment assignment conditional on measured baseline covariates, fitted on baseline rows only. ",
+    "for the probability of treatment assignment conditional on measured baseline covariates and the enrollment period, fitted on baseline rows only. ",
     "Per-protocol follow-up was censored at protocol deviation, a run of discordant weeks longer than the arm's tolerance, and at loss to follow-up. ",
     "Inverse probability of censoring weights adjusted for informative censoring. ",
     "The estimator follows Hern\u00e1n and Robins (2016) and Danaei et al. (2013). ",
@@ -902,7 +902,7 @@
     "With 2 or 3 it was a categorical term, and with one value it was omitted. ",
     "The numerator of each of these two factors came from a second model that included only the time since time zero. ",
     "A numerator covariate must also be in the outcome model, which did not include the calendar period of follow-up. ",
-    "The third factor came from a logistic model for a deviation at time zero, conditional on the baseline confounders. ",
+    "The third factor came from a logistic model for a deviation at time zero, conditional on the baseline confounders and the enrollment period. ",
     "It was fitted on every person-trial of the arm, or of both arms pooled, including those whose deviation at time zero left them no follow-up. ",
     "Its numerator was the proportion of those person-trials that deviated at time zero. ",
     "The deviation model was fitted only on intervals not lost to follow-up. ",
@@ -1023,7 +1023,7 @@
       lead = "Assignment (6c): ",
       alternative = "The alternative keeps every eligible non-initiator and adjusts with inverse probability weighting alone (Danaei et al., 2013). ",
       computation_line = "The draw bounds the computation for a large registry dataset. ",
-      ipw_line = "Inverse probability weighting on the covariates taken at the recruiting week then adjusted for confounding. "
+      ipw_line = "Inverse probability weighting on the covariates taken at the recruiting week and on the enrollment period then adjusted for confounding. "
     ),
     # 7d: Follow-up
     "Follow-up (6d): Follow-up started at time zero. ",

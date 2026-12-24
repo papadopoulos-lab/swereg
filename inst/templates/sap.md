@@ -177,19 +177,19 @@ The confounders are:
 
 In the formulas below, $m$ is the trial, $A_m$ is the assigned arm (1 for the intervention and 0 for the comparator), and $L_{m,0}$ is the vector of confounders at the recruiting week. The recruiting week is the first week of the enrollment period in which the person is eligible and on one of the two treatment strategies. The index of the person is omitted.
 
-We adjust for the confounders using stabilised inverse probability of treatment weights (Hernán et al. 2008). The treatment weights are estimated with a logistic regression of the assigned arm on the confounders, as main effects:
+We adjust for the confounders using stabilised inverse probability of treatment weights (Hernán et al. 2008). The treatment weights are estimated with a logistic regression of the assigned arm on the confounders, as main effects, and the trial index:
 
 $$
-\mathrm{logit}\,\Pr(A_m = 1 \mid L_{m,0}) = \gamma_0 + \gamma^\top L_{m,0}
+\mathrm{logit}\,\Pr(A_m = 1 \mid L_{m,0}, m) = \gamma_0 + \gamma^\top L_{m,0} + f^{A}(m)
 $$
 
-The model is fitted once to all trials pooled and separately for each comparison. With $\hat{p}_m$ as the fitted probability and $\bar{p}$ as the proportion of person-trials in the intervention arm, the treatment weight is
+Here $f^{A}$ is a function of the trial index. The model is fitted once to all trials pooled and separately for each comparison. With $\hat{p}_m$ as the fitted probability and $\bar{p}$ as the proportion of person-trials in the intervention arm, the treatment weight is
 
 $$
 SW^{A}_m = A_m \frac{\bar{p}}{\hat{p}_m} + (1 - A_m) \frac{1 - \bar{p}}{1 - \hat{p}_m}
 $$
 
-The weights standardise both arms to the confounder distribution of the enrolled person-trials, which are all intervention person-trials and the sampled comparator person-trials of each trial. Both estimands are therefore marginal effects in that population, which differs from the population of all eligible persons and from the treated population.
+The weights standardise both arms to the distribution of the confounders and the trial index in the enrolled person-trials, which are all intervention person-trials and the sampled comparator person-trials of each trial. Both estimands are therefore marginal effects in that population, which differs from the population of all eligible persons and from the treated population.
 
 For the per-protocol effect, we also use stabilised inverse probability of censoring weights, estimated separately in each arm. The censoring weight is the product of three factors, one each for loss of observation, deviation during follow-up and deviation at time zero. The model for loss of observation is fitted to the intervals without an outcome. The model for deviation during follow-up is fitted to the intervals with neither an outcome nor loss of observation. Both are discrete-time generalised additive models with a complementary log-log link. For loss of observation or deviation $r$ in interval $j$ of arm $a$, the model is
 
@@ -197,7 +197,7 @@ $$
 \mathrm{cloglog}\,\Pr(C^{r}_{m,j} = 1 \mid A_m = a) = s^{r}_{a}(u_{m,j}) + g^{r}_{a}(c_{m,j}) + \alpha^{r\top}_{a} L_{m,j} + \log \Delta_{m,j}
 $$
 
-where $u_{m,j}$ is the time since time zero at the start of the interval, $c_{m,j}$ is the calendar period of follow-up, $L_{m,j}$ is the vector of the most recent values of the confounders, and $\Delta_{m,j}$ is the length of the interval in weeks (Danaei et al. 2013). The numerator models include only the time since time zero. Deviation at time zero is modelled with a logistic regression on the confounders at the recruiting week. This model is fitted to all person-trials, including those without any follow-up because of a deviation at time zero, and its numerator is the proportion of person-trials that deviate at time zero.
+where $u_{m,j}$ is the time since time zero at the start of the interval, $c_{m,j}$ is the calendar period of follow-up, $L_{m,j}$ is the vector of the most recent values of the confounders, and $\Delta_{m,j}$ is the length of the interval in weeks (Danaei et al. 2013). The numerator models include only the time since time zero. Deviation at time zero is modelled with a logistic regression on the confounders at the recruiting week and the trial index. This model is fitted to all person-trials, including those without any follow-up because of a deviation at time zero, and its numerator is the proportion of person-trials that deviate at time zero.
 
 The censoring weight of interval $k$ is
 
@@ -223,14 +223,16 @@ Here $T_{m,j}$ is the person-time of the interval, $h$ is a function of the time
 
 The form of each time term depends on the number of distinct values in the data to which the model is fitted:
 
-| Number of distinct values | Models for loss of observation and deviation during follow-up | Outcome model |
+| Number of distinct values | Models for loss of observation and deviation during follow-up | Outcome model, treatment model and model for deviation at time zero |
 |---|---|---|
 | 10 or more | Penalised spline | Natural cubic spline with 3 degrees of freedom |
 | 4 to 9 | Natural cubic spline with 3 degrees of freedom | Natural cubic spline with 3 degrees of freedom |
 | 2 or 3 | Factor | Factor |
 | 1 | No term | No term |
 
-Calendar time is included as the calendar period in the models for loss of observation and deviation during follow-up, and as the trial index in the outcome model. It is not included in the treatment model or in the model for deviation at time zero.
+The two interior knots of a natural cubic spline are the tertiles of the data to which the model is fitted. In the treatment model and the model for deviation at time zero, the spline cannot be used if both knots are at the first trial or both are at the last trial. The trial index is then included as a factor if there are 4 to 9 trials, and as a linear term if there are 10 or more.
+
+Calendar time is included as the calendar period in the models for loss of observation and deviation during follow-up. It is included as the trial index in the outcome model, the treatment model and the model for deviation at time zero.
 
 When events are rare, the IRR approximates the marginal hazard ratio (Thompson 1977). Because persons contribute several observations within and across trials, confidence intervals are based on survey-linearised (sandwich) standard errors clustered on the person (Hernán et al. 2008; Danaei et al. 2013).
 

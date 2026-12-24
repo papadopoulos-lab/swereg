@@ -445,6 +445,9 @@
     trial,
     .s1e_reported_rows(trial, enrollment_spec)
   )
+  # The balance reads the final `ipw_trunc`, so it runs after the last
+  # truncation, and on the whole trial.
+  trial$period_balance <- .tte_period_balance(trial)
 
   qs2_write_atomic(trial, .batch_where_to_write_output("imp"), nthreads = 1L)
   return(invisible(NULL))
@@ -515,8 +518,8 @@
 #' A clip at a quantile reaches that quantile, so the range is the pair of
 #' quantiles.
 #'
-#' The estimator file R/r6_tteenrollment_weighting.R is not changed, so the
-#' validation evidence stays valid for it.
+#' This file is not one of the estimator files, so the hash of the validation
+#' evidence does not cover this function.
 #'
 #' @param trial The trial-level [TTEEnrollment] after
 #'   `$s3_truncate_weights(weight_cols = "ipw")`.

@@ -5,8 +5,8 @@
 # and the decision or "not decided yet".
 #
 # The Study Specification sheet and item 6g of the TARGET checklist say which
-# models the adjustment set enters. The treatment model holds no time term
-# and no calendar term. The outcome model holds no confounder.
+# models the adjustment set enters. The treatment model adds the trial
+# index. The outcome model holds no confounder.
 #
 # Every plan here is spr_report_fast_plan() of helper-sparse_report.R: a
 # hand-made decision with no s1 run. At min_n = 10 it excludes "Prior rare
@@ -22,7 +22,7 @@ skip_if_not_installed("openxlsx")
 SSM_MODELS <- paste0(
   "The adjustment set enters the treatment model and the per-protocol ",
   "censoring models. The treatment model and the time-zero censoring model ",
-  "hold the adjustment set alone, with no time term and no calendar term. ",
+  "add the trial index. ",
   "The loss and deviation censoring models add the time since time zero and ",
   "the calendar period of follow-up. The outcome model holds no confounder: ",
   "it holds the treatment, the time since time zero and the trial index."

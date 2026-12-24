@@ -394,7 +394,7 @@ test_that("an enrollment stamped with the 27.2.0 schema is refused", {
   qs2::qs_save(spr_stamp(en, 6L), path)
   expect_error(
     swereg::qs2_read(path),
-    "TTEEnrollment at schema version 6, and this swereg requires version 8"
+    "TTEEnrollment at schema version 6, and this swereg requires version 9"
   )
 })
 

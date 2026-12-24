@@ -204,14 +204,16 @@ test_that("the fixture passes one estimand, fails another and holds a window at 
   }))
   expect_true(any(withheld))
   expect_true(any(!withheld))
-  # One arm sits exactly at the threshold, and its window passes.
+  # One arm of ETT00001 sits exactly at the threshold, and its window passes.
+  # The two estimands of ETT00001 have equal weighted counts, so the window is
+  # at the threshold in both.
   at <- unlist(lapply(fx$plan$results_ett, function(r) {
     return(c(
       r$horizon_pp$windows[events_expected == fx$threshold]$pass,
       r$horizon_itt$windows[events_expected == fx$threshold]$pass
     ))
   }))
-  expect_identical(unname(at), TRUE)
+  expect_identical(unname(at), c(TRUE, TRUE))
   expect_true(is.na(
     fx$plan$ett[ett_id == "ETT00002"]$file_analysis_itt
   ))

@@ -23,16 +23,17 @@
 
 #' The models the adjustment set enters, as every output states it
 #'
-#' `$s2_ipw()` fits the treatment model on the adjustment set alone. The
-#' loss and deviation censoring models of `s6_ipcw_pp()` add `flex(tstart)`
-#' and `flex(period_id)`, and the time-zero model adds nothing. The outcome
+#' `$s2_ipw()` fits the treatment model on the adjustment set and
+#' `flex(enrollment_period_id)`, and the time-zero model of `s6_ipcw_pp()`
+#' holds the same terms. The loss and deviation censoring models add
+#' `flex(tstart)` and `flex(period_id)` to the adjustment set. The outcome
 #' model of `.tte_fit_irr()` holds the treatment, `flex(tstart)` and
 #' `flex(enrollment_period_id)`, and no confounder.
 #' @noRd
 .TTE_ADJUSTMENT_SET_MODELS <- paste(
   "The adjustment set enters the treatment model and the per-protocol",
   "censoring models. The treatment model and the time-zero censoring model",
-  "hold the adjustment set alone, with no time term and no calendar term.",
+  "add the trial index.",
   "The loss and",
   "deviation censoring models add the time since time zero and the calendar",
   "period of follow-up. The outcome model holds no confounder: it holds the",

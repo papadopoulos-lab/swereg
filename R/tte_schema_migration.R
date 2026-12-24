@@ -8,6 +8,10 @@
 #
 # TTEEnrollment schema 5 becomes 6, and TTEPlan schema 4 becomes 5.
 #
+# TTEEnrollment schema 8 becomes 9 because the weights changed. The treatment
+# model and the time-zero deviation model hold a term for the enrollment
+# period, so a stored panel below schema 9 holds weights of another model.
+#
 # swereg does not migrate an older object. A deserialised R6 object keeps the
 # method bodies it was saved with, and its panel keeps the old column names.
 # An old body on a migrated panel, and a current helper on an old panel, both

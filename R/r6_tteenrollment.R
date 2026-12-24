@@ -3,7 +3,7 @@
 # =============================================================================
 
 .TTE_DESIGN_SCHEMA_VERSION <- 3L
-.TTE_ENROLLMENT_SCHEMA_VERSION <- 8L
+.TTE_ENROLLMENT_SCHEMA_VERSION <- 9L
 
 # =============================================================================
 # TTEEnrollment: Enrollment data with design and state (R6 class)
@@ -199,9 +199,18 @@ TTEEnrollment <- R6::R6Class(
     fill_summary = NULL,
     #' @field ps_fit A data.table or NULL. It holds one row of diagnostics
     #'   from the propensity model `$s2_ipw()` fits: `n_fit`, `rank`,
-    #'   `converged`, `n_boundary` and `n_dropped_na_snapshot`. It stays
-    #'   `NULL` until `$s2_ipw()` runs.
+    #'   `converged`, `n_boundary`, `n_dropped_na_snapshot` and `period_term`.
+    #'   `period_term` is the term for the enrollment period in that model, and
+    #'   `""` for none. It stays `NULL` until `$s2_ipw()` runs.
     ps_fit = NULL,
+    #' @field period_balance A data.table or NULL. It holds the balance of the
+    #'   enrollment period between the arms, in one row with the columns
+    #'   `unweighted`, `ipw` and `ipw_trunc`. Each value is the larger absolute
+    #'   standardised mean difference of `enrollment_period_id` and of its
+    #'   square, centred on the mean period of the person-trials. The square
+    #'   shows a difference in spread between arms with the same mean. s1 computes it from the final weights, after the last
+    #'   truncation. It stays `NULL` on an enrollment that s1 did not build.
+    period_balance = NULL,
     #' @field ipcw_formulas A list or NULL. It records the three censoring
     #'   models of each stratum, keyed by the stratum label, such as
     #'   `"the intervention arm"`. Each stratum holds one element per cause:
@@ -215,8 +224,8 @@ TTEEnrollment <- R6::R6Class(
     #'   writes it for the per-protocol estimand. It holds one row for each
     #'   person-trial with a known arm whose follow-up no other stop ends at
     #'   time zero. Its columns are the identifier, the
-    #'   arm, each confounder at the recruiting week, and
-    #'   `deviation_time_zero`. That column is 1 when a deviation stops
+    #'   arm, `enrollment_period_id` when the panel has it, each confounder at
+    #'   the recruiting week, and `deviation_time_zero`. That column is 1 when a deviation stops
     #'   follow-up at time zero, so the person-trial keeps no row. The
     #'   time-zero censoring model fits on this table. It is `NULL` for the
     #'   intention-to-treat estimand.

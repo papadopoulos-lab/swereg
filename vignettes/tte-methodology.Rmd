@@ -435,17 +435,17 @@ axes, and the reason for the time terms of each model.
 ### 1.8.1 Treatment weights
 
 The baseline row of each person-trial is its first follow-up row, at
-follow-up week 0. A logistic regression of the assigned arm on the confounders
-at the recruiting week, as main effects, is fit there:
+follow-up week 0. A logistic regression of the assigned arm is fit there. It
+holds the confounders at the recruiting week, as main effects, and the trial:
 
 $$
-\mathrm{logit}\,\mathrm{Pr}(A_{m,0} = 1 \mid L_{m,0})
-  = \gamma_{0} + \gamma^\top L_{m,0}.
+\mathrm{logit}\,\mathrm{Pr}(A_{m,0} = 1 \mid L_{m,0}, m)
+  = \gamma_{0} + \gamma^\top L_{m,0} + f^{A}(m).
 $$
 
 The model reads the value at the recruiting week, because the value at time
 zero would adjust for the wrong instant. One model covers all trials of the
-enrollment, and it holds no term for the trial. The stabilised weight uses the
+enrollment. $f^{A}$ is the trial term. The ladder of 1.8.9 gives its form. The stabilised weight uses the
 marginal fraction of intervention person-trials as numerator:
 
 $$
@@ -453,11 +453,11 @@ SW^{A} =
   A_{m,0}\,\frac{\bar{p}}{\widehat{ps}} +
   (1 - A_{m,0})\,\frac{1-\bar{p}}{1-\widehat{ps}},
 \qquad \bar{p} = \widehat{\mathrm{Pr}}(A_{m,0}=1),
-\qquad \widehat{ps} = \widehat{\mathrm{Pr}}(A_{m,0}=1 \mid L_{m,0}).
+\qquad \widehat{ps} = \widehat{\mathrm{Pr}}(A_{m,0}=1 \mid L_{m,0}, m).
 $$
 
 The weight is constant across the rows of a person-trial. The propensity model
-holds main effects only. The protocol encodes strong non-linearity or
+holds the confounders as main effects only. The protocol encodes strong non-linearity or
 interactions as derived confounders.
 
 ### 1.8.2 Censoring weights
@@ -518,15 +518,17 @@ confounders, where the data hold them, therefore inform the loss and deviation
 models. Section 1.8.7 states how a missing value is filled.
 
 The time-zero model is a logistic regression on the confounders at the
-recruiting week, as the treatment-weight model is (1.8.1):
+recruiting week and the trial, as the treatment-weight model is (1.8.1):
 
 $$
-\mathrm{logit}\,\mathrm{Pr}(D_{m,0} = 1 \mid A_{m,0}=a,\ L_{m,0})
-  = \delta_{a} + \beta_{a}^\top L_{m,0}.
+\mathrm{logit}\,\mathrm{Pr}(D_{m,0} = 1 \mid A_{m,0}=a,\ L_{m,0}, m)
+  = \delta_{a} + \beta_{a}^\top L_{m,0} + f^{D}_{a}(m).
 $$
 
 $p_{m,0}$ is its fitted probability, and $\bar{p}_{a}$ is the proportion of
-the person-trials of arm ${a}$ that deviate at time zero.
+the person-trials of arm ${a}$ that deviate at time zero. swereg warns when a
+fitted probability is within $10^{-8}$ of 1. The warning names the arm and the
+trials.
 
 A cause with no censoring in its risk set fits no model, and its factor is
 exactly 1. swereg records that the cause fitted no model, and the reason. A row-level risk set with no uncensored row stops the run, and so
@@ -944,10 +946,10 @@ trials.
 
 | Model | Time terms | Other terms | Offset | Family | Engine |
 |:--|:--|:--|:--|:--|:--|
-| Treatment weights (1.8.1) | none | confounders at the recruiting week | none | binomial, logit link | logistic regression |
+| Treatment weights (1.8.1) | flex(${m}$) | confounders at the recruiting week | none | binomial, logit link | logistic regression |
 | Loss and deviation denominators (1.8.2) | flex($u_{m,j}$) + flex($c_{m,j}$) | time-updated confounders | log person-weeks | binomial, cloglog link | penalised GAM, or GLM (1.9) |
 | Loss and deviation numerators (1.8.2) | flex($u_{m,j}$) | none | log person-weeks | binomial, cloglog link | as the denominator |
-| Time-zero deviation (1.8.2) | none | confounders at the recruiting week | none | binomial, logit link | logistic regression |
+| Time-zero deviation (1.8.2) | flex(${m}$) | confounders at the recruiting week | none | binomial, logit link | logistic regression |
 | IRR and subgroup IRR (1.8.4, 1.8.8) | flex($u_{m,j}$) + flex(${m}$) | arm | log person-weeks | quasi-Poisson | survey-weighted GLM |
 | Effect modification (1.8.8) | flex($u_{m,j}$) + flex(${m}$) | arm × indicators of the subgroup level | log person-weeks | quasi-Poisson | survey-weighted GLM |
 | Heterogeneity across trials (1.8.8) | flex($u_{m,j}$) | arm × natural cubic spline of ${m}$ with min(3, ${n}$ − 1) degrees of freedom | log person-weeks | quasi-Poisson | survey-weighted GLM |
@@ -999,7 +1001,8 @@ patchwork::wrap_plots(
 
 The outcome models and the loss and deviation denominators each hold two of
 the three axes. Their numerators hold the time since time zero only. The treatment-weight model
-and the time-zero model hold no time term. The identity makes the third axis a linear function
+and the time-zero model hold the trial only. Their person-trials are all at
+time zero, where $c_{m,0} = m + 1$. The identity makes the third axis a linear function
 of the other two. This is the age–period–cohort identity of
 Lexis-diagram analysis. A linear term in the third axis therefore adds
 nothing to a model that holds the other two. Only the curvature of the third
@@ -1031,6 +1034,16 @@ the outcome model as a linear and a quadratic term.
 
 The trial term adjusts for differences in the event rate between trials. One
 treatment coefficient is then shared by every trial.
+
+#### Baseline models: the trial
+
+The comparator draw takes the same ratio in every trial. A trial with too few
+comparators therefore holds a larger share of intervention person-trials than
+the other trials. The trial term of the treatment-weight model adjusts for that
+difference. The outcome model also holds the trial, but the weighted risks of
+1.8.5 hold no trial term, so the weights alone adjust them. The
+time-zero model holds the trial because the probability of a deviation can
+change over calendar time.
 
 #### Censoring denominators: the calendar period and the time since time zero
 
@@ -1116,13 +1129,22 @@ model fits.
 - 2 or 3: a factor, which needs 2.
 - 1: no term.
 
-The penalised spline fits only inside the GAM engine. Every outcome model and
-the GLM loss and deviation models of 1.9 therefore start the ladder at the
+The penalised spline fits only inside the GAM engine. The two baseline models,
+every outcome model and the GLM loss and deviation models of 1.9 therefore start the ladder at the
 natural spline. A loss or deviation model counts the distinct values in its
 own risk set. It counts them in each stratum, by default each arm, after the
 rows of zero width leave. An outcome model
 counts them in the rows it fits, so a subgroup IRR counts the rows of its
-subgroup level.
+subgroup level. The treatment-weight model and the time-zero model count the
+trials in the person-trials they fit, which excludes a person-trial with a
+missing confounder.
+
+The two baseline models have one more rule. The two interior knots of the
+natural spline are the tertiles of the trial over the fitted person-trials. The
+spline cannot be fitted when both knots are at the first trial, or both at the
+last. This happens when about two thirds of the person-trials or more are in
+that trial. The trial term is then a factor for 4 to 9 trials, and a linear
+term for 10 or more.
 
 ### 1.8.10 Baseline characteristics
 
@@ -1184,7 +1206,8 @@ TARGET item 16 and RECORD item 19.1 (Benchimol et al. 2015).
   uncertainty into the variance (1.8.7).
 - Comparator sampling discards comparator information, which costs precision
   (1.3).
-- The propensity model and the time-zero model hold main effects only. The
+- The propensity model and the time-zero model hold the confounders as main
+  effects only, beside the trial term. The
   loss and deviation models hold main effects and time terms, which are smooth
   only with enough distinct values (1.8.2). Non-linearities need derived
   variables.
@@ -1234,7 +1257,7 @@ This section maps the swereg target trial emulation (TTE) implementation to five
 
 | Method | Paper | swereg implementation |
 |:-------|:------|:---------------------|
-| Baseline IPW (propensity score) | Hernán 2008, Danaei 2013 | `$s2_ipw()`: Logistic regression P(A=1 \| L_baseline), stabilized by default. L_baseline is the enrollment-period snapshot `.tte_entry__<v>`, read at the recruiting week. |
+| Baseline IPW (propensity score) | Hernán 2008, Danaei 2013 | `$s2_ipw()`: Logistic regression P(A=1 \| L_baseline, trial), stabilized by default. L_baseline is the enrollment-period snapshot `.tte_entry__<v>`, read at the recruiting week. |
 | Time-varying IPW (as-treated) | Danaei 2013 (Section 4.3) | **Not implemented.** Requires P(A_t \| A_{t-1}, L_t). |
 | IPCW for per-protocol | Danaei 2013 (Section 4.2) | `$s4_prepare_for_analysis(estimand = "pp")`: censoring at protocol deviation and at loss of observation. `ipcw_pp` is the product of three factors, each fitted in each arm by default. The loss model fits on the rows without an outcome. The deviation model fits on the rows without an outcome that were not lost. A logistic model for a deviation at time zero fits on every person-trial. The two row-level models are GAM or GLM. Combined weight: `analysis_weight_pp = ipw × ipcw_pp`. |
 | Baseline IPW for ITT | Hernán & Robins | `$s4_prepare_for_analysis(estimand = "itt")`: no switch censoring, no IPCW; analysis weight = baseline `ipw_trunc`. |
@@ -1272,7 +1295,7 @@ Per-protocol weight = `ipw × ipcw_pp`; intention-to-treat weight = baseline `ip
 | Cox proportional hazards | Hernán 2008 (ITT) | Not directly. `$survival_curve()` provides weighted discrete-time survival curves from the panel (ITT via baseline IPW, or PP via a time-varying weight). |
 | Pooled logistic regression | Danaei 2013, Hernán 2008 (IPW) | `$irr()`: Weighted Poisson regression with `survey::svyglm(family = quasipoisson)`, computationally equivalent. |
 | Flexible baseline hazard | Danaei 2013 ("month of follow-up and squared terms") | `$irr()`: a term in `tstart`, the time since time zero at the interval start. It is `splines::ns(tstart, df = 3)` with ≥4 distinct values, `factor(tstart)` with 2-3, and absent with 1. The term reads `tstart` and not `tstop`. On the last row of a person-trial, `tstop` is the week where follow-up stops, which can fall inside the interval. A `tstop` term would therefore move the event rows on the time axis. |
-| Trial as covariate | Caniglia 2023, Danaei 2013, Su 2024 | The outcome model of `$irr()`, `$irr_by_subgroup()` and `$effect_modification_test()` includes the trial, `enrollment_period_id`: `splines::ns(enrollment_period_id, df = 3)` with ≥4 trials, a factor with 2-3, and no term with 1. The loss and deviation denominators instead include `period_id`, the calendar period of each follow-up interval. It takes the same thresholds, plus a penalised spline for ≥10 under the default GAM. Their numerators include neither. Section 1.8.9 gives the reason for each. |
+| Trial as covariate | Caniglia 2023, Danaei 2013, Su 2024 | The outcome model of `$irr()`, `$irr_by_subgroup()` and `$effect_modification_test()` includes the trial, `enrollment_period_id`: `splines::ns(enrollment_period_id, df = 3)` with ≥4 trials, a factor with 2-3, and no term with 1. The treatment model and the time-zero model hold the same term, or its replacement when the spline cannot be fitted (1.8.9). The loss and deviation denominators instead include `period_id`, the calendar period of each follow-up interval. It takes the same thresholds, plus a penalised spline for ≥10 under the default GAM. Their numerators include neither. Section 1.8.9 gives the reason for each. |
 | Robust variance | Hernán 2008, Danaei 2013 | `survey::svydesign(ids = ~person_id_var)` provides person-level clustered standard errors. |
 | Heterogeneity test | Hernán 2008, Danaei 2013 | `$heterogeneity_test()`: joint Wald test of the interaction of treatment with `splines::ns(enrollment_period_id, df = min(3, n - 1))`, where `n` is the number of trials. The model also holds the `tstart` term. |
 | Risk difference and number needed to treat | None of the five papers. The NNTB and NNTH labels and the reciprocal interval come from Altman (1998, *BMJ*). Altman reports an interval that crosses zero as running through infinity; swereg reports no interval there | `$risk_difference()`: the cause-specific risk difference at each distinct stop time, from weighted discrete-time survival in each arm. Death censors follow-up; there is no competing-risk model. The interval is a percentile bootstrap that resamples persons, with one resample shared by both arms and the weights held fixed. The number needed to treat is `-1/rd`, labelled NNTB or NNTH by the sign of `rd`, with an interval only when the risk-difference interval excludes zero. `$s3_analyze()` runs it for both estimands. See sections 1.6 (Causal contrasts), 1.8.5 (Absolute scale) and 1.8.6 (Inference). |
@@ -2769,8 +2792,8 @@ of the validation evidence.
 | 1.4 | Arm tolerance | `intervention_tolerance_weeks` and `comparator_tolerance_weeks` on each enrollment, each a whole number of at least 0, default 0 |
 | 1.4 | Follow-up stop events, ties | The private `TTEEnrollment` method `s5_prepare_outcome()`, which `$s4_prepare_for_analysis()` calls. `.tte_deviation_boundary()` writes `weeks_to_protocol_deviation`, the left edge of the first discordant week beyond tolerance. A panel built outside `enroll()` reads the `tstart` of the first discordant interval instead. `.deviation_clip` is `NA` when the deviation is not strictly before every other stop. The horizon comes from `follow_up`. The administrative end comes from the required spec key `admin_censoring_isoyearweek`, stored on the plan as `global_max_isoyearweek` and passed to `TTEDesign` as `admin_censor_isoyearweek`. TrialEmulation applies the same deviation rule in `expand_until_switch()` |
 | 1.4 | Loss of observation | `.tte_record_end_boundary()` writes `weeks_to_record_end`, and `.tte_observation_gap_boundary()` writes `weeks_to_observation_gap`, the first absent week after time zero (`.tte_first_gap_week()`). Under both estimands `.tte_gap_record_end()` moves the record end to that week, so the stop row gets `weeks_to_loss`, `censor_loss = 1` and `censor_this_period = 1`. A gap on the same week as a deviation is labelled loss. `.tte_deviation_boundary()` holds discordant runs only, and ITT sets `weeks_to_protocol_deviation` to `NA`. A panel that `enroll()` built with `observed_var` can lack `weeks_to_observation_gap`. Its weekly rows are gone, so the gap cannot be recomputed. swereg then warns once. The warning says that gaps in observation cannot be detected in the panel, and that an outcome after such a gap may be counted. A re-run of s1 removes the limitation. `.tte_gap_record_end()` gives the warning for such a panel in memory. `qs2_read()` refuses a stored enrollment below schema 7, and a stored enrollment that lacks the column is below schema 7, so such a file cannot be read. Rebuild the plan with s0 and re-run s1 |
-| 1.8.1 | Stabilised IPW | `TTEEnrollment$s2_ipw(stabilize = TRUE)`, on the `.tte_entry__<v>` columns |
-| 1.8.2 | IPCW censoring models | The private `TTEEnrollment` method `s6_ipcw_pp()`, reached through `$s4_prepare_for_analysis(estimate_ipcw_pp_with_gam = TRUE, estimate_ipcw_pp_separately_by_treatment = TRUE)`. Three models per stratum. Loss: indicator `censor_loss`, on the rows with `event == 0`. Deviation: indicator `censor_deviation`, on the rows with `event == 0` and `censor_loss == 0`. Both use the GAM engine `mgcv::bam(..., discrete = TRUE)`. When its prediction stops with an "object not found" error, swereg fits the same formula again with `discrete = FALSE`. Other prediction errors stop s2. The denominator is `flex(tstart) + flex(period_id) + confounders`, numerator `flex(tstart)`, each with `offset(log(person_weeks))`. `flex()` is `.tte_time_term(var, n, gam = TRUE)`. It gives `s(var)` with 10 or more distinct values, `splines::ns(var, df = 3)` with 4 to 9, `factor(var)` with 2 or 3, none with 1. Each count is over the risk set of the cause, after zero-width rows leave. Time zero: `stats::glm(deviation_time_zero ~ confounders, family = binomial())` on `$time_zero_deviation`, numerator the stratum's proportion. `$ipcw_formulas[[stratum]][[cause]]` records each model, or `list(fitted = FALSE, reason = )` for a cause that fits none. `$s4_prepare_for_analysis()` keeps the person-trials that deviate at time zero in `$time_zero_deviation`. The panel keeps the three factors as `ipcw_pp_time_zero`, `ipcw_pp_loss` and `ipcw_pp_deviation`, and `ipcw_pp` is their product |
+| 1.8.1 | Stabilised IPW | `TTEEnrollment$s2_ipw(stabilize = TRUE)`, on the `.tte_entry__<v>` columns and the trial term of `.tte_baseline_period_term()` (1.8.9). `$ps_fit$period_term` records the term. `$period_balance` holds the balance of the trial between the arms, before weighting, with `ipw` and with `ipw_trunc`. Each value is the larger absolute standardised mean difference of `enrollment_period_id` and of its square, centred on the mean period of the person-trials |
+| 1.8.2 | IPCW censoring models | The private `TTEEnrollment` method `s6_ipcw_pp()`, reached through `$s4_prepare_for_analysis(estimate_ipcw_pp_with_gam = TRUE, estimate_ipcw_pp_separately_by_treatment = TRUE)`. Three models per stratum. Loss: indicator `censor_loss`, on the rows with `event == 0`. Deviation: indicator `censor_deviation`, on the rows with `event == 0` and `censor_loss == 0`. Both use the GAM engine `mgcv::bam(..., discrete = TRUE)`. When its prediction stops with an "object not found" error, swereg fits the same formula again with `discrete = FALSE`. Other prediction errors stop s2. The denominator is `flex(tstart) + flex(period_id) + confounders`, numerator `flex(tstart)`, each with `offset(log(person_weeks))`. `flex()` is `.tte_time_term(var, n, gam = TRUE)`. It gives `s(var)` with 10 or more distinct values, `splines::ns(var, df = 3)` with 4 to 9, `factor(var)` with 2 or 3, none with 1. Each count is over the risk set of the cause, after zero-width rows leave. Time zero: `stats::glm(deviation_time_zero ~ confounders + flex(enrollment_period_id), family = binomial())`, where `flex()` is the term of `.tte_baseline_period_term()` (1.8.9), on `$time_zero_deviation`, numerator the stratum's proportion. `$ipcw_formulas[[stratum]][[cause]]` records each model, or `list(fitted = FALSE, reason = )` for a cause that fits none. `$s4_prepare_for_analysis()` keeps the person-trials that deviate at time zero in `$time_zero_deviation`. The panel keeps the three factors as `ipcw_pp_time_zero`, `ipcw_pp_loss` and `ipcw_pp_deviation`, and `ipcw_pp` is their product |
 | 1.8.3 | Weight truncation | In the pipeline, `TTEEnrollment$s3_truncate_weights(weight_cols = "ipw")` truncates the treatment weight at its defaults `lower = 0.01` and `upper = 0.99`, and writes `ipw_trunc` (ITT). The private `s6_ipcw_pp()` writes `analysis_weight_pp_trunc` (PP product weight) with 0.01 and 0.99 fixed in the code. The untruncated results of each estimand are exported as a sensitivity sheet, `Weight truncation (PP)` and `Weight truncation (ITT)` |
 | 1.8.4, 1.8.6 | Outcome model and inference | `TTEEnrollment$irr(weight_col)`: `survey::svydesign(ids = ~person)` and `survey::svyglm(family = quasipoisson())` with `treatment + flex(tstart) + flex(enrollment_period_id) + offset(log(person_weeks))`. `flex()` is `.tte_time_term(var, n, gam = FALSE)`: `splines::ns(var, df = 3)` with 4 or more distinct values in the fitted rows, `factor(var)` with 2 or 3, none with 1. `tstart` is read through `.tte_interval_start()`. The result carries the formula in `attr(, "model_formula")`. The Wald interval uses `qnorm(1 - (1 - conf_level) / 2)`, and `$s3_analyze()` passes the study level `study.implementation.conf_level` |
 | 1.6, 1.8.5, 1.8.6 | Risk difference, number needed to treat, bootstrap interval | `TTEEnrollment$risk_difference(weight_col, n_boot, seed, conf_level)`. `$s3_analyze()` runs it four times on every ETT, at 500 replicates and seed 1. The per-protocol weights are `analysis_weight_pp_trunc` (stored as `rd_pp_trunc` and `rd_curve_pp_trunc`) and `analysis_weight_pp` (stored as `rd_pp` and `rd_curve_pp`). The intention-to-treat weights are `ipw_trunc` (stored as `rd_itt` and `rd_curve_itt`) and `ipw` (stored as `rd_itt_untrunc` and `rd_curve_itt_untrunc`). The level comes from `study.implementation.conf_level` in the YAML spec, default 0.95. `TTEPlan$get_curves()` returns the stop time in weeks from time zero as the column `follow_up_interval`, and the stored risk-difference rows use the same name |

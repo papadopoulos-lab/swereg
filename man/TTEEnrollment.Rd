@@ -195,8 +195,17 @@ It stays \code{NULL} until a caller assigns it.}
 
     \item{\code{ps_fit}}{A data.table or NULL. It holds one row of diagnostics
 from the propensity model \verb{$s2_ipw()} fits: \code{n_fit}, \code{rank},
-\code{converged}, \code{n_boundary} and \code{n_dropped_na_snapshot}. It stays
-\code{NULL} until \verb{$s2_ipw()} runs.}
+\code{converged}, \code{n_boundary}, \code{n_dropped_na_snapshot} and \code{period_term}.
+\code{period_term} is the term for the enrollment period in that model, and
+\code{""} for none. It stays \code{NULL} until \verb{$s2_ipw()} runs.}
+
+    \item{\code{period_balance}}{A data.table or NULL. It holds the balance of the
+enrollment period between the arms, in one row with the columns
+\code{unweighted}, \code{ipw} and \code{ipw_trunc}. Each value is the larger absolute
+standardised mean difference of \code{enrollment_period_id} and of its
+square, centred on the mean period of the person-trials. The square
+shows a difference in spread between arms with the same mean. s1 computes it from the final weights, after the last
+truncation. It stays \code{NULL} on an enrollment that s1 did not build.}
 
     \item{\code{ipcw_formulas}}{A list or NULL. It records the three censoring
 models of each stratum, keyed by the stratum label, such as
@@ -211,8 +220,8 @@ two formulas. A cause that fits no model is
 writes it for the per-protocol estimand. It holds one row for each
 person-trial with a known arm whose follow-up no other stop ends at
 time zero. Its columns are the identifier, the
-arm, each confounder at the recruiting week, and
-\code{deviation_time_zero}. That column is 1 when a deviation stops
+arm, \code{enrollment_period_id} when the panel has it, each confounder at
+the recruiting week, and \code{deviation_time_zero}. That column is 1 when a deviation stops
 follow-up at time zero, so the person-trial keeps no row. The
 time-zero censoring model fits on this table. It is \code{NULL} for the
 intention-to-treat estimand.}
@@ -297,15 +306,16 @@ class version. It stops when the object carries an older schema.
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    \code{.TTE_ENROLLMENT_SCHEMA_VERSION} is \code{8L}. It rises when a
+    \code{.TTE_ENROLLMENT_SCHEMA_VERSION} is \code{9L}. It rises when a
 stored field changes meaning, or when a reader needs a new field.
 Schema 4 stores the fill summary in \code{fill_summary} and the
 propensity-model diagnostics in \code{ps_fit}. Schema 5 names the panel
 column \code{enrollment_period_id}. Schema 6 names the calendar period of
 each row \code{period_id}. Schema 7 carries the rare-condition rule. In
 schema 8, an outcome excludes a candidate person-trial only when it
-falls inside the enrollment period.
-\code{\link[=qs2_read]{qs2_read()}} refuses every enrollment below schema 8 before this check
+falls inside the enrollment period. In schema 9, the treatment model and the
+time-zero deviation model hold a term for the enrollment period.
+\code{\link[=qs2_read]{qs2_read()}} refuses every enrollment below schema 9 before this check
 runs. The check refuses the same objects.
   }
   \subsection{Returns}{
@@ -864,7 +874,8 @@ without an outcome. Loss is observed after the outcome of a row.
 rows without an outcome that were not lost. A person who is not
 observed cannot be seen to deviate.
 \item \code{ipcw_pp_time_zero} comes from a logistic model of a deviation
-at time zero on the confounders at the recruiting week. It is fitted
+at time zero on the confounders at the recruiting week and the
+enrollment period. It is fitted
 on every person-trial in \verb{$time_zero_deviation}, including those
 that keep no row.
 }
@@ -929,10 +940,20 @@ writes.}
 \subsection{\code{TTEEnrollment$s2_ipw()}}{
   Step 2: Calculates inverse probability of treatment weights.
 
-Estimates the propensity score P(A=1 | L_baseline) via logistic
+Estimates the propensity score P(A=1 | L_baseline, enrollment period) via logistic
 regression on baseline rows only, then computes stabilized (or
 unstabilized) IPW. This addresses \strong{baseline} confounding for the
 per-protocol analysis pipeline.
+
+The model also holds a term for the enrollment period,
+\code{enrollment_period_id}. The term is a natural spline with 3 degrees of
+freedom for 4 or more distinct enrollment periods, and a factor for 2 or 3.
+The spline cannot be fitted when both of its interior knots, at the tertiles,
+are at the first or at the last enrollment period. The term is then a factor
+for 4 to 9 enrollment periods, and linear for 10 or more.
+The count reads only the rows that the fit uses. A panel with one enrollment
+period, or without the column, takes no term. \verb{$ps_fit$period_term} holds the
+term, and \code{""} for none.
 
 Note: This does NOT estimate time-varying treatment weights
 for as-treated analysis (Danaei 2013, Section 4.3). As-treated
@@ -943,8 +964,8 @@ downstream by \code{survey::svydesign(ids = ~person_id_var)} in
 \verb{$irr()} (Hernan 2008, Danaei 2013).
 
 \verb{$ps_fit} also records \code{n_dropped_na_snapshot}, the person-trials the fit
-dropped for a missing confounder. \code{stats::glm()} drops such a row and says
-nothing. The method prints a message when the count is above zero.
+leaves out for a missing confounder. The period term, its knots and the fit
+read only the rows that stay. The method prints a message when the count is above zero.
 
 The method stops when a character or factor confounder has fewer than 2
 levels on the rows the fit uses. The error names the enrollment, the model

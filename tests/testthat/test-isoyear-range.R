@@ -639,11 +639,14 @@ test_that("the spec workbook states where swereg adjusts for calendar time", {
   expect_identical(
     .iyr_calendar_handling(list(handling = "auto-adjusted")),
     paste(
-      "Adjusted for in the outcome model through a term in the trial:",
-      "a natural spline for 4 or more trials, a factor for 2 or 3 trials,",
+      "Adjusted for in the outcome model, the treatment model and the",
+      "time-zero censoring model through a term in the trial: a natural",
+      "spline for 4 or more trials, a factor for 2 or 3 trials,",
       "and no term for 1 trial. Also adjusted for in the denominators of",
-      "the loss and deviation censoring models. Not in the time-zero",
-      "censoring model or the treatment weights."
+      "the loss and deviation censoring models, through a term in the",
+      "calendar period of follow-up. In the treatment model and the",
+      "time-zero censoring model, a factor or a linear term replaces a spline",
+      "that cannot be fitted."
     )
   )
 })

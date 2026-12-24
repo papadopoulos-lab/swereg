@@ -773,8 +773,8 @@
   # (`enrollment_period_id`, from `.tte_time_term()`). The denominators of the
   # loss and deviation censoring models adjust for it through a term in the
   # calendar period (`period_id`). The time-zero censoring model and the
-  # treatment weights do not include it. An authored `note` replaces this
-  # text.
+  # treatment model hold the same trial term as the outcome model. An authored
+  # `note` replaces this text.
   sm_ct <- spec$standing_methods$calendar_time
   if (!is.null(sm_ct) && identical(sm_ct$handling, "auto-adjusted")) {
     .spec_sheet_add_item(acc, "Calendar time at trial registration")
@@ -783,11 +783,14 @@
       "Handling:",
       sm_ct$note %||%
         paste(
-          "Adjusted for in the outcome model through a term in the trial:",
-          "a natural spline for 4 or more trials, a factor for 2 or 3 trials,",
+          "Adjusted for in the outcome model, the treatment model and the",
+          "time-zero censoring model through a term in the trial: a natural",
+          "spline for 4 or more trials, a factor for 2 or 3 trials,",
           "and no term for 1 trial. Also adjusted for in the denominators of",
-          "the loss and deviation censoring models. Not in the time-zero",
-          "censoring model or the treatment weights."
+          "the loss and deviation censoring models, through a term in the",
+          "calendar period of follow-up. In the treatment model and the",
+          "time-zero censoring model, a factor or a linear term replaces a spline",
+          "that cannot be fitted."
         )
     )
   }

@@ -1,5 +1,6 @@
 # Helpers the weight models use: the missing-confounder guard, the one-level
-# confounder guard, the time-term helper that every model shares, and the
+# confounder guard, the time-term helper that every model shares, the two
+# baseline models and their period term, the balance of the period, and the
 # entry-window slice.
 
 #' Stop when a time-updated confounder is missing on the IPCW fitting rows.
@@ -208,6 +209,233 @@
   return("")
 }
 
+#' Which rows hold a value in every named column and in the period.
+#'
+#' @param data A data.table, one row per person-trial.
+#' @param vars Character vector of column names. The function adds
+#'   `enrollment_period_id`, unless every value of it is missing. It skips a
+#'   name `data` lacks.
+#' @return A logical vector, one value per row of `data`.
+#' @noRd
+.tte_baseline_complete <- function(data, vars) {
+  used <- rep(TRUE, nrow(data))
+  if (!all(is.na(data[["enrollment_period_id"]]))) {
+    vars <- c(vars, "enrollment_period_id")
+  }
+  for (v in intersect(vars, names(data))) {
+    used <- used & !is.na(data[[v]])
+  }
+  return(used)
+}
+
+#' The rows that a baseline weight model fits.
+#'
+#' `stats::glm()` evaluates `splines::ns()` on every row it receives, and drops
+#' a row with a missing value after that. A dropped row would then move the
+#' knots of the spline, or stop the fit. So the period term, the check of its
+#' knots and the fit all read the table that this function returns.
+#'
+#' A confounder can have any name, and `data.table` reads a name inside `[` as a
+#' column first. A row index that is one symbol is the exception: `data.table`
+#' reads it from the calling scope, also when a column has that name.
+#'
+#' @param data A data.table, one row per person-trial.
+#' @param response Character, the column on the left of the formula.
+#' @param confounder_vars Character vector of confounder names.
+#' @return The rows of `data` with a value in the response, in each confounder
+#'   and in the period.
+#' @noRd
+.tte_baseline_fit_rows <- function(data, response, confounder_vars) {
+  .tte_rows <- which(.tte_baseline_complete(data, c(response, confounder_vars)))
+  return(data[.tte_rows])
+}
+
+#' Name the period term of a baseline weight model.
+#'
+#' The treatment model of `$s2_ipw()` and the time-zero deviation model of
+#' `s6_ipcw_pp()` both take their period term from this function.
+#'
+#' `splines::ns(df = 3)` puts its interior knots at the tertiles of the fitted
+#' rows, and it stops when both are at the same boundary knot. This happens
+#' when about two thirds of the rows or more are in the first period, or in the
+#' last. The function finds that case before the fit. It then gives a factor
+#' for 4 to 9 distinct periods, and a linear term for 10 or more.
+#'
+#' With one interior knot at a boundary, `ns()` moves the knot and warns. The
+#' term stays a spline there, and `.tte_baseline_glm()` removes the warning.
+#'
+#' `enroll()` writes the period as an integer. A panel from elsewhere can hold a
+#' factor or a character period, which has no spline and no linear term. The
+#' function gives a factor there for 2 or more distinct periods.
+#'
+#' @param fit_rows The table from `.tte_baseline_fit_rows()`.
+#' @return The term `.tte_time_term(gam = FALSE)` gives for the distinct
+#'   periods of `fit_rows`, or its replacement
+#'   `"factor(enrollment_period_id)"` or `"enrollment_period_id"`. It is `""`
+#'   for one period, and for a table without `enrollment_period_id`.
+#' @noRd
+.tte_baseline_period_term <- function(fit_rows) {
+  if (!"enrollment_period_id" %in% names(fit_rows)) {
+    return("")
+  }
+  period <- fit_rows[["enrollment_period_id"]]
+  n_periods <- data.table::uniqueN(period)
+  if (n_periods >= 2L && !is.numeric(period)) {
+    return("factor(enrollment_period_id)")
+  }
+  if (n_periods >= 4L && .tte_ns_knots_collapse(period)) {
+    if (n_periods <= 9L) {
+      return("factor(enrollment_period_id)")
+    }
+    return("enrollment_period_id")
+  }
+  return(.tte_time_term("enrollment_period_id", n_periods, gam = FALSE))
+}
+
+#' Do both interior knots of `splines::ns(x, df = 3)` equal one boundary knot?
+#'
+#' The function computes the knots as `splines::ns()` does.
+#'
+#' @param x A numeric vector without missing values.
+#' @return `TRUE` when `splines::ns(x, df = 3)` stops for its knots.
+#' @noRd
+.tte_ns_knots_collapse <- function(x) {
+  probs <- seq.int(from = 0, to = 1, length.out = 4L)[2:3]
+  knots <- stats::quantile(x, probs, names = FALSE)
+  return(all(knots == min(x)) || all(knots == max(x)))
+}
+
+#' The formula of a baseline weight model.
+#'
+#' @param response Character, the column on the left.
+#' @param confounder_vars Character vector of confounder names.
+#' @param period_term The term from `.tte_baseline_period_term()`.
+#' @return A formula. Its environment is the package namespace, so a stored
+#'   formula holds no reference to the panel.
+#' @noRd
+.tte_baseline_formula <- function(response, confounder_vars, period_term) {
+  terms <- c(confounder_vars, period_term[nzchar(period_term)])
+  rhs <- if (length(terms) == 0L) "1" else paste(terms, collapse = " + ")
+  return(stats::as.formula(paste(response, "~", rhs), env = topenv()))
+}
+
+#' Fit a baseline weight model.
+#'
+#' @param model_formula The formula from `.tte_baseline_formula()`.
+#' @param fit_rows The table from `.tte_baseline_fit_rows()`.
+#' @return The `stats::glm()` fit. The function removes the knot warning of
+#'   `splines::ns()`, which marks no fit problem (`.tte_is_ns_knot_shove()`).
+#'   It stops when `fit_rows` is empty.
+#' @noRd
+.tte_baseline_glm <- function(model_formula, fit_rows) {
+  if (nrow(fit_rows) == 0L) {
+    stop(
+      "no person-trial has a value in every variable of the model ",
+      deparse1(model_formula),
+      call. = FALSE
+    )
+  }
+  return(withCallingHandlers(
+    stats::glm(model_formula, data = fit_rows, family = stats::binomial()),
+    warning = function(w) {
+      if (.tte_is_ns_knot_shove(w)) {
+        invokeRestart("muffleWarning")
+      }
+    }
+  ))
+}
+
+#' Predict the probability of a baseline weight model.
+#'
+#' `stats::predict()` stops on a factor level that the fit did not see. All
+#' rows of a period can lack a confounder, and the fit then sees no row of that
+#' period. The function therefore predicts only where the confounders are
+#' present and the fit saw the period.
+#'
+#' @param fit The fit from `.tte_baseline_glm()`.
+#' @param data A data.table, one row per person-trial.
+#' @param fit_rows The rows of `data` that the fit used.
+#' @param confounder_vars Character vector of confounder names.
+#' @return A numeric vector, one value per row of `data`. It is `NA` on a row
+#'   without a prediction.
+#' @noRd
+.tte_baseline_predict <- function(fit, data, fit_rows, confounder_vars) {
+  rows <- .tte_baseline_complete(data, confounder_vars)
+  if ("enrollment_period_id" %in% names(data)) {
+    rows <- rows &
+      data[["enrollment_period_id"]] %in% fit_rows[["enrollment_period_id"]]
+  }
+  p <- rep(NA_real_, nrow(data))
+  .tte_rows <- which(rows)
+  p[.tte_rows] <- as.numeric(
+    stats::predict(fit, newdata = data[.tte_rows], type = "response")
+  )
+  return(p)
+}
+
+#' The balance of the enrollment period between the arms.
+#'
+#' Each value is the larger of two absolute standardised mean differences: that
+#' of `enrollment_period_id` and that of its centred square. The centre is the
+#' unweighted mean period of the person-trials that the function reads, and it
+#' is the same for the three values. The square without a centre is almost
+#' collinear with the period, so it cannot show a difference in spread. The
+#' difference is the one Table 1 reports for a continuous variable.
+#'
+#' The function reads the row at time zero of each person-trial. It leaves out
+#' a person-trial without a treatment weight, so the three values describe the
+#' same person-trials. A weight of 0, or one that is not finite, leaves its
+#' person-trial out of the value of that weight.
+#'
+#' `ipw_trunc` MUST be final when a caller runs this function. With a
+#' feasibility horizon, `.s1e_truncate_on_reported_rows()` writes it last.
+#'
+#' @param trial A trial-level [TTEEnrollment] with `ipw` and `ipw_trunc`.
+#' @return A data.table with one row and the columns `unweighted`, `ipw` and
+#'   `ipw_trunc`. A panel with one period gives 0. A value is `NA` when each
+#'   arm holds one period and the two periods differ, or when an arm has fewer
+#'   than 2 person-trials. The result is `NULL` for a panel without a
+#'   numeric `enrollment_period_id`.
+#' @noRd
+.tte_period_balance <- function(trial) {
+  design <- trial$design
+  if (!is.numeric(trial$data[["enrollment_period_id"]])) {
+    return(NULL)
+  }
+  cols <- c(design$treatment_var, "enrollment_period_id", "ipw", "ipw_trunc")
+  .tte_rows <- which(trial$data[[design$tstart_var]] == 0)
+  base <- stats::na.omit(trial$data[.tte_rows, cols, with = FALSE])
+  arm <- base[[design$treatment_var]] == TRUE
+  period <- as.numeric(base[["enrollment_period_id"]])
+  centred_square <- (period - mean(period))^2
+  smd <- function(x, w) {
+    # A constant has no difference. Two periods of equal size give a constant
+    # centred square, and rounding alone would give its standardised difference.
+    on <- w > 0
+    n_in <- data.table::uniqueN(x[on & arm])
+    n_out <- data.table::uniqueN(x[on & !arm])
+    if (min(n_in, n_out) > 0L && data.table::uniqueN(x[on]) == 1L) {
+      return(0)
+    }
+    if (max(n_in, n_out) <= 1L) {
+      return(NA_real_)
+    }
+    return(.t1_smd_continuous(
+      .t1_wtd_mean_sd(x[!arm], w[!arm]),
+      .t1_wtd_mean_sd(x[arm], w[arm])
+    ))
+  }
+  largest <- function(w) {
+    w[!is.finite(w)] <- 0
+    return(max(smd(period, w), smd(centred_square, w)))
+  }
+  return(data.table::data.table(
+    unweighted = largest(rep(1, nrow(base))),
+    ipw = largest(base[["ipw"]]),
+    ipw_trunc = largest(base[["ipw_trunc"]])
+  ))
+}
+
 #' Read the confounders of a baseline slice at the entry window.
 #'
 #' The returned table names each confounder exactly as the design does, and
@@ -256,8 +484,9 @@
 #' @param design The [TTEDesign].
 #' @param estimand `"pp"` or `"itt"`.
 #' @return `NULL` for `"itt"`. Otherwise a data.table with the identifier, the
-#'   arm, each confounder at the recruiting week under its design name, and
-#'   `deviation_time_zero`. That column is 1 when the deviation stops follow-up
+#'   arm, `enrollment_period_id` when the panel has it, each confounder at the
+#'   recruiting week under its design name, and `deviation_time_zero`. That
+#'   column is 1 when the deviation stops follow-up
 #'   at time zero, and 0 otherwise.
 #' @noRd
 .tte_time_zero_record <- function(data, design, estimand) {
@@ -284,19 +513,19 @@
   tz <- .tte_entry_view(
     base[at_risk],
     design$confounder_vars,
-    keep_cols = c(id_var, treatment_var)
+    keep_cols = c(id_var, treatment_var, "enrollment_period_id")
   )
   data.table::set(
     tz,
     j = "deviation_time_zero",
     value = as.integer(!is.na(clip) & clip <= start[at_risk])
   )
-  keep <- c(
+  keep <- unique(c(
     id_var,
     treatment_var,
-    intersect(design$confounder_vars, names(tz)),
+    intersect(c("enrollment_period_id", design$confounder_vars), names(tz)),
     "deviation_time_zero"
-  )
+  ))
   return(tz[, keep, with = FALSE])
 }
 
@@ -653,13 +882,17 @@
 #' Fit the time-zero deviation model of one stratum.
 #'
 #' A logistic model of `deviation_time_zero` on the confounders at the
-#' recruiting week, fitted on every person-trial of the stratum in the
-#' time-zero record. The numerator is the marginal proportion of the stratum,
+#' recruiting week and the period term of `.tte_baseline_period_term()`. It is
+#' fitted on every person-trial of the stratum in the time-zero record. The
+#' numerator is the marginal proportion of the stratum,
 #' which is the fitted value of the intercept-only logistic model.
 #'
 #' A stratum with no deviation at time zero fits no model. A stratum in which
 #' every person-trial deviates at time zero fits no model either, and it does
 #' not stop. It has no follow-up row, so no row needs the factor.
+#'
+#' A fitted probability within 1e-8 of 1 gives a warning that names the stratum
+#' and the periods.
 #'
 #' @param tz The rows of the time-zero record for the stratum.
 #' @param id_var The person-trial identifier.
@@ -694,14 +927,15 @@
     }
     return(list(factor = NULL, record = list(fitted = FALSE, reason = reason)))
   }
-  rhs <- if (length(confounder_vars) == 0L) {
-    "1"
-  } else {
-    paste(confounder_vars, collapse = " + ")
-  }
-  den_formula <- stats::as.formula(
-    paste0("deviation_time_zero ~ ", rhs),
-    env = topenv()
+  fit_rows <- .tte_baseline_fit_rows(
+    tz,
+    "deviation_time_zero",
+    confounder_vars
+  )
+  den_formula <- .tte_baseline_formula(
+    "deviation_time_zero",
+    confounder_vars,
+    .tte_baseline_period_term(fit_rows)
   )
   num_formula <- stats::as.formula("deviation_time_zero ~ 1", env = topenv())
   .tte_stop_on_single_level_confounders(
@@ -713,7 +947,7 @@
     paste0("the time-zero deviation model for ", label)
   )
   fit <- tryCatch(
-    stats::glm(den_formula, data = tz, family = stats::binomial()),
+    .tte_baseline_glm(den_formula, fit_rows),
     error = function(e) {
       stop(
         "s6_ipcw_pp() cannot fit the time-zero deviation model for ",
@@ -733,7 +967,12 @@
       )
     }
   )
-  p0 <- as.numeric(stats::predict(fit, newdata = tz, type = "response"))
+  p0 <- .tte_baseline_predict(
+    fit,
+    tz,
+    fit_rows,
+    confounder_vars
+  )
   if (anyNA(p0) || any(p0 >= 1)) {
     stop(
       "s6_ipcw_pp() fitted the time-zero deviation model for ",
@@ -753,6 +992,7 @@
       call. = FALSE
     )
   }
+  .tte_warn_time_zero_boundary(p0, tz, label)
   p_bar <- n_dev / n
   out <- data.table::data.table(
     id = tz[[id_var]],
@@ -767,6 +1007,54 @@
       numerator = num_formula
     )
   ))
+}
+
+#' Warn when the time-zero model fits a probability within 1e-8 of 1.
+#'
+#' The time-zero factor divides by one minus the probability, so the factor can
+#' then pass 1e7. A factor term gives such a probability when every
+#' person-trial of a period deviates at time zero.
+#'
+#' @param p0 The fitted probabilities, one per row of `tz`.
+#' @param tz The rows of the time-zero record for the stratum.
+#' @param label The stratum label.
+#' @return `invisible(NULL)`. The warning names at most 20 periods, and it
+#'   gives the count of the others.
+#' @noRd
+.tte_warn_time_zero_boundary <- function(p0, tz, label) {
+  near <- p0 > 1 - 1e-8
+  if (!any(near)) {
+    return(invisible(NULL))
+  }
+  periods <- sort(unique(tz[["enrollment_period_id"]][near]))
+  where <- if (length(periods) == 0L) {
+    "The record has no enrollment_period_id. "
+  } else {
+    paste0(
+      "enrollment_period_id: ",
+      paste(utils::head(periods, 20L), collapse = ", "),
+      if (length(periods) > 20L) {
+        paste0(" and ", length(periods) - 20L, " more")
+      },
+      ". "
+    )
+  }
+  warning(
+    "s6_ipcw_pp(): the time-zero deviation model for ",
+    label,
+    " fits a probability within 1e-8 of 1 for ",
+    sum(near),
+    " of ",
+    nrow(tz),
+    " person-trials. ",
+    where,
+    "This is a sign of separation. The time-zero factor divides by one minus ",
+    "this probability. Of these person-trials, ",
+    sum(near & tz[["deviation_time_zero"]] == 0L),
+    " did not deviate at time zero, and their rows carry the factor.",
+    call. = FALSE
+  )
+  return(invisible(NULL))
 }
 
 #' Stop on a censoring indicator the per-protocol weights cannot use.

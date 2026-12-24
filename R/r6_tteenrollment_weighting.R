@@ -72,10 +72,20 @@ TTEEnrollment$set(
 
 #' @description Step 2: Calculates inverse probability of treatment weights.
 #'
-#' Estimates the propensity score P(A=1 | L_baseline) via logistic
+#' Estimates the propensity score P(A=1 | L_baseline, enrollment period) via logistic
 #' regression on baseline rows only, then computes stabilized (or
 #' unstabilized) IPW. This addresses **baseline** confounding for the
 #' per-protocol analysis pipeline.
+#'
+#' The model also holds a term for the enrollment period,
+#' `enrollment_period_id`. The term is a natural spline with 3 degrees of
+#' freedom for 4 or more distinct enrollment periods, and a factor for 2 or 3.
+#' The spline cannot be fitted when both of its interior knots, at the tertiles,
+#' are at the first or at the last enrollment period. The term is then a factor
+#' for 4 to 9 enrollment periods, and linear for 10 or more.
+#' The count reads only the rows that the fit uses. A panel with one enrollment
+#' period, or without the column, takes no term. `$ps_fit$period_term` holds the
+#' term, and `""` for none.
 #'
 #' Note: This does NOT estimate time-varying treatment weights
 #' for as-treated analysis (Danaei 2013, Section 4.3). As-treated
@@ -86,8 +96,8 @@ TTEEnrollment$set(
 #' `$irr()` (Hernan 2008, Danaei 2013).
 #'
 #' `$ps_fit` also records `n_dropped_na_snapshot`, the person-trials the fit
-#' dropped for a missing confounder. `stats::glm()` drops such a row and says
-#' nothing. The method prints a message when the count is above zero.
+#' leaves out for a missing confounder. The period term, its knots and the fit
+#' read only the rows that stay. The method prints a message when the count is above zero.
 #'
 #' The method stops when a character or factor confounder has fewer than 2
 #' levels on the rows the fit uses. The error names the enrollment, the model
@@ -112,7 +122,10 @@ TTEEnrollment$set("public", "s2_ipw", function(stabilize = TRUE) {
   id_var <- design$id_var
 
   # --- Inline calculate_ipw logic ---
-  baseline <- self$data[get(design$tstart_var) == 0]
+  # A confounder can have any name, and `data.table` reads a name inside `[` as
+  # a column first. Every index and value below is computed outside `[`.
+  .tte_rows <- which(self$data[[design$tstart_var]] == 0)
+  baseline <- self$data[.tte_rows]
 
   missing_confounders <- setdiff(confounder_vars, names(baseline))
   if (length(missing_confounders) > 0) {
@@ -133,6 +146,7 @@ TTEEnrollment$set("public", "s2_ipw", function(stabilize = TRUE) {
     id_var,
     treatment_var,
     confounder_vars,
+    "enrollment_period_id",
     if (use_entry) entry_cols
   ))
   fit_dt <- data.table::copy(
@@ -148,8 +162,13 @@ TTEEnrollment$set("public", "s2_ipw", function(stabilize = TRUE) {
     }
   }
 
-  ps_formula <- stats::as.formula(
-    paste(treatment_var, "~", paste(confounder_vars, collapse = " + "))
+  # The term, the check of its knots and the fit read the same rows.
+  fit_rows <- .tte_baseline_fit_rows(fit_dt, treatment_var, confounder_vars)
+  period_term <- .tte_baseline_period_term(fit_rows)
+  ps_formula <- .tte_baseline_formula(
+    treatment_var,
+    confounder_vars,
+    period_term
   )
   .tte_stop_on_single_level_confounders(
     fit_dt,
@@ -159,12 +178,17 @@ TTEEnrollment$set("public", "s2_ipw", function(stabilize = TRUE) {
     "s2_ipw()",
     "the propensity model"
   )
-  ps_model <- stats::glm(
-    ps_formula,
-    data = fit_dt,
-    family = stats::binomial
+  ps_model <- .tte_baseline_glm(ps_formula, fit_rows)
+  data.table::set(
+    fit_dt,
+    j = "ps",
+    value = .tte_baseline_predict(
+      ps_model,
+      fit_dt,
+      fit_rows,
+      confounder_vars
+    )
   )
-  fit_dt[, ps := stats::predict(ps_model, fit_dt, type = "response")]
 
   # Separation leaves the propensity model unusable and does not stop the
   # fit. A probability at the boundary gives an inverse probability weight
@@ -180,17 +204,17 @@ TTEEnrollment$set("public", "s2_ipw", function(stabilize = TRUE) {
     fit_dt$ps < 1e-8 | fit_dt$ps > 1 - 1e-8,
     na.rm = TRUE
   ))
-  # `stats::glm()` drops a row with an NA in any model variable and says
-  # nothing. With `impute_fn = NULL` the entry snapshot keeps its NAs, so the
-  # propensity model can silently fit on fewer person-trials than the panel
-  # holds. The difference is the count, and it is reported.
+  # `fit_rows` leaves out a row with an NA in any model variable. With
+  # `impute_fn = NULL` the entry snapshot keeps its NAs, so the propensity
+  # model can fit on fewer person-trials than the panel holds. The difference is the count, and it is reported.
   n_dropped_na_snapshot <- as.integer(nrow(fit_dt) - n_fit)
   self$ps_fit <- data.table::data.table(
     n_fit = n_fit,
     rank = ps_rank,
     converged = converged,
     n_boundary = n_boundary,
-    n_dropped_na_snapshot = n_dropped_na_snapshot
+    n_dropped_na_snapshot = n_dropped_na_snapshot,
+    period_term = period_term
   )
   if (n_dropped_na_snapshot > 0L) {
     message(
@@ -220,24 +244,15 @@ TTEEnrollment$set("public", "s2_ipw", function(stabilize = TRUE) {
     )
   }
 
-  if (stabilize) {
-    p_intervention <- mean(fit_dt[[treatment_var]], na.rm = TRUE)
-    fit_dt[,
-      ipw := data.table::fifelse(
-        get(treatment_var) == TRUE,
-        p_intervention / ps,
-        (1 - p_intervention) / (1 - ps)
-      )
-    ]
-  } else {
-    fit_dt[,
-      ipw := data.table::fifelse(
-        get(treatment_var) == TRUE,
-        1 / ps,
-        1 / (1 - ps)
-      )
-    ]
-  }
+  treated <- fit_dt[[treatment_var]] == TRUE
+  p <- fit_dt[["ps"]]
+  num <- if (stabilize) mean(fit_dt[[treatment_var]], na.rm = TRUE) else 1
+  num_other <- if (stabilize) 1 - num else 1
+  data.table::set(
+    fit_dt,
+    j = "ipw",
+    value = data.table::fifelse(treated, num / p, num_other / (1 - p))
+  )
 
   data.table::setkeyv(fit_dt, id_var)
   self$data[fit_dt, `:=`(ps = i.ps, ipw = i.ipw), on = id_var]
@@ -362,8 +377,9 @@ TTEEnrollment$set("public", "weight_summary", function() {
 #    without an event that were not lost.
 # 3. Time zero. A person-trial that is discordant in its first follow-up week
 #    stops at time zero and keeps no row. A logistic model of that deviation
-#    on the confounders at the recruiting week fits on every person-trial in
-#    `self$time_zero_deviation`, the record `s5_prepare_outcome()` writes.
+#    on the confounders at the recruiting week and the enrollment period fits
+#    on every person-trial in `self$time_zero_deviation`, the record
+#    `s5_prepare_outcome()` writes.
 #
 # The deviation model conditions on not being lost, so the product of the
 # three uncensoring probabilities is the joint probability of remaining
@@ -529,7 +545,8 @@ TTEEnrollment$set(
     for (label in names(strata)) {
       arm <- strata[[label]]
       in_stratum <- is.na(arm) | working_data[[treatment_var]] == arm
-      tz <- tz_all[is.na(arm) | tz_all[[treatment_var]] == arm]
+      .tte_rows <- which(is.na(arm) | tz_all[[treatment_var]] == arm)
+      tz <- tz_all[.tte_rows]
 
       # 1. Loss, on the rows without an event.
       rows <- which(in_stratum & has_time & no_event)
@@ -791,7 +808,12 @@ TTEEnrollment$set(
     for (col in weight_cols) {
       bounds <- stats::quantile(data[[col]], c(lower, upper), na.rm = TRUE)
       new_col <- paste0(col, suffix)
-      data[, (new_col) := pmin(pmax(get(col), bounds[1]), bounds[2])]
+      # `set()` and not `[`, where a column named `col` or `bounds` would win.
+      data.table::set(
+        data,
+        j = new_col,
+        value = pmin(pmax(data[[col]], bounds[1]), bounds[2])
+      )
     }
 
     return(data)

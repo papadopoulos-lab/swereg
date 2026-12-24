@@ -2,12 +2,13 @@
 #
 # Three time axes exist on the analysis panel. `period_id` is the calendar
 # period of the row, `enrollment_period_id` is the trial, and `tstart` is the
-# time since time zero at the interval start. Each model reads two of them:
+# time since time zero at the interval start. No model reads all three:
 #
-#   treatment weights   exposed ~ confounders                   (no time term)
+#   treatment weights   exposed ~ confounders + flex(enrollment_period_id)
 #   IPCW denominator    flex(tstart) + flex(period_id) + confounders
 #   IPCW numerator      flex(tstart)
-#   time-zero model     deviation_time_zero ~ confounders       (no time term)
+#   time-zero model     deviation_time_zero ~ confounders
+#                         + flex(enrollment_period_id)
 #
 # The two IPCW rows hold for each row-level cause, loss and deviation.
 #   IRR                 exposed + flex(tstart) + flex(enrollment_period_id)
@@ -182,7 +183,7 @@ test_that("the fixture has six trials, both arms in each, and a clipped event ro
 })
 
 
-test_that("the treatment-weight model carries no time term", {
+test_that("the treatment-weight model carries the trial and no other time term", {
   captured <- new.env(parent = emptyenv())
   captured$f <- list()
   suppressMessages(trace(
@@ -204,7 +205,10 @@ test_that("the treatment-weight model carries no time term", {
   suppressWarnings(trial$s2_ipw(stabilize = TRUE))
   f <- captured$f
   expect_length(f, 1L)
-  expect_identical(deparse1(f[[1]]), "exposed ~ age")
+  expect_identical(
+    deparse1(f[[1]]),
+    "exposed ~ age + splines::ns(enrollment_period_id, df = 3)"
+  )
 })
 
 
