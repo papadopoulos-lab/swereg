@@ -500,7 +500,19 @@ skip_if_not_installed("data.table")
     "seed",
     "conf_level",
     "horizon_reportable_weeks",
-    "horizon_status"
+    "horizon_status",
+    "risk_int",
+    "risk_cmp",
+    "rr",
+    "rr_lo",
+    "rr_hi",
+    "rr_status",
+    "risk_death_int",
+    "risk_death_cmp",
+    "rd_death",
+    "rd_death_lo",
+    "rd_death_hi",
+    "rd_death_status"
   ),
   curves = c(
     "ett_id",
@@ -509,7 +521,9 @@ skip_if_not_installed("data.table")
     "arm",
     "follow_up_interval",
     "surv",
-    "n_persons_at_risk"
+    "n_persons_at_risk",
+    "risk",
+    "risk_death"
   ),
   baselines = c(
     "enrollment_id",

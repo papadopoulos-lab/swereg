@@ -36,7 +36,7 @@
 #'   `rd_lo`, `rd_hi`, `n_persons_with_event_intervention` and
 #'   `n_persons_with_event_comparator`, one row per ETT that has a risk
 #'   difference. When supplied, two extra text columns are composed: the SIGNED
-#'   cause-specific risk difference per 10,000 people with its interval, and
+#'   risk difference per 10,000 people with its interval, and
 #'   the number needed to treat it inverts to. A row whose `ett_id` the lookup
 #'   does not carry renders both cells EMPTY. NULL (default) leaves every cell
 #'   empty, and the two columns are then left out of the layout entirely rather
@@ -100,7 +100,7 @@
 
   df <- .forest_text_cells(df, label_format)
 
-  # Signed cause-specific risk difference per 10,000 people, with its interval,
+  # Signed risk difference per 10,000 people, with its interval,
   # and the number needed to treat it inverts to. Both cells are empty on a row
   # the lookup does not carry, and on every row when no lookup was supplied.
   # Resolved BEFORE anything is drawn, so a header that would contradict the

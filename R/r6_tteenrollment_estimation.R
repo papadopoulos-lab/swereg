@@ -1,5 +1,5 @@
 # TTEEnrollment methods that produce an estimate from the weighted panel:
-# rates, incidence rate ratios, survival curves and risk differences. Every
+# rates, incidence rate ratios, risk curves and risk differences. Every
 # method here is a one-call delegate. The bodies are plain functions in
 # R/tte_estimation.R.
 
@@ -136,26 +136,32 @@ TTEEnrollment$set(
   }
 )
 
-#' @description Weighted discrete-time survival curve from the person-week
-#' panel. Per treatment arm and reporting time, forms the weighted hazard
-#' `h(t) = d(t) / Y(t)`, then `S(t) = prod(1 - h(t))`. The risk set `Y(t)`
-#' is `sum(w)` over every row that SPANS `t`, which is
-#' `tstart < t <= tstop`. The event count `d(t)` is `sum(w * event)` over
-#' the rows that stop at `t`. The weight column `weight_col` may vary over
-#' time. Because it works on the
-#' full panel (not one row per subject), it accepts time-varying weights:
-#' pass a baseline IPW column for the ITT/IPW curve, or a per-protocol weight
-#' (e.g. `"analysis_weight_pp_trunc"`) for the PP curve. The weight is applied
-#' to each at-risk row exactly as in `$rates()`/`$irr()`, so the curve shares
-#' their weighting convention. Deaths are censored, not modelled as a
-#' competing risk, so `surv` is cause-specific event-free survival under
-#' independent censoring; `1 - surv` is therefore cause-specific failure, NOT
-#' a real-world cumulative incidence (which would require a competing-risk
-#' estimator). This is a descriptive weighted curve, not the MSM-standardized
-#' survival estimator. Returned rows are post-interval survival at each
-#' observed `tstop`, one row per arm and time. Where an arm holds nobody at
-#' risk, the hazard is `NA` and the survival carries its latest exact value
-#' forward.
+#' @description Weighted risk of the outcome over follow-up, with death as a
+#' competing event.
+#'
+#' The method computes two weighted hazards per arm and stop time. `h_Y(t)` is
+#' `sum(w * event)` over the rows that stop at `t`, divided by `sum(w)` over
+#' every row that SPANS `t`. A row spans `t` when `tstart < t <= tstop`. `h_D(t)`
+#' is the same ratio for `event_death`. `S(0) = 1`, and the risk of the outcome is
+#' `F(t) = F(t-1) + S(t-1) h_Y(t)`, with
+#' `S(t) = S(t-1) (1 - h_Y(t) - h_D(t))`. This is the weighted Aalen-Johansen
+#' estimator, and `$risk_difference()` uses the same recursion.
+#'
+#' The weight MAY vary over time. Pass a baseline IPW column for the
+#' intention-to-treat curve, or a per-protocol weight, such as
+#' `"analysis_weight_pp_trunc"`, for the per-protocol curve. `$rates()` and
+#' `$irr()` apply the weight to the same rows.
+#'
+#' `risk` is the share of people who had the outcome by `t`. `risk_death` is the
+#' share who died without it. `surv` is `1 - risk`. It counts people who died
+#' without the outcome, so it is not survival. The share alive without the
+#' outcome is `1 - risk - risk_death`.
+#'
+#' A design without `death_var` knows no death. Its panel counts a death as loss
+#' of observation, and `risk_death` is then 0.
+#'
+#' Where an arm holds nobody at risk, both hazards are `NA` and the curve carries
+#' its latest value forward.
 #' @param weight_col Character, required. Weight column (time-varying allowed).
 #' @param save_path Character or NULL. If specified, saves the plot.
 #' @param title Character or NULL. Plot title (left-aligned to the whole plot).
@@ -169,13 +175,12 @@ TTEEnrollment$set(
 #'   `comparator` (e.g. from `.lookup_arm_labels()`), used for the legend
 #'   labels. `NULL` (default) falls back to "Intervention"/"Comparator".
 #' @param scale Character, y scale of the saved plot. `"survival"`
-#'   (default) plots `surv`, starting at full survival.
-#'   `"cumulative_failure"` plots `1 - surv`, starting at 0 --
-#'   cause-specific failure, not a competing-risk cumulative incidence
-#'   function (see above). Ignored when `save_path` is NULL, since no plot
-#'   is built.
+#'   (default) plots `surv`, the share without the outcome, starting at 1.
+#'   `"cumulative_failure"` plots the risk, starting at 0. Ignored when
+#'   `save_path` is NULL, since no plot is built.
 #' @return A data.table with columns `treatment_var`, `tstop`, `events`
-#'   (weighted), `at_risk` (weighted), `n_persons_at_risk`, `hazard`, `surv`
+#'   (weighted), `at_risk` (weighted), `n_persons_at_risk`, `hazard`, `surv`,
+#'   `events_death` (weighted), `hazard_death`, `risk` and `risk_death`
 #'   (invisibly if `save_path` is specified; a `group` column is also added
 #'   when plotting).
 #'
@@ -183,7 +188,7 @@ TTEEnrollment$set(
 #'   are returned. `at_risk` is the weighted risk set, `sum(w)`, and is the
 #'   denominator of the hazard. `n_persons_at_risk` is an unweighted count
 #'   of distinct people, taken over `design$person_id_var`, and is the
-#'   number a risk table under a survival panel reports. It is not a row
+#'   number a risk table under a risk curve reports. It is not a row
 #'   count: the panel holds one row per person-trial interval and a person
 #'   contributes several sequential trials, so rows exceed people.
 #'   `$rates()` reports the same idea at whole-arm grain under the name
@@ -213,20 +218,27 @@ TTEEnrollment$set(
   }
 )
 
-#' @description Signed cause-specific risk difference at each follow-up
-#' interval, with a percentile bootstrap interval resampled at the person level.
+#' @description The risk of the outcome in each arm, the risk difference and the
+#' risk ratio at each stop time. The intervals are percentile intervals of a
+#' person-level bootstrap.
 #'
-#' The two arm-specific curves are the ones `$survival_curve()` builds, from
-#' the same weighted discrete-time hazard, so the point estimate here and
-#' the curve in the figure are the same numbers.
+#' Death without the outcome is a competing event, and the two risks are the ones
+#' `$survival_curve()` returns. The risk difference is therefore a total effect:
+#' it includes an effect of the intervention through death. The method also
+#' returns the risk of death without the outcome in each arm, and its risk
+#' difference, so that a reader sees both effects. The risk difference for death
+#' does not measure how much of the other one goes through death. All intervals
+#' come from the same replicates.
 #'
 #' The sign convention is fixed:
 #'
-#' `RD(t) = Risk_intervention(t) - Risk_comparator(t)`, which equals
-#' `S_comparator(t) - S_intervention(t)`.
+#' `RD(t) = Risk_intervention(t) - Risk_comparator(t)`.
 #'
 #' The returned `rd` is signed. A protective intervention gives a negative
 #' risk difference; that minus sign is the result and is never removed.
+#' Two risks that differ by less than 1e-12 are equal, because rounding alone can
+#' separate them. Their difference is set to 0, and it has no direction and no
+#' number needed to treat.
 #'
 #' The bootstrap resamples PERSONS, not person-trials and not rows. A woman
 #' contributes several sequential trials that share her baseline covariates
@@ -251,9 +263,10 @@ TTEEnrollment$set(
 #' evaluated per horizon and per arm, on the events up to and including that
 #' stop time.
 #'
-#' Deaths are censored, not modelled as a competing risk, so this is a
-#' cause-specific risk difference under independent censoring, not a
-#' competing-risk one.
+#' The risk ratio is the intervention risk divided by the comparator risk. A
+#' replicate with a comparator risk of 0 and an intervention risk above 0 has an
+#' infinite ratio, and it stays in the percentiles. A replicate with a risk of 0
+#' in both arms, or with nobody at risk in an arm, has no ratio and is left out.
 #' @param weight_col Character, required. Weight column (time-varying
 #'   allowed), as in `$survival_curve()`.
 #' @param n_boot Integer, number of bootstrap replicates (default 500).
@@ -264,8 +277,32 @@ TTEEnrollment$set(
 #' @return A data.table with one row per distinct stop time of the panel rows,
 #'   and columns `tstop`
 #'   (named after `design$tstop_var`), `surv_comparator`, `surv_intervention`,
-#'   `rd`, `rd_lo`, `rd_hi`, `interval_status`, `nnt`, `nnt_direction`,
-#'   `n_persons_with_event_comparator` and `n_persons_with_event_intervention`.
+#'   `rd`, `rd_lo`, `rd_hi`, `interval_status`, `nnt`, `nnt_lo`, `nnt_hi`,
+#'   `nnt_direction`, `n_persons_with_event_comparator`,
+#'   `n_persons_with_event_intervention`, `n_persons_at_risk_comparator`,
+#'   `n_persons_at_risk_intervention`, `risk_comparator`, `risk_intervention`,
+#'   `rr`, `rr_lo`, `rr_hi`, `rr_status`, `risk_death_comparator`,
+#'   `risk_death_intervention`, `rd_death`, `rd_death_lo`, `rd_death_hi` and
+#'   `rd_death_status`.
+#'
+#'   `surv_comparator` and `surv_intervention` are 1 minus the risk of the
+#'   outcome. They count people who died without the outcome.
+#'
+#'   `rr_status` is one of these:
+#'   \itemize{
+#'     \item `"ok"`: the ratio and its interval exist. The interval can contain
+#'       1.
+#'     \item `"no event in either arm"`, `"no event in the comparator arm"` or
+#'       `"no event in the intervention arm"`: no ratio and no interval, because
+#'       that risk is 0.
+#'     \item `"too few replicates with a ratio"`: no interval, because more than
+#'       5% of the replicates have no ratio.
+#'     \item `"no finite interval"`: no interval, because a bound is infinite.
+#'   }
+#'
+#'   `rd_death_status` reads `"ok"`, `"spans null"` or `"zero-death arm"`. The
+#'   last one means that an arm has no weighted death without the outcome
+#'   through that stop time, so `rd_death` has no interval.
 #'
 #'   `interval_status` takes one of three values. `"ok"` means the interval
 #'   is estimable and strictly excludes the null. `"spans null"` means the
@@ -287,9 +324,9 @@ TTEEnrollment$set(
 #'   `$summary()` report the event ROW count instead, and on real data the two
 #'   numbers differ.
 #'
-#'   The replicate matrix the interval was read off is attached as the `rd_boot`
-#'   attribute (`n_boot` rows by one column per stop time), alongside
-#'   `conf_level` and `n_boot`.
+#'   The attributes `rd_boot`, `rr_boot` and `rd_death_boot` hold the replicates
+#'   that the intervals were read off. Each has `n_boot` rows and one column per
+#'   stop time. The attributes `conf_level` and `n_boot` hold the two settings.
 TTEEnrollment$set(
   "public",
   "risk_difference",

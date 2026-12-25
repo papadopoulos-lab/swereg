@@ -198,7 +198,7 @@ test_that("one comparison is written as sentences, with the names of its arms an
     "52,007 persons and 56,133 person-trials remained",
     "1,102 person-trials were eligible and 1,100 were enrolled",
     "55,004 person-trials were eligible and 2,206 were enrolled",
-    "the earliest of Outcome A, loss",
+    "the earliest of Outcome A, death, loss",
     "the administrative end of study (31 December 2023, the end of ISO week 2023-52)",
     "the horizon of 1 year (52 weeks).",
     "sustained Alpha with sustained Beta.",

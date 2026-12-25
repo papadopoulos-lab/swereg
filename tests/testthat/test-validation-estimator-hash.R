@@ -60,7 +60,7 @@ test_that("comment, roxygen, whitespace and blank-line edits leave the hash unch
   val_hash_edit(
     root,
     "R/tte_risk_difference.R",
-    "# The cause-specific risk difference and the numbers needed to treat",
+    "# The risk difference and the numbers needed to treat",
     "# A changed comment about the risk difference"
   )
   val_hash_edit(

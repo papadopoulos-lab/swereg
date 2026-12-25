@@ -706,7 +706,7 @@
           "Follow-up started at time zero. ",
           .TTE_TIME_ZERO_DEFINITION,
           " Follow-up ended at the earliest of the outcome ",
-          "event, loss to follow-up, the administrative end of the data, and ",
+          "event, death, loss to follow-up, the administrative end of the data, and ",
           "the end of the follow-up horizon. Per-protocol follow-up also ended ",
           "at protocol deviation, at the start of the first week beyond the ",
           "arm's tolerance. A person-trial whose deviation fell at time zero ",
@@ -887,11 +887,11 @@
     # The two s2 settings, as s2 recorded them on each per-protocol
     # analysis file and s3 carried them into `results_ett`.
     ipcw_settings[["by_arm"]],
-    # `s6_ipcw_pp()`: loss on the rows without an event, deviation on the
-    # rows without an event that were not lost, and the time-zero model on
+    # `s6_ipcw_pp()`: loss on the rows without an event or a competing death,
+    # deviation on those rows that were not lost, and the time-zero model on
     # `$time_zero_deviation`.
-    "The first factor came from a model for loss to follow-up, fitted on the follow-up intervals without an outcome event. ",
-    "The second factor came from a model for protocol deviation, fitted on the intervals without an outcome event that were not lost to follow-up. ",
+    "The first factor came from a model for loss to follow-up, fitted on the follow-up intervals without an outcome event or a death. ",
+    "The second factor came from a model for protocol deviation, fitted on the intervals without an outcome event or a death that were not lost to follow-up. ",
     "Both were complementary log-log models with a person-time offset. ",
     ipcw_settings[["gam"]],
     # The censoring and outcome time terms come from `.tte_time_term()`.
@@ -914,8 +914,10 @@
     "The model was fitted via survey-weighted generalized linear models with person-level clustered standard errors. ",
     "To reduce the influence of near-violations of the positivity assumption, the treatment weight was truncated at the 1st and 99th percentiles for the intention-to-treat analysis. ",
     "For the per-protocol analysis, the product of the untruncated treatment weight and the censoring weight was truncated at the same percentiles. ",
-    "The absolute effect was the cause-specific risk difference, the difference between the arms in one minus the weighted discrete-time survival. ",
-    "Death and end of observation censored follow-up, so the risk was not a cumulative incidence with death as a competing risk. ",
+    "The absolute effect was the risk difference, the risk in the intervention arm minus the risk in the comparator arm. ",
+    "The risk was the weighted cumulative incidence of the outcome, from the Aalen-Johansen estimator. ",
+    "Death without the outcome was a competing event, and end of observation censored follow-up. ",
+    "The risk difference was therefore a total effect, which includes an effect of the treatment through death. ",
     "The ",
     format(100 * .s3_conf_level(spec)),
     "% confidence interval of the risk difference was the percentile interval of ",
@@ -1029,7 +1031,7 @@
     "Follow-up (6d): Follow-up started at time zero. ",
     .TTE_TIME_ZERO_DEFINITION,
     " ",
-    "Follow-up ended at the earliest of the outcome event, loss to follow-up, administrative censoring, or the pre-specified maximum follow-up duration. ",
+    "Follow-up ended at the earliest of the outcome event, death, loss to follow-up, administrative censoring, or the pre-specified maximum follow-up duration. ",
     "Per-protocol follow-up also ended at protocol deviation, at the start of the week in which the run of consecutive weeks off the assigned strategy exceeded the arm's tolerance. ",
     "A person-trial whose deviation fell at time zero contributed no per-protocol follow-up, and the censoring weights included it (6h). ",
     # 7e: Outcomes

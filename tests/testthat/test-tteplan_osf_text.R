@@ -192,7 +192,7 @@ test_that("with several comparisons, each enrollment period opens one trial per 
   expect_match(y, "one trial starts in each enrollment period.", fixed = TRUE)
 })
 
-test_that("the minimum-events rule says the survival curve is still reported", {
+test_that("the minimum-events rule says the risk curve is still reported", {
   lines <- sub(
     "min_expected_events_per_arm_per_year: 0",
     "min_expected_events_per_arm_per_year: 5",
@@ -202,7 +202,7 @@ test_that("the minimum-events rule says the survival curve is still reported", {
   x <- osf_text(osf_write_spec(lines))[["Inference criteria"]]
   expect_match(
     x,
-    "Events, person-time, rates and the survival curve are still reported.",
+    "Events, person-time, rates and the risk curve are still reported.",
     fixed = TRUE
   )
   expect_match(

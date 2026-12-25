@@ -24,7 +24,7 @@ The flow diagrams show the number of persons and person-trials that remained aft
 
 The primary result was `[primary]`.
 
-Numbers of events and person-years were weighted with the truncated inverse probability weights, and numbers of events are therefore given to one decimal. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as the risk in the intervention arm minus the risk in the comparator arm. All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
+Numbers of events and person-years were weighted with the truncated inverse probability weights, and numbers of events are therefore given to one decimal. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as the risk in the intervention arm minus the risk in the comparator arm. Death without the outcome was a competing event, so a risk difference is a total effect, which includes an effect through death. All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
 
 For each comparison, the per-protocol incidence rate ratios (IRRs) are described by outcome. The table that follows gives the IRRs, risk differences and numbers needed to treat (NNTs) of the per-protocol and intention-to-treat analyses. An NNT was reported only if the CI of the risk difference excluded zero. NNTB and NNTH are defined in the Methods.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
 

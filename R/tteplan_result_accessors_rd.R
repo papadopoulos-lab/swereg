@@ -1,0 +1,161 @@
+# Result accessors for the absolute scale: the risks, the risk ratio and the
+# curves. `R/tteplan_result_accessors.R` states the rules every accessor keeps.
+
+#' The risks, the risk ratio and the risk difference for death of one stored row
+#'
+#' @param rd_row The stored risk-difference row, a skip envelope or `NULL`.
+#' @return A one-row data.table. A row stored before the columns existed, and an
+#'   absent row, give `NA`.
+#' @noRd
+.acc_risk_fields <- function(rd_row) {
+  return(data.table::data.table(
+    risk_int = .acc_num1(rd_row, "risk_intervention"),
+    risk_cmp = .acc_num1(rd_row, "risk_comparator"),
+    rr = .acc_num1(rd_row, "rr"),
+    rr_lo = .acc_num1(rd_row, "rr_lo"),
+    rr_hi = .acc_num1(rd_row, "rr_hi"),
+    rr_status = .acc_chr1(rd_row, "rr_status"),
+    risk_death_int = .acc_num1(rd_row, "risk_death_intervention"),
+    risk_death_cmp = .acc_num1(rd_row, "risk_death_comparator"),
+    rd_death = .acc_num1(rd_row, "rd_death"),
+    rd_death_lo = .acc_num1(rd_row, "rd_death_lo"),
+    rd_death_hi = .acc_num1(rd_row, "rd_death_hi"),
+    rd_death_status = .acc_chr1(rd_row, "rd_death_status")
+  ))
+}
+
+
+#' Column names the stored risk-difference curve carries beside its time
+#' column.
+#'
+#' `$get_curves()` finds the time column by elimination, because the design
+#' names it. It is `tstop` in every current study. Each value is a stop time,
+#' in weeks from time zero.
+#' @noRd
+.ACC_CURVE_KNOWN_COLS <- c(
+  "surv_comparator",
+  "surv_intervention",
+  "surv",
+  "rd",
+  "rd_lo",
+  "rd_hi",
+  "interval_status",
+  "nnt",
+  "nnt_lo",
+  "nnt_hi",
+  "nnt_direction",
+  "n_persons_with_event_comparator",
+  "n_persons_with_event_intervention",
+  "n_persons_at_risk_comparator",
+  "n_persons_at_risk_intervention",
+  "risk_comparator",
+  "risk_intervention",
+  "rr",
+  "rr_lo",
+  "rr_hi",
+  "rr_status",
+  "risk_death_comparator",
+  "risk_death_intervention",
+  "rd_death",
+  "rd_death_lo",
+  "rd_death_hi",
+  "rd_death_status",
+  "events",
+  "hazard",
+  "events_death",
+  "hazard_death",
+  "risk",
+  "risk_death",
+  "at_risk",
+  "n_persons_at_risk",
+  "group"
+)
+
+
+#' Melt one stored curve into one row per arm per stop time.
+#' @noRd
+.acc_curve_rows <- function(ett_id, combo, curve) {
+  if (!data.table::is.data.table(curve) || nrow(curve) == 0L) {
+    return(NULL)
+  }
+  time_col <- setdiff(names(curve), .ACC_CURVE_KNOWN_COLS)
+  if (length(time_col) == 0L) {
+    return(NULL)
+  }
+  time_col <- if ("tstop" %in% time_col) "tstop" else time_col[1L]
+  arms <- list(
+    list(
+      arm = "comparator",
+      surv = "surv_comparator",
+      at_risk = "n_persons_at_risk_comparator",
+      risk = "risk_comparator",
+      risk_death = "risk_death_comparator"
+    ),
+    list(
+      arm = "intervention",
+      surv = "surv_intervention",
+      at_risk = "n_persons_at_risk_intervention",
+      risk = "risk_intervention",
+      risk_death = "risk_death_intervention"
+    )
+  )
+  # `n_persons_at_risk` is the head count a numbers-at-risk row reports.
+  # `$s3_analyze()` stores it per arm per stop time and this method
+  # melts it. It is READ and never derived: a risk is a weighted probability,
+  # and no head count follows from one.
+  #
+  # A curve stored before the producer carried a column gives `NA` in it. The
+  # risk is not derived from `surv`, because an older `surv` counted death as
+  # censoring. Every
+  # other accessor gives that same answer for a slot that predates a column. A
+  # consumer that draws a risk table MUST check the column and refuse to draw.
+  # A row of missing values is worse than no risk table.
+  rows <- lapply(arms, function(a) {
+    if (!a$surv %in% names(curve)) {
+      return(NULL)
+    }
+    read <- function(nm) {
+      return(if (nm %in% names(curve)) as.numeric(curve[[nm]]) else NA_real_)
+    }
+    return(data.table::data.table(
+      ett_id = as.character(ett_id),
+      estimand = combo$estimand,
+      weights = combo$weights,
+      arm = a$arm,
+      follow_up_interval = as.numeric(curve[[time_col]]),
+      surv = as.numeric(curve[[a$surv]]),
+      n_persons_at_risk = read(a$at_risk),
+      risk = read(a$risk),
+      risk_death = read(a$risk_death)
+    ))
+  })
+  return(data.table::rbindlist(Filter(Negate(is.null), rows), use.names = TRUE))
+}
+
+
+#' Every stored risk curve, one row per ETT, estimand, weighting, arm and
+#' stop time.
+#'
+#' A feasibility-horizon ETT gets no row.
+#' @param plan A TTEPlan.
+#' @return A data.table with the `curves` schema.
+#' @noRd
+.acc_curves <- function(plan) {
+  ett_ids <- names(plan$results_ett)
+  ett_ids <- setdiff(ett_ids, .plan_ett_feasibility_ids(plan))
+  if (is.null(ett_ids) || length(ett_ids) == 0L) {
+    return(.acc_empty(.ACC_SCHEMA$curves))
+  }
+  rows <- list()
+  for (id in ett_ids) {
+    res <- plan$results_ett[[id]]
+    for (combo in .ACC_CURVE_SLOTS) {
+      rows[[length(rows) + 1L]] <- .acc_curve_rows(
+        id,
+        combo,
+        .acc_slot(res, combo$slot)
+      )
+    }
+  }
+  return(.acc_bind(rows, .ACC_SCHEMA$curves))
+}

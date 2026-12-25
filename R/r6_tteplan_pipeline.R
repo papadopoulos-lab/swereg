@@ -899,10 +899,12 @@ TTEPlan$set(
 #' }
 #' Each stores one summary row at the end of follow-up, with `rd`, `rd_lo`,
 #' `rd_hi`, `nnt`, `nnt_lo`, `nnt_hi`, `nnt_direction` and `interval_status`.
+#' It also holds the risk of the outcome in each arm, the risk ratio, and the
+#' risk difference for death without the outcome.
 #' Each also stores the full curve, one row per stop time, under
 #' `rd_curve_pp_trunc`, `rd_curve_pp`, `rd_curve_itt` or
-#' `rd_curve_itt_untrunc`, with `surv_comparator` and `surv_intervention`
-#' beside the risk difference. The rates and the IRR on `ipw` are stored under
+#' `rd_curve_itt_untrunc`, with the risks of each arm beside the risk
+#' difference and the risk ratio. Death is a competing event in every risk. The rates and the IRR on `ipw` are stored under
 #' `rates_itt_untrunc` and `irr_itt_untrunc`.
 #'
 #' The curve also carries `n_persons_at_risk_comparator` and
@@ -925,13 +927,14 @@ TTEPlan$set(
 #' method withholds the estimates of that estimand. It sets these to `NA`:
 #' \itemize{
 #'   \item the incidence rate ratios and the subgroup ratios;
-#'   \item the risk differences and the numbers needed to treat;
+#'   \item the risk differences, the risk ratios and the numbers needed to treat;
 #'   \item the interaction tests.
 #' }
-#' Their `interval_status` and `horizon_status` then read
+#' Their `interval_status`, `rr_status` and `horizon_status` then read
 #' `"below minimum-events rule: <arm> arm, weeks <lo>-<hi>"`, which names the
-#' first failing window. Events, person-years, rates and the survival curve
-#' stay. The record is stored as `horizon_pp` and `horizon_itt`, and
+#' first failing window. Events, person-years, rates and the risk curves
+#' stay. The risk difference for death stays too, because the rule judges the
+#' outcome only. The record is stored as `horizon_pp` and `horizon_itt`, and
 #' `$get_horizon_windows()` returns its window table. Which windows pass depends
 #' on the observed events, through the pooled rate.
 #'
@@ -950,7 +953,7 @@ TTEPlan$set(
 #' record of its estimand through the same `.tte_horizon_record()` call as
 #' the RD item on the truncated weight. The intention-to-treat record then takes the per-protocol
 #' decision. The method stores no estimate for the ETT: no summary, rate,
-#' ratio, risk difference, number needed to treat, survival curve or
+#' ratio, risk difference, number needed to treat, risk curve or
 #' subgroup result. The enrollment loop reads an analysis file of a reported
 #' ETT.
 #'

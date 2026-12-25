@@ -650,7 +650,7 @@ programmatic entry point: a project declares its exhibit set once and
 hands it over; other projects reuse the same driver with a different
 manifest. Each spec's \code{type} routes it to a producer:
 \describe{
-\item{figures}{\code{"survival"} (weighted survival curve for one ETT cell,
+\item{figures}{\code{"survival"} (weighted risk curve for one ETT cell,
 one image per estimand), \code{"forest"} (forest plot over a named
 \code{exposures} set, one image per estimand), and \code{"consort"} (CONSORT
 flow diagram for an enrollment).}
@@ -663,19 +663,16 @@ Full per-type fields are documented on the \code{.plan_export_figure()} and
 Two \code{"forest"} and \code{"survival"} fields carry a decision worth stating
 here, because both are silent when they go wrong.
 
-\code{"survival"} is drawn on the CUMULATIVE-FAILURE scale, which is one
-minus survival. A y-axis window is therefore meaningless until it says
-which scale it is measured on, so \code{ylim} requires a companion
-\code{ylim_scale}, either \code{"survival"} or \code{"cumulative_failure"}. A
-survival-scale window is translated onto the plotted scale:
-\code{c(0.95, 1)} becomes \code{c(0, 0.05)} and shows the same region of the figure
-it always did. An undeclared window is an error, not a guess. Left
-undeclared and applied as given, a survival-scale window clips the whole
-cumulative-failure curve out of view and produces a blank panel with no
-error and no warning.
+\code{"survival"} draws the risk of the outcome, with death as a competing event.
+A y-axis window is meaningless until it says which scale it is measured on,
+so \code{ylim} requires a companion \code{ylim_scale}. \code{"cumulative_failure"} is the
+risk. \code{"survival"} is 1 minus the risk, the share without the outcome. A
+window on the second scale is translated onto the plotted one: \code{c(0.95, 1)}
+becomes \code{c(0, 0.05)}. An undeclared window is an error, because applied as
+given it can clip the whole curve out of view with no warning.
 
 \code{"forest"} takes \code{risk_difference = TRUE} to SHOW the signed
-cause-specific risk difference per 10,000 people, with its interval.
+risk difference per 10,000 people, with its interval.
 The option computes nothing. \verb{$s3_analyze()} computes the risk
 difference for every ETT and stores it, so this switch only decides
 whether the figure carries the two extra columns.
@@ -1000,10 +997,12 @@ estimand and weight combinations carry it:
 }
 Each stores one summary row at the end of follow-up, with \code{rd}, \code{rd_lo},
 \code{rd_hi}, \code{nnt}, \code{nnt_lo}, \code{nnt_hi}, \code{nnt_direction} and \code{interval_status}.
+It also holds the risk of the outcome in each arm, the risk ratio, and the
+risk difference for death without the outcome.
 Each also stores the full curve, one row per stop time, under
 \code{rd_curve_pp_trunc}, \code{rd_curve_pp}, \code{rd_curve_itt} or
-\code{rd_curve_itt_untrunc}, with \code{surv_comparator} and \code{surv_intervention}
-beside the risk difference. The rates and the IRR on \code{ipw} are stored under
+\code{rd_curve_itt_untrunc}, with the risks of each arm beside the risk
+difference and the risk ratio. Death is a competing event in every risk. The rates and the IRR on \code{ipw} are stored under
 \code{rates_itt_untrunc} and \code{irr_itt_untrunc}.
 
 The curve also carries \code{n_persons_at_risk_comparator} and
@@ -1026,13 +1025,14 @@ reach \code{spec$min_expected_events_per_arm_per_year}. When a window fails, the
 method withholds the estimates of that estimand. It sets these to \code{NA}:
 \itemize{
 \item the incidence rate ratios and the subgroup ratios;
-\item the risk differences and the numbers needed to treat;
+\item the risk differences, the risk ratios and the numbers needed to treat;
 \item the interaction tests.
 }
-Their \code{interval_status} and \code{horizon_status} then read
+Their \code{interval_status}, \code{rr_status} and \code{horizon_status} then read
 \code{"below minimum-events rule: <arm> arm, weeks <lo>-<hi>"}, which names the
-first failing window. Events, person-years, rates and the survival curve
-stay. The record is stored as \code{horizon_pp} and \code{horizon_itt}, and
+first failing window. Events, person-years, rates and the risk curves
+stay. The risk difference for death stays too, because the rule judges the
+outcome only. The record is stored as \code{horizon_pp} and \code{horizon_itt}, and
 \verb{$get_horizon_windows()} returns its window table. Which windows pass depends
 on the observed events, through the pooled rate.
 
@@ -1051,7 +1051,7 @@ A feasibility-horizon ETT, one with \code{feasibility_horizon = TRUE} in
 record of its estimand through the same \code{.tte_horizon_record()} call as
 the RD item on the truncated weight. The intention-to-treat record then takes the per-protocol
 decision. The method stores no estimate for the ETT: no summary, rate,
-ratio, risk difference, number needed to treat, survival curve or
+ratio, risk difference, number needed to treat, risk curve or
 subgroup result. The enrollment loop reads an analysis file of a reported
 ETT.
 
@@ -1255,8 +1255,9 @@ of \verb{$export_tables()} are the only output that shows its decision.
 minimum-events rule that \verb{$s3_analyze()} stored for the estimand. Both
 weightings of an estimand share one decision. A
 \code{horizon_status} that starts with \code{"below minimum-events rule"} marks a
-withheld estimand. Its ratio, risk difference and number needed to treat are
-\code{NA}, and \code{interval_status} holds the same text. A result stored before the
+withheld estimand. Its ratios, risk difference and number needed to treat are
+\code{NA}, and \code{interval_status} and \code{rr_status} hold the same text. The risks and
+the risk difference for death stay, because the rule judges the outcome only. A result stored before the
 rule gives \code{NA} in both columns.
 
 An ETT of an enrollment that sets \code{minimum_events_rule_exempt: true} has
@@ -1278,13 +1279,23 @@ the intention-to-treat analysis set, which the CONSORT flow reads.
 count the person-trials of each arm that a deviation at time zero removed
 from the per-protocol analysis file. They are \code{NA} on an
 intention-to-treat row and on a result stored before 27.3.17.
+
+The last twelve columns hold the risks at the end of follow-up, with death as
+a competing event. \code{risk_int} and \code{risk_cmp} are the risks of the outcome, and
+\code{rd} is \code{risk_int - risk_cmp}. \code{rr}, \code{rr_lo} and \code{rr_hi} are the risk ratio
+and its interval. \code{rr_status} is \code{"ok"} or says why a value is missing.
+\code{risk_death_int} and \code{risk_death_cmp} are the risks of death without the
+outcome. \code{rd_death}, \code{rd_death_lo} and \code{rd_death_hi} are their difference and
+its interval, and \code{rd_death_status} reads as \code{interval_status} does. All
+intervals come from the same bootstrap replicates. A result stored before
+these columns existed gives \code{NA}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TTEPlan$get_estimates()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A data.table with 51 columns. The identifiers come first, then
+    A data.table with 63 columns. The identifiers come first, then
 the weighted counts and the person-trials of each arm. The incidence rate
 ratio follows, then the risk difference and the number needed to treat.
 \code{n_boot}, \code{seed} and \code{conf_level} record what produced the
@@ -1296,23 +1307,28 @@ risk-difference interval.
 \if{html}{\out{<a id="method-TTEPlan-get_curves"></a>}}
 \if{latex}{\out{\hypertarget{method-TTEPlan-get_curves}{}}}
 \subsection{\code{TTEPlan$get_curves()}}{
-  Every stored survival curve, as one flat table.
+  Every stored risk curve, as one flat table.
 
 One row per emulated trial, estimand, weighting, arm and stop time.
 \code{follow_up_interval} holds the stop time, in weeks from time zero, of the
 rows the curve was evaluated at.
-\verb{$s3_analyze()} stores one wide curve per estimand and weight, with a
-survival column for each arm. Each estimand has two curves. Per-protocol
+\verb{$s3_analyze()} stores one wide curve per estimand and weight, with
+the columns of each arm side by side. Each estimand has two curves. Per-protocol
 stores them under \code{rd_curve_pp_trunc} and \code{rd_curve_pp}, and
 intention-to-treat under \code{rd_curve_itt} and \code{rd_curve_itt_untrunc}. This
 method returns one row per arm instead.
 
-The table carries the numbers at risk beside survival. \code{n_persons_at_risk} is
+\code{risk} is the risk of the outcome, with death as a competing event.
+\code{risk_death} is the risk of death without the outcome. The share alive without
+the outcome is \code{1 - risk - risk_death}. \code{surv} is \code{1 - risk}. It counts people
+who died without the outcome, so it is not survival.
+
+The table carries the numbers at risk beside the risks. \code{n_persons_at_risk} is
 an unweighted count of distinct people, per arm per stop time.
 \verb{$s3_analyze()} stores it and this method melts it. A risk table reports
-people, so it cannot be derived from \code{surv}, which is a weighted probability.
+people, so it cannot be derived from \code{risk}, which is a weighted probability.
 
-A curve stored before that column existed gives \code{NA}. A consumer that
+A curve stored before a column existed gives \code{NA} in it. A consumer that
 draws a risk table MUST check for missing values first. It MUST refuse to
 draw. A row of missing counts looks like a drawn risk table.
   \subsection{Usage}{
@@ -1322,7 +1338,8 @@ draw. A row of missing counts looks like a drawn risk table.
   }
   \subsection{Returns}{
     A data.table with columns \code{ett_id}, \code{estimand}, \code{weights},
-\code{arm}, \code{follow_up_interval}, \code{surv} and \code{n_persons_at_risk}.
+\code{arm}, \code{follow_up_interval}, \code{surv}, \code{n_persons_at_risk}, \code{risk} and
+\code{risk_death}.
   }
 }
 

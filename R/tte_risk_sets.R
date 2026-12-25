@@ -7,7 +7,7 @@
 #' the row covers the weeks from `tstart` to `tstop - 1`, and the event of the
 #' row lands at `tstop`.
 #'
-#' A survival risk set at `t` therefore holds every row that spans `t`, and not
+#' A risk set at `t` therefore holds every row that spans `t`, and not
 #' only the rows that stop at `t`. The two sets differ, because
 #' `s5_prepare_outcome()` clips the terminal row at the exact censoring week. A
 #' stop can then fall between two follow-up interval boundaries.
@@ -51,7 +51,7 @@
 
 #' Weighted risk sets, weighted events and head counts at every reporting time
 #'
-#' The ONE site that decides which rows enter a survival risk set.
+#' The ONE site that decides which rows enter a risk set.
 #'
 #' `Y_a(t) = sum_i w_i * I(A_i = a, tstart_i < t <= tstop_i)` is the weighted
 #' risk set. It is a weighted COUNT of the person-trials at risk at `t`, and it
@@ -67,7 +67,7 @@
 #' counted once.
 #'
 #' Every arm gets a row at every reporting time, including a time where it
-#' holds no row of its own. That is what lets a survival curve carry its latest
+#' holds no row of its own. That is what lets a risk curve carry its latest
 #' exact value forward. It also lets both arms of a risk difference be read at
 #' one time.
 #'

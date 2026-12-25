@@ -821,6 +821,10 @@ HX_TARGET_NO_SG <- .hx_2732(HX_TARGET_27_3_0_NO_SG)
 .hx_osf_wording <- function(x) {
   pairs <- list(
     c(
+      "rates and the survival curve are still reported.",
+      "rates and the risk curve are still reported."
+    ),
+    c(
       "Follow-up is cut into years of",
       "Follow-up is divided into years of"
     ),

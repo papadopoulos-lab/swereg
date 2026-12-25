@@ -207,7 +207,7 @@ TTEPlan$set(
 #' hands it over; other projects reuse the same driver with a different
 #' manifest. Each spec's `type` routes it to a producer:
 #' \describe{
-#'   \item{figures}{`"survival"` (weighted survival curve for one ETT cell,
+#'   \item{figures}{`"survival"` (weighted risk curve for one ETT cell,
 #'     one image per estimand), `"forest"` (forest plot over a named
 #'     `exposures` set, one image per estimand), and `"consort"` (CONSORT
 #'     flow diagram for an enrollment).}
@@ -220,19 +220,16 @@ TTEPlan$set(
 #' Two `"forest"` and `"survival"` fields carry a decision worth stating
 #' here, because both are silent when they go wrong.
 #'
-#' `"survival"` is drawn on the CUMULATIVE-FAILURE scale, which is one
-#' minus survival. A y-axis window is therefore meaningless until it says
-#' which scale it is measured on, so `ylim` requires a companion
-#' `ylim_scale`, either `"survival"` or `"cumulative_failure"`. A
-#' survival-scale window is translated onto the plotted scale:
-#' `c(0.95, 1)` becomes `c(0, 0.05)` and shows the same region of the figure
-#' it always did. An undeclared window is an error, not a guess. Left
-#' undeclared and applied as given, a survival-scale window clips the whole
-#' cumulative-failure curve out of view and produces a blank panel with no
-#' error and no warning.
+#' `"survival"` draws the risk of the outcome, with death as a competing event.
+#' A y-axis window is meaningless until it says which scale it is measured on,
+#' so `ylim` requires a companion `ylim_scale`. `"cumulative_failure"` is the
+#' risk. `"survival"` is 1 minus the risk, the share without the outcome. A
+#' window on the second scale is translated onto the plotted one: `c(0.95, 1)`
+#' becomes `c(0, 0.05)`. An undeclared window is an error, because applied as
+#' given it can clip the whole curve out of view with no warning.
 #'
 #' `"forest"` takes `risk_difference = TRUE` to SHOW the signed
-#' cause-specific risk difference per 10,000 people, with its interval.
+#' risk difference per 10,000 people, with its interval.
 #' The option computes nothing. `$s3_analyze()` computes the risk
 #' difference for every ETT and stores it, so this switch only decides
 #' whether the figure carries the two extra columns.

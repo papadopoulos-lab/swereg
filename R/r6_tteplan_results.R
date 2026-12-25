@@ -69,8 +69,9 @@ TTEPlan$set("public", "results_summary", function() {
 #' minimum-events rule that `$s3_analyze()` stored for the estimand. Both
 #' weightings of an estimand share one decision. A
 #' `horizon_status` that starts with `"below minimum-events rule"` marks a
-#' withheld estimand. Its ratio, risk difference and number needed to treat are
-#' `NA`, and `interval_status` holds the same text. A result stored before the
+#' withheld estimand. Its ratios, risk difference and number needed to treat are
+#' `NA`, and `interval_status` and `rr_status` hold the same text. The risks and
+#' the risk difference for death stay, because the rule judges the outcome only. A result stored before the
 #' rule gives `NA` in both columns.
 #'
 #' An ETT of an enrollment that sets `minimum_events_rule_exempt: true` has
@@ -93,7 +94,17 @@ TTEPlan$set("public", "results_summary", function() {
 #' from the per-protocol analysis file. They are `NA` on an
 #' intention-to-treat row and on a result stored before 27.3.17.
 #'
-#' @return A data.table with 51 columns. The identifiers come first, then
+#' The last twelve columns hold the risks at the end of follow-up, with death as
+#' a competing event. `risk_int` and `risk_cmp` are the risks of the outcome, and
+#' `rd` is `risk_int - risk_cmp`. `rr`, `rr_lo` and `rr_hi` are the risk ratio
+#' and its interval. `rr_status` is `"ok"` or says why a value is missing.
+#' `risk_death_int` and `risk_death_cmp` are the risks of death without the
+#' outcome. `rd_death`, `rd_death_lo` and `rd_death_hi` are their difference and
+#' its interval, and `rd_death_status` reads as `interval_status` does. All
+#' intervals come from the same bootstrap replicates. A result stored before
+#' these columns existed gives `NA`.
+#'
+#' @return A data.table with 63 columns. The identifiers come first, then
 #'   the weighted counts and the person-trials of each arm. The incidence rate
 #'   ratio follows, then the risk difference and the number needed to treat.
 #'   `n_boot`, `seed` and `conf_level` record what produced the
@@ -102,28 +113,34 @@ TTEPlan$set("public", "get_estimates", function() {
   return(.acc_estimates(self))
 })
 
-#' @description Every stored survival curve, as one flat table.
+#' @description Every stored risk curve, as one flat table.
 #'
 #' One row per emulated trial, estimand, weighting, arm and stop time.
 #' `follow_up_interval` holds the stop time, in weeks from time zero, of the
 #' rows the curve was evaluated at.
-#' `$s3_analyze()` stores one wide curve per estimand and weight, with a
-#' survival column for each arm. Each estimand has two curves. Per-protocol
+#' `$s3_analyze()` stores one wide curve per estimand and weight, with
+#' the columns of each arm side by side. Each estimand has two curves. Per-protocol
 #' stores them under `rd_curve_pp_trunc` and `rd_curve_pp`, and
 #' intention-to-treat under `rd_curve_itt` and `rd_curve_itt_untrunc`. This
 #' method returns one row per arm instead.
 #'
-#' The table carries the numbers at risk beside survival. `n_persons_at_risk` is
+#' `risk` is the risk of the outcome, with death as a competing event.
+#' `risk_death` is the risk of death without the outcome. The share alive without
+#' the outcome is `1 - risk - risk_death`. `surv` is `1 - risk`. It counts people
+#' who died without the outcome, so it is not survival.
+#'
+#' The table carries the numbers at risk beside the risks. `n_persons_at_risk` is
 #' an unweighted count of distinct people, per arm per stop time.
 #' `$s3_analyze()` stores it and this method melts it. A risk table reports
-#' people, so it cannot be derived from `surv`, which is a weighted probability.
+#' people, so it cannot be derived from `risk`, which is a weighted probability.
 #'
-#' A curve stored before that column existed gives `NA`. A consumer that
+#' A curve stored before a column existed gives `NA` in it. A consumer that
 #' draws a risk table MUST check for missing values first. It MUST refuse to
 #' draw. A row of missing counts looks like a drawn risk table.
 #'
 #' @return A data.table with columns `ett_id`, `estimand`, `weights`,
-#'   `arm`, `follow_up_interval`, `surv` and `n_persons_at_risk`.
+#'   `arm`, `follow_up_interval`, `surv`, `n_persons_at_risk`, `risk` and
+#'   `risk_death`.
 TTEPlan$set("public", "get_curves", function() {
   return(.acc_curves(self))
 })

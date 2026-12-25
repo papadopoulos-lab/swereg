@@ -11,8 +11,9 @@
 #
 # The reportable horizon is the end of the last window before the first
 # failing window. When a window fails, s3 withholds the incidence rate
-# ratio, the risk difference and the number needed to treat of that
-# estimand. Events, person-years, rates and the survival curve stay.
+# ratio, the risk ratio, the risk difference and the number needed to treat
+# of that estimand. Events, person-years, rates and the risk curves stay, and
+# so does the risk difference for death.
 #
 # The decision depends on the observed events through the pooled rate. It
 # is a prespecified reporting rule. It is not a precision guarantee.
@@ -589,11 +590,11 @@
 
 #' Withhold the effect estimates of one estimand of one ETT result
 #'
-#' Sets the ratios, the risk differences and the numbers needed to treat of
+#' Sets the ratios, the risk differences for the outcome and the numbers needed to treat of
 #' the estimand to `NA`, with its subgroup ratios and interaction tests. For
 #' per-protocol that is the slots of both weights in `.HORIZON_SLOTS$pp`, and
 #' `record` is the record of the truncated weight. Events,
-#' person-years, rates and the survival columns stay. A skip envelope stays
+#' person-years, rates, risks and the risk difference for death stay. A skip envelope stays
 #' as it is.
 #'
 #' @param res One element of `plan$results_ett`.

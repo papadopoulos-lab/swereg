@@ -360,7 +360,7 @@ test_that("both panels build and the composed figure is written to disk", {
 
 # --- assertion 5: the curve panel did not regress ---------------------------
 
-test_that("the curve panel still starts cumulative failure at 0 and says cause-specific", {
+test_that("the curve panel still starts the risk at 0 and says cumulative incidence", {
   p <- risk_table_rendered(
     scale = "cumulative_failure",
     arm_labels = risk_table_arm_labels()
@@ -371,8 +371,8 @@ test_that("the curve panel still starts cumulative failure at 0 and says cause-s
   expect_equal(sort(unique(ld$y[ld$x == 0])), 0)
 
   y_lab <- ggplot2::get_labs(pan$curve)$y
-  expect_false(grepl("cumulative incidence", y_lab, ignore.case = TRUE))
-  expect_true(grepl("cause-specific", y_lab, ignore.case = TRUE))
+  expect_true(grepl("cumulative incidence", y_lab, ignore.case = TRUE))
+  expect_false(grepl("cause-specific", y_lab, ignore.case = TRUE))
 
   # The composition's own ggplot is the CURVE, so callers that treat the
   # return value as the curve keep working.

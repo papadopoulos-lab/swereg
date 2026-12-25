@@ -506,7 +506,7 @@ Loop 2 runs sequentially in the main process, and it is not
 parallelized. I/O usually dominates the cost of each ETT, and the
 outcome and IPCW-PP models are fast.
 
-## The analysis file: rates, IRRs, survival curves
+## The analysis file: rates, IRRs, risk curves
 
 After Loop 2, each `file_analysis` is a trial-level panel with
 truncated combined weights ready for effect estimation. The
@@ -528,7 +528,8 @@ enrollment$rates(weight_col = "analysis_weight_pp_trunc")
 # linear term for 2 to 4, and no term for 1.
 enrollment$irr(weight_col = "analysis_weight_pp_trunc")
 
-# Weighted discrete-time survival curve, one row per arm and time
+# Weighted risk of the outcome, with death as a competing event, one row
+# per arm and time
 enrollment$survival_curve(weight_col = "analysis_weight_pp_trunc")
 ```
 

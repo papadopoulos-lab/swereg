@@ -387,7 +387,7 @@ vignette("rowdep-rowind-concept", package = "swereg")
 ## TTE (Target Trial Emulation) system
 
 ### Spec-driven configuration
-`tteplan_read_spec()` parses a YAML study specification. Required top-level sections: `study`, `enrollments`, `outcomes`, `follow_up`, `min_expected_events_per_arm_per_year`, `period_width`, `admin_censoring_isoyearweek`. Optional: `inclusion_criteria`, `exclusion_criteria`, `confounders`, `open_questions`, `rare_condition_rule`, `standing_methods`, `subgroups`, `target_trial`. Every other key is refused, and the message lists the keys its
+`tteplan_read_spec()` parses a YAML study specification. Required top-level sections: `study`, `enrollments`, `outcomes`, `follow_up`, `min_expected_events_per_arm_per_year`, `period_width`, `admin_censoring_isoyearweek`, `death_var`. Optional: `inclusion_criteria`, `exclusion_criteria`, `confounders`, `open_questions`, `rare_condition_rule`, `standing_methods`, `subgroups`, `target_trial`. Every other key is refused, and the message lists the keys its
 context accepts. A retired key name gets that message too.
 
 **Do not keep compatibility code for a retired spec key or an old plan format.** When a key is
@@ -402,9 +402,10 @@ Key spec structure:
 - **study**: title, PI, `description`, `implementation.project_prefix`
 - **inclusion_criteria.isoyears**: `[start, end]` — global ISO year range filter
 - **exclusion_criteria**: list with `name` and an `implementation` block. `implementation.source_variable` names one skeleton column or a list of them. `implementation.window` is `"lifetime_before_baseline"`, `"lifetime_before_and_after_baseline"`, a number of weeks, or `"N year(s)"`. A washout declares `implementation.type`, `no_prior_value` or `only_prior_value`. `tteplan_read_spec()` refuses `lifetime_before_and_after_baseline` on an outcome variable, because that window reads the weeks after time zero
-- **min_expected_events_per_arm_per_year**: the minimum-events rule, one number of at least 0. An arm fails a 52-week follow-up year when its expected events under the null fall below that number. One failed year up to the horizon withholds the rate ratio, risk difference and number needed to treat of that estimand (`R/tte_horizon_rule.R`)
+- **min_expected_events_per_arm_per_year**: the minimum-events rule, one number of at least 0. An arm fails a 52-week follow-up year when its expected events under the null fall below that number. One failed year up to the horizon withholds the rate ratio, risk ratio, risk difference and number needed to treat of that estimand (`R/tte_horizon_rule.R`)
 - **period_width**: the width in weeks of the enrollment period and of each follow-up interval, one integer of at least 1. It sets `plan$period_width`
 - **admin_censoring_isoyearweek**: the administrative censoring week, one string `"YYYY-WW"` with a week from 01 to 53. Follow-up includes that week. It sets `plan$global_max_isoyearweek`
+- **death_var**: the skeleton column that is `TRUE` in the week of death from any cause, one column name. A death without the outcome is a competing event, so each risk is a cumulative incidence. The risk difference is then a total effect, which includes an effect through death (`R/tte_risk_curve.R`)
 - **enrollments**: each MAY set `family`, a display label for the Summary sheet. When one enrollment sets it, every enrollment MUST set it. Each has `id`, `observed_var`, `intervention_tolerance_weeks`, `comparator_tolerance_weeks`, `treatment`, `additional_inclusion` (e.g. age range) and `additional_exclusion`. `treatment.implementation` holds `variable`, `intervention_value`, `comparator_value`, `comparator_to_intervention_ratio` and `seed`
 
 ### What a spec rule computes: `.TTE_SPEC_RULE_FORMS`

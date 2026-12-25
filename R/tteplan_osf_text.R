@@ -539,9 +539,9 @@ tteplan_osf_text <- function(
       " with an outcome before the enrollment period is excluded only if this is an eligibility criterion."
     ),
     paste0(
-      "Follow-up starts at time zero and ends at the first of the following: the outcome; loss of observation, defined as the first week after time zero without observation; ",
+      "Follow-up starts at time zero and ends at the first of the following: the outcome; death; loss of observation, defined as the first week after time zero without observation; ",
       admin,
-      "; and the end of the analysis horizon. Follow-up is censored at death, and no competing-risk model is fitted. The horizons are ",
+      "; and the end of the analysis horizon. Death without the outcome is a competing event, and not censoring. The horizons are ",
       .osf_and(horizons),
       ".",
       .osf_horizon_scope(ctx)
@@ -716,7 +716,7 @@ tteplan_osf_text <- function(
       ctx$one,
       ", because a ",
       ctx$one,
-      " can enter several trials. The absolute effect is the risk difference at the end of each horizon, with a percentile interval from ",
+      " can enter several trials. The absolute effect is the risk difference at the end of each horizon. The risk is estimated with a weighted Aalen-Johansen estimator, with death without the outcome as a competing event. The risk difference is therefore a total effect, which includes an effect through death. It is reported with a percentile interval from ",
       .S3_RD_N_BOOT,
       " bootstrap replicates that resample ",
       ctx$many,
@@ -1060,7 +1060,7 @@ tteplan_osf_text <- function(
         )
       },
       if (!is.null(exempt)) paste0(" ", exempt),
-      " Events, person-time, rates and the survival curve are still reported."
+      " Events, person-time, rates and the risk curve are still reported."
     ),
     "The rule is applied to the per-protocol estimate. The intention-to-treat estimate is reported if, and only if, the per-protocol estimate is reported, and to the same horizon.",
     "Whether a year passes the rule depends on the observed events, because they determine the pooled event rate."

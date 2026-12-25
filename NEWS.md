@@ -5,11 +5,17 @@
 * **The treatment model and the time-zero deviation model hold a term for the enrollment period.** The rate ratio adjusted for calendar time in its own model, and the risk difference did not. Treatment weights change in a panel with two or more enrollment periods.
 * **Every spec MUST name its death column in the new key `death_var`.** For example, `death_var: rd_death_any_cause`. `tteplan_read_spec()` stops without it. `tteplan_validate_spec()` and s1 stop when the column is absent, is not logical, or holds a missing weekly value.
 * **A death without the outcome is a competing event, and no longer loss of observation.** The panel has the new columns `weeks_to_death` and `event_death`. Neither per-protocol censoring model fits the row that ends in such a death, so the censoring weights change.
+* **The risk is the cumulative incidence of the outcome, with death as a competing event.** Until now a death was censoring. The risk difference and the number needed to treat change in a study with deaths. They are now a total effect, which includes an effect through death.
+* **`surv`, `surv_comparator` and `surv_intervention` are 1 minus that risk.** They count people who died without the outcome, so they are not survival.
+* **`$export()` stops on a risk curve that an older `$s3_analyze()` stored.** Run `$s3_analyze()` again.
 * **`qs2_read()` refuses a stored enrollment below schema 9.** An older enrollment holds weights without the period term, and it has no `weeks_to_death`. Rebuild the plan with s0 and re-run s1, then s2 and s3.
 * **`$export_tables()` stops on a plan whose s3 ran before this version.** The stored results do not name their spec, files and packages. Run `$s3_analyze()` again.
 
 ## New features
 
+* **`$risk_difference()` returns the risks, the risk ratio and the risk difference for death.** The new columns are `risk_*`, `rr*`, `risk_death_*` and `rd_death*`. `rr_status` says why a ratio or its interval is missing.
+* **`$get_estimates()` has 12 new columns and `$get_curves()` has `risk` and `risk_death`.** They hold the same numbers at the end of follow-up and at each stop time.
+* **`$survival_curve()` returns `events_death`, `hazard_death`, `risk` and `risk_death`.** Its figure is labelled "Weighted cumulative incidence of the outcome" or "Weighted share without the outcome (1 minus the risk)".
 * **`$summary()` counts the competing deaths and the losses of each arm.** s3 stores the summary of the per-protocol analysis.
 * **`TTEDesign$new()` and `$add_one_ett()` have the argument `death_var`.** The default `NULL` means that no death is known, and `print()` says so.
 * **`tteplan_check_spec()` reports a missing or bad `death_var` as the new kind `death_var`.**
@@ -22,6 +28,8 @@
 
 * **`$s3_analyze()` stamps the spec, the files and the package versions on each stored result.** It stops when the spec file of the plan is not there.
 * **The skeleton summary holds the package versions of each build step.** s1 freezes them in `plan$skeleton_summary`.
+* **The SAP, the methods text, the results text, the OSF form, the TARGET checklist and the protocol table say that death is a competing event.** They also say that the risk difference is a total effect.
+* **The bootstrap holds the events of an arm as a list and no longer as a dense matrix.** On a simulated panel of 150,000 person-trials and 156 stop times, the peak memory of `$risk_difference()` fell from 2,712 MB to 2,127 MB.
 * **A panel column can have the name of a variable inside swereg.** A column named `effective_follow_up` changed the end of follow-up, and `design` stopped s2.
 * **swereg imports writeit.**
 * **A simulation measures what the enrollment period in the weights changes.** It changes little when every initiator gets 2 comparators. When late periods lack comparators, the intention-to-treat risk difference (untruncated weights, true value -0.00141) has a bias of 0.00041 without the period and 0.00001 with it.

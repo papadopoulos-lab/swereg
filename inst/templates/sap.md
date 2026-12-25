@@ -42,7 +42,7 @@ The comparisons are:
 | Treatment strategies | <!-- document one_comparison:`[intervention]` and `[comparator]`--><!-- document several_comparisons:The intervention and the comparator of each comparison--> | The same strategies, identified from the weekly treatment status |
 | Assignment | Random assignment to one of the two strategies, without blinding | Assignment to the strategy that the person was on during the enrollment period. Assignment is assumed to be random given the confounders |
 | Outcomes | `[outcome_names]` | The same outcomes, as recorded in the registers |
-| Follow-up | From assignment until the earliest of the outcome, loss to follow-up, the administrative end of study and the horizon | From time zero, the first week after the end of the enrollment period, until the earliest of the same events |
+| Follow-up | From assignment until the earliest of the outcome, death, loss to follow-up, the administrative end of study and the horizon | From time zero, the first week after the end of the enrollment period, until the earliest of the same events |
 | Causal contrasts | Intention-to-treat effect and per-protocol effect | Observational analogues of both effects |
 | Statistical analysis | Comparison of the arms as assigned, and comparison under adherence with adjustment for the determinants of deviation and loss to follow-up | The same analyses, with inverse probability of treatment weights in both and inverse probability of censoring weights in the per-protocol analysis |
 
@@ -125,7 +125,7 @@ The next table gives the number of eligible and enrolled person-trials in each a
 
 Time zero is a landmark, defined as the first week after the end of the enrollment period. Persons enter the trial only if they are still under observation at time zero and have had none of the study outcomes during the enrollment period. The enrollment period therefore contributes no follow-up and no immortal time (Hernán and Robins 2016; Caniglia et al. 2023). Persons with an outcome before the enrollment period are excluded only if this is an eligibility criterion.
 
-Follow-up ends at the earliest of `[outcome]`, loss of observation, the administrative end of study (`[end]`) and the horizon<!-- document one_horizon: of `[horizon]`-->.<!-- document several_horizons: The horizons are `[horizon_names]`.--> Loss of observation is defined as the first week after time zero in which the person is not under observation, either because of a gap or because the record has ended. No tolerance is applied to gaps in observation, and outcomes in that week or later are not counted. The end of follow-up is determined to the week.
+Follow-up ends at the earliest of `[outcome]`, death, loss of observation, the administrative end of study (`[end]`) and the horizon<!-- document one_horizon: of `[horizon]`-->.<!-- document several_horizons: The horizons are `[horizon_names]`.--> Loss of observation is defined as the first week after time zero in which the person is not under observation, either because of a gap or because the record has ended. No tolerance is applied to gaps in observation, and outcomes in that week or later are not counted. The end of follow-up is determined to the week.
 
 <!-- document horizon_list:
 The horizons of each comparison are:
@@ -155,13 +155,13 @@ The outcomes are:
 The primary outcome is `[primary_outcome]`.
 -->
 
-The first occurrence of an outcome at or after time zero is counted. Each comparison is analysed separately for each outcome and each horizon<!-- document horizon_list: that applies to it-->. Death and the end of observation are treated as censoring and are not modelled as competing risks, so the risks are net risks.
+The first occurrence of an outcome at or after time zero is counted. Each comparison is analysed separately for each outcome and each horizon<!-- document horizon_list: that applies to it-->. Death without the outcome is a competing event, and loss of observation is treated as censoring. The risk of an outcome is its cumulative incidence, so a person who dies without the outcome never has it.
 
 ## Causal contrasts and identifying assumptions
 
 We consider two estimands (Danaei et al. 2013). The observational analogue of the intention-to-treat effect compares the arms as assigned, regardless of later changes in treatment. The per-protocol effect compares <!-- document one_comparison:sustained `[intervention]` with sustained `[comparator]`--><!-- document several_comparisons:sustained adherence to the intervention with sustained adherence to the comparator-->. Both effects are conditional on being under observation at time zero of each trial and on having no study outcome during the enrollment period.
 
-For both estimands, we report marginal incidence rate ratios (IRRs), together with weighted event counts and rates per `[denominator]` person-years in each arm. We also report the risk difference at the end of follow-up per `[denominator]` persons, and the corresponding number needed to treat for benefit (NNTB) or for harm (NNTH) (Altman 1998).
+For both estimands, we report marginal incidence rate ratios (IRRs), together with weighted event counts and rates per `[denominator]` person-years in each arm. We also report the risk difference at the end of follow-up per `[denominator]` persons, and the corresponding number needed to treat for benefit (NNTB) or for harm (NNTH) (Altman 1998). The risk difference is the total effect of the treatment on the outcome. The total effect includes an effect through death, because a treatment that changes mortality also changes how many persons can have the outcome.
 
 Identification relies on consistency, positivity and no unmeasured confounding of treatment assignment given the confounders. The intention-to-treat analysis uses no censoring weights, and therefore also assumes that loss of observation is independent of the outcome. For the per-protocol effect, identification also relies on the inclusion of the common causes of deviation, loss of observation and the outcome in the models for the censoring weights, and on positivity of continued adherence.
 
@@ -191,7 +191,7 @@ $$
 
 The weights standardise both arms to the distribution of the confounders and the trial index in the enrolled person-trials, which are all intervention person-trials and the sampled comparator person-trials of each trial. Both estimands are therefore marginal effects in that population, which differs from the population of all eligible persons and from the treated population.
 
-For the per-protocol effect, we also use stabilised inverse probability of censoring weights, estimated separately in each arm. The censoring weight is the product of three factors, one each for loss of observation, deviation during follow-up and deviation at time zero. The model for loss of observation is fitted to the intervals without an outcome. The model for deviation during follow-up is fitted to the intervals with neither an outcome nor loss of observation. Both are discrete-time generalised additive models with a complementary log-log link. For loss of observation or deviation $r$ in interval $j$ of arm $a$, the model is
+For the per-protocol effect, we also use stabilised inverse probability of censoring weights, estimated separately in each arm. The censoring weight is the product of three factors, one each for loss of observation, deviation during follow-up and deviation at time zero. The model for loss of observation is fitted to the intervals without an outcome or a death. The model for deviation during follow-up is fitted to the intervals without an outcome, a death or loss of observation. Both are discrete-time generalised additive models with a complementary log-log link. For loss of observation or deviation $r$ in interval $j$ of arm $a$, the model is
 
 $$
 \mathrm{cloglog}\,\Pr(C^{r}_{m,j} = 1 \mid A_m = a) = s^{r}_{a}(u_{m,j}) + g^{r}_{a}(c_{m,j}) + \alpha^{r\top}_{a} L_{m,j} + \log \Delta_{m,j}
@@ -236,7 +236,7 @@ Calendar time is included as the calendar period in the models for loss of obser
 
 When events are rare, the IRR approximates the marginal hazard ratio (Thompson 1977). Because persons contribute several observations within and across trials, confidence intervals are based on survey-linearised (sandwich) standard errors clustered on the person (Hernán et al. 2008; Danaei et al. 2013).
 
-Survival in each arm is estimated with a weighted product-limit estimator on the weekly grid of stop times, using the same weights as for the IRR. The risk difference is the difference between the arms in one minus survival, as the intervention arm minus the comparator arm. Its confidence interval is the percentile interval of `[n_boot]` bootstrap replicates. In each replicate, persons and not person-trials are resampled, and the same resample is used for both arms. The weights are not re-estimated in the bootstrap.
+The risk in each arm is estimated with a weighted Aalen-Johansen estimator on the weekly grid of stop times. Death is a competing event, and the weights are those of the IRR. The risk difference is the risk in the intervention arm minus the risk in the comparator arm. Its confidence interval is the percentile interval of `[n_boot]` bootstrap replicates. In each replicate, persons and not person-trials are resampled, and the same resample is used for both arms. The weights are not re-estimated in the bootstrap.
 
 Confidence intervals are not reported at times by which either arm has no weighted event. The number needed to treat is the negative reciprocal of the risk difference, so positive values indicate benefit. Its confidence interval is reported only when the interval of the risk difference excludes zero.
 

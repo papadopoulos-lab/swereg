@@ -1,5 +1,5 @@
 # Estimation for a TTEEnrollment: rates, incidence rate ratios, the two
-# interaction tests, the weighted survival curve, the risk difference and
+# interaction tests, the weighted risk curve, the risk difference and
 # Table 1.
 #
 # Each function here holds the whole body of the public method that carries
@@ -989,7 +989,7 @@ utils::globalVariables("..keep_cols")
 }
 
 
-#' Weighted discrete-time survival curve from the person-week panel
+#' Weighted discrete-time risk curve from the person-week panel
 #'
 #' The body of `TTEEnrollment$survival_curve()`.
 #'
@@ -1000,7 +1000,8 @@ utils::globalVariables("..keep_cols")
 #' @param subtitle Character(1) or NULL, the plot subtitle.
 #' @param ylim Numeric(2) or NULL, the y-axis zoom.
 #' @param arm_labels Named character or NULL, the legend labels.
-#' @param scale Character(1), `"survival"` or `"cumulative_failure"`.
+#' @param scale Character(1). `"survival"` plots 1 minus the risk, and
+#'   `"cumulative_failure"` plots the risk.
 #' @return A data.table of the curve, invisibly when `save_path` is given.
 #' @noRd
 .tte_est_survival_curve <- function(
@@ -1013,9 +1014,6 @@ utils::globalVariables("..keep_cols")
   arm_labels = NULL,
   scale = c("survival", "cumulative_failure")
 ) {
-  # Local bindings (avoid R CMD check NSE notes)
-  hazard <- events <- at_risk <- surv <- group <- NULL # nolint
-
   if (self$data_level != "trial") {
     stop(
       "survival_curve() requires trial level data.\n",
@@ -1037,6 +1035,7 @@ utils::globalVariables("..keep_cols")
 
   .tte_survival_check_values(data, weight_col)
   .tte_survival_check_arms(data, tvar)
+  deaths <- .tte_risk_deaths(data, data[["event"]], design$death_var)
 
   # Weighted discrete-time hazard per arm and reporting time. The weight is
   # applied to each at-risk row exactly as in $rates()/$irr(), so the curve
@@ -1048,7 +1047,7 @@ utils::globalVariables("..keep_cols")
   # It is not a sum of person-time; `$rates()` owns that quantity.
   #
   # `n_persons_at_risk` is a plain head count of distinct people, for the
-  # risk table a reader expects under a survival panel. It is deliberately
+  # risk table a reader expects under a risk curve. It is deliberately
   # NOT `.N`: the panel is one row per person-trial interval, and a person
   # contributes several sequential trials, so `.N` counts person-trials.
   # It is also not `at_risk`, which is the weighted risk set.
@@ -1070,27 +1069,22 @@ utils::globalVariables("..keep_cols")
   data.table::setnames(curve, c("arm", "time"), c(tvar, time_var))
   data.table::setkeyv(curve, c(tvar, time_var))
   # An empty risk set is legitimate once an arm runs out of follow-up. A
-  # positive head count with no weight behind it is not, and neither is an
-  # event at a time no row covers.
+  # positive head count with no weight behind it is not.
   if (any(curve$at_risk <= 0 & curve$n_persons_at_risk > 0L)) {
     stop(
       "weighted risk set (sum of weights) is <= 0 in an arm-period",
       call. = FALSE
     )
   }
-  if (any(curve$at_risk <= 0 & curve$events > 0)) {
-    stop("an event falls at a time whose risk set is empty", call. = FALSE)
-  }
-  curve[, hazard := events / at_risk]
-  # Nobody at risk: the hazard is undefined and reads NA, and the survival
-  # carries its latest exact value forward. `cumprod` is valid over these exact
-  # event boundaries, and a follow-up interval hazard over unequal intervals is
-  # not, so a time between two boundaries multiplies by exactly 1.
-  curve[at_risk <= 0, hazard := NA_real_]
-  curve[,
-    surv := cumprod(1 - data.table::fifelse(is.na(hazard), 0, hazard)),
-    by = c(tvar)
-  ]
+  arms <- unique(curve[[tvar]])
+  cell <- (match(data[[tvar]], arms) - 1L) *
+    length(times) +
+    match(data[[time_var]], times)
+  curve <- .tte_risk_add_columns(
+    curve,
+    .tte_risk_cell_sums(data[[weight_col]] * deaths, cell, nrow(curve)),
+    length(arms)
+  )
 
   if (is.null(save_path)) {
     return(curve[])
@@ -1111,7 +1105,7 @@ utils::globalVariables("..keep_cols")
 }
 
 
-#' Refuse a survival-curve panel without the weight or the event column
+#' Refuse a panel without the weight or the event column
 #'
 #' @param data The person-week panel of a `TTEEnrollment`.
 #' @param weight_col Character(1), the weight column.
@@ -1131,7 +1125,7 @@ utils::globalVariables("..keep_cols")
 }
 
 
-#' Refuse a bad weight or event of a survival-curve panel
+#' Refuse a bad weight or event of the panel of a risk curve
 #'
 #' @param data The person-week panel of a `TTEEnrollment`.
 #' @param weight_col Character(1), the weight column.
@@ -1139,7 +1133,7 @@ utils::globalVariables("..keep_cols")
 #' @noRd
 .tte_survival_check_values <- function(data, weight_col) {
   # Validate analytic inputs loudly: a single NA weight/event otherwise
-  # silently poisons every downstream survival value via cumprod().
+  # silently poisons every later risk of the curve.
   w <- data[[weight_col]]
   if (!is.numeric(w) || anyNA(w) || any(!is.finite(w)) || any(w < 0)) {
     stop(
@@ -1156,7 +1150,7 @@ utils::globalVariables("..keep_cols")
 }
 
 
-#' Refuse a survival-curve panel without two arms
+#' Refuse the panel of a risk curve without two arms
 #'
 #' @param data The person-week panel of a `TTEEnrollment`.
 #' @param tvar Character(1), the treatment column.
@@ -1182,7 +1176,7 @@ utils::globalVariables("..keep_cols")
 }
 
 
-#' Draw a survival curve and save the plot
+#' Draw a risk curve and save the plot
 #'
 #' @param curve The curve of `.tte_est_survival_curve()`.
 #' @param tvar Character(1), the treatment column.
@@ -1201,7 +1195,6 @@ utils::globalVariables("..keep_cols")
   arm_labels,
   scale
 ) {
-  group <- NULL
   tv <- curve[[tvar]]
   if (!is.logical(tv) && !all(tv %in% c(0L, 1L))) {
     stop(
@@ -1218,7 +1211,11 @@ utils::globalVariables("..keep_cols")
   labs <- .tte_arm_labels_resolved(arm_labels)
   int_lab <- labs[["intervention"]]
   cmp_lab <- labs[["comparator"]]
-  curve[, group := fifelse(as.logical(get(tvar)), int_lab, cmp_lab)]
+  data.table::set(
+    curve,
+    j = "group",
+    value = data.table::fifelse(as.logical(tv), int_lab, cmp_lab)
+  )
 
   q <- .render_survival_curve(
     curve = curve,
@@ -1236,7 +1233,7 @@ utils::globalVariables("..keep_cols")
 }
 
 
-#' Signed cause-specific risk difference at each follow-up interval
+#' Risks, risk difference and risk ratio at each stop time
 #'
 #' The body of `TTEEnrollment$risk_difference()`.
 #'
@@ -1296,7 +1293,8 @@ utils::globalVariables("..keep_cols")
     weight_col = weight_col,
     n_boot = n_boot,
     conf_level = conf_level,
-    tstart_var = design$tstart_var
+    tstart_var = design$tstart_var,
+    death_var = design$death_var
   ))
 }
 

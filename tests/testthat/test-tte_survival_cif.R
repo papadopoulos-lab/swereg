@@ -1,13 +1,13 @@
-# Cumulative-incidence option on the weighted survival curve.
+# The two scales of the weighted risk curve.
 #
 # `$survival_curve()` now delegates plot construction to the pure internal
 # renderer `.render_survival_curve()`, which can draw either scale:
 #   scale = "survival"           -> plots surv, starting at 100%
 #   scale = "cumulative_failure" -> plots 1 - surv, starting at 0
 #
-# Deaths are censored rather than modelled as a competing risk, so `1 - surv`
-# is CAUSE-SPECIFIC failure and not a competing-risk cumulative incidence
-# function. The y label has to say so, and one test below pins that wording.
+# Death is a competing event, so `1 - surv` is a cumulative incidence and `surv`
+# is the share without the outcome. The two y labels have to say so, and two
+# tests below pin that wording.
 #
 # Fixture: the canonical 9-row panel from test-tte_classes.R. Hand-computed
 # survivals are S_TRUE(4) = 2/3, S_TRUE(8) = 1/3, S_FALSE(4) = 1,
@@ -87,24 +87,24 @@ test_that("cumulative-failure curve plots 1 - surv at the last period", {
 
 # --- assertion 3 -----------------------------------------------------------
 
-test_that("cumulative-failure y label says cause-specific, not cumulative incidence", {
+test_that("the y label of the risk says cumulative incidence, not cause-specific", {
   p_c <- cif_rendered_plot(cif_trial(), scale = "cumulative_failure")
   # get_labs() is the supported ggplot2 4.0 accessor; `p$labels` is not
   # guaranteed populated.
   y_lab <- ggplot2::get_labs(p_c)$y
-  expect_false(grepl("cumulative incidence", y_lab, ignore.case = TRUE))
-  expect_true(grepl("cause-specific", y_lab, ignore.case = TRUE))
+  expect_true(grepl("cumulative incidence", y_lab, ignore.case = TRUE))
+  expect_false(grepl("cause-specific", y_lab, ignore.case = TRUE))
 })
 
 # --- assertion 6 (regression guard on the default path) --------------------
 
-test_that("survival scale is unchanged: starts at 1 and reads as event-free survival", {
+test_that("survival scale is unchanged: starts at 1 and reads as without the outcome", {
   p_s <- cif_rendered_plot(cif_trial(), scale = "survival")
   ld <- ggplot2::layer_data(p_s, 1L)
   expect_equal(sort(unique(ld$y[ld$x == 0])), 1)
   expect_equal(sort(ld$y[ld$x == 8]), c(1 / 3, 1 / 2))
   expect_true(grepl(
-    "event-free survival",
+    "without the outcome",
     ggplot2::get_labs(p_s)$y,
     ignore.case = TRUE
   ))

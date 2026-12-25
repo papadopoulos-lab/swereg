@@ -127,8 +127,8 @@
 #'   \item{`$table1(ipw_col)`}{Generate baseline characteristics table}
 #'   \item{`$rates(weight_col)`}{Calculate events, person-years, and rates}
 #'   \item{`$irr(weight_col)`}{Fit Poisson models and extract IRR}
-#'   \item{`$survival_curve(weight_col, save_path, title)`}{Weighted discrete-time survival curve from the person-week panel (ITT via baseline IPW, or PP via a time-varying `analysis_weight_pp_trunc`)}
-#'   \item{`$risk_difference(weight_col, n_boot, seed, conf_level)`}{Signed cause-specific risk difference at each distinct stop time, with a percentile bootstrap interval resampled at the person level}
+#'   \item{`$survival_curve(weight_col, save_path, title)`}{Weighted risk of the outcome over follow-up, with death as a competing event (ITT via baseline IPW, or PP via a time-varying `analysis_weight_pp_trunc`)}
+#'   \item{`$risk_difference(weight_col, n_boot, seed, conf_level)`}{Risks, signed risk difference and risk ratio at each distinct stop time, with percentile bootstrap intervals resampled at the person level}
 #' }
 #'
 #' **Active bindings:**

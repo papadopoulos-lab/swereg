@@ -1,4 +1,4 @@
-# Rendering one weighted discrete-time survival curve: its risk-table break
+# Rendering one weighted discrete-time risk curve: its risk-table break
 # times, its two arm labels, and the figure itself.
 
 #' Pick the stop times a risk table labels.
@@ -42,7 +42,7 @@
   return(times[rev(seq(n, 1L, by = -stride))])
 }
 
-#' Resolve the two arm labels a survival figure prints.
+#' Resolve the two arm labels a risk-curve figure prints.
 #'
 #' The ONE place the package decides what an unnamed arm is called.
 #' `$survival_curve()` and the export path both draw the same figure, so both
@@ -70,7 +70,7 @@
   ))
 }
 
-#' Whether a survival figure draws the "Not estimable" band.
+#' Whether a risk-curve figure draws the "Not estimable" band.
 #'
 #' The test of `.render_survival_curve()`. The band is drawn when both values
 #' are single finite numbers and the horizon is below the follow-up.
@@ -90,17 +90,18 @@
   )
 }
 
-#' Render one weighted discrete-time survival curve, with numbers at risk.
+#' Render one weighted discrete-time risk curve, with numbers at risk.
 #'
 #' Pure renderer: it takes the curve `$survival_curve()` already computed,
 #' returns a `ggplot`, and writes nothing. Splitting it out of the R6 method
-#' lets the two y scales share one code path, so the survival figure and the
-#' cumulative-failure figure cannot drift apart.
+#' lets the two y scales share one code path, so the two figures cannot
+#' drift apart.
 #'
-#' `scale = "cumulative_failure"` plots `1 - surv`. Deaths are censored, not
-#' modelled as a competing risk, so that quantity is cause-specific failure
-#' under independent censoring and NOT a competing-risk cumulative incidence
-#' function. The y label says exactly that.
+#' `surv` is 1 minus the risk of the outcome, with death as a competing event.
+#' It counts people who died without the outcome, so it is not survival.
+#' `scale = "cumulative_failure"` plots the risk, `1 - surv`.
+#' `scale = "survival"` plots `surv`, and its y label reads "without the
+#' outcome".
 #'
 #' A numbers-at-risk table is drawn beneath the curve panel. It is populated
 #' from `n_persons_at_risk`, the count of DISTINCT PERSONS, and never from
@@ -148,8 +149,7 @@
   horizon_weeks = NULL,
   follow_up = NULL
 ) {
-  surv <- group <- plot_y <- arm_row <- n_at_risk <- tt <- NULL # nolint
-  .data <- NULL # nolint
+  stop_time <- group <- plot_y <- arm_row <- n_at_risk <- tt <- NULL # nolint
 
   scale <- match.arg(scale)
   cumulative <- identical(scale, "cumulative_failure")
@@ -161,30 +161,31 @@
     )
   }
 
-  # Prepend S(0) = 1 per present arm so each step curve starts at full
-  # survival rather than mid-air at the first observed period.
-  origin <- data.table::data.table(
-    tmp_time = 0L,
-    surv = 1,
-    group = unique(curve$group)
-  )
-  data.table::setnames(origin, "tmp_time", time_var)
-  pd <- data.table::rbindlist(
-    list(origin, curve[, c(time_var, "surv", "group"), with = FALSE]),
-    use.names = TRUE
+  # Prepend a risk of 0 at time zero per present arm, so each step curve starts
+  # there rather than mid-air at the first observed period.
+  origin_groups <- unique(curve$group)
+  pd <- data.table::data.table(
+    stop_time = c(rep(0L, length(origin_groups)), curve[[time_var]]),
+    surv = c(rep(1, length(origin_groups)), curve$surv),
+    group = c(origin_groups, curve$group)
   )
 
   # Transform AFTER the origin row is bound in, so the origin is converted
   # with everything else. An untransformed origin would start a
   # cumulative-failure curve at 1 and send it downwards -- plausible on
   # screen, and completely wrong.
-  pd[, plot_y := if (cumulative) 1 - surv else surv]
+  data.table::set(
+    pd,
+    j = "plot_y",
+    value = if (cumulative) 1 - pd$surv else pd$surv
+  )
 
   # The minimum-events rule withheld the estimates beyond `horizon_weeks`. The
   # curves stop there, and a band marks the rest of the follow-up.
   band <- .survival_band_drawn(horizon_weeks, follow_up)
   if (band) {
-    pd <- pd[pd[[time_var]] <= horizon_weeks]
+    .tte_rows <- which(pd$stop_time <= horizon_weeks)
+    pd <- pd[.tte_rows]
     # The label sits in the middle of the visible y range. A horizon of 0
     # leaves only the origin, so the panel then shows the whole scale.
     y_rng <- range(pd$plot_y)
@@ -195,9 +196,9 @@
   }
 
   y_lab <- if (cumulative) {
-    "Weighted cause-specific cumulative failure"
+    "Weighted cumulative incidence of the outcome"
   } else {
-    "Weighted probability of event-free survival"
+    "Weighted share without the outcome (1 minus the risk)"
   }
 
   # One x scale, built once and given to BOTH panels. Sharing the object is
@@ -216,7 +217,7 @@
 
   p_curve <- ggplot2::ggplot(
     pd,
-    ggplot2::aes(x = .data[[time_var]], y = plot_y, color = group)
+    ggplot2::aes(x = stop_time, y = plot_y, color = group)
   )
   if (band) {
     p_curve <- p_curve +
@@ -278,7 +279,9 @@
     tt = curve[[time_var]],
     arm_row = factor(curve$group, levels = arm_levels),
     n_at_risk = curve$n_persons_at_risk
-  )[tt %in% x_breaks]
+  )
+  .tte_rows <- which(at_risk_tbl$tt %in% x_breaks)
+  at_risk_tbl <- at_risk_tbl[.tte_rows]
 
   p_table <- ggplot2::ggplot(
     at_risk_tbl,

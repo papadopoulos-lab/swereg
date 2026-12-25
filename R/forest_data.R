@@ -222,7 +222,11 @@ utils::globalVariables("ett_id")
 #' `plan$results_ett` then has the interval as data, and `$get_estimates()`
 #' returns it.
 #'
-#' A curve that predates those columns yields `NA` in all four. That is
+#' The row also copies the risks of each arm, the risk ratio and the risk
+#' difference for death, with their intervals and statuses. The figure draws none
+#' of them. `$get_estimates()` returns them.
+#'
+#' A curve that predates any of these columns yields `NA` in it. That is
 #' deliberate. A missing decision renders nothing, and this function MUST NOT
 #' derive a direction from `rd`, or bounds from `rd_lo` and `rd_hi`, to fill
 #' the gap.
@@ -249,7 +253,7 @@ utils::globalVariables("ett_id")
   from_curve <- function(nm, empty) {
     return(if (nm %in% names(curve)) curve[[nm]][i] else empty)
   }
-  return(data.table::data.table(
+  row <- data.table::data.table(
     ett_id = as.character(ett_id),
     follow_up_interval = curve[[time_var]][i],
     rd = as.numeric(curve$rd[i]),
@@ -266,8 +270,31 @@ utils::globalVariables("ett_id")
       curve$n_persons_with_event_comparator[i]
     ),
     conf_level = if (is.null(cl)) NA_real_ else as.numeric(cl)
-  ))
+  )
+  for (nm in .FOREST_RISK_COLS) {
+    empty <- if (endsWith(nm, "_status")) NA_character_ else NA_real_
+    data.table::set(row, j = nm, value = from_curve(nm, empty))
+  }
+  return(row)
 }
+
+
+#' The risk columns that `.forest_rd_row()` copies off the curve.
+#' @noRd
+.FOREST_RISK_COLS <- c(
+  "risk_comparator",
+  "risk_intervention",
+  "rr",
+  "rr_lo",
+  "rr_hi",
+  "rr_status",
+  "risk_death_comparator",
+  "risk_death_intervention",
+  "rd_death",
+  "rd_death_lo",
+  "rd_death_hi",
+  "rd_death_status"
+)
 
 
 #' Columns a `rd_lookup` carries.

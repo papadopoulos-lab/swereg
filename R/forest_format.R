@@ -167,7 +167,7 @@
 }
 
 
-#' Format the signed cause-specific risk-difference cell for a single row.
+#' Format the signed risk-difference cell for a single row.
 #'
 #' The risk difference is stored as a probability difference and displayed per
 #' `per` people, so a stored `-4.88e-04` reads as `-4.88` per 10,000.
@@ -196,12 +196,11 @@
   if (!is.finite(rd_lo) || !is.finite(rd_hi)) {
     # Print NO point estimate. The bounds are NA when an arm carries no event
     # through this horizon, and in that case the point estimate is not a
-    # contrast either. The weighted product-limit estimate for an event-free arm
-    # is `cumprod(1 - 0/D)`, which is exactly 1, so
+    # contrast either. The risk of an arm without an event is exactly 0, so
     #
-    #   RD = S_comparator - S_intervention = S_comparator - 1
+    #   RD = Risk_intervention - Risk_comparator = 0 - Risk_comparator
     #
-    # is the comparator's own cumulative incidence with a minus sign. It carries
+    # is the comparator's own risk with a minus sign. It carries
     # no information from the other arm. Printing it under a risk-difference
     # header invites a reader to quote a one-arm quantity as a two-arm effect.
     return("not estimable")

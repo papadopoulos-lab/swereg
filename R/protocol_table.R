@@ -830,7 +830,7 @@
       c(
         .TTE_TIME_ZERO_DEFINITION,
         paste0(
-          "Follow-up stops at the earliest of the outcome event, loss to ",
+          "Follow-up stops at the earliest of the outcome event, death, loss to ",
           "follow-up, the administrative end of the data and the horizon. ",
           "Per-protocol follow-up also stops at protocol deviation"
         ),
@@ -913,10 +913,11 @@
           "It holds no confounder"
         ),
         paste0(
-          "Absolute scale: cause-specific risk difference, with a percentile ",
-          "interval from ",
+          "Absolute scale: risk difference, with death without the outcome ",
+          "as a competing event, and a percentile interval from ",
           .S3_RD_N_BOOT,
-          " bootstrap replicates that resample persons"
+          " bootstrap replicates that resample persons. It is a total ",
+          "effect, which includes an effect through death"
         ),
         .protocol_horizon_rule_line(spec)
       )

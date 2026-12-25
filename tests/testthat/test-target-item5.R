@@ -2,7 +2,8 @@
 #
 # The checklist test reads the GENERATED checklist. The template tests read
 # the template files that `tteplan_sap()` and the methods text start from.
-# Risks with death censored are net risks: "cause-specific" names a hazard.
+# Death is a competing event, so no risk is a net risk. "Cause-specific" names a
+# hazard.
 # The negative-control trials have their own new-user criterion, so they do
 # not share the eligibility criteria of the trials of the intervention.
 
@@ -79,11 +80,21 @@ test_that("the checklist prints item 5, Data sources, between item 4 and item 6a
   )
 })
 
-test_that("the SAP and methods templates call the risks net risks", {
+test_that("the SAP and methods templates call death a competing event", {
   sap <- .ti5_template("sap.md")
   methods <- .ti5_template("methods.md")
-  expect_match(sap, "so the risks are net risks.", fixed = TRUE)
-  expect_match(methods, "so the risks were net risks.", fixed = TRUE)
+  expect_match(
+    sap,
+    "Death without the outcome is a competing event",
+    fixed = TRUE
+  )
+  expect_match(
+    methods,
+    "Death without the outcome was a competing event",
+    fixed = TRUE
+  )
+  expect_false(grepl("net risk", sap, fixed = TRUE))
+  expect_false(grepl("net risk", methods, fixed = TRUE))
   expect_false(grepl("cause-specific", sap, fixed = TRUE))
   expect_false(grepl("cause-specific", methods, fixed = TRUE))
 })

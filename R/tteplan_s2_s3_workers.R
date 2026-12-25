@@ -430,25 +430,19 @@
 #' `plan$results_ett` can then see why a bound is missing, and what produced the
 #' bound that is there, without opening the curve.
 #'
-#' The curve is every stop time, with `surv_comparator` and
-#' `surv_intervention` beside the risk difference. The risk difference is built
-#' from those two columns. The old code threw them away, then read the analysis
-#' panel again to recover them.
+#' The curve is every stop time. It holds the risks of the outcome and of death in
+#' each arm, the risk difference and the risk ratio.
 #'
 #' It also carries `n_persons_at_risk_comparator` and
 #' `n_persons_at_risk_intervention`, the head count of distinct people in each
 #' arm at each stop time. That count is what a numbers-at-risk row reports.
 #' It was the last quantity a RENDERER had to open an analysis file for.
 #'
-#' The replicate matrix is DROPPED. `.tte_rd_curve()` attaches the whole
-#' `n_boot` by `n_interval` bootstrap matrix as the `rd_boot` attribute.
-#' Measured on a 39-row curve at 500 replicates it is 156,216 bytes. Kept,
-#' it would add 337 MB to a 540-ETT plan across the four risk differences of
-#' each ETT. The stored
-#' percentiles already summarise it.
-#'
-#' What stays is small. The row and the curve serialise to 2,335 bytes
-#' together, which is 5.0 MB across that same plan.
+#' The replicate matrices are DROPPED. `.tte_rd_curve()` attaches three
+#' `n_boot` by `n_interval` matrices: `rd_boot`, `rr_boot` and `rd_death_boot`.
+#' On a 39-row curve at 500 replicates one matrix is 156,216 bytes. Kept, the
+#' three would add 1,012 MB to a 540-ETT plan across the four risk differences
+#' of each ETT. The stored percentiles already summarise them.
 #'
 #' @param slot Character(1), the row slot name (`"rd_pp_trunc"`, `"rd_pp"`,
 #'   `"rd_itt"` or `"rd_itt_untrunc"`). The curve slot is the same name with
@@ -477,7 +471,9 @@
   )
   data.table::set(row, j = "n_boot", value = .S3_RD_N_BOOT)
   data.table::set(row, j = "seed", value = .S3_RD_SEED)
-  data.table::setattr(curve, "rd_boot", NULL)
+  for (replicates in c("rd_boot", "rr_boot", "rd_death_boot")) {
+    data.table::setattr(curve, replicates, NULL)
+  }
   data.table::setattr(curve, "seed", .S3_RD_SEED)
   return(stats::setNames(list(row, curve), c(slot, curve_slot)))
 }

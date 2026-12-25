@@ -272,12 +272,12 @@ test_that("checklist items 6d and 6h describe the three censoring models", {
   )
   expect_match(
     it6h,
-    "a model for loss to follow-up, fitted on the follow-up intervals without an outcome event",
+    "a model for loss to follow-up, fitted on the follow-up intervals without an outcome event or a death",
     fixed = TRUE
   )
   expect_match(
     it6h,
-    "a model for protocol deviation, fitted on the intervals without an outcome event that were not lost to follow-up",
+    "a model for protocol deviation, fitted on the intervals without an outcome event or a death that were not lost to follow-up",
     fixed = TRUE
   )
   expect_match(
@@ -344,10 +344,10 @@ test_that("checklist items 6h and 13 name the absolute scale", {
   lines <- .tcp_lines()
   it <- .tcp_item(lines, "6h", "7a-h")
   expect_false(is.na(it))
-  expect_match(it, "cause-specific risk difference", fixed = TRUE)
+  expect_match(it, "The absolute effect was the risk difference", fixed = TRUE)
   expect_match(
     it,
-    "not a cumulative incidence with death as a competing risk",
+    "Death without the outcome was a competing event",
     fixed = TRUE
   )
   expect_match(it, "95% confidence interval", fixed = TRUE)

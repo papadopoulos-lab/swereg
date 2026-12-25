@@ -210,7 +210,19 @@
     seed = "numeric",
     conf_level = "numeric",
     horizon_reportable_weeks = "numeric",
-    horizon_status = "character"
+    horizon_status = "character",
+    risk_int = "numeric",
+    risk_cmp = "numeric",
+    rr = "numeric",
+    rr_lo = "numeric",
+    rr_hi = "numeric",
+    rr_status = "character",
+    risk_death_int = "numeric",
+    risk_death_cmp = "numeric",
+    rd_death = "numeric",
+    rd_death_lo = "numeric",
+    rd_death_hi = "numeric",
+    rd_death_status = "character"
   ),
   curves = c(
     ett_id = "character",
@@ -219,7 +231,9 @@
     arm = "character",
     follow_up_interval = "numeric",
     surv = "numeric",
-    n_persons_at_risk = "numeric"
+    n_persons_at_risk = "numeric",
+    risk = "numeric",
+    risk_death = "numeric"
   ),
   baselines = c(
     enrollment_id = "character",
@@ -720,7 +734,8 @@
     seed = .acc_num1(rd_row, "seed"),
     conf_level = .acc_num1(rd_row, "conf_level"),
     horizon_reportable_weeks = .acc_horizon_reportable(horizon),
-    horizon_status = .acc_chr1(horizon, "status")
+    horizon_status = .acc_chr1(horizon, "status"),
+    .acc_risk_fields(rd_row)
   ))
 }
 
@@ -757,120 +772,6 @@
   }
   rows <- lapply(ett_ids, function(id) .acc_estimate_rows(plan, id))
   return(.acc_bind(rows, .ACC_SCHEMA$estimates))
-}
-
-
-#' Column names the stored risk-difference curve carries beside its time
-#' column.
-#'
-#' `$get_curves()` finds the time column by elimination, because the design
-#' names it. It is `tstop` in every current study. Each value is a stop time,
-#' in weeks from time zero.
-#' @noRd
-.ACC_CURVE_KNOWN_COLS <- c(
-  "surv_comparator",
-  "surv_intervention",
-  "surv",
-  "rd",
-  "rd_lo",
-  "rd_hi",
-  "interval_status",
-  "nnt",
-  "nnt_lo",
-  "nnt_hi",
-  "nnt_direction",
-  "n_persons_with_event_comparator",
-  "n_persons_with_event_intervention",
-  "n_persons_at_risk_comparator",
-  "n_persons_at_risk_intervention",
-  "events",
-  "hazard",
-  "at_risk",
-  "n_persons_at_risk",
-  "group"
-)
-
-
-#' Melt one stored curve into one row per arm per stop time.
-#' @noRd
-.acc_curve_rows <- function(ett_id, combo, curve) {
-  if (!data.table::is.data.table(curve) || nrow(curve) == 0L) {
-    return(NULL)
-  }
-  time_col <- setdiff(names(curve), .ACC_CURVE_KNOWN_COLS)
-  if (length(time_col) == 0L) {
-    return(NULL)
-  }
-  time_col <- if ("tstop" %in% time_col) "tstop" else time_col[1L]
-  arms <- list(
-    list(
-      arm = "comparator",
-      surv = "surv_comparator",
-      at_risk = "n_persons_at_risk_comparator"
-    ),
-    list(
-      arm = "intervention",
-      surv = "surv_intervention",
-      at_risk = "n_persons_at_risk_intervention"
-    )
-  )
-  # `n_persons_at_risk` is the head count a numbers-at-risk row reports.
-  # `$s3_analyze()` stores it per arm per stop time and this method
-  # melts it. It is READ and never derived: survival is a weighted probability,
-  # and no head count follows from one.
-  #
-  # A curve stored before the producer carried those columns gives `NA`. Every
-  # other accessor gives that same answer for a slot that predates a column. A
-  # consumer that draws a risk table MUST check the column and refuse to draw.
-  # A row of missing values is worse than no risk table.
-  rows <- lapply(arms, function(a) {
-    if (!a$surv %in% names(curve)) {
-      return(NULL)
-    }
-    at_risk <- if (a$at_risk %in% names(curve)) {
-      as.numeric(curve[[a$at_risk]])
-    } else {
-      NA_real_
-    }
-    return(data.table::data.table(
-      ett_id = as.character(ett_id),
-      estimand = combo$estimand,
-      weights = combo$weights,
-      arm = a$arm,
-      follow_up_interval = as.numeric(curve[[time_col]]),
-      surv = as.numeric(curve[[a$surv]]),
-      n_persons_at_risk = at_risk
-    ))
-  })
-  return(data.table::rbindlist(Filter(Negate(is.null), rows), use.names = TRUE))
-}
-
-
-#' Every stored survival curve, one row per ETT, estimand, weighting, arm and
-#' stop time.
-#'
-#' A feasibility-horizon ETT gets no row.
-#' @param plan A TTEPlan.
-#' @return A data.table with the `curves` schema.
-#' @noRd
-.acc_curves <- function(plan) {
-  ett_ids <- names(plan$results_ett)
-  ett_ids <- setdiff(ett_ids, .plan_ett_feasibility_ids(plan))
-  if (is.null(ett_ids) || length(ett_ids) == 0L) {
-    return(.acc_empty(.ACC_SCHEMA$curves))
-  }
-  rows <- list()
-  for (id in ett_ids) {
-    res <- plan$results_ett[[id]]
-    for (combo in .ACC_CURVE_SLOTS) {
-      rows[[length(rows) + 1L]] <- .acc_curve_rows(
-        id,
-        combo,
-        .acc_slot(res, combo$slot)
-      )
-    }
-  }
-  return(.acc_bind(rows, .ACC_SCHEMA$curves))
 }
 
 

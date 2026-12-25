@@ -6,22 +6,22 @@
 
 # Produce one FIGURE exhibit (image) from a spec; dispatched by $export().
 # Types:
-#   "survival": weighted survival curve for one ETT cell (enrollment,
+#   "survival": weighted risk curve for one ETT cell (enrollment,
 #     outcome, follow_up, age_group). One image per `estimands` entry --
 #     "pp" reads rd_curve_pp_trunc, "itt" reads rd_curve_itt, both through
 #     $get_curves(). No branch of this method opens an analysis file. The
 #     figure is
-#     drawn on the CUMULATIVE-FAILURE scale, so an optional `ylim` window
-#     must declare its own scale in `ylim_scale` ("survival" or
-#     "cumulative_failure"); a survival-scale window is translated onto the
-#     plotted one, and an undeclared window is an error.
+#     drawn on the RISK scale, so an optional `ylim` window must declare its
+#     own scale in `ylim_scale`: "cumulative_failure" for the risk, or
+#     "survival" for 1 minus the risk. A window on the second is translated
+#     onto the first, and an undeclared window is an error.
 #   "forest": forest plot over `exposures` (named list label -> ett_id),
 #     one image per `estimands` entry. `group_by` ("exposure"/"outcome")
 #     picks the grouping; `label_format`/`desc_header` tune the text panel;
 #     `role_headers` (named role -> label map, e.g.
 #     c(primary = "Primary outcome", secondary = "Secondary outcomes")) adds
 #     role sub-headers within each exposure block (group_by = "exposure").
-#     `risk_difference = TRUE` SHOWS the signed cause-specific risk
+#     `risk_difference = TRUE` SHOWS the signed risk
 #     difference per 10,000 with its interval, read from the results
 #     `$s3_analyze()` stored. It computes nothing. `n_boot`, `seed` and
 #     `conf_level` are inert and warn. The header states the level s3 used,
@@ -167,16 +167,15 @@
 #' Read the y-axis window of a survival figure exhibit
 #'
 #' @param spec One exhibit spec from the manifest, of type `"survival"`.
-#' @return `NULL`, or two increasing numbers on the cumulative-failure scale.
+#' @return `NULL`, or two increasing numbers on the risk scale.
 #' @noRd
 .plan_export_survival_ylim <- function(spec) {
   # A y-axis window is meaningless without the scale it is measured on.
-  # This figure plots CUMULATIVE FAILURE, so a survival-scale window such
-  # as c(0.95, 1) would clip the whole curve out of view through
+  # This figure plots the RISK, so a window for 1 minus the risk, such
+  # as c(0.95, 1), would clip the whole curve out of view through
   # coord_cartesian(): a blank panel, with no error and no warning. The
   # scale is therefore declared and translated, never guessed. Neither
-  # pure convention is safe on its own, because the mirror mistake -- a
-  # failure-scale window silently read as a survival-scale one -- blanks
+  # pure convention is safe on its own, because the mirror mistake blanks
   # the panel just as quietly.
   ylim_plot <- spec$ylim
   if (!is.null(ylim_plot)) {
@@ -198,20 +197,20 @@
 }
 
 
-#' Put a survival figure y-axis window on the cumulative-failure scale
+#' Put a survival figure y-axis window on the risk scale
 #'
 #' @param spec One exhibit spec from the manifest, of type `"survival"`.
 #' @param ylim_plot Two increasing finite numbers on the declared scale.
-#' @return Two increasing numbers on the cumulative-failure scale.
+#' @return Two increasing numbers on the risk scale.
 #' @noRd
 .plan_export_survival_ylim_scale <- function(spec, ylim_plot) {
   ylim_scale <- spec$ylim_scale
   if (is.null(ylim_scale)) {
     stop(
       "survival figure 'ylim' requires 'ylim_scale', either ",
-      "'survival' or 'cumulative_failure'. The figure plots ",
-      "cumulative failure, so an undeclared survival-scale window ",
-      "such as c(0.95, 1) would blank the panel.",
+      "'survival' or 'cumulative_failure'. The figure plots the risk ",
+      "('cumulative_failure'), so an undeclared window for 1 minus the ",
+      "risk ('survival'), such as c(0.95, 1), would blank the panel.",
       call. = FALSE
     )
   }
@@ -228,7 +227,7 @@
     )
   }
   if (identical(ylim_scale, "survival")) {
-    # 1 - survival, so the bounds swap roles as well as values.
+    # The risk is 1 minus the value, so the bounds swap roles as well.
     ylim_plot <- c(1 - ylim_plot[2], 1 - ylim_plot[1])
   }
   return(ylim_plot)
@@ -246,7 +245,7 @@
 #' @param curves The stored curves, from `$get_curves()`.
 #' @param est_all The stored estimates, from `$get_estimates()`.
 #' @param arms The resolved arm labels.
-#' @param ylim_plot `NULL`, or the cumulative-failure window.
+#' @param ylim_plot `NULL`, or the window on the risk scale.
 #' @return Character(1), the written image path.
 #' @noRd
 .plan_export_survival_image <- function(
@@ -261,9 +260,6 @@
   arms,
   ylim_plot
 ) {
-  # Local bindings (avoid R CMD check NSE notes)
-  ett_id <- estimand <- weights <- NULL # nolint
-
   slot <- if (identical(est, "pp")) {
     "rd_curve_pp_trunc"
   } else if (identical(est, "itt")) {
@@ -277,14 +273,15 @@
     )
   }
   combo <- .tte_slot_combo(slot)
-  cv <- curves[
-    ett_id == id_ett &
-      estimand == combo[["estimand"]] &
-      weights == combo[["weights"]]
-  ]
+  .tte_rows <- which(
+    curves$ett_id == id_ett &
+      curves$estimand == combo[["estimand"]] &
+      curves$weights == combo[["weights"]]
+  )
+  cv <- curves[.tte_rows]
   if (nrow(cv) == 0L) {
     stop(
-      "no stored survival curve for ",
+      "no stored risk curve for ",
       id_ett,
       " (",
       est,
@@ -308,9 +305,22 @@
       call. = FALSE
     )
   }
+  # A curve stored before s3 counted death as a competing event holds another
+  # quantity in `surv`, and the axis label would be wrong for it.
+  if (anyNA(cv$risk)) {
+    stop(
+      "the stored '",
+      slot,
+      "' curve of ",
+      id_ett,
+      " carries no risk with death as a competing event. Re-run ",
+      "$s3_analyze().",
+      call. = FALSE
+    )
+  }
   curve <- data.table::data.table(
     follow_up_interval = as.numeric(cv$follow_up_interval),
-    surv = as.numeric(cv$surv),
+    surv = 1 - as.numeric(cv$risk),
     n_persons_at_risk = as.numeric(cv$n_persons_at_risk),
     group = data.table::fifelse(
       cv$arm == "intervention",
@@ -322,7 +332,7 @@
   q <- .render_survival_curve(
     curve = curve,
     time_var = "follow_up_interval",
-    # Cumulative failure, not survival: a rare outcome is unreadable
+    # The risk, and not 1 minus the risk: a rare outcome is unreadable
     # as a curve pinned near 100%.
     scale = "cumulative_failure",
     # Title is just the outcome (the exposure/contrast is in the
@@ -331,9 +341,9 @@
     ylim = ylim_plot,
     int_lab = arms[["intervention"]],
     cmp_lab = arms[["comparator"]],
-    horizon_weeks = est_all[
-      ett_id == id_ett & estimand == combo[["estimand"]]
-    ]$horizon_reportable_weeks[1L],
+    horizon_weeks = est_all$horizon_reportable_weeks[which(
+      est_all$ett_id == id_ett & est_all$estimand == combo[["estimand"]]
+    )][1L],
     follow_up = as.numeric(ett_row$follow_up[1L])
   )
   out <- file.path(dir, paste0(base, "_", est, ".png"))

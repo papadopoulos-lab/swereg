@@ -312,8 +312,8 @@ emulated trial, analysed on its own. Follow-up counts the first occurrence of
 the outcome at or after time zero. An earlier occurrence of any outcome of the
 enrollment excludes the candidate person-trial (1.4).
 
-The risk is cause-specific. Death and the end of observation censor follow-up,
-and no competing-risk model is fitted (1.6).
+The risk of an outcome is its cumulative incidence. Death without the outcome is
+a competing event, and the end of observation censors follow-up (1.6).
 
 ## 1.6 Causal contrasts
 
@@ -341,11 +341,11 @@ incidence rate ratio (IRR) of 1.8.4. The absolute scale is the risk difference
 at follow-up week ${t}$:
 
 $$
-\mathrm{RD}(t) = \{1 - S_{1}(t)\} - \{1 - S_{0}(t)\} = S_{0}(t) - S_{1}(t).
+\mathrm{RD}(t) = F_{1}(t) - F_{0}(t).
 $$
 
-Here $S_{a}(t)$ is the weighted survival of arm ${a}$ through week ${t}$
-(1.8.5). Arm ${a} = 1$ is the intervention and arm ${a} = 0$ the comparator.
+Here $F_{a}(t)$ is the weighted risk of the outcome in arm ${a}$ through week
+${t}$, with death as a competing event (1.8.5). Arm ${a} = 1$ is the intervention and arm ${a} = 0$ the comparator.
 A protective intervention gives a negative risk difference. The risk
 difference is estimated at every distinct stop time on the weekly grid, and
 reported at the end of follow-up.
@@ -358,11 +358,19 @@ difference of exactly zero has no number needed to treat.
 The minimum-events rule of 1.8.6 can withhold both scales and the number needed to
 treat of an estimand.
 
-The risk is the net risk implied by the cause-specific hazard of the outcome.
-It describes a world without death only if removing death would not change
-that hazard. It is not the cumulative incidence with death as a competing
-risk. It is at least as large as the cumulative incidence computed from the
-same hazards.
+The same two risks give the risk ratio $F_{1}(t) / F_{0}(t)$.
+
+$F_{a}(t)$ is the share of the arm that has the outcome by week ${t}$. A person who
+dies without the outcome never has it, and stays in the denominator. The risk
+difference is therefore a total effect, and it includes an effect of the
+intervention through death. An intervention that raises mortality can lower the
+risk of the outcome in this way alone. swereg computes the risk difference for
+death without the outcome beside it, so that a reader sees both effects. It does
+not measure how much of the risk difference for the outcome goes through death.
+
+The IRR leaves out a person who died from the week after the death. It compares
+the cause-specific rates of the outcome in people who are still alive, so it can
+differ in direction from the risk ratio.
 
 The IRR is the coefficient of a proportional-rates working model. The
 marginal rate ratio can change over follow-up, for example through depletion
@@ -664,17 +672,28 @@ year, and rates per 100,000 person-years.
 
 ### 1.8.5 Absolute scale
 
-The survival of arm ${a}$ is a weighted product-limit estimate on the distinct
-stop times of the rows. Every stop is a whole number of weeks, so the estimate
-moves on a weekly grid:
+The risk of arm ${a}$ is a weighted Aalen-Johansen estimate on the distinct stop
+times of the rows. Every stop is a whole number of weeks, so the estimate moves on
+a weekly grid. With $\hat F_{a}(0) = 0$ and $\hat S_{a}(0) = 1$:
 
 $$
-\hat S_{a}(t) = \prod_{u \le t} \{1 - \hat h_{a}(u)\},
+\hat F_{a}(t) = \hat F_{a}(t^{-}) + \hat S_{a}(t^{-}) \, \hat h^{Y}_{a}(t),
 \qquad
-\hat h_{a}(u) = \frac{\sum W_{i,m,j} \, Y_{i,m,j}}{\sum W_{i,m,j}}.
+\hat S_{a}(t) = \hat S_{a}(t^{-}) \{1 - \hat h^{Y}_{a}(t) - \hat h^{D}_{a}(t)\},
 $$
 
-Both sums run over the person-trials of arm ${a}$. The numerator holds the
+$$
+\hat h^{Y}_{a}(t) = \frac{\sum W_{i,m,j} \, Y_{i,m,j}}{\sum W_{i,m,j}},
+\qquad
+\hat h^{D}_{a}(t) = \frac{\sum W_{i,m,j} \, D_{i,m,j}}{\sum W_{i,m,j}}.
+$$
+
+Here $t^{-}$ is the stop time before ${t}$, ${Y}$ marks the outcome and ${D}$ marks a
+death without it. $\hat S_{a}(t)$ is the share alive without the outcome. The same
+recursion with $\hat h^{D}_{a}$ gives the risk of death without the outcome,
+$\hat F^{D}_{a}(t)$. The two risks and $\hat S_{a}(t)$ add up to 1.
+
+All sums run over the person-trials of arm ${a}$. A numerator holds the
 events at the stop of their own row. The denominator holds the weight of every
 row at risk at ${u}$, so the risk set spans the stop time. A row is at risk at
 ${u}$ when $t_{\text{start}} < u \le t_{\text{stop}}$.
@@ -686,12 +705,16 @@ estimate with the untruncated weight of its estimand. So each analysis has
 four risk differences: two estimands, each on two weights. Covariates do not
 enter the estimator, so the weights carry the whole adjustment, as in the IRR
 model. A stop time at which
-an arm has nobody at risk leaves the survival of that arm unchanged. The risk
-difference is $\hat S_{0}(t) - \hat S_{1}(t)$.
+an arm has nobody at risk leaves the risks of that arm unchanged. The risk
+difference is $\hat F_{1}(t) - \hat F_{0}(t)$, and the risk ratio is
+$\hat F_{1}(t) / \hat F_{0}(t)$. Two risks that differ by less than
+$10^{-12}$ count as equal, and swereg sets their difference to 0. The ratio is not defined when either arm has no
+weighted event by week ${t}$.
 
-The stored survival curves run to the end of follow-up, whatever the
+The stored risk curves run to the end of follow-up, whatever the
 minimum-events rule of 1.8.6 decides. After the reportable horizon, the stored curve carries
-no risk difference and no number needed to treat. In the survival figure,
+no risk difference, no risk ratio and no number needed to treat. It keeps the risks
+and the risk difference for death. In the figure of the risk over follow-up,
 each curve stops at the reportable horizon. A grey band labelled "Not
 estimable" covers the rest of follow-up.
 
@@ -742,7 +765,7 @@ the same replicate count and seed. Each
 replicate draws ${N}$ persons with replacement, and a drawn person brings all
 of their person-trials. One resample serves both arms. A person can be a
 comparator in an early trial and in the intervention arm of a later one. The
-survival estimates of the two arms are then correlated, and separate
+risk estimates of the two arms are then correlated, and separate
 resamples per arm would ignore that covariance.
 
 The weights keep their estimated values in every replicate: the models of
@@ -752,7 +775,15 @@ confidence level, the same level as the interval of the IRR.
 At a stop time where either arm has no weighted event up to and including
 that time, the risk difference has no interval. Every replicate that is not
 missing would then give that arm a risk of exactly zero, and the percentiles
-would reflect the other arm alone. The point estimate is still reported.
+would reflect the other arm alone. The point estimate is still reported. The risk
+difference for death follows the same rule, on the deaths without the outcome.
+
+The risk ratio and the risk difference for death take their percentile intervals
+from the same replicates. A replicate with a comparator risk of 0 and an
+intervention risk above 0 has an infinite ratio, and it stays in the percentiles.
+A replicate with a risk of 0 in both arms, or with nobody at risk in an arm, has
+no ratio and is left out. The ratio has no interval when a bound is infinite, or
+when more than 5% of the replicates have no ratio.
 
 The interval of the number needed to treat is
 $(-1/\mathrm{RD}_{\mathrm{lo}}, -1/\mathrm{RD}_{\mathrm{hi}})$. It exists only
@@ -797,10 +828,11 @@ estimate. Enrollment follows the comparison to the end of that year, because
 the verdict needs data to its end.
 
 When any year up to the horizon fails, the estimates of that estimand are
-withheld. The IRR, the risk difference and the number needed to treat are
-reported as NE, not estimable. The subgroup IRRs and the effect-modification
-tests of 1.8.8 are withheld too. Events, person-time, rates and the stored
-survival curves are still reported.
+withheld. The IRR, the risk ratio, the risk difference and the number needed to
+treat are not reported, and the tables show NE, not estimable. The subgroup IRRs and the effect-modification
+tests of 1.8.8 are withheld too. Events, person-time, rates, the stored risk
+curves and the risk difference for death are still reported. The rule judges the
+events of the outcome only.
 
 The rule also judges each subgroup level on its own rows, with its own pooled
 rate. A subgroup IRR is withheld when its own subgroup level fails the rule.
@@ -1212,8 +1244,8 @@ TARGET item 16 and RECORD item 19.1 (Benchimol et al. 2015).
 - The censoring models carry no lagged treatment term, so they hold no
   adherence history.
 - There is no as-treated estimand.
-- The absolute risk is cause-specific. Death censors follow-up, and no
-  competing-risk cumulative incidence is estimated (1.6).
+- The risk difference is a total effect. It includes an effect of the
+  intervention through death, and no direct effect is estimated (1.6).
 - The bootstrap for the risk difference holds the weights fixed, so its
   interval leaves out the uncertainty of the weight models (1.8.6).
 - The single imputation and the carry-forward do not propagate their
@@ -1306,13 +1338,13 @@ Per-protocol weight = `ipw × ipcw_pp`; intention-to-treat weight = baseline `ip
 
 | Method | Paper | swereg implementation |
 |:-------|:------|:---------------------|
-| Cox proportional hazards | Hernán 2008 (ITT) | Not directly. `$survival_curve()` provides weighted discrete-time survival curves from the panel (ITT via baseline IPW, or PP via a time-varying weight). |
+| Cox proportional hazards | Hernán 2008 (ITT) | Not directly. `$survival_curve()` gives the weighted risk of the outcome over follow-up, with death as a competing event. The baseline IPW gives the ITT curve, and a time-varying weight gives the PP curve. |
 | Pooled logistic regression | Danaei 2013, Hernán 2008 (IPW) | `$irr()`: Weighted Poisson regression with `survey::svyglm(family = quasipoisson)`, computationally equivalent. |
 | Flexible baseline hazard | Danaei 2013 ("month of follow-up and squared terms") | `$irr()`: a term in `tstart`, the time since time zero at the interval start. It is `splines::ns(tstart, df = 3)` with ≥4 distinct values, `factor(tstart)` with 2-3, and absent with 1. The term reads `tstart` and not `tstop`. On the last row of a person-trial, `tstop` is the week where follow-up stops, which can fall inside the interval. A `tstop` term would therefore move the event rows on the time axis. |
 | Trial as covariate | Caniglia 2023, Danaei 2013, Su 2024 | The outcome model of `$irr()`, `$irr_by_subgroup()` and `$effect_modification_test()` includes the trial, `enrollment_period_id`: `splines::ns(enrollment_period_id, df = 3)` with ≥4 trials, a factor with 2-3, and no term with 1. The treatment model and the time-zero model hold the same term, or its replacement when the spline cannot be fitted (1.8.9). The loss and deviation denominators instead include `period_id`, the calendar period of each follow-up interval. It takes the same thresholds, plus a penalised spline for ≥10 under the default GAM. Their numerators include neither. Section 1.8.9 gives the reason for each. |
 | Robust variance | Hernán 2008, Danaei 2013 | `survey::svydesign(ids = ~person_id_var)` provides person-level clustered standard errors. |
 | Heterogeneity test | Hernán 2008, Danaei 2013 | `$heterogeneity_test()`: joint Wald test of the interaction of treatment with `splines::ns(enrollment_period_id, df = min(3, n - 1))`, where `n` is the number of trials. The model also holds the `tstart` term. |
-| Risk difference and number needed to treat | None of the five papers. The NNTB and NNTH labels and the reciprocal interval come from Altman (1998, *BMJ*). Altman reports an interval that crosses zero as running through infinity; swereg reports no interval there | `$risk_difference()`: the cause-specific risk difference at each distinct stop time, from weighted discrete-time survival in each arm. Death censors follow-up; there is no competing-risk model. The interval is a percentile bootstrap that resamples persons, with one resample shared by both arms and the weights held fixed. The number needed to treat is `-1/rd`, labelled NNTB or NNTH by the sign of `rd`, with an interval only when the risk-difference interval excludes zero. `$s3_analyze()` runs it for both estimands. See sections 1.6 (Causal contrasts), 1.8.5 (Absolute scale) and 1.8.6 (Inference). |
+| Risk difference and number needed to treat | None of the five papers. The NNTB and NNTH labels and the reciprocal interval come from Altman (1998, *BMJ*). Altman reports an interval that crosses zero as running through infinity; swereg reports no interval there | `$risk_difference()`: the risk difference at each distinct stop time, from the weighted Aalen-Johansen risk of each arm. Death without the outcome is a competing event. The interval is a percentile bootstrap that resamples persons, with one resample shared by both arms and the weights held fixed. The number needed to treat is `-1/rd`, labelled NNTB or NNTH by the sign of `rd`, with an interval only when the risk-difference interval excludes zero. `$s3_analyze()` runs it for both estimands. See sections 1.6 (Causal contrasts), 1.8.5 (Absolute scale) and 1.8.6 (Inference). |
 
 ### IRR approximates HR
 
@@ -2810,7 +2842,7 @@ of the validation evidence.
 | 1.8.2 | IPCW censoring models | The private `TTEEnrollment` method `s6_ipcw_pp()`, reached through `$s4_prepare_for_analysis(estimate_ipcw_pp_with_gam = TRUE, estimate_ipcw_pp_separately_by_treatment = TRUE)`. Three models per stratum. Loss: indicator `censor_loss`, on the rows with `event == 0` and `event_death == 0`. Deviation: indicator `censor_deviation`, on those rows with `censor_loss == 0`. Both use the GAM engine `mgcv::bam(..., discrete = TRUE)`. When its prediction stops with an "object not found" error, swereg fits the same formula again with `discrete = FALSE`. Other prediction errors stop s2. The denominator is `flex(tstart) + flex(period_id) + confounders`, numerator `flex(tstart)`, each with `offset(log(person_weeks))`. `flex()` is `.tte_time_term(var, n, gam = TRUE)`. It gives `s(var)` with 10 or more distinct values, `splines::ns(var, df = 3)` with 4 to 9, `factor(var)` with 2 or 3, none with 1. Each count is over the risk set of the cause, after zero-width rows leave. Time zero: `stats::glm(deviation_time_zero ~ confounders + flex(enrollment_period_id), family = binomial())`, where `flex()` is the term of `.tte_baseline_period_term()` (1.8.9), on `$time_zero_deviation`, numerator the stratum's proportion. `$ipcw_formulas[[stratum]][[cause]]` records each model, or `list(fitted = FALSE, reason = )` for a cause that fits none. `$s4_prepare_for_analysis()` keeps the person-trials that deviate at time zero in `$time_zero_deviation`. The panel keeps the three factors as `ipcw_pp_time_zero`, `ipcw_pp_loss` and `ipcw_pp_deviation`, and `ipcw_pp` is their product |
 | 1.8.3 | Weight truncation | In the pipeline, `TTEEnrollment$s3_truncate_weights(weight_cols = "ipw")` truncates the treatment weight at its defaults `lower = 0.01` and `upper = 0.99`, and writes `ipw_trunc` (ITT). The private `s6_ipcw_pp()` writes `analysis_weight_pp_trunc` (PP product weight) with 0.01 and 0.99 fixed in the code. The untruncated results of each estimand are exported as a sensitivity sheet, `Weight truncation (PP)` and `Weight truncation (ITT)` |
 | 1.8.4, 1.8.6 | Outcome model and inference | `TTEEnrollment$irr(weight_col)`: `survey::svydesign(ids = ~person)` and `survey::svyglm(family = quasipoisson())` with `treatment + flex(tstart) + flex(enrollment_period_id) + offset(log(person_weeks))`. `flex()` is `.tte_time_term(var, n, gam = FALSE)`: `splines::ns(var, df = 3)` with 4 or more distinct values in the fitted rows, `factor(var)` with 2 or 3, none with 1. `tstart` is read through `.tte_interval_start()`. The result carries the formula in `attr(, "model_formula")`. The Wald interval uses `qnorm(1 - (1 - conf_level) / 2)`, and `$s3_analyze()` passes the study level `study.implementation.conf_level` |
-| 1.6, 1.8.5, 1.8.6 | Risk difference, number needed to treat, bootstrap interval | `TTEEnrollment$risk_difference(weight_col, n_boot, seed, conf_level)`. `$s3_analyze()` runs it four times on every ETT, at 500 replicates and seed 1. The per-protocol weights are `analysis_weight_pp_trunc` (stored as `rd_pp_trunc` and `rd_curve_pp_trunc`) and `analysis_weight_pp` (stored as `rd_pp` and `rd_curve_pp`). The intention-to-treat weights are `ipw_trunc` (stored as `rd_itt` and `rd_curve_itt`) and `ipw` (stored as `rd_itt_untrunc` and `rd_curve_itt_untrunc`). The level comes from `study.implementation.conf_level` in the YAML spec, default 0.95. `TTEPlan$get_curves()` returns the stop time in weeks from time zero as the column `follow_up_interval`, and the stored risk-difference rows use the same name |
+| 1.6, 1.8.5, 1.8.6 | Risks, risk difference, risk ratio, number needed to treat, bootstrap interval | `TTEEnrollment$risk_difference(weight_col, n_boot, seed, conf_level)`. `.tte_risk_recursion()` in `R/tte_risk_curve.R` holds the recursion, and `$survival_curve()` calls it too. `.tte_risk_ratio()` gives the risk ratio, its interval and its status. `$s3_analyze()` runs it four times on every ETT, at 500 replicates and seed 1. The per-protocol weights are `analysis_weight_pp_trunc` (stored as `rd_pp_trunc` and `rd_curve_pp_trunc`) and `analysis_weight_pp` (stored as `rd_pp` and `rd_curve_pp`). The intention-to-treat weights are `ipw_trunc` (stored as `rd_itt` and `rd_curve_itt`) and `ipw` (stored as `rd_itt_untrunc` and `rd_curve_itt_untrunc`). The level comes from `study.implementation.conf_level` in the YAML spec, default 0.95. `TTEPlan$get_curves()` returns the stop time in weeks from time zero as the column `follow_up_interval`, and the stored risk-difference rows use the same name |
 | 1.4, 1.8.5 | Protocol adherence | `.s3_enrollment_worker()` calls `.tte_adherence_counts()` on the s1 raw file and stores the table as `adherence` in each enrollment result. `$get_adherence()` returns it with `share`. `.write_adherence_sheet()` writes the `Protocol adherence` sheet of `tables.xlsx` and `feasibility.xlsx`. The sheet shows `N (ITT)`, `N (PP)` and `%` for each comparison and arm, and `%` is blank when `N (ITT)` is 0. It shows weeks 13 and 26 and every multiple of 52, up to the last follow-up week of the raw panel |
 | 1.6, 1.8.6 | Minimum-events rule | `min_expected_events_per_arm_per_year` in the YAML spec, which `tteplan_read_spec()` requires. The year is the package constant `.HORIZON_WINDOW_WEEKS`, 52 weeks. The risk-difference work items of `$s3_analyze()` on `analysis_weight_pp_trunc` and `ipw_trunc` compute the years outside `safe_call()`. The parent merge stops when an ETT has no decision. The items on `analysis_weight_pp` and `ipw` compute no years. The per-protocol decision withholds `rd_pp` with `rd_pp_trunc`, and `horizon_itt` withholds `irr_itt_untrunc` and `rd_itt_untrunc` with `irr_itt` and `rd_itt`. The records are stored as `horizon_pp` and `horizon_itt`, and `.tte_horizon_follow_pp()` gives `horizon_itt` the per-protocol decision. `$get_horizon_windows()` returns the years. The `Longest reportable` and `Minimum events` sheets of `$export_tables()` and `feasibility.xlsx` show the per-protocol decision and the largest passing cut. `$get_estimates()` carries `horizon_reportable_weeks` and `horizon_status`. `$export()`, `$export_tables()` and `$print_target_checklist()` stop when a stored result was judged with another `min_expected_events_per_arm_per_year`. They also stop when a stored result holds no horizon record, as a result stored before swereg 27.2.14 does. s1 enrolls a horizon-only ETT through its year, and s3 computes only the rule for it. `minimum_events_rule_exempt: true` on an enrollment exempts it. s3 still computes and stores the verdict. The Minimum events and Longest reportable sheets mark the comparison with ` (exempt)`, and the generated methods text names each exempt comparison. A change of the key needs a rerun of s3 only. `$s3_feasibility()` applies the rule after s2. The Attrition by arm sheet of `feasibility.xlsx` keeps the eligibility counts by arm |
 | 1.8.7 | Missing data | `TTEEnrollment$s1_impute_confounders(seed = 4)`. The method is the plan's `impute_fn`, whose default `tteenrollment_impute_confounders()` draws one hot-deck value. `TTEEnrollment$s1b_fill_followup_confounders()` carries a follow-up value forward, and `tteenrollment_fill_summary()` counts the filled rows |

@@ -234,7 +234,7 @@ test_that("#26 age_group = NA selects the ETT with no age group", {
       list(ec_survival_spec(age_group = NA)),
       dir
     ),
-    "no stored survival curve for ETT00001"
+    "no stored risk curve for ETT00001"
   )
   expect_error(
     swereg:::.plan_export(
@@ -242,7 +242,7 @@ test_that("#26 age_group = NA selects the ETT with no age group", {
       list(ec_survival_spec(age_group = "50_59")),
       dir
     ),
-    "no stored survival curve for ETT00003"
+    "no stored risk curve for ETT00003"
   )
 })
 

@@ -1,5 +1,6 @@
-# The cause-specific risk difference and the numbers needed to treat: the
-# person-level bootstrap, the curve, and the tables the curve feeds.
+# The risk difference and the numbers needed to treat, with death as a competing
+# event: the person-level bootstrap, the curve, and the tables the curve feeds.
+# `R/tte_risk_curve.R` holds the recursion and the risk ratio.
 
 #' Draw one person-level (cluster) bootstrap row index
 #'
@@ -44,12 +45,16 @@
 # performance setting move a published confidence interval.
 .RD_BOOT_BATCH <- 50L
 
-#' Withhold the risk difference on some rows of a stored curve or row
+# Two risks are equal when their absolute difference is below this.
+.RD_ZERO <- 1e-12
+
+#' Withhold the risk difference and the risk ratio on some stored rows
 #'
 #' `$s3_analyze()` calls it for an estimand that the minimum-events rule
-#' withholds. The status of the rule replaces `"zero-event arm"`, `"spans null"`
-#' and `"ok"` on those rows, because it withholds more. The survival columns,
-#' the head counts and the event counts stay.
+#' withholds. The status of the rule replaces every value of `interval_status`
+#' and `rr_status` on those rows, because it withholds more. The risks, the head
+#' counts and the event counts stay. The risk difference for death stays too,
+#' because the rule judges the outcome only.
 #'
 #' @param x A data.table from `.tte_rd_curve()`, or the one-row summary of
 #'   it.
@@ -64,7 +69,7 @@
     return(x)
   }
   for (nm in intersect(
-    c("rd", "rd_lo", "rd_hi", "nnt", "nnt_lo", "nnt_hi"),
+    c("rd", "rd_lo", "rd_hi", "nnt", "nnt_lo", "nnt_hi", .RR_COLS),
     names(x)
   )) {
     data.table::set(x, i = idx, j = nm, value = NA_real_)
@@ -76,45 +81,43 @@
     data.table::set(x, j = "interval_status", value = NA_character_)
   }
   data.table::set(x, i = idx, j = "interval_status", value = status)
+  if ("rr_status" %in% names(x)) {
+    data.table::set(x, i = idx, j = "rr_status", value = status)
+  }
   return(x)
 }
 
-#' Arm survival for a batch of bootstrap multiplicity rows
+#' Arm risks for a batch of bootstrap multiplicity rows
 #'
-#' The weighted hazard of one arm, accumulated over the stop times, for
+#' The weighted hazards of one arm, accumulated over the stop times, for
 #' every replicate in one batch at once.
 #'
 #' @param mult An integer matrix. One row per replicate, one column per
 #'   person-trial. Row `i` is the multiplicity vector of replicate `i`.
-#' @param mats The `num` and `den` matrix pair of one arm. Each is
-#'   `n_person_trial` rows by `n_interval` columns.
-#' @return A numeric matrix. One row per replicate, one column per stop
-#'   time. Row `i` is the survival curve of replicate `i`.
+#' @param mats One arm of `.tte_rd_arm_matrices()`.
+#' @return The list of `.tte_risk_recursion()`. Row `i` of each matrix is the
+#'   curve of replicate `i`.
 #' @noRd
 .rd_surv_batch <- function(mult, mats) {
-  numerator <- mult %*% mats$num
+  n_interval <- ncol(mats$den)
   denominator <- mult %*% mats$den
   # A replicate can draw no person for an arm, or empty one stop time.
-  # That is a missing survival, not a zero and not an error; cumprod carries it
-  # forward and the percentile step drops it. The rule stays per element, so a
-  # batch gives the missing pattern that one replicate at a time gives.
+  # That is a missing risk, not a zero and not an error; the recursion carries
+  # it forward and the percentile step drops it. The rule stays per element, so
+  # a batch gives the missing pattern that one replicate at a time gives.
   denominator[!is.finite(denominator) | denominator <= 0] <- NA_real_
-  surv <- 1 - numerator / denominator
+  hazard <- .tte_risk_event_sums(mult, mats$num, n_interval) / denominator
+  hazard_death <- .tte_risk_event_sums(mult, mats$num_death, n_interval) /
+    denominator
   # A stop time where the ARM ITSELF holds nobody at risk carries the
-  # survival forward. Its column of `den` is zero for every person-trial, so no
+  # curve forward. Its column of `den` is zero for every person-trial, so no
   # draw can put a person there: the missing denominator is structural and says
   # nothing about the replicate. A denominator that only THIS replicate emptied
   # stays missing, and the percentile step drops it.
   exhausted <- colSums(mats$den) <= 0
-  if (any(exhausted)) {
-    surv[, exhausted] <- 1
-  }
-  # R's own cumprod, one row at a time. It accumulates in long double, so a
-  # hand-written column recurrence in double precision would return other bits.
-  for (i in seq_len(nrow(surv))) {
-    surv[i, ] <- cumprod(surv[i, ])
-  }
-  return(surv)
+  hazard[, exhausted] <- 0
+  hazard_death[, exhausted] <- 0
+  return(.tte_risk_recursion(hazard, hazard_death))
 }
 
 #' Does an interval strictly exclude the null?
@@ -151,15 +154,15 @@
 #' with the formatter beside it, and nothing would report the disagreement.
 #'
 #' Sign convention, fixed by `.tte_rd_curve()`:
-#' `RD(t) = S_comparator(t) - S_intervention(t)`. So a protective intervention
-#' gives a negative risk difference, and `-1/rd` is then positive. The value
-#' stays signed. `abs()` has no place in this arithmetic, because a magnitude
+#' `RD(t) = Risk_intervention(t) - Risk_comparator(t)`. So a protective
+#' intervention gives a negative risk difference, and `-1/rd` is then positive.
+#' The value stays signed. `abs()` has no place in this arithmetic, because a magnitude
 #' that lost its sign cannot separate benefit from harm.
 #'
 #' A risk difference of exactly zero has no reciprocal and no direction. Both
 #' columns are `NA` there, and so are they for a missing risk difference.
 #'
-#' @param rd Numeric, the signed cause-specific risk difference.
+#' @param rd Numeric, the signed risk difference.
 #' @return A data.table with one row per element of `rd`. Column `nnt` is the
 #'   signed number needed to treat, `-1/rd`. Column `nnt_direction` is
 #'   `"benefit"`, `"harm"` or `NA_character_`.
@@ -181,15 +184,18 @@
   return(data.table::data.table(nnt = nnt, nnt_direction = nnt_direction))
 }
 
-#' Cause-specific risk difference with a person-level percentile bootstrap
+#' Risks, risk difference and risk ratio with a person-level bootstrap
 #'
 #' The computation behind `TTEEnrollment$risk_difference()`. Kept separate so a
 #' test can drive it directly and ask for the multiplicity vectors it applied.
 #'
+#' The risk of the outcome is its weighted cumulative incidence, with death from
+#' another cause as a competing event. `.tte_risk_recursion()` holds the
+#' recursion. Every risk, difference and ratio comes from one point estimate, and
+#' every interval comes from one set of replicates.
+#'
 #' Sign convention, fixed:
 #' `RD(t) = Risk_intervention(t) - Risk_comparator(t)`
-#' `     = [1 - S_intervention(t)] - [1 - S_comparator(t)]`
-#' `     = S_comparator(t) - S_intervention(t)`
 #' The stored value is signed. A protective intervention gives a negative risk
 #' difference and that minus sign is the result, not a nuisance.
 #'
@@ -202,10 +208,10 @@
 #'
 #' Performance. The weighted hazard is `sum(w * event) / sum(w)` over the rows
 #' at risk, and both sums decompose additively over persons. So the panel is
-#' aggregated ONCE to one number pair per person-trial interval, laid out as two
-#' dense `n_person_trial x n_interval` matrices per arm. A batch of
-#' `.RD_BOOT_BATCH` replicates is then a single matrix product against their
-#' multiplicity matrix. Resampling the panel itself costs about a hundred times
+#' aggregated ONCE. The denominator is one dense `n_person_trial x n_interval`
+#' matrix per arm. A batch of `.RD_BOOT_BATCH` replicates is then one matrix product for the denominator of
+#' each arm. The numerators are event lists and not matrices, because a
+#' person-trial has at most one outcome and one death. Resampling the panel itself costs about a hundred times
 #' more per replicate and returns the same numbers. The matrix row is the
 #' person-trial rather than the person only because the bootstrap index is taken
 #' over the person-trial table; the multiplicity of a person is carried by every
@@ -215,8 +221,8 @@
 #' One multiplicity vector serves BOTH arms. Persons cross arms: a woman can be
 #' a comparator in an early trial and an initiator in a later one. Drawing a
 #' separate resample per arm leaves the point estimate unbiased and the variance
-#' estimator biased, because it throws away the covariance between the two arms'
-#' survival estimates. No point estimate can show that, so the shared vector is
+#' estimator biased, because it throws away the covariance between the risks of
+#' the two arms. No point estimate can show that, so the shared vector is
 #' the invariant, not an implementation detail.
 #'
 #' A zero-event arm gets NO interval. When either arm has no positive-weight
@@ -263,7 +269,7 @@
 #' returns under the name `n_persons_at_risk`. It is neither the row count,
 #' which counts person-trials, nor `sum(w)`, which is the weighted risk set and
 #' the denominator of the hazard. A numbers-at-risk row reports people, so it
-#' cannot be derived from survival or from any other weighted quantity.
+#' cannot be derived from a risk or from any other weighted quantity.
 #'
 #' @param data A data.table at trial level, one row per person-trial interval.
 #' @param person_id_var Character, the person identifier column (the cluster).
@@ -281,6 +287,14 @@
 #' @param tstart_var Character, the period start column. Where the panel omits
 #'   it, `.tte_interval_start()` reads each row as covering the one stop
 #'   time that ends at its own stop.
+#' @param death_var Character(1) or `NULL`, `design$death_var`. With a name, a
+#'   panel without the column `event_death` is an error.
+#' @param person_counts `NULL`, or a function of a vector of replicate numbers.
+#'   It returns an integer matrix with one row per replicate and one column per
+#'   person, whose column names are the person labels. Entry `[k, p]` is how often
+#'   replicate `k` holds person `p`. A caller that analyses several subsets of
+#'   one panel gives each of them the same function, so they share one draw of
+#'   persons. `NULL` draws the persons of `data`.
 #' @return A data.table, one row per stop time. The `interval_status`
 #'   column takes one of three values.
 #'   \itemize{
@@ -299,9 +313,23 @@
 #'   `nnt_direction` column holds the stored decision. It reads `"benefit"`,
 #'   `"harm"` or `NA_character_`. The `n_persons_at_risk_comparator` and
 #'   `n_persons_at_risk_intervention` columns hold the distinct-person head
-#'   count of each arm in that stop time. Attributes: `rd_boot` (the `n_boot x
-#'   n_interval` replicate matrix the percentiles were read off), `conf_level`,
-#'   `n_boot`, `swereg_type`.
+#'   count of each arm in that stop time.
+#'
+#'   `surv_comparator` and `surv_intervention` hold 1 minus the risk of the
+#'   outcome. A person who died without the outcome counts in them, so they are
+#'   NOT the share that is alive.
+#'
+#'   The columns after the head counts are the risks and what they give.
+#'   `risk_comparator` and `risk_intervention` are the risks of the outcome.
+#'   `rr`, `rr_lo`, `rr_hi` and `rr_status` come from `.tte_risk_ratio()`.
+#'   `risk_death_comparator` and `risk_death_intervention` are the risks of death
+#'   without the outcome. `rd_death`, `rd_death_lo` and `rd_death_hi` are their
+#'   signed difference and its interval. `rd_death_status` reads `"ok"`, `"spans
+#'   null"` or `"zero-death arm"`, by the rules of `interval_status`.
+#'
+#'   Attributes: `rd_boot`, `rr_boot` and `rd_death_boot` (the `n_boot x
+#'   n_interval` replicate matrices the percentiles were read off),
+#'   `conf_level`, `n_boot`, `swereg_type`.
 #' @noRd
 .tte_rd_curve <- function(
   data,
@@ -313,7 +341,9 @@
   n_boot = 500L,
   conf_level = 0.95,
   keep_mult = FALSE,
-  tstart_var = "tstart"
+  tstart_var = "tstart",
+  death_var = NULL,
+  person_counts = NULL
 ) {
   .tte_rd_check_columns(
     data,
@@ -326,6 +356,7 @@
   w <- data[[weight_col]]
   ev <- data[["event"]]
   .tte_rd_check_values(w, ev, weight_col)
+  deaths <- .tte_risk_deaths(data, ev, death_var)
   n_boot <- .tte_rd_check_n_boot(n_boot)
   .tte_rd_check_conf_level(conf_level)
   tv <- .tte_rd_treatment(data[[treatment_var]], treatment_var)
@@ -345,7 +376,8 @@
     pts$n_pt,
     interval_code,
     n_interval,
-    span
+    span,
+    deaths
   )
   m_int <- mats$intervention
   m_cmp <- mats$comparator
@@ -356,9 +388,29 @@
     pts$n_pt,
     n_interval,
     n_boot,
-    keep_mult
+    keep_mult,
+    person_counts
   )
+  no_event <- .tte_rd_no_event(m_int$num, m_cmp$num, n_interval)
   bounds <- .tte_rd_bounds(est$boot, conf_level, m_int, m_cmp, n_interval)
+  bounds_death <- .tte_rd_bounds(
+    est$boot_death,
+    conf_level,
+    m_int,
+    m_cmp,
+    n_interval,
+    events = "num_death",
+    zero_status = "zero-death arm"
+  )
+  ratio <- .tte_risk_ratio(
+    est$risk_int,
+    est$risk_cmp,
+    est$boot_risk_int,
+    est$boot_risk_cmp,
+    no_event$intervention,
+    no_event$comparator,
+    conf_level
+  )
 
   # The head count of people at risk in each arm at each stop time, the
   # count `$survival_curve()` and `$get_curves()` report.
@@ -396,14 +448,14 @@
   #   uniqueN(person)        persons    = the head count
   #
   # It is the same count `$survival_curve()` returns as `n_persons_at_risk`,
-  # because both call `.tte_span_risk_sets()`. Survival is a weighted
+  # because both call `.tte_span_risk_sets()`. A risk is a weighted
   # probability, so no head count can be derived from it. Only the panel holds
   # the identifiers. A woman is at risk at every time her rows span, so a row
   # that opens before the time and closes after it counts her there.
   out <- data.table::data.table(
     interval = interval_vals,
-    surv_comparator = est$surv_cmp,
-    surv_intervention = est$surv_int,
+    surv_comparator = est$no_outcome_cmp,
+    surv_intervention = est$no_outcome_int,
     rd = est$rd,
     rd_lo = bounds$rd_lo,
     rd_hi = bounds$rd_hi,
@@ -423,11 +475,25 @@
       n_interval
     ),
     n_persons_at_risk_comparator = n_at_risk_cmp,
-    n_persons_at_risk_intervention = n_at_risk_int
+    n_persons_at_risk_intervention = n_at_risk_int,
+    risk_comparator = est$risk_cmp,
+    risk_intervention = est$risk_int,
+    rr = ratio$rr,
+    rr_lo = ratio$rr_lo,
+    rr_hi = ratio$rr_hi,
+    rr_status = ratio$rr_status,
+    risk_death_comparator = est$risk_death_cmp,
+    risk_death_intervention = est$risk_death_int,
+    rd_death = est$rd_death,
+    rd_death_lo = bounds_death$rd_lo,
+    rd_death_hi = bounds_death$rd_hi,
+    rd_death_status = bounds_death$interval_status
   )
   data.table::setnames(out, "interval", time_var)
 
   data.table::setattr(out, "rd_boot", est$boot)
+  data.table::setattr(out, "rr_boot", ratio$boot)
+  data.table::setattr(out, "rd_death_boot", est$boot_death)
   data.table::setattr(out, "conf_level", conf_level)
   data.table::setattr(out, "n_boot", n_boot)
   data.table::setattr(out, "swereg_type", "risk_difference")
@@ -612,7 +678,7 @@
   ))
 }
 
-#' The event and risk-set matrices of each arm
+#' The event lists and the risk-set matrix of each arm
 #'
 #' @param tv Logical, the arm of each row.
 #' @param w Numeric, the weight of each row.
@@ -622,8 +688,10 @@
 #' @param interval_code Integer, the stop-time code of each row.
 #' @param n_interval Integer, the count of stop times.
 #' @param span The row spans from `.tte_span_index()`.
-#' @return A list with `intervention` and `comparator`. Each holds the `num`
-#'   and `den` matrices, `n_pt` rows by `n_interval` columns.
+#' @param deaths The indicator of a competing death of each row.
+#' @return A list with `intervention` and `comparator`. Each holds `num` and
+#'   `num_death`, the lists of `.tte_risk_event_list()`, and `den`, a matrix of
+#'   `n_pt` rows by `n_interval` columns.
 #' @noRd
 .tte_rd_arm_matrices <- function(
   tv,
@@ -633,9 +701,10 @@
   n_pt,
   interval_code,
   n_interval,
-  span
+  span,
+  deaths
 ) {
-  . <- arm <- pt <- interval <- num <- den <- NULL # nolint
+  . <- arm <- pt <- interval <- den <- NULL # nolint
 
   # Aggregate ONCE. Both sums are additive over persons, so a person-level
   # resample only needs these totals, never the panel rows again.
@@ -644,16 +713,9 @@
   # numerator holds the events at the stop of their own row. The denominator
   # holds the weight of every row that SPANS the stop time, which is
   # the risk set `.tte_span_risk_sets()` defines and `$survival_curve()`
-  # reports. The point estimate and every replicate read these same two
-  # matrices, so the bootstrap cannot resample one definition while the point
-  # estimate uses another.
-  agg_num <- data.table::data.table(
-    arm = tv,
-    pt = pt_code,
-    interval = interval_code,
-    num = as.numeric(w) * as.numeric(ev)
-  )[num != 0, .(num = sum(num)), keyby = .(arm, pt, interval)]
-
+  # reports. The point estimate and every replicate read these same objects,
+  # so the bootstrap cannot resample one definition while the point estimate
+  # uses another.
   n_span <- pmax(span$hi - span$lo + 1L, 0L)
   spanned <- rep.int(seq_along(n_span), n_span)
   agg_den <- data.table::data.table(
@@ -664,29 +726,69 @@
   )[, .(den = sum(den)), keyby = .(arm, pt, interval)]
 
   arm_mats <- function(which_arm) {
-    mn <- matrix(0, nrow = n_pt, ncol = n_interval)
     md <- matrix(0, nrow = n_pt, ncol = n_interval)
-    sub_n <- agg_num[arm == which_arm]
-    sub_d <- agg_den[arm == which_arm]
-    mn[cbind(sub_n$pt, sub_n$interval)] <- sub_n$num
-    md[cbind(sub_d$pt, sub_d$interval)] <- sub_d$den
-    return(list(num = mn, den = md))
+    rows <- which(agg_den$arm == which_arm)
+    md[cbind(agg_den$pt, agg_den$interval)[rows, , drop = FALSE]] <-
+      agg_den$den[rows]
+    in_arm <- tv == which_arm
+    events_of <- function(indicator) {
+      return(.tte_risk_event_list(
+        as.numeric(w) * as.numeric(indicator),
+        in_arm,
+        pt_code,
+        interval_code
+      ))
+    }
+    return(list(num = events_of(ev), num_death = events_of(deaths), den = md))
   }
-  m_int <- arm_mats(TRUE)
-  m_cmp <- arm_mats(FALSE)
-  return(list(intervention = m_int, comparator = m_cmp))
+  return(list(intervention = arm_mats(TRUE), comparator = arm_mats(FALSE)))
 }
 
-#' The point estimate and the bootstrap replicates of the risk difference
+#' The replicate counts of each person-trial, for one batch of replicates
 #'
-#' @param m_int,m_cmp The `num` and `den` matrix pair of each arm.
+#' @param rep_index Integer, the numbers of the replicates of the batch.
+#' @param pt_person Factor, the person of each person-trial.
+#' @param person_counts The argument of `.tte_rd_curve()`, or `NULL`.
+#' @return An integer matrix, one row per replicate and one column per
+#'   person-trial.
+#' @noRd
+.tte_rd_batch_counts <- function(rep_index, pt_person, person_counts = NULL) {
+  n_pt <- length(pt_person)
+  if (!is.null(person_counts)) {
+    counts <- person_counts(rep_index)
+    column <- match(levels(pt_person), colnames(counts))
+    if (nrow(counts) != length(rep_index) || anyNA(column)) {
+      stop(
+        "person_counts() must return one row per replicate and one named ",
+        "column per person",
+        call. = FALSE
+      )
+    }
+    return(unname(counts[, column[as.integer(pt_person)], drop = FALSE]))
+  }
+  # One draw per replicate, in replicate order, exactly as one replicate at a
+  # time drew them. The batch changes what the multiplicities are multiplied
+  # by. It never changes how they are drawn, so the RNG stream does not move.
+  mult <- matrix(0L, nrow = length(rep_index), ncol = n_pt)
+  for (k in seq_along(rep_index)) {
+    mult[k, ] <- tabulate(.boot_person_index(pt_person), nbins = n_pt)
+  }
+  return(mult)
+}
+
+#' The point estimates and the bootstrap replicates of the risks
+#'
+#' @param m_int,m_cmp One arm each of `.tte_rd_arm_matrices()`.
 #' @param pt_person Factor, the person of each person-trial.
 #' @param n_pt Integer, the count of person-trials.
 #' @param n_interval Integer, the count of stop times.
 #' @inheritParams .tte_rd_curve
-#' @return A list with `surv_int`, `surv_cmp`, `rd`, `boot` (the
-#'   `n_boot x n_interval` replicate matrix) and `mult_store` (`NULL` unless
-#'   `keep_mult` is TRUE).
+#' @return A list. `no_outcome_int`, `no_outcome_cmp`, `risk_int`, `risk_cmp`,
+#'   `risk_death_int`, `risk_death_cmp`, `rd` and `rd_death` are the point
+#'   estimates. `boot`, `boot_death`,
+#'   `boot_risk_int` and `boot_risk_cmp` are the `n_boot x n_interval` replicate
+#'   matrices of the two differences and of the risk of the outcome in each arm.
+#'   `mult_store` is `NULL` unless `keep_mult` is TRUE.
 #' @noRd
 .tte_rd_estimate <- function(
   m_int,
@@ -695,7 +797,8 @@
   n_pt,
   n_interval,
   n_boot,
-  keep_mult
+  keep_mult,
+  person_counts = NULL
 ) {
   mult_store <- if (isTRUE(keep_mult)) {
     list(
@@ -710,71 +813,120 @@
   # vector this arm was actually multiplied by, not a vector standing in for it.
   # `rep_index` names the replicate rows this batch fills, and is `0L` for the
   # point estimate, which records nothing.
-  arm_surv <- function(mult, mats, arm_slot, rep_index) {
+  arm_risks <- function(mult, mats, arm_slot, rep_index) {
     if (!is.null(mult_store) && rep_index[1L] > 0L) {
       mult_store[[arm_slot]][rep_index, ] <<- mult
     }
     return(.rd_surv_batch(mult, mats))
   }
 
-  # The single place the sign convention lives, shared by the point estimate
-  # and every replicate so the two cannot disagree.
-  rd_of <- function(s_comparator, s_intervention) s_comparator - s_intervention
+  # The single place the sign convention lives, shared by the point estimates
+  # and every replicate so they cannot disagree. 1 minus the comparator risk,
+  # minus 1 minus the intervention risk, is the intervention risk minus the
+  # comparator risk.
+  #
+  # Two equal risks can differ by a rounding error of about 1e-17. It would have
+  # a sign, and so a direction and a number needed to treat. The difference is
+  # therefore exactly 0 where the two risks are closer than `.RD_ZERO`. The two
+  # risks decide it, and not their complements, which round at about 1e-16.
+  rd_of <- function(cmp, int) {
+    zero_if_equal <- function(rd, risk_int, risk_cmp) {
+      rd[which(abs(risk_int - risk_cmp) < .RD_ZERO)] <- 0
+      return(rd)
+    }
+    return(list(
+      outcome = zero_if_equal(
+        cmp$no_outcome - int$no_outcome,
+        int$risk,
+        cmp$risk
+      ),
+      death = zero_if_equal(
+        int$risk_death - cmp$risk_death,
+        int$risk_death,
+        cmp$risk_death
+      )
+    ))
+  }
 
   one <- matrix(1L, nrow = 1L, ncol = n_pt)
-  surv_int <- arm_surv(one, m_int, "intervention", 0L)[1L, ]
-  surv_cmp <- arm_surv(one, m_cmp, "comparator", 0L)[1L, ]
-  rd <- rd_of(surv_cmp, surv_int)
+  int <- arm_risks(one, m_int, "intervention", 0L)
+  cmp <- arm_risks(one, m_cmp, "comparator", 0L)
+  rd <- rd_of(cmp, int)
 
-  boot <- matrix(NA_real_, nrow = n_boot, ncol = n_interval)
+  empty <- matrix(NA_real_, nrow = n_boot, ncol = n_interval)
+  boot <- boot_death <- boot_risk_int <- boot_risk_cmp <- empty
   for (first in seq.int(1L, n_boot, by = .RD_BOOT_BATCH)) {
     rep_index <- seq.int(first, min(first + .RD_BOOT_BATCH - 1L, n_boot))
-    # One draw per replicate, in replicate order, exactly as one replicate at a
-    # time drew them. The batch changes what the multiplicities are multiplied
-    # by. It never changes how they are drawn, so the RNG stream does not move.
-    mult <- matrix(0L, nrow = length(rep_index), ncol = n_pt)
-    for (k in seq_along(rep_index)) {
-      mult[k, ] <- tabulate(.boot_person_index(pt_person), nbins = n_pt)
-    }
-    s_cmp <- arm_surv(mult, m_cmp, "comparator", rep_index)
-    s_int <- arm_surv(mult, m_int, "intervention", rep_index)
-    boot[rep_index, ] <- rd_of(s_cmp, s_int)
+    mult <- .tte_rd_batch_counts(rep_index, pt_person, person_counts)
+    b_cmp <- arm_risks(mult, m_cmp, "comparator", rep_index)
+    b_int <- arm_risks(mult, m_int, "intervention", rep_index)
+    b_rd <- rd_of(b_cmp, b_int)
+    boot[rep_index, ] <- b_rd$outcome
+    boot_death[rep_index, ] <- b_rd$death
+    boot_risk_int[rep_index, ] <- b_int$risk
+    boot_risk_cmp[rep_index, ] <- b_cmp$risk
   }
   return(list(
-    surv_int = surv_int,
-    surv_cmp = surv_cmp,
-    rd = rd,
+    no_outcome_int = int$no_outcome[1L, ],
+    no_outcome_cmp = cmp$no_outcome[1L, ],
+    risk_int = int$risk[1L, ],
+    risk_cmp = cmp$risk[1L, ],
+    risk_death_int = int$risk_death[1L, ],
+    risk_death_cmp = cmp$risk_death[1L, ],
+    rd = rd$outcome[1L, ],
+    rd_death = rd$death[1L, ],
     boot = boot,
+    boot_death = boot_death,
+    boot_risk_int = boot_risk_int,
+    boot_risk_cmp = boot_risk_cmp,
     mult_store = mult_store
   ))
 }
 
-#' The percentile bounds and the interval status of each stop time
+#' Whether each arm has no weighted event through each stop time
+#'
+#' PER HORIZON and PER ARM, on the events up to and including the stop time. An
+#' arm with no event by week 4 and two events by week 8 has none at week 4 and
+#' some at week 8.
+#'
+#' @param events_int,events_cmp The event list of each arm.
+#' @param n_interval Integer, the count of stop times.
+#' @return A list with `intervention` and `comparator`, each a logical vector
+#'   with one element per stop time.
+#' @noRd
+.tte_rd_no_event <- function(events_int, events_cmp, n_interval) {
+  none <- function(events) {
+    return(seq_len(n_interval) < min(events$interval, n_interval + 1L))
+  }
+  return(list(intervention = none(events_int), comparator = none(events_cmp)))
+}
+
+#' The percentile bounds and the interval status of a risk difference
 #'
 #' @param boot The `n_boot x n_interval` replicate matrix.
-#' @param m_int,m_cmp The `num` and `den` matrix pair of each arm.
+#' @param m_int,m_cmp One arm each of `.tte_rd_arm_matrices()`.
 #' @param n_interval Integer, the count of stop times.
+#' @param events Character(1), the event list of an arm that the difference
+#'   counts: `"num"` or `"num_death"`.
+#' @param zero_status Character(1), the status of a stop time through which an
+#'   arm has no such event.
 #' @inheritParams .tte_rd_curve
 #' @return A list with `rd_lo`, `rd_hi` and `interval_status`.
 #' @noRd
-.tte_rd_bounds <- function(boot, conf_level, m_int, m_cmp, n_interval) {
-  alpha <- (1 - conf_level) / 2
-  rd_lo <- apply(
-    boot,
-    2L,
-    stats::quantile,
-    probs = alpha,
-    na.rm = TRUE,
-    names = FALSE
-  )
-  rd_hi <- apply(
-    boot,
-    2L,
-    stats::quantile,
-    probs = 1 - alpha,
-    na.rm = TRUE,
-    names = FALSE
-  )
+.tte_rd_bounds <- function(
+  boot,
+  conf_level,
+  m_int,
+  m_cmp,
+  n_interval,
+  events = "num",
+  zero_status = "zero-event arm"
+) {
+  none <- .tte_rd_no_event(m_int[[events]], m_cmp[[events]], n_interval)
+  zero_event_arm <- none$intervention | none$comparator
+  bounds <- .tte_risk_percentiles(boot, conf_level)
+  rd_lo <- bounds$lo
+  rd_hi <- bounds$hi
 
   # An arm with no positive-weight event has no estimable interval, and more
   # replicates never make one. Every replicate draws from the same event-free
@@ -785,27 +937,17 @@
   #
   # The point estimate stays. It is a valid descriptive quantity, and the
   # `interval_status` column says why nothing accompanies it.
-  #
-  # PER HORIZON and PER ARM, on the events up to and including the stop
-  # time. `m_int$num` and `m_cmp$num` hold `sum(w * event)` per person-trial
-  # and stop time. A column sum is therefore that arm's weighted event
-  # total at the stop time, and the running sum is its total through
-  # the horizon. An arm with no event by week 4 and two events by week 8 is
-  # inestimable at week 4 and estimable at week 8.
-  weighted_events_int <- cumsum(colSums(m_int$num))
-  weighted_events_cmp <- cumsum(colSums(m_cmp$num))
-  zero_event_arm <- weighted_events_int <= 0 | weighted_events_cmp <= 0
   rd_lo[zero_event_arm] <- NA_real_
   rd_hi[zero_event_arm] <- NA_real_
   # Three states, and each names its own reason. A stop time whose
   # interval is estimable but contains the null is NOT "ok": the number needed
   # to treat has no interval there, because `x -> -1/x` is undefined across
   # zero. Leaving it on "ok" put that reason nowhere except an empty cell on a
-  # figure. `zero-event arm` wins where both apply, because it is why the bounds
-  # are `NA` and an `NA` bound cannot be judged against the null.
-  interval_status <- rep("ok", n_interval)
+  # figure. The status of a zero-event arm wins where both apply. It is why the
+  # bounds are `NA`, and an `NA` bound cannot be judged against the null.
+  interval_status <- rep("ok", length(rd_lo))
   interval_status[!.tte_excludes_null(rd_lo, rd_hi)] <- "spans null"
-  interval_status[zero_event_arm] <- "zero-event arm"
+  interval_status[zero_event_arm] <- zero_status
   return(list(rd_lo = rd_lo, rd_hi = rd_hi, interval_status = interval_status))
 }
 
@@ -816,8 +958,7 @@
 #' @return An integer vector, one element per stop time.
 #' @noRd
 .tte_rd_persons_at_risk <- function(spans, which_arm) {
-  arm <- NULL # nolint
-  return(spans[arm == which_arm]$n_persons_at_risk)
+  return(spans$n_persons_at_risk[which(spans$arm == which_arm)])
 }
 
 #' The first stop time of an event of each person in each arm
@@ -859,13 +1000,10 @@
 #' @return An integer vector, one element per stop time.
 #' @noRd
 .tte_rd_cum_persons <- function(counts, which_arm, n_interval) {
-  arm <- NULL # nolint
   n <- integer(n_interval)
   if (!is.null(counts)) {
-    sub <- counts[arm == which_arm]
-    if (nrow(sub)) {
-      n[sub$first_interval] <- sub$N
-    }
+    rows <- which(counts$arm == which_arm)
+    n[counts$first_interval[rows]] <- counts$N[rows]
   }
   return(cumsum(n))
 }
@@ -887,9 +1025,9 @@
 #' positive and means benefit, and a signed reciprocal under that heading would
 #' say the opposite of what happened.
 #'
-#' Deaths are censored rather than modelled as a competing risk, so the risk
-#' difference this inverts is cause-specific under independent censoring, and
-#' so is the number needed to treat computed from it.
+#' The risk difference this inverts counts death from another cause as a
+#' competing event. It is a total effect, which includes an effect of the
+#' intervention through death, and so is the number needed to treat.
 #'
 #' The interval must STRICTLY exclude the null. The map `x -> -1/x` is monotone
 #' increasing on each side of zero and undefined across it, so an interval that
@@ -916,7 +1054,7 @@
 #' second producer here would be a second decision site, which is the defect
 #' the `nnt_direction` column exists to remove.
 #'
-#' @param rd Numeric, the signed cause-specific risk difference.
+#' @param rd Numeric, the signed risk difference.
 #' @param rd_lo Numeric, the lower confidence bound of `rd`.
 #' @param rd_hi Numeric, the upper confidence bound of `rd`.
 #' @return A data.table with one row per input element and columns `nntb`,
