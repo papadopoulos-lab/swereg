@@ -487,19 +487,20 @@
 #'
 #' @param analysis_path Path to the analysis .qs2 file.
 #' @param method Character: "summary_and_rates", "rates", "irr",
-#'   "risk_difference", "horizon", "irr_by_subgroup", or
+#'   "risk_difference", "horizon", "irr_by_subgroup", "rd_by_subgroup", or
 #'   "effect_modification_test".
 #' @param weight_col Character, weight column name ("" for unweighted).
 #' @param ett_id Character, ETT identifier (for logging).
 #' @param n_threads Integer, number of data.table threads.
 #' @param subgroup_var Optional column name for the stratified methods
-#'   (`irr_by_subgroup`, `effect_modification_test`); `NULL` otherwise. The
+#'   (`irr_by_subgroup`, `rd_by_subgroup`, `effect_modification_test`); `NULL`
+#'   otherwise. The
 #'   `horizon` method reads it as a character vector: every subgroup variable
 #'   of the ETT, or `NULL`.
 #' @param conf_level Numeric, the interval level the study specification
 #'   names. `.s3_conf_level()` resolves it in the parent, and every item
 #'   carries it because batchit demands every formal on every item. The
-#'   `irr`, `risk_difference`, `irr_by_subgroup` and
+#'   `irr`, `risk_difference`, `irr_by_subgroup`, `rd_by_subgroup` and
 #'   `effect_modification_test` methods read it.
 #' @param horizon_rule The minimum-events rule of the spec, a list holding
 #'   `min_expected_events` and `exempt`, or `NULL`. `exempt` is the
@@ -701,6 +702,15 @@
       conf_level,
       horizon_rule,
       follow_up,
+      estimand
+    ))
+  } else if (method == "rd_by_subgroup") {
+    return(.s3_dispatch_rd_by_subgroup(
+      enrollment,
+      weight_col,
+      ett_id,
+      subgroup_var,
+      conf_level,
       estimand
     ))
   } else if (method == "effect_modification_test") {
@@ -984,4 +994,56 @@
     )
   }
   return(out)
+}
+
+#' The `rd_by_subgroup` method of `.s3_ett_dispatch()`.
+#'
+#' Risk differences within `subgroup_var`, in the slot of `.tte_rd_sg_slot()`.
+#' The replicates and the seed are those of the `risk_difference` method. The
+#' item computes no record of the minimum-events rule. The `irr_by_subgroup` item
+#' of the same variable and estimand returns the per-level records, and the parent
+#' applies them to both.
+#'
+#' @param enrollment,weight_col,ett_id,subgroup_var,conf_level The arguments of
+#'   `.s3_ett_dispatch()`.
+#' @param estimand Character(1), `"itt"` or `"pp"`.
+#' @return A named list of one result slot, without the replicate matrices.
+#' @noRd
+.s3_dispatch_rd_by_subgroup <- function(
+  enrollment,
+  weight_col,
+  ett_id,
+  subgroup_var,
+  conf_level,
+  estimand
+) {
+  slot <- .tte_rd_sg_slot(subgroup_var, estimand)
+  out <- .s3_safe_call(
+    \() {
+      # Re-wrapped under the current class, for the reason that
+      # `.s3_dispatch_risk_difference()` gives.
+      enr <- TTEEnrollment$new(
+        enrollment$data,
+        enrollment$design,
+        data_level = "trial",
+        own_data = TRUE
+      )
+      return(enr$rd_by_subgroup(
+        weight_col = weight_col,
+        subgroup_var = subgroup_var,
+        n_boot = .S3_RD_N_BOOT,
+        seed = .S3_RD_SEED,
+        conf_level = conf_level
+      ))
+    },
+    slot,
+    ett_id
+  )
+  if (data.table::is.data.table(out)) {
+    for (replicates in .RD_SG_BOOT_ATTRS) {
+      data.table::setattr(out, replicates, NULL)
+    }
+    data.table::setattr(out, "seed", .S3_RD_SEED)
+  }
+  return(setNames(list(out), slot))
 }

@@ -282,9 +282,13 @@ TTEPlan$set("public", "get_matching", function() {
 
 #' @description Every stored stratified estimate, as one flat table.
 #'
-#' One row per emulated trial, estimand, weighting, subgroup variable and
-#' subgroup level. `subgroup_level` reads `"all"` on the whole-cohort row,
-#' and the level label on every other row.
+#' The column `measure` separates two families of rows. `"irr"` marks the rate
+#' ratios, which come first. `"rd"` marks the risk differences of
+#' `$rd_by_subgroup()`. Each family has one row per emulated trial, estimand,
+#' weighting, subgroup variable and subgroup level. In the `"irr"` rows,
+#' `subgroup_level` reads `"all"` on the whole-cohort row, and the level label on
+#' every other row. The `"rd"` rows have no `"all"` row. The columns of the other
+#' family are `NA`.
 #'
 #' `subgroup_var` is part of the KEY, not a label. One emulated trial MAY
 #' carry several subgroup variables, and each one has its own `"all"` row.
@@ -347,10 +351,23 @@ TTEPlan$set("public", "get_matching", function() {
 #' tested against a fixture. Other studies in the fleet do configure
 #' subgroups, so treat the schema as production.
 #'
-#' @return A data.table with 15 columns: `ett_id`, `estimand`, `weights`,
-#'   `subgroup_var`, `subgroup_level`, `strata_stored`, `irr`, `irr_lo`,
-#'   `irr_hi`, `irr_pvalue`, `em_pvalue`, `ratio_of_irrs`, `ratio_lo`,
-#'   `ratio_hi` and `horizon_status`.
+#' The `"rd"` rows hold the numbers that `$rd_by_subgroup()` describes, at the end
+#' of follow-up. `em_rd_statistic`, `em_rd_df`, `em_rd_pvalue` and `em_rd_status`
+#' are the Wald test of the risk differences, on the additive scale. They repeat
+#' on every row of a result. A level that fails the minimum-events rule has no
+#' risk, no risk difference, no risk ratio and no contrast, and its statuses say
+#' so. The test is then withheld. The persons, the events and the balance stay.
+#'
+#' @return A data.table with 48 columns. The first 15 are `ett_id`, `estimand`,
+#'   `weights`, `subgroup_var`, `subgroup_level`, `strata_stored`, `irr`,
+#'   `irr_lo`, `irr_hi`, `irr_pvalue`, `em_pvalue`, `ratio_of_irrs`, `ratio_lo`,
+#'   `ratio_hi` and `horizon_status`. Then come `measure`, `persons_int`,
+#'   `persons_cmp`, `events_int`, `events_cmp`, `risk_int`, `risk_cmp`, `rd`,
+#'   `rd_lo`, `rd_hi`, `interval_status`, `rr`, `rr_lo`, `rr_hi`, `rr_status`,
+#'   `rd_diff`, `rd_diff_lo`, `rd_diff_hi`, `rd_diff_status`, `rr_ratio`,
+#'   `rr_ratio_lo`, `rr_ratio_hi`, `rr_ratio_status`, `em_rd_statistic`,
+#'   `em_rd_df`, `em_rd_pvalue`, `em_rd_status`, `smd_max`, `smd_max_variable`,
+#'   `person_trials_missing`, `n_boot`, `seed` and `conf_level`.
 TTEPlan$set("public", "get_subgroups", function() {
   return(.acc_subgroups(self))
 })

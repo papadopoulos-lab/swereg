@@ -45,7 +45,8 @@ val_n_replicates <- function(scenario) {
   "R/tte_estimation.R",
   "R/tte_risk_difference.R",
   "R/tte_risk_curve.R",
-  "R/tte_risk_sets.R"
+  "R/tte_risk_sets.R",
+  "R/tte_rd_subgroup.R"
 )
 
 # The md5 of the parsed code of the estimator source files, read from the

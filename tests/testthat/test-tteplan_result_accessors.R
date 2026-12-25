@@ -576,7 +576,40 @@ skip_if_not_installed("data.table")
     "ratio_of_irrs",
     "ratio_lo",
     "ratio_hi",
-    "horizon_status"
+    "horizon_status",
+    "measure",
+    "persons_int",
+    "persons_cmp",
+    "events_int",
+    "events_cmp",
+    "risk_int",
+    "risk_cmp",
+    "rd",
+    "rd_lo",
+    "rd_hi",
+    "interval_status",
+    "rr",
+    "rr_lo",
+    "rr_hi",
+    "rr_status",
+    "rd_diff",
+    "rd_diff_lo",
+    "rd_diff_hi",
+    "rd_diff_status",
+    "rr_ratio",
+    "rr_ratio_lo",
+    "rr_ratio_hi",
+    "rr_ratio_status",
+    "em_rd_statistic",
+    "em_rd_df",
+    "em_rd_pvalue",
+    "em_rd_status",
+    "smd_max",
+    "smd_max_variable",
+    "person_trials_missing",
+    "n_boot",
+    "seed",
+    "conf_level"
   )
 )
 
@@ -598,13 +631,15 @@ skip_if_not_installed("data.table")
   matching = c("enrollment_id", "enrollment_period_id"),
   # `subgroup_var` is in the key. Production allows several subgroup variables
   # per ETT, and every variable has its own `"all"` row, so a key without it
-  # duplicates on correct data.
+  # duplicates on correct data. `measure` separates the rate-ratio row of a level
+  # from its risk-difference row.
   subgroups = c(
     "ett_id",
     "estimand",
     "weights",
     "subgroup_var",
-    "subgroup_level"
+    "subgroup_level",
+    "measure"
   )
 )
 

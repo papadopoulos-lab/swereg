@@ -339,3 +339,108 @@ TTEEnrollment$set(
     return(.tte_est_risk_difference(self, weight_col, n_boot, seed, conf_level))
   }
 )
+
+#' @description Risk differences and risk ratios within each level of a baseline
+#' subgroup, and a test whether the risk difference differs between the levels.
+#'
+#' Each estimate is that of `$risk_difference()` on the rows of the level, at the
+#' end of follow-up. The level is the one at the recruiting week. A
+#' person-trial with a missing level is left out, and
+#' `person_trials_missing` counts it.
+#'
+#' One bootstrap draw of persons serves every level. A person can be in one level
+#' in an early trial and in another level in a later one. She then has the same
+#' count in both.
+#'
+#' The first level is the reference. The contrasts are the difference between the
+#' risk differences and the ratio of the risk ratios, each with a percentile
+#' interval. The test is one Wald test of the K - 1 differences between the risk
+#' differences of K levels. It uses their covariance over the replicates and a
+#' chi-squared distribution with K - 1 degrees of freedom. It tests effect
+#' modification on the additive scale. The ratio of the risk ratios is on the
+#' multiplicative scale, it is secondary, and it has no test. Two risk
+#' differences that differ by less than 1e-12 are equal, and their difference is
+#' 0.
+#'
+#' The subgroup variable should be a confounder of the design, so that the
+#' weights are valid within each level.
+#'
+#' The method does not apply the minimum-events rule. `$s3_analyze()` applies it,
+#' because the rule is a property of the study.
+#' @param weight_col Character, required. Weight column (time-varying
+#'   allowed), as in `$risk_difference()`.
+#' @param subgroup_var Character, required. A categorical baseline column with at
+#'   least two levels in the data. An empty string is a level, and only `NA` is a
+#'   missing one. Some names are reserved, so do not give the column one of them:
+#'   the result columns listed below, `event`, `event_death`,
+#'   `enrollment_period_id`, a name that starts with `.tte_entry__`, and the
+#'   names of the other design columns. The columns of `$risk_difference()` and of
+#'   `TTEPlan$get_subgroups()` are reserved too.
+#' @param n_boot Integer, number of bootstrap replicates (default 500).
+#' @param seed Integer or NULL. When given, the draw is reproducible, and the
+#'   method restores the random stream of the caller.
+#' @param conf_level Numeric in (0, 1), percentile interval level
+#'   (default 0.95).
+#' @return A data.table with one row per level, in sorted order:
+#'   \itemize{
+#'     \item `level`: the level as text.
+#'     \item `persons_intervention`, `persons_comparator`: the distinct people of
+#'       the level in each arm.
+#'     \item `events_intervention`, `events_comparator`: the unweighted count of
+#'       person-trials with the outcome.
+#'     \item `risk_intervention`, `risk_comparator`, `rd`, `rd_lo`, `rd_hi`, `rr`,
+#'       `rr_lo`, `rr_hi`: as in `$risk_difference()`.
+#'     \item `interval_status`, `rr_status`: as in `$risk_difference()`. A level
+#'       with one arm has no estimate, and both read `"no person in the
+#'       intervention arm"` or `"no person in the comparator arm"`.
+#'     \item `smd_max`, `smd_max_variable`: the largest absolute weighted
+#'       standardised mean difference between the arms at time zero, and its
+#'       variable. The variables are the confounders and `enrollment_period_id`.
+#'       The value is `Inf` for a variable that separates the arms without any
+#'       spread.
+#'     \item `rd_diff`, `rd_diff_lo`, `rd_diff_hi`: `rd` of the level minus `rd` of
+#'       the first level.
+#'     \item `rr_ratio`, `rr_ratio_lo`, `rr_ratio_hi`: `rr` of the level divided by
+#'       `rr` of the first level.
+#'     \item `rd_diff_status`, `rr_ratio_status`: `"reference level"` on the first
+#'       row. `"ok"` means that the interval exists, and it can contain the null.
+#'       Any other value says why there is no interval.
+#'     \item `em_statistic`, `em_df`, `em_pvalue`, `em_status`: the Wald test, the
+#'       same on every row. `em_status` is `"ok"`, or it says why the test is
+#'       withheld.
+#'     \item `person_trials_missing`: the count of person-trials with a missing
+#'       level, the same on every row.
+#'   }
+#'
+#'   The test is withheld in four cases:
+#'   \itemize{
+#'     \item a level has one arm only;
+#'     \item a level has an arm without a weighted event;
+#'     \item a difference is not finite in more than 5% of the replicates, and
+#'       the status is `"too few replicates with a difference"`;
+#'     \item the covariance is not of full rank, and the status says so.
+#'   }
+#'
+#'   The attributes `rd_boot` and `rr_boot` hold the replicates, one row per
+#'   replicate and one column per level. `rd_diff_boot` and `rr_ratio_boot` hold
+#'   those of the contrasts, and `rd_diff_cov` the covariance of the test.
+TTEEnrollment$set(
+  "public",
+  "rd_by_subgroup",
+  function(
+    weight_col,
+    subgroup_var,
+    n_boot = 500L,
+    seed = NULL,
+    conf_level = 0.95
+  ) {
+    return(.tte_est_rd_by_subgroup(
+      self,
+      weight_col,
+      subgroup_var,
+      n_boot,
+      seed,
+      conf_level
+    ))
+  }
+)

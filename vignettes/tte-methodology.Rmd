@@ -908,6 +908,44 @@ joint Wald test of the interaction between treatment and the subgroup. Both
 run for both estimands. A level with no events returns no estimate rather than
 an unstable one.
 
+The pipeline also estimates the risks, the risk difference and the risk ratio
+within each level, at the end of follow-up and for both estimands. Each estimate
+is that of 1.8.5 on the person-trials of the level. The level is the one at the
+recruiting week. The number of person-trials with a missing level is reported.
+
+The test of effect modification on the absolute scale asks whether the risk
+difference is the same in every level. It is one Wald test of the ${K}-1$
+differences between the risk difference of each level and that of the first level.
+With $\mathbf{d}$ for these differences and $\mathbf{V}$ for their covariance over
+the bootstrap replicates, the statistic is
+$\mathbf{d}^{\top}\mathbf{V}^{-1}\mathbf{d}$. Its reference is the chi-squared
+distribution with ${K}-1$ degrees of freedom. The same test is used for two
+levels.
+
+This test is on the additive scale. Knol and VanderWeele (2012) name the
+importance of that scale for biology and public health. They recommend that a
+report gives the effect in each stratum, and the effect modification on the
+additive and on the multiplicative scale. The ratio of the risk ratios of two
+levels measures effect modification on the multiplicative scale. It is secondary.
+It is reported with a percentile interval and without a test.
+
+All levels share one bootstrap draw of persons. A person can change level between
+two trials, so the estimates of two levels can be correlated. The differences, the ratios and the covariance use the same
+replicates as the estimates of the levels.
+
+The test is withheld, with a reason, in these cases:
+
+- A level has one arm only, or an arm without a weighted event.
+- A level fails the minimum-events rule (1.8.6). That level then has no risk, no
+  risk difference and no risk ratio.
+- A difference is missing in more than 5% of the replicates.
+- The covariance matrix is not of full rank.
+
+The weights are estimated in all person-trials, so the arms can differ within a
+level. For each level, swereg reports the largest absolute weighted standardised
+mean difference between the arms at time zero. It names the variable, which is a
+confounder or the enrollment period.
+
 The subgroup IRRs and the effect-modification test hold the time terms of the
 IRR model (1.8.9). A joint Wald test of the interaction between treatment and
 a natural spline of the trial tests heterogeneity across trials. The spline has
@@ -2846,7 +2884,7 @@ of the validation evidence.
 | 1.4, 1.8.5 | Protocol adherence | `.s3_enrollment_worker()` calls `.tte_adherence_counts()` on the s1 raw file and stores the table as `adherence` in each enrollment result. `$get_adherence()` returns it with `share`. `.write_adherence_sheet()` writes the `Protocol adherence` sheet of `tables.xlsx` and `feasibility.xlsx`. The sheet shows `N (ITT)`, `N (PP)` and `%` for each comparison and arm, and `%` is blank when `N (ITT)` is 0. It shows weeks 13 and 26 and every multiple of 52, up to the last follow-up week of the raw panel |
 | 1.6, 1.8.6 | Minimum-events rule | `min_expected_events_per_arm_per_year` in the YAML spec, which `tteplan_read_spec()` requires. The year is the package constant `.HORIZON_WINDOW_WEEKS`, 52 weeks. The risk-difference work items of `$s3_analyze()` on `analysis_weight_pp_trunc` and `ipw_trunc` compute the years outside `safe_call()`. The parent merge stops when an ETT has no decision. The items on `analysis_weight_pp` and `ipw` compute no years. The per-protocol decision withholds `rd_pp` with `rd_pp_trunc`, and `horizon_itt` withholds `irr_itt_untrunc` and `rd_itt_untrunc` with `irr_itt` and `rd_itt`. The records are stored as `horizon_pp` and `horizon_itt`, and `.tte_horizon_follow_pp()` gives `horizon_itt` the per-protocol decision. `$get_horizon_windows()` returns the years. The `Longest reportable` and `Minimum events` sheets of `$export_tables()` and `feasibility.xlsx` show the per-protocol decision and the largest passing cut. `$get_estimates()` carries `horizon_reportable_weeks` and `horizon_status`. `$export()`, `$export_tables()` and `$print_target_checklist()` stop when a stored result was judged with another `min_expected_events_per_arm_per_year`. They also stop when a stored result holds no horizon record, as a result stored before swereg 27.2.14 does. s1 enrolls a horizon-only ETT through its year, and s3 computes only the rule for it. `minimum_events_rule_exempt: true` on an enrollment exempts it. s3 still computes and stores the verdict. The Minimum events and Longest reportable sheets mark the comparison with ` (exempt)`, and the generated methods text names each exempt comparison. A change of the key needs a rerun of s3 only. `$s3_feasibility()` applies the rule after s2. The Attrition by arm sheet of `feasibility.xlsx` keeps the eligibility counts by arm |
 | 1.8.7 | Missing data | `TTEEnrollment$s1_impute_confounders(seed = 4)`. The method is the plan's `impute_fn`, whose default `tteenrollment_impute_confounders()` draws one hot-deck value. `TTEEnrollment$s1b_fill_followup_confounders()` carries a follow-up value forward, and `tteenrollment_fill_summary()` counts the filled rows |
-| 1.8.8 | Subgroups and heterogeneity | `subgroups` in the YAML spec, each with `implementation$variable`. `$s3_analyze()` runs `TTEEnrollment$irr_by_subgroup()` and `TTEEnrollment$effect_modification_test()` for each subgroup and estimand. `$irr_by_subgroup()` and `$effect_modification_test()` take `conf_level`. The effect-modification model is `treatment * factor(subgroup) + flex(tstart) + flex(enrollment_period_id)`. `TTEEnrollment$heterogeneity_test(weight_col)` fits `treatment * splines::ns(enrollment_period_id, df = min(3, n - 1)) + flex(tstart)`, where `n` is the number of trials; `$s3_analyze()` does not call it |
+| 1.8.8 | Subgroups and heterogeneity | `subgroups` in the YAML spec, each with `implementation$variable`. `$s3_analyze()` runs `TTEEnrollment$irr_by_subgroup()` and `TTEEnrollment$effect_modification_test()` for each subgroup and estimand. `$irr_by_subgroup()` and `$effect_modification_test()` take `conf_level`. The effect-modification model is `treatment * factor(subgroup) + flex(tstart) + flex(enrollment_period_id)`. `TTEEnrollment$rd_by_subgroup(weight_col, subgroup_var, n_boot, seed, conf_level)` gives the risk differences, the risk ratios, their contrasts, the Wald test and the balance of each level. `$s3_analyze()` runs it for each subgroup and estimand, at 500 replicates and seed 1, and stores it as `rdsub_<variable>_<estimand>`. `.tte_rd_sg_counts()` in `R/tte_rd_subgroup.R` gives every level the same draw of persons. `$get_subgroups()` returns these rows with `measure` equal to `"rd"`. `TTEEnrollment$heterogeneity_test(weight_col)` fits `treatment * splines::ns(enrollment_period_id, df = min(3, n - 1)) + flex(tstart)`, where `n` is the number of trials; `$s3_analyze()` does not call it |
 | 1.8.9 | Time axes | Each row of the analysis panel carries the three axes as columns. `period_id` is the calendar period $c_{m,j}$, `enrollment_period_id` is the trial ${m}$, and `tstart` is the time since time zero $u_{m,j}$. `tstop` is the interval stop. So `period_id` = `enrollment_period_id` + interval number, and the interval number is `tstart` / `period_width` + 1 |
 | 1.8.10 | Baseline characteristics | `.t1_wtd_quartiles()` computes the weighted quartiles. With equal weights they equal `stats::quantile(type = 2)`, and the median equals `stats::median()` |
 | 1.9 | Sensitivity analyses | The untruncated PP IRR is stored as `irr_pp`, and the untruncated PP risk difference as `rd_pp` and `rd_curve_pp`. The `Weight truncation (PP)` sheet of `$export_tables()` shows the risk difference, its interval and the number needed to treat on each weight. A result that swereg 27.3.9 stored has no `rd_pp`, and the sheet reads `not computed` in its three untruncated cells. The untruncated ITT rates, IRR and risk difference are stored as `rates_itt_untrunc`, `irr_itt_untrunc`, `rd_itt_untrunc` and `rd_curve_itt_untrunc`. The `Weight truncation (ITT)` sheet shows the intention-to-treat IRR, risk difference, interval and number needed to treat on each weight. A result that swereg 27.3.15 or earlier stored has none of these slots, and every cell of its untruncated block reads `not computed`. `estimate_ipcw_pp_with_gam = FALSE` in `$s2_generate_analysis_files_and_ipcw_pp()` fits the loss and deviation models as cloglog GLMs, `.tte_time_term(var, n, gam = FALSE)` for `tstart` and `period_id`: `splines::ns(var, df = 3)` with 4 or more distinct values, `factor(var)` with 2 or 3, none with 1 |
@@ -2916,6 +2954,9 @@ then run s1, s2 and s3 again.
   DOI 10.1093/aje/kwn164.
 - Altman DG. Confidence intervals for the number needed to treat. *BMJ*
   1998;317(7168):1309–1312. DOI 10.1136/bmj.317.7168.1309.
+- Knol MJ, VanderWeele TJ. Recommendations for presenting analyses of effect
+  modification and interaction. *Int J Epidemiol* 2012;41(2):514–520.
+  DOI 10.1093/ije/dyr218.
 - Benchimol EI, et al. The REporting of studies Conducted using
   Observational Routinely-collected health Data (RECORD) Statement. *PLoS
   Med* 2015;12(10):e1001885. DOI 10.1371/journal.pmed.1001885.

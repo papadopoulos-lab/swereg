@@ -1081,7 +1081,7 @@ TTEPlan$set(
     message(sprintf("  %d .qs2 files found", n_files))
     # The call count is REPORTED, not asserted. It was the literal "5"
     # while the builder emitted five items per ETT. A grid with a subgroup
-    # variable takes four more items per variable, so the literal was
+    # variable takes six more items per variable, so the literal was
     # already wrong there.
     cat(sprintf(
       "Analyzing: %d enrollment(s) + %d ETTs (%d analysis calls, PP + ITT)\n",

@@ -159,3 +159,91 @@
   }
   return(.acc_bind(rows, .ACC_SCHEMA$curves))
 }
+
+
+#' The stored risk differences by subgroup of one ETT
+#'
+#' One row per level of each `rdsub_<variable>_<estimand>` slot, and no `"all"`
+#' row. The columns of the rate ratio are left out, so they read `NA` after the
+#' bind. `strata_stored` is `FALSE`, because the row stands for no stored rate
+#' ratio.
+#'
+#' @param res The stored result of the ETT.
+#' @param id Character(1), the ETT id.
+#' @return A list of data.tables, one per slot. A skipped slot gives none.
+#' @noRd
+.acc_rd_subgroup_rows <- function(res, id) {
+  found <- regmatches(
+    names(res),
+    regexec("^rdsub_(.+)_(pp|itt)$", names(res))
+  )
+  found <- Filter(function(m) return(length(m) == 3L), found)
+  rows <- lapply(found, function(m) {
+    x <- .acc_slot(res, m[1L])
+    if (!data.table::is.data.table(x) || nrow(x) == 0L) {
+      return(NULL)
+    }
+    recs <- res[[.tte_horizon_subgroup_slot(m[2L], m[3L])]]
+    status <- vapply(
+      x[["level"]],
+      function(lv) {
+        return(.acc_chr1(.tte_horizon_level_of(recs, lv), "status"))
+      },
+      character(1),
+      USE.NAMES = FALSE
+    )
+    out <- list(
+      ett_id = as.character(id),
+      estimand = m[3L],
+      weights = "truncated",
+      subgroup_var = m[2L],
+      subgroup_level = x[["level"]],
+      strata_stored = FALSE,
+      horizon_status = status,
+      measure = "rd"
+    )
+    out <- c(
+      out,
+      lapply(.ACC_RD_SUBGROUP_COLS, function(nm) return(x[[nm]])),
+      lapply(
+        stats::setNames(nm = c("n_boot", "seed", "conf_level")),
+        function(nm) return(.acc_num1(attributes(x), nm))
+      )
+    )
+    return(data.table::as.data.table(out))
+  })
+  return(Filter(Negate(is.null), rows))
+}
+
+# Each accessor column of a risk-difference row, and the stored column it holds.
+.ACC_RD_SUBGROUP_COLS <- c(
+  persons_int = "persons_intervention",
+  persons_cmp = "persons_comparator",
+  events_int = "events_intervention",
+  events_cmp = "events_comparator",
+  risk_int = "risk_intervention",
+  risk_cmp = "risk_comparator",
+  rd = "rd",
+  rd_lo = "rd_lo",
+  rd_hi = "rd_hi",
+  interval_status = "interval_status",
+  rr = "rr",
+  rr_lo = "rr_lo",
+  rr_hi = "rr_hi",
+  rr_status = "rr_status",
+  rd_diff = "rd_diff",
+  rd_diff_lo = "rd_diff_lo",
+  rd_diff_hi = "rd_diff_hi",
+  rd_diff_status = "rd_diff_status",
+  rr_ratio = "rr_ratio",
+  rr_ratio_lo = "rr_ratio_lo",
+  rr_ratio_hi = "rr_ratio_hi",
+  rr_ratio_status = "rr_ratio_status",
+  em_rd_statistic = "em_statistic",
+  em_rd_df = "em_df",
+  em_rd_pvalue = "em_pvalue",
+  em_rd_status = "em_status",
+  smd_max = "smd_max",
+  smd_max_variable = "smd_max_variable",
+  person_trials_missing = "person_trials_missing"
+)

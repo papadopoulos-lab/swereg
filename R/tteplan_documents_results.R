@@ -644,12 +644,12 @@
 .results_subgroup <- function(x, e, variable, estimand, stored) {
   name <- .results_subgroup_name(x$spec, variable)
   whole <- .results_withheld(x, e, estimand)
-  levels <- setdiff(.em_strata_levels(stored), "all")
-  level_ne <- vapply(
-    levels,
-    function(lv) return(.em_row_withheld(stored, lv)),
-    logical(1)
-  )
+  # By position. A level can be the empty string, or have the name "all" of the
+  # whole-cohort row, which is the first row.
+  strata <- which(stored$strata_stored)
+  strata <- strata[strata > 1L | stored$subgroup_level[strata] != "all"]
+  levels <- as.character(stored$subgroup_level[strata])
+  level_ne <- .tte_horizon_withheld(stored$horizon_status[strata])
   test_ne <- .em_row_withheld(stored, "all")
   test <- if (whole || test_ne) {
     c("NE", "NE")
@@ -657,17 +657,20 @@
     .results_interaction(x, e$ett_id, variable, estimand, stored)
   }
   ratio <- vapply(
-    levels,
-    function(lv) {
-      if (whole || level_ne[[lv]]) {
+    seq_along(strata),
+    function(k) {
+      if (whole || level_ne[k]) {
         return("NE")
       }
-      s <- stored[which(stored$subgroup_level == lv)[1L]]
-      return(.results_ratio_cell(.results_ratio(s$irr, s$irr_lo, s$irr_hi)))
+      return(.results_ratio_cell(.results_ratio(
+        stored$irr[strata[k]],
+        stored$irr_lo[strata[k]],
+        stored$irr_hi[strata[k]]
+      )))
     },
     character(1)
   )
-  labels <- paste0(name, ": ", .doc_escape(levels))
+  labels <- paste0(name, ": ", .doc_escape(.tte_level_text(levels)))
   if (length(levels) == 0L) {
     labels <- name
     ratio <- if (whole) "NE" else "not computed"

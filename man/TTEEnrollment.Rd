@@ -267,6 +267,7 @@ or \code{"enrolled"} otherwise.}
     \item \href{#method-TTEEnrollment-irr_by_subgroup}{\code{TTEEnrollment$irr_by_subgroup()}}
     \item \href{#method-TTEEnrollment-survival_curve}{\code{TTEEnrollment$survival_curve()}}
     \item \href{#method-TTEEnrollment-risk_difference}{\code{TTEEnrollment$risk_difference()}}
+    \item \href{#method-TTEEnrollment-rd_by_subgroup}{\code{TTEEnrollment$rd_by_subgroup()}}
     \item \href{#method-TTEEnrollment-initialize}{\code{TTEEnrollment$new()}}
     \item \href{#method-TTEEnrollment-s4_prepare_for_analysis}{\code{TTEEnrollment$s4_prepare_for_analysis()}}
     \item \href{#method-TTEEnrollment-s1_impute_confounders}{\code{TTEEnrollment$s1_impute_confounders()}}
@@ -826,6 +827,114 @@ numbers differ.
 The attributes \code{rd_boot}, \code{rr_boot} and \code{rd_death_boot} hold the replicates
 that the intervals were read off. Each has \code{n_boot} rows and one column per
 stop time. The attributes \code{conf_level} and \code{n_boot} hold the two settings.
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-TTEEnrollment-rd_by_subgroup"></a>}}
+\if{latex}{\out{\hypertarget{method-TTEEnrollment-rd_by_subgroup}{}}}
+\subsection{\code{TTEEnrollment$rd_by_subgroup()}}{
+  Risk differences and risk ratios within each level of a baseline
+subgroup, and a test whether the risk difference differs between the levels.
+
+Each estimate is that of \verb{$risk_difference()} on the rows of the level, at the
+end of follow-up. The level is the one at the recruiting week. A
+person-trial with a missing level is left out, and
+\code{person_trials_missing} counts it.
+
+One bootstrap draw of persons serves every level. A person can be in one level
+in an early trial and in another level in a later one. She then has the same
+count in both.
+
+The first level is the reference. The contrasts are the difference between the
+risk differences and the ratio of the risk ratios, each with a percentile
+interval. The test is one Wald test of the K - 1 differences between the risk
+differences of K levels. It uses their covariance over the replicates and a
+chi-squared distribution with K - 1 degrees of freedom. It tests effect
+modification on the additive scale. The ratio of the risk ratios is on the
+multiplicative scale, it is secondary, and it has no test. Two risk
+differences that differ by less than 1e-12 are equal, and their difference is
+0.
+
+The subgroup variable should be a confounder of the design, so that the
+weights are valid within each level.
+
+The method does not apply the minimum-events rule. \verb{$s3_analyze()} applies it,
+because the rule is a property of the study.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{TTEEnrollment$rd_by_subgroup(
+  weight_col,
+  subgroup_var,
+  n_boot = 500L,
+  seed = NULL,
+  conf_level = 0.95
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{weight_col}}{Character, required. Weight column (time-varying
+allowed), as in \verb{$risk_difference()}.}
+      \item{\code{subgroup_var}}{Character, required. A categorical baseline column with at
+least two levels in the data. An empty string is a level, and only \code{NA} is a
+missing one. Some names are reserved, so do not give the column one of them:
+the result columns listed below, \code{event}, \code{event_death},
+\code{enrollment_period_id}, a name that starts with \code{.tte_entry__}, and the
+names of the other design columns. The columns of \verb{$risk_difference()} and of
+\code{TTEPlan$get_subgroups()} are reserved too.}
+      \item{\code{n_boot}}{Integer, number of bootstrap replicates (default 500).}
+      \item{\code{seed}}{Integer or NULL. When given, the draw is reproducible, and the
+method restores the random stream of the caller.}
+      \item{\code{conf_level}}{Numeric in (0, 1), percentile interval level
+(default 0.95).}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    A data.table with one row per level, in sorted order:
+\itemize{
+\item \code{level}: the level as text.
+\item \code{persons_intervention}, \code{persons_comparator}: the distinct people of
+the level in each arm.
+\item \code{events_intervention}, \code{events_comparator}: the unweighted count of
+person-trials with the outcome.
+\item \code{risk_intervention}, \code{risk_comparator}, \code{rd}, \code{rd_lo}, \code{rd_hi}, \code{rr},
+\code{rr_lo}, \code{rr_hi}: as in \verb{$risk_difference()}.
+\item \code{interval_status}, \code{rr_status}: as in \verb{$risk_difference()}. A level
+with one arm has no estimate, and both read \code{"no person in the intervention arm"} or \code{"no person in the comparator arm"}.
+\item \code{smd_max}, \code{smd_max_variable}: the largest absolute weighted
+standardised mean difference between the arms at time zero, and its
+variable. The variables are the confounders and \code{enrollment_period_id}.
+The value is \code{Inf} for a variable that separates the arms without any
+spread.
+\item \code{rd_diff}, \code{rd_diff_lo}, \code{rd_diff_hi}: \code{rd} of the level minus \code{rd} of
+the first level.
+\item \code{rr_ratio}, \code{rr_ratio_lo}, \code{rr_ratio_hi}: \code{rr} of the level divided by
+\code{rr} of the first level.
+\item \code{rd_diff_status}, \code{rr_ratio_status}: \code{"reference level"} on the first
+row. \code{"ok"} means that the interval exists, and it can contain the null.
+Any other value says why there is no interval.
+\item \code{em_statistic}, \code{em_df}, \code{em_pvalue}, \code{em_status}: the Wald test, the
+same on every row. \code{em_status} is \code{"ok"}, or it says why the test is
+withheld.
+\item \code{person_trials_missing}: the count of person-trials with a missing
+level, the same on every row.
+}
+
+The test is withheld in four cases:
+\itemize{
+\item a level has one arm only;
+\item a level has an arm without a weighted event;
+\item a difference is not finite in more than 5\% of the replicates, and
+the status is \code{"too few replicates with a difference"};
+\item the covariance is not of full rank, and the status says so.
+}
+
+The attributes \code{rd_boot} and \code{rr_boot} hold the replicates, one row per
+replicate and one column per level. \code{rd_diff_boot} and \code{rr_ratio_boot} hold
+those of the contrasts, and \code{rd_diff_cov} the covariance of the test.
   }
 }
 

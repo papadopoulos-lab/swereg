@@ -449,13 +449,13 @@ test_that("the estimand set drives the s3 item list", {
   # The full set first. Both estimands MUST appear, so the reduced-set
   # assertions below cannot pass by observing an empty list.
   #
-  # 104 items for the `.xp_plan()` fixture: 8 ETTs take 1 summary call, 2
+  # 112 items for the `.xp_plan()` fixture: 8 ETTs take 1 summary call, 2
   # per-protocol ratio calls, 4 intention-to-treat ratio and rate calls and 4
   # absolute scale calls, which is 88. Each estimand takes two of the
   # absolute scale calls, one on each weight. Four subgroup variables across
-  # two ETTs take 2 calls for each of the 2 estimands, which is 16.
+  # two ETTs take 3 calls for each of the 2 estimands, which is 24.
   full <- .tcp_s3_items()
-  expect_identical(length(full), 104L)
+  expect_identical(length(full), 112L)
   w_full <- vapply(full, function(x) x$weight_col, character(1))
   expect_true(all(c("ipw_trunc", "ipw") %in% w_full))
   # The id pattern below finds both weights in the full set, so its absence
@@ -471,13 +471,13 @@ test_that("the estimand set drives the s3 item list", {
   # columns, and the item ids that name them. A hard-coded s3 builder keeps
   # them.
   #
-  # 48 items: 8 ETTs take 1 + 2 + 2, which is 40, and the four subgroup
-  # variables take 2 calls for the one remaining estimand, which is 8.
+  # 52 items: 8 ETTs take 1 + 2 + 2, which is 40, and the four subgroup
+  # variables take 3 calls for the one remaining estimand, which is 12.
   reduced <- .tcp_s3_items(c(pp = "per-protocol"))
   w <- vapply(reduced, function(x) x$weight_col, character(1))
   expect_false(any(w %in% c("ipw_trunc", "ipw")))
   expect_false(any(grepl(itt_id, names(reduced))))
-  expect_identical(length(reduced), 48L)
+  expect_identical(length(reduced), 52L)
 })
 
 

@@ -1516,9 +1516,13 @@ An enrollment that stored no comparator-draw table gets NO ROW.
 \subsection{\code{TTEPlan$get_subgroups()}}{
   Every stored stratified estimate, as one flat table.
 
-One row per emulated trial, estimand, weighting, subgroup variable and
-subgroup level. \code{subgroup_level} reads \code{"all"} on the whole-cohort row,
-and the level label on every other row.
+The column \code{measure} separates two families of rows. \code{"irr"} marks the rate
+ratios, which come first. \code{"rd"} marks the risk differences of
+\verb{$rd_by_subgroup()}. Each family has one row per emulated trial, estimand,
+weighting, subgroup variable and subgroup level. In the \code{"irr"} rows,
+\code{subgroup_level} reads \code{"all"} on the whole-cohort row, and the level label on
+every other row. The \code{"rd"} rows have no \code{"all"} row. The columns of the other
+family are \code{NA}.
 
 \code{subgroup_var} is part of the KEY, not a label. One emulated trial MAY
 carry several subgroup variables, and each one has its own \code{"all"} row.
@@ -1580,16 +1584,29 @@ result from before the per-level rule does. Rerun \verb{$s3_analyze()}.
 Coverage. Study 002 runs no stratified analysis, so this method is
 tested against a fixture. Other studies in the fleet do configure
 subgroups, so treat the schema as production.
+
+The \code{"rd"} rows hold the numbers that \verb{$rd_by_subgroup()} describes, at the end
+of follow-up. \code{em_rd_statistic}, \code{em_rd_df}, \code{em_rd_pvalue} and \code{em_rd_status}
+are the Wald test of the risk differences, on the additive scale. They repeat
+on every row of a result. A level that fails the minimum-events rule has no
+risk, no risk difference, no risk ratio and no contrast, and its statuses say
+so. The test is then withheld. The persons, the events and the balance stay.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TTEPlan$get_subgroups()}
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A data.table with 15 columns: \code{ett_id}, \code{estimand}, \code{weights},
-\code{subgroup_var}, \code{subgroup_level}, \code{strata_stored}, \code{irr}, \code{irr_lo},
-\code{irr_hi}, \code{irr_pvalue}, \code{em_pvalue}, \code{ratio_of_irrs}, \code{ratio_lo},
-\code{ratio_hi} and \code{horizon_status}.
+    A data.table with 48 columns. The first 15 are \code{ett_id}, \code{estimand},
+\code{weights}, \code{subgroup_var}, \code{subgroup_level}, \code{strata_stored}, \code{irr},
+\code{irr_lo}, \code{irr_hi}, \code{irr_pvalue}, \code{em_pvalue}, \code{ratio_of_irrs}, \code{ratio_lo},
+\code{ratio_hi} and \code{horizon_status}. Then come \code{measure}, \code{persons_int},
+\code{persons_cmp}, \code{events_int}, \code{events_cmp}, \code{risk_int}, \code{risk_cmp}, \code{rd},
+\code{rd_lo}, \code{rd_hi}, \code{interval_status}, \code{rr}, \code{rr_lo}, \code{rr_hi}, \code{rr_status},
+\code{rd_diff}, \code{rd_diff_lo}, \code{rd_diff_hi}, \code{rd_diff_status}, \code{rr_ratio},
+\code{rr_ratio_lo}, \code{rr_ratio_hi}, \code{rr_ratio_status}, \code{em_rd_statistic},
+\code{em_rd_df}, \code{em_rd_pvalue}, \code{em_rd_status}, \code{smd_max}, \code{smd_max_variable},
+\code{person_trials_missing}, \code{n_boot}, \code{seed} and \code{conf_level}.
   }
 }
 

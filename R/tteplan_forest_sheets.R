@@ -132,16 +132,19 @@
     for (sv in sg_vars) {
       pp <- .em_slot_rows(sg, eid, sv, "pp")
       itt <- .em_slot_rows(sg, eid, sv, "itt")
-      for (lvl in .em_levels(pp, itt)) {
+      levels <- .em_levels(pp, itt)
+      whole <- seq_along(levels) == 1L & levels == "all"
+      for (k in seq_along(levels)) {
         row <- .em_level_row(
           eid = eid,
           outcome_name = ett$outcome_name[i],
           sv = sv,
-          lvl = lvl,
+          lvl = levels[k],
           pp = pp,
           itt = itt,
           ne_pp = ne_pp,
-          ne_itt = ne_itt
+          ne_itt = ne_itt,
+          whole = whole[k]
         )
         # `[<-` with `list()`, so a row with nothing withheld keeps its slot.
         ne_rows[length(ne_rows) + 1L] <- list(row$ne)
@@ -166,7 +169,10 @@
 }
 
 
-#' The stored subgroup rows of one ETT, subgroup variable and estimand
+#' The stored rate-ratio rows of one ETT, subgroup variable and estimand
+#'
+#' The rows of the risk differences are left out, because no sheet and no text
+#' shows them.
 #'
 #' @param sg The stored subgroup rows, from `$get_subgroups()`.
 #' @param eid Character(1), the ETT id.
@@ -181,12 +187,13 @@
   if (nrow(sg) == 0L) {
     return(sg)
   }
-  hit <- which(
+  .tte_rows <- which(
     sg$ett_id == eid &
       sg$subgroup_var == sv &
-      sg$estimand == want_estimand
+      sg$estimand == want_estimand &
+      sg$measure == "irr"
   )
-  return(sg[hit])
+  return(sg[.tte_rows])
 }
 
 
@@ -233,24 +240,45 @@
 }
 
 
+#' The row of one level
+#'
+#' The whole-cohort row is the first row, and it reads `"all"`. A subgroup can
+#' have a level of that name too, and its row comes later.
+#'
+#' @param rows Subgroup rows of one ETT, subgroup variable and estimand.
+#' @param lvl Character(1), the level.
+#' @param whole Logical(1), whether the whole-cohort row is wanted. It is read
+#'   for the level `"all"` only.
+#' @return Integer, the matching rows.
+#' @noRd
+.em_hit <- function(rows, lvl, whole) {
+  hit <- which(as.character(rows$subgroup_level) == lvl)
+  if (identical(lvl, "all")) {
+    hit <- if (whole) hit[hit == 1L] else hit[hit > 1L]
+  }
+  return(hit)
+}
+
+
 #' The rate ratio and interval cells of one level
 #'
 #' @param rows Subgroup rows of one ETT, subgroup variable and estimand.
 #' @param lvl Character(1), the level.
+#' @param whole As for `.em_hit()`.
 #' @return A list: `irr` and `ci`.
 #' @noRd
-.em_irr_cell <- function(rows, lvl) {
-  hit <- which(as.character(rows$subgroup_level) == lvl)
+.em_irr_cell <- function(rows, lvl, whole = identical(lvl, "all")) {
+  hit <- .em_hit(rows, lvl, whole)
   if (nrow(rows) == 0L || length(hit) == 0L) {
     return(list(irr = NA_real_, ci = NA_character_))
   }
-  rr <- rows[hit[1L]]
+  irr <- rows$irr[hit[1L]]
   return(list(
-    irr = rr$irr,
-    ci = if (is.na(rr$irr)) {
+    irr = irr,
+    ci = if (is.na(irr)) {
       NA_character_
     } else {
-      sprintf("(%.2f, %.2f)", rr$irr_lo, rr$irr_hi)
+      sprintf("(%.2f, %.2f)", rows$irr_lo[hit[1L]], rows$irr_hi[hit[1L]])
     }
   ))
 }
@@ -264,10 +292,11 @@
 #'
 #' @param rows Subgroup rows of one ETT, subgroup variable and estimand.
 #' @param lvl Character(1), the level.
+#' @param whole As for `.em_hit()`.
 #' @return Logical(1).
 #' @noRd
-.em_row_withheld <- function(rows, lvl) {
-  hit <- which(as.character(rows$subgroup_level) == lvl)
+.em_row_withheld <- function(rows, lvl, whole = identical(lvl, "all")) {
+  hit <- .em_hit(rows, lvl, whole)
   if (nrow(rows) == 0L || length(hit) == 0L) {
     return(FALSE)
   }
@@ -300,20 +329,31 @@
 #' @param ne_pp Logical(1), whether the rule withheld the per-protocol ETT.
 #' @param ne_itt Logical(1), whether the rule withheld the
 #'   intention-to-treat ETT.
+#' @param whole Logical(1), whether the row is the whole-cohort row.
 #' @return A list: `ne`, the `NE` columns, and `row`, a one-row data frame.
 #' @noRd
-.em_level_row <- function(eid, outcome_name, sv, lvl, pp, itt, ne_pp, ne_itt) {
-  pc <- .em_irr_cell(pp, lvl)
-  ic <- .em_irr_cell(itt, lvl)
-  is_all <- identical(lvl, "all")
-  row_pp <- .em_row_withheld(pp, lvl)
-  row_itt <- .em_row_withheld(itt, lvl)
+.em_level_row <- function(
+  eid,
+  outcome_name,
+  sv,
+  lvl,
+  pp,
+  itt,
+  ne_pp,
+  ne_itt,
+  whole = identical(lvl, "all")
+) {
+  pc <- .em_irr_cell(pp, lvl, whole)
+  ic <- .em_irr_cell(itt, lvl, whole)
+  is_all <- whole
+  row_pp <- .em_row_withheld(pp, lvl, whole)
+  row_itt <- .em_row_withheld(itt, lvl, whole)
   ne <- .em_ne_cols(is_all, ne_pp, ne_itt, row_pp, row_itt)
   row <- data.frame(
     Enrollment = eid,
     Outcome = outcome_name,
     Subgroup = sv,
-    Level = as.character(lvl),
+    Level = .tte_level_text(as.character(lvl)),
     `PP IRR` = pc$irr,
     pp_ci = pc$ci,
     `ITT IRR` = ic$irr,

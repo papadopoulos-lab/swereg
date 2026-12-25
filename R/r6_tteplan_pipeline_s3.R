@@ -342,9 +342,10 @@
 
 #' The effect-modification calls of a reported ETT
 #'
-#' Each subgroup variable takes two calls for every member of
-#' `.TTE_ESTIMANDS`: the stratified IRRs (irr_by_subgroup) and the interaction
-#' test (effect_modification_test). Each call reads the analysis file and the
+#' Each subgroup variable takes three calls for every member of
+#' `.TTE_ESTIMANDS`: the stratified IRRs (irr_by_subgroup), the interaction
+#' test (effect_modification_test), and the risk differences by level with their
+#' test (rd_by_subgroup). Each call reads the analysis file and the
 #' baseline weight of its estimand. Old grids without subgroup_vars
 #' contribute nothing.
 #'
@@ -368,6 +369,13 @@
         "effect_modification_test",
         est$weight,
         "emtest",
+        sv
+      )
+      calls[[length(calls) + 1L]] <- .s3_call(
+        est$path,
+        "rd_by_subgroup",
+        est$weight,
+        "rdsub",
         sv
       )
     }

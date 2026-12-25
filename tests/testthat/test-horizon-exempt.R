@@ -601,6 +601,9 @@ test_that("(c3) subgroups, the interaction test and the sensitivity sheet are re
   .hx_skip()
   fx <- .hx_fixture(TRUE)
   sg <- fx$plan$get_subgroups()
+  # The rate-ratio rows. test-rd-by-subgroup.R reads the others.
+  .tte_rows <- which(sg$measure == "irr")
+  sg <- sg[.tte_rows]
   for (est in c("pp", "itt")) {
     x <- sg[ett_id == "ETT00002" & estimand == est]
     w <- sg[ett_id == "ETT00001" & estimand == est]
@@ -795,7 +798,7 @@ HX_OSF_27_3_0_NO_SG <- "A prespecified reporting rule, the minimum-events rule, 
 # The per-level sentences of the subgroup rule. Each text with a subgroup
 # block adds them after its sentence on the subgroup withholding.
 HX_SG_LEVEL_TARGET <- "A subgroup rate ratio was also withheld when its own subgroup level failed the rule. The interaction test of a subgroup was withheld when any of its levels failed."
-HX_SG_LEVEL_OSF <- "A subgroup rate ratio is also withheld when its own subgroup level fails the rule. The interaction test of a subgroup is withheld when any of its levels fails."
+HX_SG_LEVEL_OSF <- "A subgroup rate ratio is also withheld when its own subgroup level fails the rule. The interaction test of a subgroup is withheld when any of its levels fails. A level that fails the rule also has no risk, risk difference or risk ratio, and the joint test of the risk differences of its subgroup is then withheld."
 .hx_sg_level <- function(x) {
   x <- sub(
     "interaction tests were withheld too.",
@@ -956,8 +959,8 @@ test_that("(e) the OSF text names the exempt enrollment and qualifies its withho
     fixed = TRUE
   )
   want <- sub(
-    "levels fails. Events, person-time, rates",
-    paste0("levels fails. ", HX_OSF_ONE, " Events, person-time, rates"),
+    "is then withheld. Events, person-time, rates",
+    paste0("is then withheld. ", HX_OSF_ONE, " Events, person-time, rates"),
     want,
     fixed = TRUE
   )

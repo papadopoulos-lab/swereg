@@ -519,21 +519,28 @@ when the propensity score and IPCW models hold the subgroup variable. It also
 refuses a subgroup variable that is neither a skeleton column nor the column of
 a computed confounder.
 
-s3 analyses each subgroup variable for each ETT and both estimands. It
-computes the stratified rate ratios of `$irr_by_subgroup()` and the
-interaction test of `$effect_modification_test()`.
-`vignette("tte-workflow")` explains both estimators. The Effect modification
-sheet and `$get_subgroups()` show the results, and `$get_subgroups()` has a
-`horizon_status` column. A variable with one level in an ETT gets no
-stratified rate ratio and no interaction test.
+s3 analyses each subgroup variable for each ETT and both estimands, with three
+methods:
+
+- `$irr_by_subgroup()` computes the stratified rate ratios.
+- `$effect_modification_test()` computes their interaction test.
+- `$rd_by_subgroup()` computes the risks, the risk difference and the risk ratio of
+  each level. It also computes one joint Wald test of the differences between the
+  risk differences.
+
+`vignette("tte-workflow")` explains the three. `$get_subgroups()` returns every
+result. Its column `measure` separates the rate ratios, `"irr"`, from the risk
+differences, `"rd"`, and it has a `horizon_status` column. The Effect modification
+sheet shows the rate ratios and their test only. A variable with one level in an
+ETT gets no estimate by level and no test.
 
 From swereg 27.3.21, s3 applies the minimum-events rule to each subgroup
 level. It judges each non-missing subgroup level on its own rows, with its own
 pooled rate. The rule then has these effects:
 
-- A subgroup level that fails loses its rate ratio. The other levels keep
-  their estimates.
-- The interaction test of a variable is withheld when any of its levels fails.
+- A subgroup level that fails loses its rate ratio, its risks, its risk difference
+  and its risk ratio. The other levels keep their estimates.
+- Both tests of a variable are withheld when any of its levels fails.
 - The `all` row follows the decision of the whole ETT.
 - An ETT that fails the rule withholds every subgroup result.
 - The intention-to-treat estimand takes the per-protocol decision of each

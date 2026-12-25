@@ -10,10 +10,14 @@
 * **`$export()` stops on a risk curve that an older `$s3_analyze()` stored.** Run `$s3_analyze()` again.
 * **`qs2_read()` refuses a stored enrollment below schema 9.** An older enrollment holds weights without the period term, and it has no `weeks_to_death`. Rebuild the plan with s0 and re-run s1, then s2 and s3.
 * **`$export_tables()` stops on a plan whose s3 ran before this version.** The stored results do not name their spec, files and packages. Run `$s3_analyze()` again.
+* **`$get_subgroups()` returns two families of rows, and the new column `measure` separates them.** `"irr"` marks the rows of before, which come first and keep their values. `"rd"` marks one row per level with the risk difference. Code that selects rows by level MUST also select by `measure`. The `subgroups` table of `results.qs2` changes in the same way.
 
 ## New features
 
 * **`$risk_difference()` returns the risks, the risk ratio and the risk difference for death.** The new columns are `risk_*`, `rr*`, `risk_death_*` and `rd_death*`. `rr_status` says why a ratio or its interval is missing.
+* **`$rd_by_subgroup()` gives the risks, the risk difference and the risk ratio in each level of a subgroup.** One Wald test asks whether the risk difference differs between the levels, on the additive scale. All levels share one bootstrap draw of persons.
+* **`$s3_analyze()` runs `$rd_by_subgroup()` for each subgroup variable and both estimands.** The minimum-events rule withholds each level that fails, and then the test.
+* **The SAP, the methods text and the OSF form of a study with subgroups describe that analysis.** The documents of a study without subgroups do not change.
 * **`$get_estimates()` has 12 new columns and `$get_curves()` has `risk` and `risk_death`.** They hold the same numbers at the end of follow-up and at each stop time.
 * **`$survival_curve()` returns `events_death`, `hazard_death`, `risk` and `risk_death`.** Its figure is labelled "Weighted cumulative incidence of the outcome" or "Weighted share without the outcome (1 minus the risk)".
 * **`$summary()` counts the competing deaths and the losses of each arm.** s3 stores the summary of the per-protocol analysis.
@@ -31,6 +35,7 @@
 * **The SAP, the methods text, the results text, the OSF form, the TARGET checklist and the protocol table say that death is a competing event.** They also say that the risk difference is a total effect.
 * **The bootstrap holds the events of an arm as a list and no longer as a dense matrix.** On a simulated panel of 150,000 person-trials and 156 stop times, the peak memory of `$risk_difference()` fell from 2,712 MB to 2,127 MB.
 * **A panel column can have the name of a variable inside swereg.** A column named `effective_follow_up` changed the end of follow-up, and `design` stopped s2.
+* **A subgroup level can be an empty string or have the name `all`.** The results text stopped on an empty level and left out a level named `all`, and the "Effect modification" sheet gave that level the rate ratio of the whole cohort.
 * **swereg imports writeit.**
 * **A simulation measures what the enrollment period in the weights changes.** It changes little when every initiator gets 2 comparators. When late periods lack comparators, the intention-to-treat risk difference (untruncated weights, true value -0.00141) has a bias of 0.00041 without the period and 0.00001 with it.
 

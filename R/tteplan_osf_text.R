@@ -1056,7 +1056,8 @@ tteplan_osf_text <- function(
         paste0(
           " Its subgroup rate ratios and interaction tests are withheld too.",
           " A subgroup rate ratio is also withheld when its own subgroup level fails the rule.",
-          " The interaction test of a subgroup is withheld when any of its levels fails."
+          " The interaction test of a subgroup is withheld when any of its levels fails.",
+          " A level that fails the rule also has no risk, risk difference or risk ratio, and the joint test of the risk differences of its subgroup is then withheld."
         )
       },
       if (!is.null(exempt)) paste0(" ", exempt),
@@ -1213,6 +1214,9 @@ tteplan_osf_text <- function(
         .osf_and(subs),
         ", with a Wald test of the interaction of each subgroup with treatment."
       )
+    },
+    if (length(subs) > 0L) {
+      "Within each level, the subgroup analyses also estimate the risk in each arm, the risk difference and the risk ratio at each horizon. One joint Wald test assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale. It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates. The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale. It is reported with a confidence interval and without a test."
     }
   ))
 }

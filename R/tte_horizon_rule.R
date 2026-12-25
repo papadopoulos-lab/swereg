@@ -591,7 +591,7 @@
 #' Withhold the effect estimates of one estimand of one ETT result
 #'
 #' Sets the ratios, the risk differences for the outcome and the numbers needed to treat of
-#' the estimand to `NA`, with its subgroup ratios and interaction tests. For
+#' the estimand to `NA`, with its subgroup estimates and tests. For
 #' per-protocol that is the slots of both weights in `.HORIZON_SLOTS$pp`, and
 #' `record` is the record of the truncated weight. Events,
 #' person-years, rates, risks and the risk difference for death stay. A skip envelope stays
@@ -623,7 +623,16 @@
       res[[s]] <- .tte_horizon_withhold_emtest(em)
     }
   }
-  return(res)
+  # The risk differences by subgroup: every level, with the status of the ETT.
+  return(.tte_horizon_map_tables(
+    res,
+    grep(paste0("^rdsub_.+", sfx), names(res), value = TRUE),
+    function(x) {
+      status <- rep(record$status, nrow(x))
+      names(status) <- as.character(x[["level"]])
+      return(.tte_rd_sg_withhold(x, status, record$status))
+    }
+  ))
 }
 
 
@@ -835,7 +844,8 @@
 # s3 judges each level of each subgroup variable by the rule on its own. The
 # record of a level is `.tte_horizon_record()` on the rows of that level, so
 # each level gets its own pooled rate. A level that fails loses its rate
-# ratio, and the interaction test of its variable is withheld too. The
+# ratio, its risks, its risk difference and its risk ratio. The two tests of
+# effect modification of its variable are withheld too. The
 # `"all"` row of the stratified table follows the decision of the whole ETT
 # only.
 
@@ -1075,6 +1085,8 @@
 #'   \item the `em_pvalue` and `ratio_of_irrs` attributes of the stratified
 #'     table.
 #' }
+#' `.tte_rd_sg_withhold()` withholds the same levels of the `rdsub_*` slot, their
+#' contrasts and the test on the risk-difference scale.
 #'
 #' @param res One element of `plan$results_ett`.
 #' @param subgroup_var Character(1), the subgroup column.
@@ -1083,10 +1095,13 @@
 #' @return `res`, with the failing levels withheld.
 #' @noRd
 .tte_horizon_subgroup_withhold <- function(res, subgroup_var, estimand, recs) {
-  fail <- names(recs)[vapply(recs, .tte_horizon_level_withheld, logical(1))]
-  if (length(fail) == 0L) {
+  # By position. A level can be the empty string, and R finds no element of that
+  # name with `recs[""]`.
+  failing <- which(vapply(recs, .tte_horizon_level_withheld, logical(1)))
+  if (length(failing) == 0L) {
     return(res)
   }
+  fail <- names(recs)[failing]
   s <- paste0("subgroup_", subgroup_var, "_", estimand)
   v <- res[[s]]
   if (data.table::is.data.table(v) && nrow(v) > 0L) {
@@ -1097,7 +1112,48 @@
   if (is.list(em) && !isTRUE(em$skipped)) {
     res[[e]] <- .tte_horizon_subgroup_withhold_emtest(em)
   }
-  return(res)
+  status <- vapply(
+    recs[failing],
+    function(rec) return(as.character(rec[["status"]])[1L]),
+    character(1)
+  )
+  return(.tte_horizon_map_tables(
+    res,
+    .tte_rd_sg_slot(subgroup_var, estimand),
+    function(x) {
+      return(.tte_rd_sg_withhold(x, status, .tte_horizon_levels_status(fail)))
+    }
+  ))
+}
+
+
+#' The status of a test that failing subgroup levels withhold
+#'
+#' @param fail Character, the failing levels, at least one.
+#' @return Character(1). It starts with `.HORIZON_STATUS_PREFIX` and names the
+#'   levels, through `.tte_level_text()`.
+#' @noRd
+.tte_horizon_levels_status <- function(fail) {
+  return(paste0(
+    .HORIZON_STATUS_PREFIX,
+    ": subgroup level",
+    if (length(fail) > 1L) "s" else "",
+    " ",
+    paste(.tte_level_text(fail), collapse = ", ")
+  ))
+}
+
+
+#' A subgroup level as a status names it
+#'
+#' @param level Character, the levels.
+#' @return `level`, with quotation marks around a level that is empty or holds
+#'   spaces only, so a reader sees it.
+#' @noRd
+.tte_level_text <- function(level) {
+  blank <- which(!nzchar(trimws(level)))
+  level[blank] <- paste0("\"", level[blank], "\"")
+  return(level)
 }
 
 

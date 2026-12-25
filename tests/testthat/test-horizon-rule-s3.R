@@ -735,6 +735,9 @@ test_that("(f) read-back matrix: estimates, subgroups and results.qs2", {
   for (src in c("get_subgroups", "results.qs2")) {
     sg <- if (src == "get_subgroups") fx$plan$get_subgroups() else ro$subgroups
     expect_true(data.table::is.data.table(sg), info = src)
+    # The rate-ratio rows. test-rd-by-subgroup.R reads the others.
+    .tte_rows <- which(sg$measure == "irr")
+    sg <- sg[.tte_rows]
     for (est in c("pp", "itt")) {
       w <- sg[ett_id == "ETT00002" & estimand == est]
       r <- sg[ett_id == "ETT00001" & estimand == est]

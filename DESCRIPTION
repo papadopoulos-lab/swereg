@@ -166,6 +166,7 @@ Collate:
     'tte_landmark_qualify.R'
     'tte_mde.R'
     'tte_observed_var.R'
+    'tte_rd_subgroup.R'
     'tte_risk_curve.R'
     'tte_risk_difference.R'
     'tte_risk_sets.R'

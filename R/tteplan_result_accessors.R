@@ -286,7 +286,40 @@
     ratio_of_irrs = "numeric",
     ratio_lo = "numeric",
     ratio_hi = "numeric",
-    horizon_status = "character"
+    horizon_status = "character",
+    measure = "character",
+    persons_int = "numeric",
+    persons_cmp = "numeric",
+    events_int = "numeric",
+    events_cmp = "numeric",
+    risk_int = "numeric",
+    risk_cmp = "numeric",
+    rd = "numeric",
+    rd_lo = "numeric",
+    rd_hi = "numeric",
+    interval_status = "character",
+    rr = "numeric",
+    rr_lo = "numeric",
+    rr_hi = "numeric",
+    rr_status = "character",
+    rd_diff = "numeric",
+    rd_diff_lo = "numeric",
+    rd_diff_hi = "numeric",
+    rd_diff_status = "character",
+    rr_ratio = "numeric",
+    rr_ratio_lo = "numeric",
+    rr_ratio_hi = "numeric",
+    rr_ratio_status = "character",
+    em_rd_statistic = "numeric",
+    em_rd_df = "numeric",
+    em_rd_pvalue = "numeric",
+    em_rd_status = "character",
+    smd_max = "numeric",
+    smd_max_variable = "character",
+    person_trials_missing = "numeric",
+    n_boot = "numeric",
+    seed = "numeric",
+    conf_level = "numeric"
   ),
   horizon_windows = c(
     ett_id = "character",
@@ -1227,13 +1260,7 @@
   if (length(fail) == 0L) {
     return(.HORIZON_STATUS_PASS)
   }
-  return(paste0(
-    .HORIZON_STATUS_PREFIX,
-    ": subgroup level",
-    if (length(fail) > 1L) "s" else "",
-    " ",
-    paste(fail, collapse = ", ")
-  ))
+  return(.tte_horizon_levels_status(fail))
 }
 
 
@@ -1361,6 +1388,10 @@
 #' `ratio_of_irrs` is `NA` unless the subgroup variable has exactly two levels.
 #' `$effect_modification_test()` reports a ratio for a binary subgroup only.
 #'
+#' `measure` names the family of a row. The rows above read `"irr"`. After all of
+#' them come the rows of `$rd_by_subgroup()`, from `.acc_rd_subgroup_rows()`, which
+#' read `"rd"`.
+#'
 #' A feasibility-horizon ETT gets no row.
 #'
 #' `horizon_status` is the status of the minimum-events rule. A level row
@@ -1390,7 +1421,20 @@
       }
     }
   }
-  return(.acc_bind(rows, .ACC_SCHEMA$subgroups))
+  # The rate-ratio rows come first. A consumer that takes the first row of a
+  # level then reads the rate ratio.
+  for (id in ett_ids) {
+    rows <- c(rows, .acc_rd_subgroup_rows(plan$results_ett[[id]], id))
+  }
+  # The empty table gives every row all the columns of the schema.
+  return(.acc_bind(
+    list(data.table::rbindlist(
+      c(list(.acc_empty(.ACC_SCHEMA$subgroups)), rows),
+      use.names = TRUE,
+      fill = TRUE
+    )),
+    .ACC_SCHEMA$subgroups
+  ))
 }
 
 
@@ -1455,7 +1499,8 @@
     ratio_of_irrs = .acc_num1(em, "ratio_of_irrs"),
     ratio_lo = .acc_num1(em, "ratio_lower"),
     ratio_hi = .acc_num1(em, "ratio_upper"),
-    horizon_status = status
+    horizon_status = status,
+    measure = "irr"
   ))
 }
 

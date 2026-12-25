@@ -1804,7 +1804,7 @@ cr_manifest <- function(plan) {
   )))
 }
 
-test_that("the exported figure draws the stored risk", {
+test_that("the exported figure draws the stored risk of each arm under its label", {
   plan <- cr_the_plan()
   drawn <- NULL
   real <- swereg:::.render_survival_curve
@@ -1817,12 +1817,16 @@ test_that("the exported figure draws the stored risk", {
   )
   suppressMessages(plan$export(cr_manifest(plan), withr::local_tempdir()))
   stored <- plan$results_ett[[1]]$rd_curve_pp_trunc
-  # The groups sort by label, so compare the values of both arms as a set.
-  expect_equal(
-    sort(1 - drawn$surv),
-    sort(c(stored$risk_comparator, stored$risk_intervention)),
-    tolerance = 1e-12
-  )
+  labels <- c(intervention = "Treated", comparator = "Control")
+  expect_setequal(drawn$group, labels)
+  for (arm in names(labels)) {
+    x <- cr_rows(drawn, drawn$group == labels[[arm]])
+    risk <- stored[[paste0("risk_", arm)]]
+    expect_identical(x$follow_up_interval, as.numeric(stored$tstop), info = arm)
+    expect_equal(1 - x$surv, risk, tolerance = 1e-12, info = arm)
+  }
+  # The two arms differ, so a swap of the labels is visible.
+  expect_gt(max(abs(stored$risk_comparator - stored$risk_intervention)), 0.001)
 })
 
 test_that("the exported figure refuses a curve without a competing-event risk", {

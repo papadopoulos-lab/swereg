@@ -243,6 +243,9 @@ test_that("(c) end to end, $get_subgroups() has both levels of the derived colum
   fx <- .sgc_fixture()
   expect_false(is.null(fx$plan))
   sg <- fx$plan$get_subgroups()
+  # The rate-ratio rows. test-rd-by-subgroup.R reads the others.
+  .tte_rows <- which(sg$measure == "irr")
+  sg <- sg[.tte_rows]
   expect_identical(unique(sg$subgroup_var), SGC_VAR)
   ids <- sort(unique(fx$plan$ett$ett_id))
   expect_identical(sort(unique(sg$ett_id)), ids)

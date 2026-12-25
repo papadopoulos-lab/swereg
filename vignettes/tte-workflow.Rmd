@@ -510,10 +510,10 @@ outcome and IPCW-PP models are fast.
 
 After Loop 2, each `file_analysis` is a trial-level panel with
 truncated combined weights ready for effect estimation. The
-`TTEEnrollment` R6 class provides seven estimation methods:
+`TTEEnrollment` R6 class provides eight estimation methods:
 `$rates()`, `$irr()`, `$survival_curve()`, `$risk_difference()`,
-`$heterogeneity_test()`, `$effect_modification_test()` and
-`$irr_by_subgroup()`. Each takes the weight column as its first
+`$heterogeneity_test()`, `$effect_modification_test()`,
+`$irr_by_subgroup()` and `$rd_by_subgroup()`. Each takes the weight column as its first
 argument.
 
 ```{r, eval = FALSE}
@@ -557,8 +557,8 @@ modification or changing selection on treatment initiation.
 
 ### Effect modification by a baseline subgroup
 
-Two functions answer whether a categorical baseline covariate
-*modifies* the treatment effect. `irr_by_subgroup()` gives the
+Two methods answer whether a categorical baseline covariate
+*modifies* the rate ratio. `irr_by_subgroup()` gives the
 stratum-specific IRRs. `effect_modification_test()` gives the formal
 interaction test:
 
@@ -582,9 +582,23 @@ do not imply equal stratum IRRs, and non-overlapping CIs are not the
 test either. The subgroup variable MUST be a confounder, so the
 marginal weights stay valid within each stratum.
 
+`rd_by_subgroup()` answers the question on the absolute scale. It gives the risks,
+the risk difference and the risk ratio in each level, from one bootstrap draw of
+persons. One joint Wald test of the differences between the risk differences is in
+`em_pvalue`, and `em_status` says why a test is withheld:
+
+```{r, eval = FALSE}
+enrollment$rd_by_subgroup(
+  weight_col   = "analysis_weight_pp_trunc",
+  subgroup_var = "rd_sex",
+  seed         = 1
+)
+```
+
 In the spec-driven pipeline, add a top-level `subgroups:` block. The
-analysis then runs automatically per ETT for both estimands. It
-appears in the "Effect modification" sheet of the exported workbook:
+analyses of the three methods then run automatically per ETT for both estimands.
+`plan$get_subgroups()` returns them. The "Effect modification" sheet of the
+exported workbook shows the rate ratios and their test:
 
 ```yaml
 subgroups:

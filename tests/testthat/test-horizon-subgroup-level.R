@@ -17,10 +17,16 @@
 
 skip_if_not_installed("data.table")
 
-# The rows of `$get_subgroups()` for one ETT, estimand and variable.
+# The rate-ratio rows of `$get_subgroups()` for one ETT, estimand and variable.
 .hl_rows <- function(plan, ett, est, var = "rd_sg") {
   sg <- plan$get_subgroups()
-  return(sg[ett_id == ett & estimand == est & subgroup_var == var])
+  .tte_rows <- which(
+    sg$ett_id == ett &
+      sg$estimand == est &
+      sg$subgroup_var == var &
+      sg$measure == "irr"
+  )
+  return(sg[.tte_rows])
 }
 
 .hl_level <- function(rows, level) {

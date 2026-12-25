@@ -24,7 +24,8 @@
 #   5.  extract / summary / table1 / weight_summary / check_version: data
 #       access and diagnostics
 #   6.  rates / irr / irr_by_subgroup / heterogeneity_test /
-#       effect_modification_test / survival_curve / risk_difference: estimates
+#       effect_modification_test / survival_curve / risk_difference /
+#       rd_by_subgroup: estimates
 #
 # The standalone helpers moved to tteenrollment_combine.R. This file holds the
 # fields, the private .schema_version and the active binding. Every method is

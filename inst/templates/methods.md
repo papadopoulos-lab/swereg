@@ -173,7 +173,9 @@ No estimates were withheld because of the minimum-events rule.
 This refers to the estimates in all persons of a comparison. Estimates in subgroups are not covered.
 -->
 
-Missing confounder values at the recruiting week were imputed once, with a hot-deck draw. Missing values during follow-up were carried forward within the person-trial.<!-- begin subgroups --> We assessed effect modification by `[subgroups]` with Wald tests of the interaction between treatment and subgroup, and estimated the IRR within each subgroup level.<!-- end subgroups -->
+Missing confounder values at the recruiting week were imputed once, with a hot-deck draw. Missing values during follow-up were carried forward within the person-trial.<!-- begin subgroups --> We assessed effect modification by `[subgroups]` with Wald tests of the interaction between treatment and subgroup, and estimated the IRR within each subgroup level.
+
+Within each subgroup level, we also estimated the risk in each arm, the risk difference and the risk ratio at each horizon. One joint Wald test assessed whether the risk difference was the same in all levels of a subgroup, on the additive scale. It tested the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates. All levels used the same resamples of persons. The ratio of the risk ratios of two levels was a secondary measure, on the multiplicative scale. It was reported with a confidence interval and without a test.<!-- end subgroups --><!-- begin subgroups_withheld --> The minimum-events rule was applied to each subgroup level. A level that the rule withheld had no IRR, risk, risk difference or risk ratio. The comparisons with that level and both tests of effect modification of its subgroup were then withheld too.<!-- end subgroups_withheld -->
 
 ## Sensitivity analyses
 

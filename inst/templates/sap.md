@@ -282,6 +282,12 @@ Missing confounder values at the recruiting week are imputed once, with a hot-de
 
 <!-- document subgroups:
 We assess effect modification by `[subgroups]` with Wald tests of the interaction between treatment and subgroup, and estimate the IRR within each subgroup level. Both are done for the per-protocol and the intention-to-treat analyses. Observations with a missing subgroup value are not included in the analyses of that subgroup.
+
+Within each subgroup level, we also estimate the risk in each arm, the risk difference and the risk ratio at each horizon, for both analyses. One joint Wald test assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale. It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates. All levels use the same resamples of persons. The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale. It is reported with a confidence interval and without a test.
+-->
+
+<!-- document subgroups_withheld:
+The minimum-events rule is applied to each subgroup level. A level that the rule withholds has no IRR, risk, risk difference or risk ratio. The comparisons with that level and both tests of effect modification of its subgroup are then withheld too.
 -->
 
 <!-- document no_subgroups:
