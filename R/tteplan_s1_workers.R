@@ -79,7 +79,9 @@
   id <- isoyearweek <- NULL
   # Subset to enrolled persons before expensive confounder computation
   pid <- enrollment_spec$design$person_id_var
-  enrolled_persons <- unique(enrolled_ids[[pid]])
+  # `i` reads a column of the skeleton before a local object, so this has a
+  # reserved name.
+  .tte_ids <- unique(enrolled_ids[[pid]])
 
   # Decide ONCE. Reusing `use_cache` for the branch below is what closes the
   # TOCTOU gap a bare `stop()` in the wrapper would leave open.
@@ -109,7 +111,7 @@
     # fix as in `private$enroll`. Saves ~2 s + a hash allocation per
     # stage-1b worker call.
     skeleton <- skeleton[
-      .(unique(enrolled_persons)),
+      .(.tte_ids),
       on = pid,
       nomatch = NULL
     ]
@@ -130,33 +132,49 @@
       drop_ids = drop_ids
     )
     skeleton <- skeleton[
-      .(unique(enrolled_persons)),
+      .(.tte_ids),
       on = pid,
       nomatch = NULL
     ]
     data.table::setattr(skeleton, ".tte_filtered_to_enrolled", TRUE)
     skeleton <- tteplan_apply_derived_confounders(skeleton, spec)
   }
-  enrollment <- TTEEnrollment$new(
-    data = skeleton,
-    design = enrollment_spec$design,
-    enrolled_ids = enrolled_ids,
-    seed = enrollment_spec$seed,
-    extra_cols = "isoyearweek",
-    own_data = TRUE
+  # This panel is a part of the enrollment. s1e gives the message about the
+  # splits for the whole enrollment.
+  enrollment <- withCallingHandlers(
+    TTEEnrollment$new(
+      data = skeleton,
+      design = enrollment_spec$design,
+      enrolled_ids = enrolled_ids,
+      seed = enrollment_spec$seed,
+      extra_cols = "isoyearweek",
+      own_data = TRUE
+    ),
+    swereg_split_message = function(m) {
+      invokeRestart("muffleMessage")
+    }
   )
   rm(skeleton)
 
   # Prefix enrollment_person_trial_id with enrollment_id
   id_var <- enrollment$design$id_var
   if (nrow(enrollment$data) > 0L && id_var %in% names(enrollment$data)) {
-    enrollment$data[,
-      (id_var) := stringi::stri_c(
-        enrollment_spec$enrollment_id,
-        ".",
-        get(id_var)
+    with_enrollment_id <- function(id) {
+      return(stringi::stri_c(enrollment_spec$enrollment_id, ".", id))
+    }
+    data.table::set(
+      enrollment$data,
+      j = id_var,
+      value = with_enrollment_id(enrollment$data[[id_var]])
+    )
+    before_zero <- enrollment$confounders_before_time_zero
+    if (!is.null(before_zero)) {
+      data.table::set(
+        before_zero,
+        j = id_var,
+        value = with_enrollment_id(before_zero[[id_var]])
       )
-    ]
+    }
   }
   return(enrollment)
 }
@@ -402,6 +420,7 @@
   }
   trial <- tteenrollment_rbind(panels)
   rm(panels)
+  .tte_message_splits(trial$split_report)
 
   qs2_write_atomic(trial, .batch_where_to_write_output("raw"), nthreads = 1L)
 
@@ -460,8 +479,8 @@
 #' holds a feasibility-horizon ETT. s1 then enrolls to the feasibility
 #' horizon. The reported ETTs reach the rows up to the end of the follow-up
 #' interval that holds the longest reported follow-up. That end is the
-#' longest stop the panel holds without the feasibility horizon, because each
-#' panel row is one whole interval of `period_width` weeks.
+#' longest stop the panel holds without the feasibility horizon, because the
+#' rows of an interval of `period_width` weeks end inside it.
 #'
 #' @param trial The pooled trial-level [TTEEnrollment] of one enrollment.
 #' @param enrollment_spec The enrollment spec from `$enrollment_spec()`.
@@ -495,12 +514,15 @@
   if (is.null(rows)) {
     return(trial)
   }
-  return(TTEEnrollment$new(
-    trial$data[rows],
+  .tte_rows <- rows
+  view <- TTEEnrollment$new(
+    trial$data[.tte_rows],
     trial$design,
     data_level = "trial",
     own_data = TRUE
-  ))
+  )
+  view$confounders_before_time_zero <- trial$confounders_before_time_zero
+  return(view)
 }
 
 

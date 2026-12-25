@@ -26,6 +26,8 @@ summary.TTEEnrollment <- function(object, ..., pretty = FALSE) {
 #' - The design and data_level from the first trial
 #' - The intersection of steps_completed from all trials
 #' - The union of weight_cols from all trials
+#' - `$confounders_before_time_zero` of all trials, row-bound
+#' - `$split_report`, added up over the trials
 #'
 #' @examples
 #' \dontrun{
@@ -64,6 +66,19 @@ tteenrollment_rbind <- function(trials) {
     data_level = data_level,
     steps_completed = steps,
     weight_cols = weight_cols
+  )
+  before_zero <- Filter(
+    Negate(is.null),
+    lapply(trials, function(t) t[["confounders_before_time_zero"]])
+  )
+  if (length(before_zero) > 0L) {
+    result$confounders_before_time_zero <- data.table::rbindlist(
+      before_zero,
+      use.names = TRUE
+    )
+  }
+  result$split_report <- .tte_add_split_reports(
+    lapply(trials, function(t) t[["split_report"]])
   )
   if (length(estimands) == 1L) {
     result$estimand <- estimands[[1]]

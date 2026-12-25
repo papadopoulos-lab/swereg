@@ -35,6 +35,7 @@ val_n_replicates <- function(scenario) {
 # evidence stale.
 .VAL_ESTIMATOR_FILES <- c(
   "R/tte_boundaries.R",
+  "R/tte_split_rows.R",
   "R/r6_tteenrollment.R",
   "R/r6_tteenrollment_init.R",
   "R/r6_tteenrollment_access.R",

@@ -21,6 +21,33 @@ TTEEnrollment$set(
       ncol(self$data),
       "cols\n"
     )
+    split <- self$split_report
+    if (!is.null(split) && nrow(split) > 0L) {
+      at <- which(split$splits > 0)
+      cat(
+        "  Rows at enrollment:",
+        format(split$rows_before[1L], big.mark = ",", scientific = FALSE),
+        "before the split,",
+        format(split$rows_after[1L], big.mark = ",", scientific = FALSE),
+        "after"
+      )
+      if (length(at) > 0L) {
+        cat(
+          ". Splits:",
+          paste(
+            split$confounder[at],
+            format(
+              split$splits[at],
+              big.mark = ",",
+              scientific = FALSE,
+              trim = TRUE
+            ),
+            collapse = ", "
+          )
+        )
+      }
+      cat("\n")
+    }
     if (length(self$steps_completed) > 0) {
       cat("  Steps:", paste(self$steps_completed, collapse = " -> "), "\n")
     }
@@ -36,7 +63,7 @@ TTEEnrollment$set(
 
 #' @description Check this object's schema version against the current
 #' class version. It stops when the object carries an older schema.
-#' @details `.TTE_ENROLLMENT_SCHEMA_VERSION` is `9L`. It rises when a
+#' @details `.TTE_ENROLLMENT_SCHEMA_VERSION` is `10L`. It rises when a
 #' stored field changes meaning, or when a reader needs a new field.
 #' Schema 4 stores the fill summary in `fill_summary` and the
 #' propensity-model diagnostics in `ps_fit`. Schema 5 names the panel
@@ -46,7 +73,9 @@ TTEEnrollment$set(
 #' falls inside the enrollment period. In schema 9, the treatment model and the
 #' time-zero deviation model hold a term for the enrollment period, and
 #' `weeks_to_death` holds the week of death when the design names `death_var`.
-#' [qs2_read()] refuses every enrollment below schema 9 before this check
+#' In schema 10, a row ends where a confounder changes, and the time-zero
+#' deviation model reads `confounders_before_time_zero`.
+#' [qs2_read()] refuses every enrollment below schema 10 before this check
 #' runs. The check refuses the same objects.
 #' @return `invisible(TRUE)` when the versions match. It stops otherwise.
 TTEEnrollment$set(

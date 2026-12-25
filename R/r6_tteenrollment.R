@@ -3,7 +3,7 @@
 # =============================================================================
 
 .TTE_DESIGN_SCHEMA_VERSION <- 3L
-.TTE_ENROLLMENT_SCHEMA_VERSION <- 9L
+.TTE_ENROLLMENT_SCHEMA_VERSION <- 10L
 
 # =============================================================================
 # TTEEnrollment: Enrollment data with design and state (R6 class)
@@ -101,12 +101,46 @@
 #'
 #' Each confounder reaches the panel twice. The `.tte_entry__<v>` column holds
 #' its value at the recruiting week, and `<v>` holds the time-updated value of
-#' the follow-up interval. `$s2_ipw()` and `$table1()` read the entry column.
+#' the row. `$s2_ipw()` and `$table1()` read the entry column. A row covers one
+#' follow-up interval of `period_width` weeks, and it ends earlier where a
+#' confounder changes. So `<v>` holds in every week of its row. The rows of one
+#' interval share `period_id` and `trial_week`.
 #' `$s1b_fill_followup_confounders()` fills a missing `<v>` from the last
-#' observed value of the same person-trial, seeded from the entry column. See
+#' observed value of the same person-trial. See
 #' `vignette("tte-methodology")`, section 1.8.7, for the full rule and
 #' `vignette("tte-nomenclature")` for the trade-off between bias and statistical
 #' power.
+#'
+#' @section Weeks without a record:
+#' With `observed_var` in the design, follow-up stops at the first week in which the
+#' person is not observed. A person of `enrolled_ids` who is not observed at time
+#' zero has no follow-up.
+#'
+#' Without `observed_var`, swereg does not know why a week is absent. Follow-up
+#' goes on to the last record of the person. A week without a record then takes the
+#' last observed value of each confounder, from the recruiting week on. An interval
+#' without any record between time zero and the last record gets a row too. It holds
+#' no outcome and no death, and its treatment is that of the last record before it.
+#' So `tstart` always counts the calendar weeks from time zero.
+#'
+#' `enrolled_ids` can lack `recruit_week_index`. The panel then has no
+#' `.tte_entry__<v>` column, and values are carried forward from the first week of
+#' the enrollment period. Each row then holds the carried value from the start,
+#' because the fill needs that column. The model of a deviation at time zero reads the last value
+#' before time zero, and never a follow-up value. When that value is missing,
+#' `$s4_prepare_for_analysis()` stops if the model is needed, as for each missing
+#' confounder. `$s2_ipw()` and `$table1()` read the first row of the panel then, so
+#' supply `recruit_week_index`.
+#'
+#' A panel that swereg did not enroll keeps its rows as they are. Without the
+#' snapshot columns, each baseline model reads its first row.
+#'
+#' @section Reserved names:
+#' swereg writes these columns, so no column of the study MAY have one of these
+#' names: `isoyearweek` (apart from the ISO week itself), `period_id`,
+#' `enrollment_period_id`, `recruit_week_index`,
+#' `candidate_treatment`, `baseline_tx`, `trial_week`, `tstart`, `tstop` and
+#' `person_weeks`. Every name that starts with `.tte_` is reserved too.
 #'
 #' @inheritSection TTEDesign The interval convention
 #'
@@ -193,6 +227,22 @@ TTEEnrollment <- R6::R6Class(
     #'   when the design declares no `observed_var`, and when the caller
     #'   supplies `enrolled_ids` from the two-pass pipeline.
     landmark_attrition = NULL,
+    #' @field confounders_before_time_zero A data.table or NULL. It holds one row
+    #'   for each enrolled person-trial: the identifier, and each confounder in
+    #'   the last week before time zero. A missing value takes the last observed
+    #'   value from the recruiting week on. The model of a deviation at time zero
+    #'   reads it, and the recruiting week where the value is missing. It is `NULL`
+    #'   on a panel that swereg did not enroll. The model then reads the recruiting
+    #'   week, or the first row without a snapshot.
+    confounders_before_time_zero = NULL,
+    #' @field split_report A data.table or NULL. It has one row for each
+    #'   confounder, and it counts the panel rows at enrollment. `rows_before`
+    #'   is the number of follow-up intervals, and `rows_after` the number of
+    #'   rows after all splits. `rows_split` counts the intervals in which the
+    #'   confounder changes, and `splits` its changes inside an interval. Two
+    #'   confounders that change in the same week share one split, and each counts
+    #'   it. It is `NULL` on a panel that swereg did not enroll.
+    split_report = NULL,
     #' @field fill_summary A data.table or NULL. It holds the table
     #'   [tteenrollment_fill_summary()] returns, which reports what
     #'   `$s1b_fill_followup_confounders()` filled in each confounder column.
@@ -225,8 +275,8 @@ TTEEnrollment <- R6::R6Class(
     #'   writes it for the per-protocol estimand. It holds one row for each
     #'   person-trial with a known arm whose follow-up no other stop ends at
     #'   time zero. Its columns are the identifier, the
-    #'   arm, `enrollment_period_id` when the panel has it, each confounder at
-    #'   the recruiting week, and `deviation_time_zero`. That column is 1 when a deviation stops
+    #'   arm, `enrollment_period_id` when the panel has it, each confounder in
+    #'   the last week before time zero, and `deviation_time_zero`. That column is 1 when a deviation stops
     #'   follow-up at time zero, so the person-trial keeps no row. The
     #'   time-zero censoring model fits on this table. It is `NULL` for the
     #'   intention-to-treat estimand.

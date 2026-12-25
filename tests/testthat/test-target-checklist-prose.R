@@ -282,7 +282,7 @@ test_that("checklist items 6d and 6h describe the three censoring models", {
   )
   expect_match(
     it6h,
-    "a logistic model for a deviation at time zero, conditional on the baseline confounders and the enrollment period.",
+    "a logistic model for a deviation at time zero, conditional on the confounders in the last week before time zero and the enrollment period.",
     fixed = TRUE
   )
   expect_match(

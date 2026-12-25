@@ -245,7 +245,12 @@ test_that("the treatment weights hold the trial and the censoring weights hold c
   )
   expect_match(
     x,
-    "deviation at time zero. The first two models use the covariate values in each follow-up interval, together with the time since time zero and calendar time. The model for deviation at time zero uses the covariate values at the recruiting week and the trial.",
+    "deviation at time zero. Follow-up is divided into intervals. An interval ends early when the value of a covariate differs from the week before. The first two models use the covariate values in each interval, together with the time since time zero and calendar time.",
+    fixed = TRUE
+  )
+  expect_match(
+    x,
+    "The model for deviation at time zero uses the covariate values in the last week before time zero and the trial.",
     fixed = TRUE
   )
 })

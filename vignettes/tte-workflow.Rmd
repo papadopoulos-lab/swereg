@@ -119,7 +119,8 @@ eligibility definition. Its `data_level` field tracks the lifecycle:
   age-range / isoyear / exclusion filters. One row per person per
   ISO week. This is the input to enrollment.
 - **`"trial"`**: the counting-process trial panel, with one row per
-  person per trial per time period. `$enroll()` produces it, and
+  person, trial and follow-up interval. A row ends early where a confounder
+  changes, and a new row starts there. `$enroll()` produces it, and
   `TTEEnrollment$new(..., ratio = )` calls `$enroll()` internally.
   `tstart` / `tstop` columns appear here. This is the form IPW and
   IPCW-PP estimation operates on.

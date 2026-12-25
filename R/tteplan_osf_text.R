@@ -709,7 +709,7 @@ tteplan_osf_text <- function(
     paste0(
       "The ",
       .osf_and(unname(.TTE_ESTIMANDS)),
-      " effects are estimated. Stabilized inverse probability of treatment weights are estimated with a logistic regression of the assigned arm on the covariate values at the recruiting week and the trial. The per-protocol analysis also uses stabilized inverse probability of censoring weights, estimated with three models in each arm, for loss of observation, deviation during follow-up and deviation at time zero. The first two models use the covariate values in each follow-up interval, together with the time since time zero and calendar time. The model for deviation at time zero uses the covariate values at the recruiting week and the trial. The intention-to-treat weight, and the per-protocol product of the treatment and censoring weights, are truncated at the 1st and 99th percentiles."
+      " effects are estimated. Stabilized inverse probability of treatment weights are estimated with a logistic regression of the assigned arm on the covariate values at the recruiting week and the trial. The per-protocol analysis also uses stabilized inverse probability of censoring weights, estimated with three models in each arm, for loss of observation, deviation during follow-up and deviation at time zero. Follow-up is divided into intervals. An interval ends early when the value of a covariate differs from the week before. The first two models use the covariate values in each interval, together with the time since time zero and calendar time. A deviation at the start of a week is therefore modelled with the values up to the week before, and not with values recorded in the same week. The model for deviation at time zero uses the covariate values in the last week before time zero and the trial. The intention-to-treat weight, and the per-protocol product of the treatment and censoring weights, are truncated at the 1st and 99th percentiles."
     ),
     paste0(
       "The outcome model is a weighted quasi-Poisson regression of the outcome on the treatment, the time since time zero and the trial, with a person-time offset. The model includes no confounders, so the exponentiated treatment coefficient is the marginal incidence rate ratio. Standard errors are clustered on the ",
@@ -739,7 +739,7 @@ tteplan_osf_text <- function(
     paste0(
       "Follow-up is split into intervals of ",
       ctx$width,
-      " weeks from time zero. The outcome model and the models for loss of observation and deviation during follow-up include the person-time of each interval as an offset. The treatment model and the model for deviation at time zero are logistic regressions with one observation per person-trial."
+      " weeks from time zero. An interval ends early where a covariate changes. The outcome model and the models for loss of observation and deviation during follow-up include the person-time of each interval as an offset. The treatment model and the model for deviation at time zero are logistic regressions with one observation per person-trial."
     ),
     "Covariates are included in the weight models as main effects, without interactions or splines. Numeric covariates are included as one linear term, binary covariates as one term, and categorical covariates as indicator variables with the first level as the reference. The choice of reference does not change the fitted weights. The categories are listed under 'Code list'.",
     "The time since time zero, the trial and calendar time are each included as a spline, as a factor, or not at all, depending on the number of distinct values, as described in section 1.8.9 of the methods article. Only the treatment model and the model for deviation at time zero have one more rule: if the spline of the trial cannot be fitted, a factor or a linear term replaces it."
@@ -1226,7 +1226,9 @@ tteplan_osf_text <- function(
 .osf_missing <- function(ctx) {
   return(.osf_paragraphs(
     paste0(
-      "A missing covariate value at the recruiting week is replaced by one value drawn at random from the observed values of that covariate (single hot-deck imputation). During follow-up, the last observed covariate value of the person-trial is carried forward. Weeks with a missing treatment value are not used for assignment in the enrollment period, and during follow-up they are handled as described under 'Study design'. The rules are given in section 1.8.7 of the methods article (",
+      "A missing covariate value at the recruiting week is replaced by one value drawn at random from the observed values of that covariate (single hot-deck imputation). A later missing weekly value takes the last observed value of the same ",
+      ctx$one,
+      " from the recruiting week on. Weeks with a missing treatment value are not used for assignment in the enrollment period, and during follow-up they are handled as described under 'Study design'. The rules are given in section 1.8.7 of the methods article (",
       .OSF_METHODS_URL,
       ")."
     ),

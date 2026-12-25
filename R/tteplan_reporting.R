@@ -897,12 +897,15 @@
     # The censoring and outcome time terms come from `.tte_time_term()`.
     # The thresholds below are its thresholds.
     "Each included the most recently updated confounder values and two time terms: the time since time zero, and the calendar period of follow-up. ",
+    "A follow-up interval ended early when a confounder value differed from the week before, and a new one started in that week. ",
+    "A deviation at the start of a week was therefore modelled with the confounder values up to the week before. ",
+    "Values recorded in the week of the deviation were not used, because weekly data do not show which came first. ",
     "In a generalized additive model, a time term was a smooth function when it had 10 or more distinct values in the model's data. ",
     "Otherwise, with 4 or more distinct values it was a natural cubic spline with 3 degrees of freedom. ",
     "With 2 or 3 it was a categorical term, and with one value it was omitted. ",
     "The numerator of each of these two factors came from a second model that included only the time since time zero. ",
     "A numerator covariate must also be in the outcome model, which did not include the calendar period of follow-up. ",
-    "The third factor came from a logistic model for a deviation at time zero, conditional on the baseline confounders and the enrollment period. ",
+    "The third factor came from a logistic model for a deviation at time zero, conditional on the confounders in the last week before time zero and the enrollment period. ",
     "It was fitted on every person-trial of the arm, or of both arms pooled, including those whose deviation at time zero left them no follow-up. ",
     "Its numerator was the proportion of those person-trials that deviated at time zero. ",
     "The deviation model was fitted only on intervals not lost to follow-up. ",
@@ -1049,8 +1052,8 @@
     "Confounders (6g): Baseline confounders were read at the recruiting week, the earliest week of the enrollment period in which the person was eligible and on one of the two protocol arms. ",
     "For computed confounders (e.g., rolling-window indicators), values were derived from the specified source variable over the lookback window preceding trial entry. ",
     "Missing baseline confounder values were singly imputed at trial entry by the plan's impute_fn; the default is a single hot-deck draw from the observed distribution of that confounder. ",
-    "Missing time-updated confounder values were carried forward from the last observed value within each person-trial, seeded from the entry value. ",
-    "A person-trial with no observed value after entry kept its imputed entry value through follow-up. ",
+    "A later missing weekly value was carried forward from the last observed value of the same person, from the recruiting week on. ",
+    "A person-trial kept its imputed entry value until the first week with an observed value. ",
     "The count of filled rows and person-trials was reported per enrollment by tteenrollment_fill_summary(). ",
     # 7h: Analysis
     "Analysis (6h): The analysis followed the two-stage weighting approach described in items 6c and 6f. ",

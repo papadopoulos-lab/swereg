@@ -611,8 +611,9 @@ cd_everything <- function(estimand, cols = character(0), value = 99) {
 }
 
 test_that("a panel column named after any local variable changes no result", {
-  # `kept` was a local name of an earlier version, and it masked an object.
-  cols <- union(cd_masking_names(names(cd_data())), "kept")
+  # `kept` and `by_cols` were local names of earlier versions, and they masked an
+  # object.
+  cols <- union(cd_masking_names(names(cd_data())), c("kept", "by_cols"))
   # The other names that masked an object at one time.
   expect_true(all(
     c(

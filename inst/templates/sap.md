@@ -191,13 +191,13 @@ $$
 
 The weights standardise both arms to the distribution of the confounders and the trial index in the enrolled person-trials, which are all intervention person-trials and the sampled comparator person-trials of each trial. Both estimands are therefore marginal effects in that population, which differs from the population of all eligible persons and from the treated population.
 
-For the per-protocol effect, we also use stabilised inverse probability of censoring weights, estimated separately in each arm. The censoring weight is the product of three factors, one each for loss of observation, deviation during follow-up and deviation at time zero. The model for loss of observation is fitted to the intervals without an outcome or a death. The model for deviation during follow-up is fitted to the intervals without an outcome, a death or loss of observation. Both are discrete-time generalised additive models with a complementary log-log link. For loss of observation or deviation $r$ in interval $j$ of arm $a$, the model is
+For the per-protocol effect, we also use stabilised inverse probability of censoring weights, estimated separately in each arm. The censoring weight is the product of three factors, one each for loss of observation, deviation during follow-up and deviation at time zero. Follow-up is divided into intervals. An interval ends early when the value of a confounder differs from the week before, and a new one starts in that week. The confounders are therefore constant within each interval. A deviation at the start of a week is modelled with their values up to the week before. Values recorded in the week of the deviation itself are not used, because weekly data do not show which came first. The model for loss of observation is fitted to the intervals without an outcome or a death. The model for deviation during follow-up is fitted to the intervals without an outcome, a death or loss of observation. Both are discrete-time generalised additive models with a complementary log-log link. For loss of observation or deviation $r$ in interval $j$ of arm $a$, the model is
 
 $$
 \mathrm{cloglog}\,\Pr(C^{r}_{m,j} = 1 \mid A_m = a) = s^{r}_{a}(u_{m,j}) + g^{r}_{a}(c_{m,j}) + \alpha^{r\top}_{a} L_{m,j} + \log \Delta_{m,j}
 $$
 
-where $u_{m,j}$ is the time since time zero at the start of the interval, $c_{m,j}$ is the calendar period of follow-up, $L_{m,j}$ is the vector of the most recent values of the confounders, and $\Delta_{m,j}$ is the length of the interval in weeks (Danaei et al. 2013). The numerator models include only the time since time zero. Deviation at time zero is modelled with a logistic regression on the confounders at the recruiting week and the trial index. This model is fitted to all person-trials, including those without any follow-up because of a deviation at time zero, and its numerator is the proportion of person-trials that deviate at time zero.
+where $u_{m,j}$ is the time since time zero at the start of the interval, $c_{m,j}$ is the calendar period of follow-up, $L_{m,j}$ is the vector of the values of the confounders in the interval, and $\Delta_{m,j}$ is the length of the interval in weeks (Danaei et al. 2013). The numerator models include only the time since time zero. Deviation at time zero is modelled with a logistic regression on the confounders in the last week before time zero and the trial index. This model is fitted to all person-trials, including those without any follow-up because of a deviation at time zero, and its numerator is the proportion of person-trials that deviate at time zero.
 
 The censoring weight of interval $k$ is
 
@@ -276,7 +276,7 @@ The aim of the analysis is to estimate the effects and their precision. No hypot
 
 ## Missing data
 
-Missing confounder values at the recruiting week are imputed once, with a hot-deck draw from the observed values of that confounder. Missing values during follow-up are carried forward within the person-trial. The confidence intervals do not account for the uncertainty of the imputation. Weeks with missing treatment status are not used for assignment, and during follow-up they are counted as weeks off the assigned treatment. The number of missing values of each confounder at the recruiting week is reported.
+Missing confounder values at the recruiting week are imputed once, with a hot-deck draw from the observed values of that confounder. A later missing weekly value takes the last observed value of the same person from the recruiting week on, before follow-up is divided into intervals. The confidence intervals do not account for the uncertainty of the imputation. Weeks with missing treatment status are not used for assignment, and during follow-up they are counted as weeks off the assigned treatment. The number of missing values of each confounder at the recruiting week is reported.
 
 ## Subgroups
 

@@ -97,7 +97,6 @@
   eligible_col = NULL,
   out_col = "candidate_treatment"
 ) {
-  recruit_isoyearweek <- recruit_week_index <- NULL # nolint
   if (!"isoyearweek" %in% names(data)) {
     stop(
       "`.enrollment_period_baseline_treatment()` needs an `isoyearweek` ",
@@ -116,17 +115,24 @@
   # symbol lookup per group. Neither form reaches GForce, which does not cover
   # any(). On a 2M-row, 500k-group probe the direct form ran 2.3x faster, and
   # the scout path groups a 17M-row skeleton.
-  j <- substitute(
-    list(any(v), min(isoyearweek)),
+  # `i` and `j` read a column of `data` before a local object, so both have a
+  # reserved name.
+  .tte_j <- substitute(
+    list(.tte_treated = any(v), .tte_first_week = min(isoyearweek)),
     list(v = as.name(treatment_col))
   )
-  res <- data[keep, eval(j), by = c(person_id_col, "period_id")]
+  .tte_rows <- which(keep)
+  res <- data[.tte_rows, eval(.tte_j), by = c(person_id_col, "period_id")]
   data.table::setnames(
     res,
-    c("period_id", "V1", "V2"),
-    c("enrollment_period_id", out_col, "recruit_isoyearweek")
+    c("period_id", ".tte_treated"),
+    c("enrollment_period_id", out_col)
   )
-  res[, recruit_week_index := .tte_week_index0(recruit_isoyearweek)]
-  res[, recruit_isoyearweek := NULL]
+  data.table::set(
+    res,
+    j = "recruit_week_index",
+    value = .tte_week_index0(res[[".tte_first_week"]])
+  )
+  data.table::set(res, j = ".tte_first_week", value = NULL)
   return(res[])
 }

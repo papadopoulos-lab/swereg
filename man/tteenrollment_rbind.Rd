@@ -22,6 +22,8 @@ All trials must have the same design and data_level. The combined trial inherits
 \item The design and data_level from the first trial
 \item The intersection of steps_completed from all trials
 \item The union of weight_cols from all trials
+\item \verb{$confounders_before_time_zero} of all trials, row-bound
+\item \verb{$split_report}, added up over the trials
 }
 }
 \examples{

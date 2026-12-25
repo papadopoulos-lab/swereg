@@ -544,6 +544,8 @@ keogh_simulate <- function(seed, n = .KEOGH$n) {
     id = x$id[row],
     trial = x$time[first],
     time = step,
+    own_row = row,
+    next_row = ifelse(n_left[row] > 1L, row + 1L, row),
     A = x$A[first],
     A_t = x$A[row],
     Y = x$Y[row]
@@ -551,58 +553,110 @@ keogh_simulate <- function(seed, n = .KEOGH$n) {
   for (nm in columns) {
     data.table::set(out, j = nm, value = x[[nm]][row])
     data.table::set(out, j = paste0(nm, "_start"), value = x[[nm]][first])
-    # The value at the next visit, or her own when there is none.
-    after <- ifelse(n_left[row] > 1L, row + 1L, row)
-    data.table::set(out, j = paste0(nm, "_next"), value = x[[nm]][after])
   }
+  data.table::setattr(out, "visits", x)
   return(out)
 }
 
-# The enrollment of nested trials. `next_visit = TRUE` puts the confounder of the
-# next visit into each row, and keeps the value of the first visit for the
-# treatment model. The study ends with the time `last_time`, so a late trial ends
-# there by plan, and that end is not a loss. Time 0 is the week 2020-01.
-cmp_nested_trial <- function(
-  long,
-  columns,
-  estimand,
-  follow_up,
-  last_time,
-  next_visit = FALSE
-) {
-  weeks <- cstime::dates_by_isoyearweek$isoyearweek
-  weeks <- weeks[weeks >= "2020-01"]
-  panel <- data.table::data.table(
-    enrollment_person_trial_id = long$pt,
-    person = long$id,
-    enrollment_period_id = long$trial,
-    tstart = long$time,
-    tstop = long$time + 1L,
-    treatment_baseline = long$A == 1L,
-    time_treatment = long$A_t == 1L,
-    event = long$Y,
-    person_weeks = 1L,
-    isoyearweek = weeks[long$trial + long$time + 1L]
+# The enrollment of nested trials, with the rows of swereg. The confounder of a
+# visit is measured before the treatment decision of that visit. So a visit takes
+# .CMP_VISIT_WEEKS = 2 weeks: the first holds the confounder of the visit, and the
+# second that of the next visit, or her own when there is none. A decision, an
+# outcome and a loss fall at the end of the second week. `.tte_collapse_weeks()`
+# cuts the rows, as `enroll()` does.
+#
+# A decision cannot fall inside a visit. The confounder `conf_due` marks the week
+# before a decision, so that the deviation model knows it. A follow-up time of `h`
+# visits is `h * .CMP_VISIT_WEEKS` weeks. The study ends with the visit
+# `last_time`, so a late trial ends there by plan, and that end is not a loss.
+.CMP_VISIT_WEEKS <- 2L
+cmp_nested_trial <- function(long, columns, estimand, follow_up, last_time) {
+  width <- .CMP_VISIT_WEEKS
+  # An even week index opens a period of two weeks.
+  origin <- 6240L
+  conf <- paste0("conf_", columns)
+  n <- nrow(long)
+  row <- rep(seq_len(n), each = width)
+  second <- rep(c(FALSE, TRUE), times = n)
+  # The next visit of the same person-trial. The last visit of a trial that ends
+  # by its follow-up time reads the next visit of the person.
+  after <- ifelse(second, long$next_row[row], long$own_row[row])
+  source <- attr(long, "visits")
+  weeks <- data.table::data.table(
+    pt = long$pt[row],
+    period_id = origin %/% width + long$trial[row] + long$time[row],
+    isoyearweek = cstime::dates_by_isoyearweek$isoyearweek[
+      origin +
+        width * (long$trial[row] + long$time[row]) +
+        second +
+        1L
+    ],
+    enrollment_period_id = long$trial[row],
+    person = long$id[row],
+    treatment_baseline = long$A[row] == 1L,
+    time_treatment = long$A_t[row] == 1L,
+    event = as.integer(second) * long$Y[row],
+    conf_due = second
   )
   for (nm in columns) {
-    use <- if (next_visit) paste0(nm, "_next") else nm
-    data.table::set(panel, j = paste0("conf_", nm), value = long[[use]])
-    if (next_visit) {
-      data.table::set(
-        panel,
-        j = swereg:::.tte_entry_col(paste0("conf_", nm)),
-        value = long[[paste0(nm, "_start")]]
-      )
-    }
+    data.table::set(
+      weeks,
+      j = paste0("conf_", nm),
+      value = source[[nm]][after]
+    )
   }
-  return(.cmp_enrollment(
+  data.table::setkeyv(weeks, c("pt", "period_id", "isoyearweek"))
+  keep <- setdiff(names(weeks), c("pt", "period_id", "event"))
+  rows <- swereg:::.tte_collapse_weeks(
+    weeks,
+    swereg:::.tte_weekly_carry(weeks, "pt", c(conf, "conf_due")),
+    "pt",
+    c(
+      stats::setNames(
+        lapply(keep, function(v) {
+          return(substitute(data.table::first(x), list(x = as.name(v))))
+        }),
+        keep
+      ),
+      list(event = quote(max(event)))
+    ),
+    width
+  )$rows
+  visit <- rows$period_id - origin %/% width - rows$enrollment_period_id
+  panel <- data.table::data.table(
+    enrollment_person_trial_id = rows$.tte_person_id,
+    tstart = as.integer(width * visit + rows$.tte_wk_from),
+    tstop = as.integer(width * visit + rows$.tte_wk_to),
+    person_weeks = rows$.tte_wk_to - rows$.tte_wk_from
+  )
+  for (nm in c(keep, "event")) {
+    data.table::set(panel, j = nm, value = rows[[nm]])
+  }
+  # The treatment model reads the first visit of the trial.
+  first <- match(panel$enrollment_person_trial_id, long$pt)
+  for (nm in columns) {
+    data.table::set(
+      panel,
+      j = swereg:::.tte_entry_col(paste0("conf_", nm)),
+      value = long[[paste0(nm, "_start")]][first]
+    )
+  }
+  data.table::set(
     panel,
-    paste0("conf_", columns),
+    j = swereg:::.tte_entry_col("conf_due"),
+    value = FALSE
+  )
+  trial <- .cmp_enrollment(
+    panel,
+    c(conf, "conf_due"),
     estimand,
-    follow_up,
+    follow_up * width,
     person = "person",
-    last_week = weeks[last_time + 1L]
-  ))
+    last_week = cstime::dates_by_isoyearweek$isoyearweek[
+      origin + width * (last_time + 1L)
+    ]
+  )
+  return(trial)
 }
 
 .keogh_quantities <- function(risk0, risk1) {
@@ -689,7 +743,6 @@ keogh_truth <- function(n = 1e5, batches = 20L, seed = 431L) {
 }
 .KEOGH_POPULATION <- c(
   "swereg" = "pooled",
-  "swereg, confounder of the next visit" = "pooled",
   "TTE" = "pooled",
   "TrialEmulation" = "first",
   "SEQTaRget" = "enrolled"

@@ -27,11 +27,12 @@
 #' Measure the NA run at the start of one person-trial.
 #'
 #' The run counts only the rows an imputed entry value reaches. A person-trial
-#' whose snapshot is observed contributes zero.
+#' with a value observed before time zero contributes zero.
 #'
 #' @param x The plain confounder values of one person-trial, ordered by
 #'   `tstart_var` and then `tstop_var`.
-#' @param s The entry-window snapshot values of the same person-trial.
+#' @param s The seed values of the same person-trial, from
+#'   `.tte_carry_seed()`.
 #' @return One integer.
 #' @noRd
 .tte_fill_leading_na_run <- function(x, s) {
@@ -73,9 +74,13 @@
 #' fills each plain confounder column of a trial panel. It carries the last
 #' observed value forward within each person-trial.
 #'
-#' The carry starts from the entry-window snapshot, so the first row of a
-#' person-trial is never left `NA`. `$s1_impute_confounders()` supplies that
-#' snapshot value for a person-trial with no observed value before follow-up.
+#' The carry starts from the last value observed from the recruiting week up to
+#' the week before time zero, `trial$confounders_before_time_zero`. A
+#' person-trial without one starts from the entry-window snapshot, which
+#' `$s1_impute_confounders()` then supplies.
+#'
+#' `$enroll()` starts a new row where the last observed weekly value changes. A
+#' row that is `NA` therefore takes the value that holds in each of its weeks.
 #'
 #' The function reads `trial$design` for every column name. It fills only the
 #' confounders that carry a `.tte_entry__` snapshot column. A panel with no
@@ -87,7 +92,7 @@
 #' second token and changes no value.
 #'
 #' The function stops when a filled row would still hold `NA`. That happens
-#' when the snapshot is `NA` and no earlier row of the same person-trial holds
+#' when that starting value is `NA` and no earlier row of the same person-trial holds
 #' a value.
 #'
 #' @param trial A [TTEEnrollment] object at trial level.
@@ -131,17 +136,17 @@ tteenrollment_fill_followup_confounders <- function(trial) {
 
   for (v in vars) {
     x <- d[[v]]
-    s <- d[[.tte_entry_col(v)]]
+    s <- .tte_carry_seed(trial, v)
 
     # Carry a row index, not a value, so the fill is type agnostic. Index 0
-    # means "take the entry-window snapshot", and it seeds every person-trial.
+    # means "take the seed": the value of the last week before time zero, and
+    # the entry-window snapshot when no value was observed by then.
     idx <- seq_along(x)
     idx[is.na(x)] <- NA_integer_
-    carry <- data.table::data.table(pos = idx)
-    carry[, (id_var) := d[[id_var]]]
+    carry <- data.table::data.table(pos = idx, trial = d[[id_var]])
     carry[,
       pos_locf := data.table::nafill(c(0L, pos), type = "locf")[-1L],
-      by = c(id_var)
+      by = "trial"
     ]
     src <- carry$pos_locf
 
@@ -205,8 +210,9 @@ TTEEnrollment$set(
 #'   \item{`trials_na_n`}{Person-trials with at least one `NA` plain value.}
 #'   \item{`trials_entry_na_n`}{Person-trials whose snapshot value is `NA`.}
 #'   \item{`rows_leading_na_in_entry_na_trials_n`}{Rows the imputed snapshot
-#'     value reaches. Within each person-trial whose snapshot is `NA`, it is
-#'     the length of the `NA` run at the start of that person-trial.}
+#'     value reaches: the length of the `NA` run at the start of each
+#'     person-trial with no value observed from the recruiting week up to time
+#'     zero.}
 #'   \item{`key_digest`}{A digest of the ordered `id_var`, `tstart_var` and
 #'     `tstop_var` columns. It is the same string on every row.}
 #' }
@@ -237,7 +243,11 @@ tteenrollment_fill_aggregates <- function(trial) {
   design <- trial$design
   d <- trial$data
 
-  ord <- order(d[[design$id_var]], d[[design$tstart_var]], d[[design$tstop_var]])
+  ord <- order(
+    d[[design$id_var]],
+    d[[design$tstart_var]],
+    d[[design$tstop_var]]
+  )
   id <- d[[design$id_var]][ord]
   key_digest <- digest::digest(list(
     id,
@@ -251,7 +261,8 @@ tteenrollment_fill_aggregates <- function(trial) {
   one <- function(v) {
     x <- d[[v]][ord]
     s <- d[[.tte_entry_col(v)]][ord]
-    runs <- data.table::data.table(id = id, x = x, s = s)[,
+    seed <- .tte_carry_seed(trial, v)[ord]
+    runs <- data.table::data.table(id = id, x = x, s = seed)[,
       list(n = .tte_fill_leading_na_run(x, s)),
       by = "id"
     ]
@@ -363,10 +374,13 @@ tteenrollment_fill_summary <- function(raw, imp) {
   if (!setequal(raw$confounder, imp$confounder)) {
     stop(
       "`raw` and `imp` cover different confounder sets: ",
-      paste(sort(union(
-        setdiff(raw$confounder, imp$confounder),
-        setdiff(imp$confounder, raw$confounder)
-      )), collapse = ", "),
+      paste(
+        sort(union(
+          setdiff(raw$confounder, imp$confounder),
+          setdiff(imp$confounder, raw$confounder)
+        )),
+        collapse = ", "
+      ),
       ".",
       call. = FALSE
     )

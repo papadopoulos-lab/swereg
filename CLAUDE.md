@@ -442,7 +442,7 @@ the real reader and compiler.
 Each class is defined in one file and extended with `Class$set()` in siblings.
 
 - **TTEDesign** (`R/r6_ttedesign.R`): holds `confounder_vars`, `time_treatment_var`, `eligible_var`
-- **TTEEnrollment** (`R/r6_tteenrollment.R`): data plus design, lifecycle stages `pre_enrollment` -> `enrolled` -> `analysis_ready`. Five public methods carry step-number prefixes: `$s1_impute_confounders()`, `$s2_ipw()` and `$s3_truncate_weights()` in `R/r6_tteenrollment_weighting.R`, `$s1b_fill_followup_confounders()` in `R/tteenrollment_fill.R`, and `$s4_prepare_for_analysis()` in `R/r6_tteenrollment.R`. `$s4_prepare_for_analysis()` calls the private `s5_prepare_outcome()` and, for the per-protocol estimand, the private `s6_ipcw_pp()`
+- **TTEEnrollment** (`R/r6_tteenrollment.R`): data plus design, lifecycle stages `pre_enrollment` -> `enrolled` -> `analysis_ready`. Five public methods carry step-number prefixes: `$s1_impute_confounders()`, `$s2_ipw()` and `$s3_truncate_weights()` in `R/r6_tteenrollment_weighting.R`, `$s1b_fill_followup_confounders()` in `R/tteenrollment_fill.R`, and `$s4_prepare_for_analysis()` in `R/r6_tteenrollment.R`. `$s4_prepare_for_analysis()` calls the private `s5_prepare_outcome()` and, for the per-protocol estimand, the private `s6_ipcw_pp()`. A panel row ends where a confounder changes (`R/tte_split_rows.R`), so one follow-up interval can have several rows. They share `period_id`, and code MUST NOT assume one row per interval
 - **TTEPlan** (`R/r6_tteplan.R`): ETT grid. The three pipeline methods `$s1_generate_enrollments_and_ipw()`, `$s2_generate_analysis_files_and_ipcw_pp()` and `$s3_analyze()` live in `R/r6_tteplan_pipeline.R`
 
 ## Production workflow pattern
@@ -766,7 +766,7 @@ edit, with no error.
 | `.REGISTRY_STUDY_SCHEMA_VERSION` | `7L` | `R/r6_registrystudy.R` |
 | `.SKELETON_SCHEMA_VERSION` | `1L` | `R/r6_skeleton.R` |
 | `.TTE_DESIGN_SCHEMA_VERSION` | `3L` | `R/r6_tteenrollment.R` |
-| `.TTE_ENROLLMENT_SCHEMA_VERSION` | `9L` | `R/r6_tteenrollment.R` |
+| `.TTE_ENROLLMENT_SCHEMA_VERSION` | `10L` | `R/r6_tteenrollment.R` |
 | `.TTE_PLAN_SCHEMA_VERSION` | `6L` | `R/r6_tteplan.R` |
 
 Bump only the constant whose stored shape or meaning changed. The study version and the

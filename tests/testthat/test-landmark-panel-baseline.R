@@ -56,8 +56,9 @@ skip_if_not_installed("cstime")
 # the enrollment period, so only enrollment period 0 recruits anybody and every
 # person-trial in the fixture is a trial of enrollment period 0.
 #
-# `age` rises by `age_step` every week, so the enrollment period start, the
-# recruiting week and the first follow-up interval are three different values.
+# `age` rises by `age_step` every week up to time zero, so the enrollment period
+# start, the recruiting week and the first follow-up interval are three different
+# values. During follow-up it rises once per interval, so no row is split.
 .lpb_person <- function(
   id,
   weeks,
@@ -78,7 +79,13 @@ skip_if_not_installed("cstime")
     exposed = exposed,
     eligible = w >= elig_from & w <= .lpb_pw,
     died = FALSE,
-    age = age_base + age_step * (w - 1L)
+    age = age_base +
+      age_step *
+        data.table::fifelse(
+          w <= .lpb_pw,
+          w - 1L,
+          .lpb_pw * ((w - 1L) %/% .lpb_pw)
+        )
   )
 }
 
@@ -178,7 +185,7 @@ test_that("the entry covariate is read at the recruiting week", {
   d <- .lpb_three_instant_data(weeks)
 
   # The three instants, stated as the fixture builds them. `age` starts at 100
-  # in week 1 and rises by one each week.
+  # in week 1 and rises by one each week up to time zero.
   age_at_period_start <- 100L # fixture week 1
   age_at_recruiting_week <- 102L # fixture week 3, LATE's first eligible week
   age_at_first_interval <- 104L # fixture week 5, the first follow-up interval

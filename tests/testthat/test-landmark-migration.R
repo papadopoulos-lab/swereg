@@ -95,7 +95,7 @@ test_that("a version-2 object is refused, not reinterpreted", {
   # the plan to 5. The enrollment-period outcome check moved the enrollment
   # to 8, and the period term of the weight models moved it to 9.
   expect_identical(swereg:::.TTE_DESIGN_SCHEMA_VERSION, 3L)
-  expect_identical(swereg:::.TTE_ENROLLMENT_SCHEMA_VERSION, 9L)
+  expect_identical(swereg:::.TTE_ENROLLMENT_SCHEMA_VERSION, 10L)
   expect_identical(swereg:::.TTE_PLAN_SCHEMA_VERSION, 6L)
 
   # --- TTEDesign ---
@@ -118,7 +118,7 @@ test_that("a version-2 object is refused, not reinterpreted", {
   # landmark move. It refuses more than the 26.9.0 boundary did: it also
   # refuses every schema up to 8. The message names the required version and
   # the remedy instead.
-  expect_error(qs2_read(enrollment_path), "requires version 9")
+  expect_error(qs2_read(enrollment_path), "requires version 10")
   expect_error(qs2_read(enrollment_path), "[Rr]e-run s1")
 
   # --- TTEPlan ---

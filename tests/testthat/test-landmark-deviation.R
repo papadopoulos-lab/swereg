@@ -78,7 +78,8 @@ skip_if_not_installed("cstime")
     eligible = seq_len(n) <= .ld_pw,
     died = FALSE,
     on_tx = on_tx,
-    age = 50 + seq_len(n)
+    # Constant from time zero on, so no row is split.
+    age = 50 + pmin(seq_len(n), .ld_pw + 1L)
   )
   d[!(fu %in% absent_fu)]
 }

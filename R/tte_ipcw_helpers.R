@@ -483,13 +483,27 @@
 #'   `.deviation_clip`, and the rows after the stop are still present.
 #' @param design The [TTEDesign].
 #' @param estimand `"pp"` or `"itt"`.
+#' @param before_zero The confounders of each person-trial in the last week
+#'   before time zero, from `.tte_before_time_zero()`. `NULL` for a panel that
+#'   `enroll()` did not build. The record then holds the values of the
+#'   recruiting week, or without a snapshot those of the first row of the panel.
+#'   With the table, a value that is missing there takes the value of the
+#'   recruiting week when the panel has the snapshot. It stays missing without
+#'   the snapshot. It never comes from a follow-up row. The model leaves out a person-trial
+#'   with a missing confounder, and s4 stops because it cannot predict for it.
 #' @return `NULL` for `"itt"`. Otherwise a data.table with the identifier, the
-#'   arm, `enrollment_period_id` when the panel has it, each confounder at the
-#'   recruiting week under its design name, and `deviation_time_zero`. That
+#'   arm, `enrollment_period_id` when the panel has it, each confounder in the
+#'   last week before time zero under its design name, and
+#'   `deviation_time_zero`. That
 #'   column is 1 when the deviation stops follow-up
 #'   at time zero, and 0 otherwise.
 #' @noRd
-.tte_time_zero_record <- function(data, design, estimand) {
+.tte_time_zero_record <- function(
+  data,
+  design,
+  estimand,
+  before_zero = NULL
+) {
   if (!identical(estimand, "pp")) {
     return(NULL)
   }
@@ -521,6 +535,25 @@
     design$confounder_vars,
     keep_cols = c(id_var, treatment_var, "enrollment_period_id")
   )
+  for (v in intersect(design$confounder_vars, names(tz))) {
+    entry <- tz[[v]]
+    # Without the snapshot, `.tte_entry_view()` gives the value of the first
+    # follow-up row. The decision at time zero comes before it.
+    if (!is.null(before_zero) && !.tte_entry_col(v) %in% names(base)) {
+      entry <- entry[rep(NA_integer_, length(entry))]
+    }
+    data.table::set(
+      tz,
+      j = v,
+      value = .tte_prefer_before_zero(
+        entry,
+        tz[[id_var]],
+        before_zero,
+        id_var,
+        v
+      )
+    )
+  }
   data.table::set(
     tz,
     j = "deviation_time_zero",
@@ -889,8 +922,8 @@
 
 #' Fit the time-zero deviation model of one stratum.
 #'
-#' A logistic model of `deviation_time_zero` on the confounders at the
-#' recruiting week and the period term of `.tte_baseline_period_term()`. It is
+#' A logistic model of `deviation_time_zero` on the confounders of the last week
+#' before time zero and the period term of `.tte_baseline_period_term()`. It is
 #' fitted on every person-trial of the stratum in the time-zero record. The
 #' numerator is the marginal proportion of the stratum,
 #' which is the fitted value of the intercept-only logistic model.

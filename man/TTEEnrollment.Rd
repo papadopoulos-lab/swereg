@@ -51,12 +51,50 @@ period of the follow-up interval.
 
 Each confounder reaches the panel twice. The \verb{.tte_entry__<v>} column holds
 its value at the recruiting week, and \verb{<v>} holds the time-updated value of
-the follow-up interval. \verb{$s2_ipw()} and \verb{$table1()} read the entry column.
+the row. \verb{$s2_ipw()} and \verb{$table1()} read the entry column. A row covers one
+follow-up interval of \code{period_width} weeks, and it ends earlier where a
+confounder changes. So \verb{<v>} holds in every week of its row. The rows of one
+interval share \code{period_id} and \code{trial_week}.
 \verb{$s1b_fill_followup_confounders()} fills a missing \verb{<v>} from the last
-observed value of the same person-trial, seeded from the entry column. See
+observed value of the same person-trial. See
 \code{vignette("tte-methodology")}, section 1.8.7, for the full rule and
 \code{vignette("tte-nomenclature")} for the trade-off between bias and statistical
 power.
+}
+
+\section{Weeks without a record}{
+
+With \code{observed_var} in the design, follow-up stops at the first week in which the
+person is not observed. A person of \code{enrolled_ids} who is not observed at time
+zero has no follow-up.
+
+Without \code{observed_var}, swereg does not know why a week is absent. Follow-up
+goes on to the last record of the person. A week without a record then takes the
+last observed value of each confounder, from the recruiting week on. An interval
+without any record between time zero and the last record gets a row too. It holds
+no outcome and no death, and its treatment is that of the last record before it.
+So \code{tstart} always counts the calendar weeks from time zero.
+
+\code{enrolled_ids} can lack \code{recruit_week_index}. The panel then has no
+\verb{.tte_entry__<v>} column, and values are carried forward from the first week of
+the enrollment period. Each row then holds the carried value from the start,
+because the fill needs that column. The model of a deviation at time zero reads the last value
+before time zero, and never a follow-up value. When that value is missing,
+\verb{$s4_prepare_for_analysis()} stops if the model is needed, as for each missing
+confounder. \verb{$s2_ipw()} and \verb{$table1()} read the first row of the panel then, so
+supply \code{recruit_week_index}.
+
+A panel that swereg did not enroll keeps its rows as they are. Without the
+snapshot columns, each baseline model reads its first row.
+}
+
+\section{Reserved names}{
+
+swereg writes these columns, so no column of the study MAY have one of these
+names: \code{isoyearweek} (apart from the ISO week itself), \code{period_id},
+\code{enrollment_period_id}, \code{recruit_week_index},
+\code{candidate_treatment}, \code{baseline_tx}, \code{trial_week}, \code{tstart}, \code{tstop} and
+\code{person_weeks}. Every name that starts with \code{.tte_} is reserved too.
 }
 
 \section{Methods}{
@@ -190,6 +228,22 @@ there. It stays \code{NULL}
 when the design declares no \code{observed_var}, and when the caller
 supplies \code{enrolled_ids} from the two-pass pipeline.}
 
+    \item{\code{confounders_before_time_zero}}{A data.table or NULL. It holds one row
+for each enrolled person-trial: the identifier, and each confounder in
+the last week before time zero. A missing value takes the last observed
+value from the recruiting week on. The model of a deviation at time zero
+reads it, and the recruiting week where the value is missing. It is \code{NULL}
+on a panel that swereg did not enroll. The model then reads the recruiting
+week, or the first row without a snapshot.}
+
+    \item{\code{split_report}}{A data.table or NULL. It has one row for each
+confounder, and it counts the panel rows at enrollment. \code{rows_before}
+is the number of follow-up intervals, and \code{rows_after} the number of
+rows after all splits. \code{rows_split} counts the intervals in which the
+confounder changes, and \code{splits} its changes inside an interval. Two
+confounders that change in the same week share one split, and each counts
+it. It is \code{NULL} on a panel that swereg did not enroll.}
+
     \item{\code{fill_summary}}{A data.table or NULL. It holds the table
 \code{\link[=tteenrollment_fill_summary]{tteenrollment_fill_summary()}} returns, which reports what
 \verb{$s1b_fill_followup_confounders()} filled in each confounder column.
@@ -222,8 +276,8 @@ two formulas. A cause that fits no model is
 writes it for the per-protocol estimand. It holds one row for each
 person-trial with a known arm whose follow-up no other stop ends at
 time zero. Its columns are the identifier, the
-arm, \code{enrollment_period_id} when the panel has it, each confounder at
-the recruiting week, and \code{deviation_time_zero}. That column is 1 when a deviation stops
+arm, \code{enrollment_period_id} when the panel has it, each confounder in
+the last week before time zero, and \code{deviation_time_zero}. That column is 1 when a deviation stops
 follow-up at time zero, so the person-trial keeps no row. The
 time-zero censoring model fits on this table. It is \code{NULL} for the
 intention-to-treat estimand.}
@@ -309,7 +363,7 @@ class version. It stops when the object carries an older schema.
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    \code{.TTE_ENROLLMENT_SCHEMA_VERSION} is \code{9L}. It rises when a
+    \code{.TTE_ENROLLMENT_SCHEMA_VERSION} is \code{10L}. It rises when a
 stored field changes meaning, or when a reader needs a new field.
 Schema 4 stores the fill summary in \code{fill_summary} and the
 propensity-model diagnostics in \code{ps_fit}. Schema 5 names the panel
@@ -319,7 +373,9 @@ schema 8, an outcome excludes a candidate person-trial only when it
 falls inside the enrollment period. In schema 9, the treatment model and the
 time-zero deviation model hold a term for the enrollment period, and
 \code{weeks_to_death} holds the week of death when the design names \code{death_var}.
-\code{\link[=qs2_read]{qs2_read()}} refuses every enrollment below schema 9 before this check
+In schema 10, a row ends where a confounder changes, and the time-zero
+deviation model reads \code{confounders_before_time_zero}.
+\code{\link[=qs2_read]{qs2_read()}} refuses every enrollment below schema 10 before this check
 runs. The check refuses the same objects.
   }
   \subsection{Returns}{
@@ -1040,8 +1096,8 @@ events of a row.
 rows without an outcome or a competing death that were not lost. A
 person who is not observed cannot be seen to deviate.
 \item \code{ipcw_pp_time_zero} comes from a logistic model of a deviation
-at time zero on the confounders at the recruiting week and the
-enrollment period. It is fitted
+at time zero on the confounders in the last week before time zero and
+the enrollment period. It is fitted
 on every person-trial in \verb{$time_zero_deviation}, including those
 that keep no row.
 }

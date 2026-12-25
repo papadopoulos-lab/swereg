@@ -73,8 +73,8 @@ utils::globalVariables(c(
 #'     rows without an outcome or a competing death that were not lost. A
 #'     person who is not observed cannot be seen to deviate.
 #'   \item `ipcw_pp_time_zero` comes from a logistic model of a deviation
-#'     at time zero on the confounders at the recruiting week and the
-#'     enrollment period. It is fitted
+#'     at time zero on the confounders in the last week before time zero and
+#'     the enrollment period. It is fitted
 #'     on every person-trial in `$time_zero_deviation`, including those
 #'     that keep no row.
 #' }
@@ -269,7 +269,12 @@ TTEEnrollment$set(
 
     # A person-trial that deviates at time zero keeps no row after the
     # filter below. `s6_ipcw_pp()` fits its time-zero model on this record.
-    self$time_zero_deviation <- .tte_time_zero_record(data, design, estimand)
+    self$time_zero_deviation <- .tte_time_zero_record(
+      data,
+      design,
+      estimand,
+      self$confounders_before_time_zero
+    )
 
     # censor_week
     data[,
@@ -419,19 +424,12 @@ TTEEnrollment$set(
       value = as.integer(data[[exact_event_col]])
     )
   } else {
-    id_var <- design$id_var
-    data[,
-      weeks_to_event := {
-        event_rows <- which(.SD[[1L]] == 1)
-        if (length(event_rows) > 0) {
-          min(.SD[[2L]][event_rows])
-        } else {
-          NA_integer_
-        }
-      },
-      by = c(id_var),
-      .SDcols = c(outcome, design$tstop_var)
-    ]
+    # The interval can hold several rows, and its stop is that of the last one.
+    data.table::set(
+      data,
+      j = "weeks_to_event",
+      value = .tte_first_interval_stop(data, design, data[[outcome]])
+    )
   }
   return(data)
 }
@@ -440,7 +438,6 @@ TTEEnrollment$set(
 # person-trial. It is NA for every person-trial when the design names no
 # `death_var`, because no death is then known.
 .tte_s5_weeks_to_death <- function(data, design) {
-  tt_id <- tt_stop <- NULL # nolint
   death_col <- design$death_var
   if (is.null(death_col)) {
     data.table::set(data, j = "weeks_to_death", value = NA_integer_)
@@ -460,22 +457,34 @@ TTEEnrollment$set(
   }
   # A panel without the weekly boundary. The death takes the stop of its
   # follow-up interval, as `.tte_s5_weeks_to_event()` places the outcome.
-  ids <- data[[design$id_var]]
-  died <- which(data[[death_col]] == 1)
-  if (length(died) == 0L) {
-    data.table::set(data, j = "weeks_to_death", value = NA_integer_)
-    return(data)
-  }
-  first <- data.table::data.table(
-    tt_id = ids[died],
-    tt_stop = data[[design$tstop_var]][died]
-  )[, list(tt_stop = min(tt_stop)), by = tt_id]
   data.table::set(
     data,
     j = "weeks_to_death",
-    value = as.integer(first$tt_stop[match(ids, first$tt_id)])
+    value = as.integer(.tte_first_interval_stop(
+      data,
+      design,
+      data[[death_col]]
+    ))
   )
   return(data)
+}
+
+# The stop of the first follow-up interval in which `mark` is 1, for each row of
+# `data`. It is NA for a person-trial without such an interval.
+.tte_first_interval_stop <- function(data, design, mark) {
+  tt_id <- tt_stop <- NULL # nolint
+  ids <- data[[design$id_var]]
+  stop_week <- data[[design$tstop_var]]
+  marked <- which(mark == 1)
+  if (length(marked) == 0L) {
+    return(rep(NA_integer_, nrow(data)))
+  }
+  last <- .tte_interval_last_row(data, design)
+  first <- data.table::data.table(
+    tt_id = ids[marked],
+    tt_stop = stop_week[last[marked]]
+  )[, list(tt_stop = min(tt_stop)), by = tt_id]
+  return(first$tt_stop[match(ids, first$tt_id)])
 }
 
 # The column `weeks_to_protocol_deviation`. It is NA for the
@@ -503,9 +512,12 @@ TTEEnrollment$set(
       # `.tte_deviation_boundary()`
       # exists. It stays here for a caller who hands in trial data
       # directly. It stops at the start of the first discordant interval,
-      # the left edge, as the weekly read does.
+      # the left edge, as the weekly read does. An interval of several rows is
+      # discordant when its last row is.
       assigned <- data[[design$treatment_var]]
-      current <- data[[design$time_treatment_var]]
+      current <- data[[design$time_treatment_var]][
+        .tte_interval_last_row(data, design)
+      ]
       data.table::set(
         data,
         j = ".protocol_deviated",

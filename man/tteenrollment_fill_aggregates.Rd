@@ -19,8 +19,9 @@ A data.table of class \code{tteenrollment_fill_aggregates}, with columns:
 \item{\code{trials_na_n}}{Person-trials with at least one \code{NA} plain value.}
 \item{\code{trials_entry_na_n}}{Person-trials whose snapshot value is \code{NA}.}
 \item{\code{rows_leading_na_in_entry_na_trials_n}}{Rows the imputed snapshot
-value reaches. Within each person-trial whose snapshot is \code{NA}, it is
-the length of the \code{NA} run at the start of that person-trial.}
+value reaches: the length of the \code{NA} run at the start of each
+person-trial with no value observed from the recruiting week up to time
+zero.}
 \item{\code{key_digest}}{A digest of the ordered \code{id_var}, \code{tstart_var} and
 \code{tstop_var} columns. It is the same string on every row.}
 }

@@ -13,6 +13,11 @@
 # period, so a stored panel below schema 9 holds weights of another model. It
 # also has no `weeks_to_death`, so it cannot tell a death from loss.
 #
+# TTEEnrollment schema 9 becomes 10 because the rows changed. A row now ends
+# where a confounder changes. A row of a stored panel below schema 10 holds the
+# confounders of the first week of its interval, and the panel has no
+# `confounders_before_time_zero`.
+#
 # swereg does not migrate an older object. A deserialised R6 object keeps the
 # method bodies it was saved with, and its panel keeps the old column names.
 # An old body on a migrated panel, and a current helper on an old panel, both

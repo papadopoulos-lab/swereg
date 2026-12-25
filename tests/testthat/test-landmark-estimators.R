@@ -395,7 +395,8 @@ test_that("survival carries forward between event boundaries", {
     eligible = seq_len(n) <= .le_pw,
     died = fu %in% event_fu,
     on_tx = rep(arm, n),
-    age = 50 + seq_len(n)
+    # Constant from time zero on, so no row is split.
+    age = 50 + pmin(seq_len(n), .le_pw + 1L)
   )
   # A deleted week is an unobserved week under the `row_presence` sentinel.
   d[!(fu %in% absent_fu)]

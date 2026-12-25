@@ -4,8 +4,9 @@
 # 26.10.18 still wrote schema 3, so the break is not the 26.10.17 field
 # addition. `.TTE_ENROLLMENT_SCHEMA_VERSION` is 4L from 26.10.19, 5L from
 # 26.15.0, 6L from the `period_id` rename, 7L from the rare-condition rule,
-# 8L since the outcome check covers the enrollment period only, and 9L since
-# the baseline weight models hold the period term.
+# 8L since the outcome check covers the enrollment period only, 9L since
+# the baseline weight models hold the period term, and 10L since a row ends
+# where a confounder changes.
 # `qs2_read()` refuses every
 # lower number before any method of the object runs. The message must
 # therefore say which schema the object holds, and must send the reader to
@@ -78,7 +79,7 @@ test_that("a schema-3 TTEEnrollment is refused at load", {
   qs2::qs_save(.esr_downgrade(.esr_enrollment(), 3L), path)
 
   expect_error(qs2_read(path), "schema version 3")
-  expect_error(qs2_read(path), "requires version 9")
+  expect_error(qs2_read(path), "requires version 10")
 
   # A warning is not enough. The caller must get no object at all, because an
   # object that loads is an object whose `fill_summary` reads NULL.

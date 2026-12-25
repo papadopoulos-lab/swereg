@@ -68,7 +68,7 @@
 #' is `FALSE` when no confounder has one. A partial set stops the run, because
 #' baseline adjustment MUST read every confounder at the same instant.
 #'
-#' A panel with no snapshot reads the collapsed value of the follow-up interval.
+#' A panel with no snapshot reads the plain confounder of its first row.
 #' Two panels reach that state: one whose builder wrote no snapshot columns,
 #' and one whose entry rows carried no `recruit_week_index`.
 #'

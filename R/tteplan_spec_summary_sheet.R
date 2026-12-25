@@ -734,6 +734,8 @@
     "Per-protocol censoring weights:",
     paste(
       "Three models in each arm.",
+      "An interval ends early where a confounder changes, so a deviation is",
+      "modelled with the confounders up to the week before it.",
       "Loss: fitted on the intervals without an outcome or a competing death.",
       "Deviation: fitted on those intervals that were not lost.",
       "Deviation at time zero: a logistic model fitted on every person-trial,",

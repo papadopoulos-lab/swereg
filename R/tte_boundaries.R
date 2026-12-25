@@ -376,7 +376,7 @@
 #'
 #' The boundary is the first absent week after time zero, counted from time
 #' zero. It is an exclusive stop. See the interval convention section of
-#' [TTEDesign].
+#' [TTEDesign]. It is 0 for a person who is not observed at time zero.
 #'
 #' A gap is loss of observation, and it stops follow-up under both estimands.
 #' This function reads it without the treatment variable, so an ITT design
@@ -420,6 +420,25 @@
     query_pid = entry_dt[[".tte_person_id"]],
     query_week = lm_week
   )
+
+  # The function above finds a gap that opens at time zero or later. An absence can
+  # start earlier and hold time zero too. A person who is not observed at time zero
+  # has no follow-up. s1 and the direct draw enroll no such person, but ids from
+  # elsewhere can name one.
+  zero_rows <- which(keep & week_index %in% lm_week)
+  at_zero <- data.table::data.table(
+    gz_person = data_enrolled[[person_id_col]][zero_rows],
+    gz_week = week_index[zero_rows]
+  )[
+    data.table::data.table(
+      gz_person = entry_dt[[".tte_person_id"]],
+      gz_week = lm_week
+    ),
+    on = c("gz_person", "gz_week"),
+    which = TRUE,
+    mult = "first"
+  ]
+  gap_week[is.na(at_zero)] <- lm_week[is.na(at_zero)]
 
   # The same cut as `.tte_deviation_boundary()`.
   weeks <- gap_week - lm_week

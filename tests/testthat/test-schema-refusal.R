@@ -114,7 +114,7 @@ test_that("qs2_read() refuses a schema-5 enrollment and a schema-4 plan", {
   expect_true(grepl(enrollment_path, msg, fixed = TRUE))
   expect_true(grepl(.srf_rebuild, msg, fixed = TRUE))
   expect_true(grepl("TTEEnrollment at schema version 5", msg, fixed = TRUE))
-  expect_true(grepl("requires version 9", msg, fixed = TRUE))
+  expect_true(grepl("requires version 10", msg, fixed = TRUE))
   expect_false(grepl(.srf_old_body, msg, fixed = TRUE))
 
   msg <- plan_msg
@@ -136,7 +136,7 @@ test_that("qs2_read() reads an enrollment and a plan at the current schema", {
 
   en <- qs2_read(enrollment_path)
   expect_s3_class(en, "TTEEnrollment")
-  expect_identical(swereg:::.tte_stored_schema(en), 9L)
+  expect_identical(swereg:::.tte_stored_schema(en), 10L)
   expect_true(all(c("period_id", "enrollment_period_id") %in% names(en$data)))
 
   plan <- qs2_read(plan_path)

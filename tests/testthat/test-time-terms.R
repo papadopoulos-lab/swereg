@@ -179,7 +179,10 @@ test_that("the fixture has six trials, both arms in each, and a clipped event ro
   # An event row that stops before the end of its follow-up interval.
   expect_true(any(d$event == 1L & d$person_weeks < .tt_pw))
   # `period_id`, `enrollment_period_id` and `tstart` are three distinct axes.
-  expect_true(all(d$period_id == d$enrollment_period_id + d$tstart / .tt_pw + 1L))
+  # `age` rises every week, so the rows of one interval start at several weeks.
+  expect_true(all(
+    d$period_id == d$enrollment_period_id + d$tstart %/% .tt_pw + 1L
+  ))
 })
 
 

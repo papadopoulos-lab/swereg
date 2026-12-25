@@ -92,13 +92,18 @@ test_that("the generated 6g paragraph describes carry-forward through follow-up"
   expect_false(is.na(g))
 
   # The invariant: entry imputation by the plan's impute_fn, hot-deck by
-  # default, then carry-forward seeded from the entry value, then the reported
+  # default, then carry-forward from the recruiting week on, then the reported
   # counts.
   expect_match(g, "singly imputed at trial entry", fixed = TRUE)
   expect_match(g, "impute_fn", fixed = TRUE)
   expect_match(g, "hot-deck draw", fixed = TRUE)
   expect_match(g, "carried forward", fixed = TRUE)
-  expect_match(g, "seeded from the entry value", fixed = TRUE)
+  expect_match(g, "from the recruiting week on", fixed = TRUE)
+  expect_match(
+    g,
+    "kept its imputed entry value until the first week with an observed value",
+    fixed = TRUE
+  )
   expect_match(g, "tteenrollment_fill_summary()", fixed = TRUE)
 
   # The 26.10.16 sentence. It described one draw per person-trial and no

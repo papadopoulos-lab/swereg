@@ -18,9 +18,13 @@ fills each plain confounder column of a trial panel. It carries the last
 observed value forward within each person-trial.
 }
 \details{
-The carry starts from the entry-window snapshot, so the first row of a
-person-trial is never left \code{NA}. \verb{$s1_impute_confounders()} supplies that
-snapshot value for a person-trial with no observed value before follow-up.
+The carry starts from the last value observed from the recruiting week up to
+the week before time zero, \code{trial$confounders_before_time_zero}. A
+person-trial without one starts from the entry-window snapshot, which
+\verb{$s1_impute_confounders()} then supplies.
+
+\verb{$enroll()} starts a new row where the last observed weekly value changes. A
+row that is \code{NA} therefore takes the value that holds in each of its weeks.
 
 The function reads \code{trial$design} for every column name. It fills only the
 confounders that carry a \code{.tte_entry__} snapshot column. A panel with no
@@ -32,7 +36,7 @@ The function sorts \code{trial$data} by \code{id_var}, then \code{tstart_var}, t
 second token and changes no value.
 
 The function stops when a filled row would still hold \code{NA}. That happens
-when the snapshot is \code{NA} and no earlier row of the same person-trial holds
+when that starting value is \code{NA} and no earlier row of the same person-trial holds
 a value.
 }
 \examples{

@@ -1204,7 +1204,7 @@ test_that("a stored panel of schema 8 is refused", {
   )
   expect_match(
     msg,
-    "TTEEnrollment at schema version 8, and this swereg requires version 9",
+    "TTEEnrollment at schema version 8, and this swereg requires version 10",
     fixed = TRUE
   )
   expect_match(

@@ -1520,34 +1520,16 @@ keogh_replicate <- function(seed, n = .KEOGH$n) {
   x <- keogh_simulate(seed, n)
   h <- .KEOGH$visits
   long <- .cmp_nested(x, "L")
-  ours <- lapply(c(FALSE, TRUE), function(next_visit) {
-    trial <- cmp_nested_trial(
-      long,
-      "L",
-      "pp",
-      h,
-      last_time = h - 1L,
-      next_visit = next_visit
+  trial <- cmp_nested_trial(long, "L", "pp", h, last_time = h - 1L)
+  ours <- lapply(c("untruncated", "truncated"), function(w) {
+    rd <- trial$risk_difference(.VAL_WEIGHTS$pp[[w]], n_boot = 1L, seed = 1L)
+    last <- which(rd$tstop == h * .CMP_VISIT_WEEKS)
+    one <- .cmp_result(
+      "swereg",
+      .keogh_quantities(rd$risk_comparator[last], rd$risk_intervention[last])
     )
-    label <- if (next_visit) {
-      "swereg, confounder of the next visit"
-    } else {
-      "swereg"
-    }
-    return(data.table::rbindlist(lapply(
-      c("untruncated", "truncated"),
-      function(w) {
-        rd <- trial$risk_difference(
-          .VAL_WEIGHTS$pp[[w]],
-          n_boot = 1L,
-          seed = 1L
-        )
-        q <- .keogh_quantities(rd$risk_comparator[h], rd$risk_intervention[h])
-        one <- .cmp_result(label, q)
-        data.table::set(one, j = "weight", value = w)
-        return(one)
-      }
-    )))
+    data.table::set(one, j = "weight", value = w)
+    return(one)
   })
 
   te <- data.table::copy(x)
@@ -1947,6 +1929,12 @@ cmp_single <- function(cells, keogh, seed = .CMP_SEEDS$one) {
 ## the run ====
 CORES_6 <- val_cores(min(16L, MAX_WORKERS))
 cells <- validation_cells()
+# A row of swereg ends where a confounder changes, so `cmp_nested_trial()` needs no
+# second panel with the confounder of the next visit. Its declared cells go away.
+cells <- .cmp_rows(
+  cells,
+  cells$package != "swereg, confounder of the next visit"
+)
 
 ## the exact truths, against a simulation of 2 million persons in each arm ====
 grid <- CJ(

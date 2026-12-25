@@ -172,6 +172,7 @@ Collate:
     'tte_risk_sets.R'
     'tte_s0_flags.R'
     'tte_schema_migration.R'
+    'tte_split_rows.R'
     'tte_stage.R'
     'tte_survival_render.R'
     'tteenrollment_combine.R'
