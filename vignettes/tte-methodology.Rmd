@@ -2035,9 +2035,8 @@ than IPCW with covariates frozen at baseline (|bias| `r x32tv$up` against
 excludes the truth. Part of that bias is the working-model average under a
 time-ramping effect, and not selection. The ITT estimand needs no censoring
 model against this feedback, and its interval covers the truth in the same
-data (bias `r x32tv$itt`). Where treatment–confounder feedback is central to
-the question, g-methods are indicated, and this pipeline does not implement
-them (1.7).
+data (bias `r x32tv$itt`). Section 3.8 shows, in another simulation, a bias
+that comes from the week in which swereg reads the confounder.
 
 ## 3.5 Full-pipeline truth recovery (plan layer)
 
@@ -2542,6 +2541,16 @@ knitr::kable(
 
 ```{r, include = FALSE}
 stopifnot(claim("feedback_boundary"))
+stopifnot(claim("feedback_weights_keogh"))
+kg <- as.data.table(ev$packages$cells)[
+  scenario == "Keogh 2023, scenario 1" & quantity == "rd_h5"
+]
+x17k <- list(
+  R = format(kg[package == "swereg", R], big.mark = ","),
+  truth = sg3(kg[package == "swereg", truth]),
+  sw = sg3(kg[package == "swereg", package_estimate]),
+  nxt = sg3(kg[startsWith(package, "swereg,"), package_estimate])
+)
 ```
 
 Table 17 measures the boundary that the estimator specification states in 1.7. Here the
@@ -2554,11 +2563,19 @@ Table 16 (`r x17$b16`). The comparison leaves out the untruncated fit,
 because its bias in the harsh cell comes from unstable weights. The
 time-updated weights give the smallest of the three biases. All three
 estimates are therefore unusable. The comparison shows only which approach
-fails least. When a time-varying confounder is itself
-affected by earlier treatment, valid estimation needs methods designed for
-that feedback. Examples are the parametric g-formula and g-estimation of
-structural nested models (Hernán and Robins 2016). This pipeline implements
-neither.
+fails least.
+
+Feedback alone does not rule out weighting. In the simulation of Keogh et al.
+(2023, scenario 1), earlier treatment lowers the confounder. The evidence holds
+`r x17k$R` data sets of that simulation, with untruncated weights.
+`TrialEmulation`, `SEQTaRget` and `TTE` weight by the confounder at the visit of
+the treatment decision. The mean risk difference of each is within 3 Monte Carlo
+standard errors of the truth. swereg gives `r x17k$sw`, and the truth is
+`r x17k$truth`. Its deviation model reads the confounder at the start of the
+interval before the decision. With the value of the next visit in each row,
+swereg gives `r x17k$nxt`, which is within 3 standard errors too. The parametric
+g-formula and g-estimation of structural nested models also allow for feedback
+(Hernán and Robins 2016). This pipeline implements neither.
 
 ```{r}
 tri_pp <- ev$triangle_reps[estimand == "pp", .(
@@ -2952,6 +2969,10 @@ then run s1, s2 and s3 again.
 - Cole SR, Hernán MA. Constructing inverse probability weights for
   marginal structural models. *Am J Epidemiol* 2008;168(6):656–664.
   DOI 10.1093/aje/kwn164.
+- Keogh RH, Gran JM, Seaman SR, Davies G, Vansteelandt S. Causal inference in
+  survival analysis using longitudinal observational data: Sequential trials
+  and marginal structural models. *Stat Med* 2023;42(13):2191–2225.
+  DOI 10.1002/sim.9718.
 - Altman DG. Confidence intervals for the number needed to treat. *BMJ*
   1998;317(7168):1309–1312. DOI 10.1136/bmj.317.7168.1309.
 - Knol MJ, VanderWeele TJ. Recommendations for presenting analyses of effect

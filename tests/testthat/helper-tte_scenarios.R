@@ -39,9 +39,10 @@ scen_cfg <- function(scenario) {
 
 # Person-period data: baseline confounder L0, baseline treatment, per-period
 # switching (persistence), contemporaneous rare outcome. Then apply loss.
-scen_simulate <- function(scenario, N = 20000L, seed = 2026) {
+# `loss = FALSE` keeps every period of the same persons.
+scen_simulate <- function(scenario, N = 20000L, seed = 2026, loss = TRUE) {
   if (identical(scenario, "s4")) {
-    return(scen_simulate_s4(N = N, seed = seed))
+    return(scen_simulate_s4(N = N, seed = seed, loss = loss))
   }
   p <- scen_cfg(scenario)
   set.seed(seed)
@@ -71,7 +72,7 @@ scen_simulate <- function(scenario, N = 20000L, seed = 2026) {
   # Loss to follow-up: each person drops out at a random period, removing later
   # periods. Independent: same hazard for all. Informative: hazard rises with
   # the confounder L0 (so dropout is non-random selection on L0).
-  if (p$loss != "none") {
+  if (loss && p$loss != "none") {
     set.seed(seed + 99L)
     ids <- unique(d$id)
     L0i <- d[period == 0L, L0]
@@ -288,7 +289,7 @@ scen_fit_te <- function(d, estimand, p0) {
 
 # Person-period data for s4: id, period, L0, L1, arm, A_t, Y_t. The loss is
 # applied, so a person lost after week t has no later row.
-scen_simulate_s4 <- function(N = 20000L, seed = 2026) {
+scen_simulate_s4 <- function(N = 20000L, seed = 2026, loss = TRUE) {
   p <- .SCEN_S4
   set.seed(seed)
   L0 <- stats::rnorm(N)
@@ -321,6 +322,9 @@ scen_simulate_s4 <- function(N = 20000L, seed = 2026) {
   }
   d <- data.table::rbindlist(out)
   data.table::setorder(d, id, period)
+  if (!loss) {
+    return(d[])
+  }
   set.seed(seed + 99L)
   drop_at <- stats::qgeom(
     stats::runif(N),
@@ -342,7 +346,11 @@ scen_long_s4 <- function(d) {
   sw[, person_weeks := 1L]
   sw[, baseline_L0 := L0]
   sw[, baseline_L1 := L1]
-  data.table::setnames(sw, c("id", "Y_t"), c("enrollment_person_trial_id", "event"))
+  data.table::setnames(
+    sw,
+    c("id", "Y_t"),
+    c("enrollment_person_trial_id", "event")
+  )
   sw[, list(
     enrollment_person_trial_id,
     tstart,

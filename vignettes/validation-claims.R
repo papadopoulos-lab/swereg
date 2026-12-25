@@ -456,6 +456,29 @@ validation_claims <- list(
       which.min(abs(b)) == 1L
   },
 
+  # "Feedback alone does not rule out weighting." In the simulation of Keogh et
+  # al. (2023, scenario 1), TrialEmulation, SEQTaRget and TTE are within 3 Monte
+  # Carlo standard errors of the true risk difference. swereg is not, and it is
+  # when each row holds the confounder of the next visit.
+  feedback_weights_keogh = function(ev) {
+    x <- as.data.frame(ev$packages$cells)
+    x <- x[
+      x$scenario == "Keogh 2023, scenario 1" & x$quantity == "rd_h5",
+      ,
+      drop = FALSE
+    ]
+    within <- abs(x$package_estimate - x$truth) <=
+      3 * sqrt(x$package_se^2 + x$truth_se^2)
+    names(within) <- x$package
+    others <- c(
+      "TrialEmulation",
+      "SEQTaRget",
+      "TTE",
+      "swereg, confounder of the next visit"
+    )
+    nrow(x) == 5L && all(within[others]) && !within[["swereg"]]
+  },
+
   # "Truncation moves the mean bias up in the mild, base, reversed and
   # harmful-effect cells, and down in the harsh cell, where the untruncated
   # weights are unstable. In s1 it changes no estimate." (Figure 4)

@@ -36,7 +36,7 @@ devtools::install()
 source("dev/generate_fake_data.R")
 
 # Regenerate the validation evidence (see the table below for the run time)
-# Rscript dev/generate_validation_evidence.R --max-workers=6
+# R_MAX_VSIZE=20G Rscript dev/generate_validation_evidence.R --max-workers=16
 
 # Load required libraries for manual testing
 library(data.table)
@@ -59,7 +59,7 @@ test files in parallel processes (`Config/testthat/parallel` in
 | `R CMD check --no-manual --as-cran` (measured with serial tests) | `R CMD build .` (75 s), then check the tarball with `NOT_CRAN=true` | 1,847 s including the build (2026-10-08); the tests take 27 min of it in elapsed time (33 min of CPU), the fast tier included |
 | Full validation tier | `SWEREG_RUN_VALIDATION=true`, `tests/testthat/test-validation-full.R` | 2,388 s with 4 workers: 707 s for the bias cells, 541 to 578 s for each of the 3 RD coverage cells |
 | The other opt-in files | `test-tte_coverage.R` and `test-tte_stress_matrix.R`, same variable | 961 s and 418 s, measured while other jobs ran |
-| Evidence regeneration | `Rscript dev/generate_validation_evidence.R --max-workers=6` | 7,059 s with Slurm empty; 7,586 s while other jobs ran |
+| Evidence regeneration | `R_MAX_VSIZE=20G Rscript dev/generate_validation_evidence.R --max-workers=16` | 286 min on bench (20 cores, 2026-12-25), as four calls with `--parts`: 32 min for `0,1,2,3,4`, 107 min for `6`, 101 min for `5` and 46 min for `7`. One worker needs about 1.2 GB. Part 7 needs about 27 GB. Part 6 needs the comparison packages in `~/.cache/swereg-validation-lib`. |
 
 Run the checks that match the change:
 

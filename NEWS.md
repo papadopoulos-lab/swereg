@@ -38,6 +38,9 @@
 * **A subgroup level can be an empty string or have the name `all`.** The results text stopped on an empty level and left out a level named `all`, and the "Effect modification" sheet gave that level the rate ratio of the whole cohort.
 * **swereg imports writeit.**
 * **A simulation measures what the enrollment period in the weights changes.** It changes little when every initiator gets 2 comparators. When late periods lack comparators, the intention-to-treat risk difference (untruncated weights, true value -0.00141) has a bias of 0.00041 without the period and 0.00001 with it.
+* **The validation evidence compares swereg with eight other packages and with exact truths.** `dev/validation_packages.R` lists each estimand and rule, `dev/validation_references.md` the papers, and `$packages` of the evidence the results.
+* **The per-protocol risk difference of swereg is biased when treatment depends on a confounder of the same visit.** In the simulation of Keogh et al. (2023, scenario 1) it is -0.128 with untruncated weights, and the truth is -0.137. The deviation model reads the confounder at the start of the interval before the deviation.
+* **The methodology article no longer says that a confounder affected by earlier treatment rules out weighting.** Section 3.8 has the numbers.
 
 # swereg 27.3.47
 
