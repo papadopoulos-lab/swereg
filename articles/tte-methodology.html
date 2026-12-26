@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -313,40 +313,70 @@ same width as the enrollment period. Their number is the horizon divided
 by the width, rounded up. The first interval opens at time zero, and the
 last one ends at the horizon. Follow-up time counts weeks from time
 zero.</p>
+<p>Each interval gives one row of the analysis data, or more. A row ends
+early when the value of a confounder differs from the week before, and a
+new row starts in that week. A row
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">[a, b)</annotation></semantics></math>
+holds the values of each of its weeks
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">{a}</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">{b} - 1</annotation></semantics></math>.
+A decision to deviate at the start of week
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">{b}</annotation></semantics></math>
+is therefore modelled with the values up to week
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">{b} - 1</annotation></semantics></math>.
+A value recorded in week
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">{b}</annotation></semantics></math>
+itself is not read, because weekly data do not show whether the
+diagnosis or the decision came first. A split changes no count of
+outcomes, deaths, losses, deviations, persons, person-trials or
+person-weeks.</p>
 <p>For each person-trial, follow-up stops at the first of these
 events:</p>
 <ol style="list-style-type: decimal">
 <li>the first outcome at or after time zero;</li>
+<li>death without the outcome, which is a competing event;</li>
 <li>loss of observation: the first week after time zero without
 observation, whether a gap in observation or the end of the record;</li>
 <li>under the per-protocol estimand only, a protocol deviation;</li>
 <li>the administrative end of study;</li>
 <li>the analysis horizon.</li>
 </ol>
+<p>The specification names the column that holds the week of death from
+any cause. A record that ends at a death is a competing event, and never
+loss. When the study marks the week of death alone as not observed, the
+death still counts. A gap in observation that starts in an earlier week
+stops follow-up as loss, and a later death is then not counted. When the
+outcome is death from any cause, no competing death exists.</p>
 <p>A protocol deviation stops per-protocol follow-up at the start of the
 first discordant week beyond the tolerance of the arm. That week is not
 per-protocol follow-up, so an outcome in it or later is not counted,
-even in the same follow-up interval. The interval that contains the
-deviation is kept, but it ends at the start of the deviation week and is
-marked as censored by deviation. It contributes its person-time before
-that week. This is the rule of Danaei et al. (2013, p. 77).
-TrialEmulation (Su et al. 2024) applies it when it expands follow-up up
-to the treatment switch.</p>
+even in the same follow-up interval. The row that contains the deviation
+is kept, but it ends at the start of the deviation week and is marked as
+censored by deviation. It contributes its person-time before that week.
+This is the rule of Danaei et al. (2013, p. 77). TrialEmulation (Su et
+al. 2024) applies it when it expands follow-up up to the treatment
+switch.</p>
 <p>A gap is a week without observation between two observed weeks. It
 stops follow-up under both estimands at the start of its first absent
 week, and no tolerance applies. An outcome in that week or later is
-never counted, even in the same follow-up interval. The interval that
+never counted, even in the same follow-up interval. The row that
 contains the gap is kept. It ends at the start of the first absent week
 and is marked as censored by loss of observation.</p>
 <p>Two stops can fall on the same week. One rule then labels the
 row:</p>
 <ul>
 <li>an outcome counts, and the row is not censored;</li>
+<li>a death without the outcome in that week is a competing event, and
+the row is not censored;</li>
 <li>an administrative end or the horizon is complete follow-up, so a
 loss or a deviation on the same week does not censor;</li>
 <li>a loss of observation is labelled loss and not deviation, because a
 person who is not observed cannot be seen to deviate.</li>
 </ul>
+<p>A deviation stops follow-up at the start of its week. A deviation in
+the week of death therefore comes first, and the death is not
+counted.</p>
 <p>Every stop is exact to the week. None is rounded to the edge of a
 follow-up interval. A trial whose time zero falls after the
 administrative end contributes no follow-up.</p>
@@ -370,10 +400,9 @@ The row that contains the stop is kept, but it ends at that week. It
 holds the person-time before the stop and none after it. The row that
 holds the outcome ends at the week of the outcome and carries the event.
 Person-time is the stop minus the start, in weeks, on a half-open
-interval. A time-updated confounder takes its value in the first week of
-the interval. The loss and deviation models of 1.8.2 fit on these
-shortened rows. A deviation at time zero leaves the person-trial no row,
-and the time-zero model of 1.8.2 keeps it in the weights.</p>
+interval. The loss and deviation models of 1.8.2 fit on these shortened
+rows. A deviation at time zero leaves the person-trial no row, and the
+time-zero model of 1.8.2 keeps it in the weights.</p>
 <p>Only an arm with a tolerance of 0 can deviate at time zero. Such a
 person-trial has no per-protocol follow-up, so the per-protocol analysis
 set is smaller than the intention-to-treat analysis set by these
@@ -393,8 +422,9 @@ horizon is one emulated trial, analysed on its own. Follow-up counts the
 first occurrence of the outcome at or after time zero. An earlier
 occurrence of any outcome of the enrollment excludes the candidate
 person-trial (1.4).</p>
-<p>The risk is cause-specific. Death and the end of observation censor
-follow-up, and no competing-risk model is fitted (1.6).</p>
+<p>The risk of an outcome is its cumulative incidence. Death without the
+outcome is a competing event, and the end of observation censors
+follow-up (1.6).</p>
 </div>
 <div class="section level3">
 <h3 id="causal-contrasts">1.6 Causal contrasts<a class="anchor" aria-label="anchor" href="#causal-contrasts"></a>
@@ -423,16 +453,16 @@ it.</li>
 marginal incidence rate ratio (IRR) of 1.8.4. The absolute scale is the
 risk difference at follow-up week
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">{t}</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">D</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>−</mo><msub><mi>S</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>−</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>−</mo><msub><mi>S</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>=</mo><msub><mi>S</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>S</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\mathrm{RD}(t) = \{1 - S_{1}(t)\} - \{1 - S_{0}(t)\} = S_{0}(t) - S_{1}(t).
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">D</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>F</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mi>F</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\mathrm{RD}(t) = F_{1}(t) - F_{0}(t).
 </annotation></semantics></math></p>
 <p>Here
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">S_{a}(t)</annotation></semantics></math>
-is the weighted survival of arm
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">F_{a}(t)</annotation></semantics></math>
+is the weighted risk of the outcome in arm
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">{a}</annotation></semantics></math>
 through week
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">{t}</annotation></semantics></math>
-(1.8.5). Arm
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">{t}</annotation></semantics></math>,
+with death as a competing event (1.8.5). Arm
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">{a} = 1</annotation></semantics></math>
 is the intervention and arm
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">{a} = 0</annotation></semantics></math>
@@ -447,11 +477,21 @@ treat for harm (NNTH) (Altman 1998). A risk difference of exactly zero
 has no number needed to treat.</p>
 <p>The minimum-events rule of 1.8.6 can withhold both scales and the
 number needed to treat of an estimand.</p>
-<p>The risk is the net risk implied by the cause-specific hazard of the
-outcome. It describes a world without death only if removing death would
-not change that hazard. It is not the cumulative incidence with death as
-a competing risk. It is at least as large as the cumulative incidence
-computed from the same hazards.</p>
+<p>The same two risks give the risk ratio
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mi>F</mi><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">F_{1}(t) / F_{0}(t)</annotation></semantics></math>.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">F_{a}(t)</annotation></semantics></math>
+is the share of the arm that has the outcome by week
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">{t}</annotation></semantics></math>.
+A person who dies without the outcome never has it, and stays in the
+denominator. The risk difference is therefore a total effect, and it
+includes an effect of the intervention through death. An intervention
+that raises mortality can lower the risk of the outcome in this way
+alone. swereg computes the risk difference for death without the outcome
+beside it, so that a reader sees both effects. It does not measure how
+much of the risk difference for the outcome goes through death.</p>
+<p>The IRR leaves out a person who died from the week after the death.
+It compares the cause-specific rates of the outcome in people who are
+still alive, so it can differ in direction from the risk ratio.</p>
 <p>The IRR is the coefficient of a proportional-rates working model. The
 marginal rate ratio can change over follow-up, for example through
 depletion of susceptible people or an effect that accumulates. The IRR
@@ -489,8 +529,9 @@ data;</li>
 </ol>
 <p>The variables behind assumptions 2 and 5 are the confounders that the
 protocol lists. Assumption 2 reads them at the recruiting week.
-Assumption 5 reads their most recent value in each follow-up interval
-(1.8.7).</p>
+Assumption 5 reads their value in each week of follow-up, up to the week
+before a decision (1.4). A decision that depends on a diagnosis of the
+same week is outside assumption 5.</p>
 <p>Under strong feedback between treatment and confounders, the
 censoring weights keep residual bias. Time-updated censoring covariates
 remove part of the deviation selection bias, relative to covariates
@@ -519,32 +560,31 @@ and person-trials separately.</p>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">{i}</annotation></semantics></math>,
 trials by
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">{m}</annotation></semantics></math>
-and the follow-up intervals of a trial by
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>=</mo><mn>0</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>K</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">{j} = 0, \ldots, {K}-1</annotation></semantics></math>.
-Here
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">{K}</annotation></semantics></math>
-is the horizon divided by the width of the enrollment period, rounded
-up.
+and the rows of a person-trial by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>=</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mi>…</mi></mrow><annotation encoding="application/x-tex">{j} = 0, 1, \ldots</annotation></semantics></math>.
+A row is a follow-up interval, or the part of one in which no confounder
+changes (1.4).
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">A_{i,m,0}</annotation></semantics></math>
 is the assigned arm, 1 for the intervention.
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">L_{i,m,j}</annotation></semantics></math>
-is the confounder vector as most recently updated in interval
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">{j}</annotation></semantics></math>,
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">L_{i,m,0}</annotation></semantics></math>
-is its value at the recruiting week.
+is the confounder vector in row
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">{j}</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>L</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi></mrow><mi mathvariant="normal">R</mi></msubsup><annotation encoding="application/x-tex">L_{i,m}^{\mathrm{R}}</annotation></semantics></math>
+is its value at the recruiting week, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>L</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi></mrow><mi mathvariant="normal">Z</mi></msubsup><annotation encoding="application/x-tex">L_{i,m}^{\mathrm{Z}}</annotation></semantics></math>
+its value in the last week before time zero.
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Y</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">Y_{i,m,j}</annotation></semantics></math>
 is the outcome indicator.
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>C</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow><mi mathvariant="normal">L</mi></msubsup><annotation encoding="application/x-tex">C^{\mathrm{L}}_{i,m,j}</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>C</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow><mi mathvariant="normal">D</mi></msubsup><annotation encoding="application/x-tex">C^{\mathrm{D}}_{i,m,j}</annotation></semantics></math>
-mark censoring by loss and by deviation in interval
+mark censoring by loss and by deviation in row
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">{j}</annotation></semantics></math>,
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">D_{i,m,0}</annotation></semantics></math>
 marks a deviation at time zero (1.8.2).</p>
 <p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">c_{m,j}</annotation></semantics></math>
-is the calendar period of interval
+is the calendar period of row
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">{j}</annotation></semantics></math>.
 Calendar periods are the blocks of calendar time that define the
 enrollment periods, so each follow-up interval lies in exactly one. A
@@ -555,27 +595,31 @@ the time terms of each model.</p>
 <h4 id="treatment-weights">1.8.1 Treatment weights<a class="anchor" aria-label="anchor" href="#treatment-weights"></a>
 </h4>
 <p>The baseline row of each person-trial is its first follow-up row, at
-follow-up week 0. A logistic regression of the assigned arm on the
-confounders at the recruiting week, as main effects, is fit there:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mn>1</mn><mo>∣</mo><msub><mi>L</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>γ</mi><mn>0</mn></msub><mo>+</mo><msup><mi>γ</mi><mi>⊤</mi></msup><msub><mi>L</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\mathrm{logit}\,\mathrm{Pr}(A_{m,0} = 1 \mid L_{m,0})
-  = \gamma_{0} + \gamma^\top L_{m,0}.
+follow-up week 0. A logistic regression of the assigned arm is fit
+there. It holds the confounders at the recruiting week, as main effects,
+and the trial:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mn>1</mn><mo>∣</mo><msubsup><mi>L</mi><mi>m</mi><mi mathvariant="normal">R</mi></msubsup><mo>,</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>γ</mi><mn>0</mn></msub><mo>+</mo><msup><mi>γ</mi><mi>⊤</mi></msup><msubsup><mi>L</mi><mi>m</mi><mi mathvariant="normal">R</mi></msubsup><mo>+</mo><msup><mi>f</mi><mi>A</mi></msup><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\mathrm{logit}\,\mathrm{Pr}(A_{m,0} = 1 \mid L_{m}^{\mathrm{R}}, m)
+  = \gamma_{0} + \gamma^\top L_{m}^{\mathrm{R}} + f^{A}(m).
 </annotation></semantics></math></p>
 <p>The model reads the value at the recruiting week, because the value
 at time zero would adjust for the wrong instant. One model covers all
-trials of the enrollment, and it holds no term for the trial. The
-stabilised weight uses the marginal fraction of intervention
-person-trials as numerator:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msup><mi>W</mi><mi>A</mi></msup><mo>=</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mspace width="0.167em"></mspace><mfrac><mover><mi>p</mi><mo accent="true">‾</mo></mover><mover><mrow><mi>p</mi><mi>s</mi></mrow><mo accent="true">̂</mo></mover></mfrac><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mfrac><mrow><mn>1</mn><mo>−</mo><mover><mi>p</mi><mo accent="true">‾</mo></mover></mrow><mrow><mn>1</mn><mo>−</mo><mover><mrow><mi>p</mi><mi>s</mi></mrow><mo accent="true">̂</mo></mover></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mover><mi>p</mi><mo accent="true">‾</mo></mover><mo>=</mo><mover><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi></mrow><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mover><mrow><mi>p</mi><mi>s</mi></mrow><mo accent="true">̂</mo></mover><mo>=</mo><mover><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi></mrow><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mn>1</mn><mo>∣</mo><msub><mi>L</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+trials of the enrollment.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>f</mi><mi>A</mi></msup><annotation encoding="application/x-tex">f^{A}</annotation></semantics></math>
+is the trial term. The ladder of 1.8.9 gives its form. The stabilised
+weight uses the marginal fraction of intervention person-trials as
+numerator:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msup><mi>W</mi><mi>A</mi></msup><mo>=</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mspace width="0.167em"></mspace><mfrac><mover><mi>p</mi><mo accent="true">‾</mo></mover><mover><mrow><mi>p</mi><mi>s</mi></mrow><mo accent="true">̂</mo></mover></mfrac><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mfrac><mrow><mn>1</mn><mo>−</mo><mover><mi>p</mi><mo accent="true">‾</mo></mover></mrow><mrow><mn>1</mn><mo>−</mo><mover><mrow><mi>p</mi><mi>s</mi></mrow><mo accent="true">̂</mo></mover></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mover><mi>p</mi><mo accent="true">‾</mo></mover><mo>=</mo><mover><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi></mrow><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><mover><mrow><mi>p</mi><mi>s</mi></mrow><mo accent="true">̂</mo></mover><mo>=</mo><mover><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi></mrow><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mn>1</mn><mo>∣</mo><msubsup><mi>L</mi><mi>m</mi><mi mathvariant="normal">R</mi></msubsup><mo>,</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
 SW^{A} =
   A_{m,0}\,\frac{\bar{p}}{\widehat{ps}} +
   (1 - A_{m,0})\,\frac{1-\bar{p}}{1-\widehat{ps}},
 \qquad \bar{p} = \widehat{\mathrm{Pr}}(A_{m,0}=1),
-\qquad \widehat{ps} = \widehat{\mathrm{Pr}}(A_{m,0}=1 \mid L_{m,0}).
+\qquad \widehat{ps} = \widehat{\mathrm{Pr}}(A_{m,0}=1 \mid L_{m}^{\mathrm{R}}, m).
 </annotation></semantics></math></p>
 <p>The weight is constant across the rows of a person-trial. The
-propensity model holds main effects only. The protocol encodes strong
-non-linearity or interactions as derived confounders.</p>
+propensity model holds the confounders as main effects only. The
+protocol encodes strong non-linearity or interactions as derived
+confounders.</p>
 </div>
 <div class="section level4">
 <h4 id="censoring-weights">1.8.2 Censoring weights<a class="anchor" aria-label="anchor" href="#censoring-weights"></a>
@@ -585,9 +629,9 @@ protocol deviation (1.4).
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>C</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow><mi mathvariant="normal">L</mi></msubsup><annotation encoding="application/x-tex">C^{\mathrm{L}}_{m,j}</annotation></semantics></math>
 marks the row that a loss stops, and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>C</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow><mi mathvariant="normal">D</mi></msubsup><annotation encoding="application/x-tex">C^{\mathrm{D}}_{m,j}</annotation></semantics></math>
-marks the row that a deviation stops. The row of an outcome is never
-marked as censored (1.4). A deviation at time zero stops follow-up
-before the first row, and
+marks the row that a deviation stops. The row of an outcome or of a
+competing death is never marked as censored (1.4). A deviation at time
+zero stops follow-up before the first row, and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">D_{m,0}</annotation></semantics></math>
 marks it.</p>
 <p>swereg fits one model for each cause, by default separately in each
@@ -595,11 +639,12 @@ arm
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">{a}</annotation></semantics></math>.
 Each model fits on the rows where its cause can be observed:</p>
 <ol style="list-style-type: decimal">
-<li>Loss is observed at the end of a row, after the outcome of that row.
-The loss model fits on the rows without an outcome.</li>
+<li>Loss is observed at the end of a row, after the outcome or the death
+of that row. The loss model fits on the rows without an outcome and
+without a competing death.</li>
 <li>A deviation is observed at the start of the next row, and a person
 who is lost cannot be seen to deviate. The deviation model fits on the
-rows without an outcome that were not lost.</li>
+rows of the loss model that were not lost.</li>
 <li>The time-zero model fits on every person-trial under follow-up at
 time zero, including those that deviate there and keep no row.</li>
 </ol>
@@ -614,7 +659,7 @@ loss L or deviation D:</p>
 </annotation></semantics></math></p>
 <p>Here
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">u_{m,j}</annotation></semantics></math>
-is the start of interval
+is the start of row
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">{j}</annotation></semantics></math>
 in weeks from time zero.
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="normal">Δ</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\Delta_{m,j}</annotation></semantics></math>
@@ -626,12 +671,13 @@ is then
 One linear predictor therefore gives
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo stretchy="false" form="prefix">(</mo><mn>4</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mi>q</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">)</mo><mn>4</mn></msup></mrow><annotation encoding="application/x-tex">{q}(4) = {q}(1)^{4}</annotation></semantics></math>.</p>
 <p>That identity makes a four-week row and a one-week row comparable. It
-matters because the last row ends at its exact stop, so it can be
-narrower than a whole interval. A logit link carries no such
-identity.</p>
+matters because a row ends early at its exact stop and where a
+confounder changes, so it can be narrower than a whole interval. With
+the same linear predictor, the probability over a split interval is the
+product of those of its rows. A logit link carries no such identity.</p>
 <p>Both time terms follow the term ladder of 1.8.9. The follow-up term
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>s</mi><mi>a</mi><mi>r</mi></msubsup><annotation encoding="application/x-tex">s^{r}_{a}</annotation></semantics></math>
-depends on the number of distinct interval starts in the risk set of the
+depends on the number of distinct row starts in the risk set of the
 cause in the arm:</p>
 <ul>
 <li>10 or more: a penalised spline;</li>
@@ -645,22 +691,27 @@ distinct values. The calendar term
 follows the same ladder on the number of distinct calendar periods in
 the same risk set. Both counts exclude the rows of zero width, which
 hold no person-time.</p>
-<p>The confounders carry their updated value in each interval.
-Time-varying confounders, where the data hold them, therefore inform the
-loss and deviation models. Section 1.8.7 states how a missing value is
+<p>Each row holds one value of each confounder (1.4). Time-varying
+confounders, where the data hold them, therefore inform the loss and
+deviation models. Section 1.8.7 states how a missing value is
 filled.</p>
-<p>The time-zero model is a logistic regression on the confounders at
-the recruiting week, as the treatment-weight model is (1.8.1):</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>D</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mn>1</mn><mo>∣</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mi>a</mi><mo>,</mo><mspace width="0.222em"></mspace><msub><mi>L</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>δ</mi><mi>a</mi></msub><mo>+</mo><msubsup><mi>β</mi><mi>a</mi><mi>⊤</mi></msubsup><msub><mi>L</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\mathrm{logit}\,\mathrm{Pr}(D_{m,0} = 1 \mid A_{m,0}=a,\ L_{m,0})
-  = \delta_{a} + \beta_{a}^\top L_{m,0}.
+<p>The time-zero model is a logistic regression on the trial and on the
+confounders in the last week before time zero. The treatment-weight
+model reads the recruiting week instead (1.8.1), because the arm is
+fixed there:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi></mrow><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">P</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>D</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mn>1</mn><mo>∣</mo><msub><mi>A</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mi>a</mi><mo>,</mo><mspace width="0.222em"></mspace><msubsup><mi>L</mi><mi>m</mi><mi mathvariant="normal">Z</mi></msubsup><mo>,</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mi>δ</mi><mi>a</mi></msub><mo>+</mo><msubsup><mi>β</mi><mi>a</mi><mi>⊤</mi></msubsup><msubsup><mi>L</mi><mi>m</mi><mi mathvariant="normal">Z</mi></msubsup><mo>+</mo><msubsup><mi>f</mi><mi>a</mi><mi>D</mi></msubsup><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo stretchy="false" form="postfix">)</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\mathrm{logit}\,\mathrm{Pr}(D_{m,0} = 1 \mid A_{m,0}=a,\ L_{m}^{\mathrm{Z}}, m)
+  = \delta_{a} + \beta_{a}^\top L_{m}^{\mathrm{Z}} + f^{D}_{a}(m).
 </annotation></semantics></math></p>
 <p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">p_{m,0}</annotation></semantics></math>
 is its fitted probability, and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>p</mi><mo accent="true">‾</mo></mover><mi>a</mi></msub><annotation encoding="application/x-tex">\bar{p}_{a}</annotation></semantics></math>
 is the proportion of the person-trials of arm
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">{a}</annotation></semantics></math>
-that deviate at time zero.</p>
+that deviate at time zero. swereg warns when a fitted probability is
+within
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><annotation encoding="application/x-tex">10^{-8}</annotation></semantics></math>
+of 1. The warning names the arm and the trials.</p>
 <p>A cause with no censoring in its risk set fits no model, and its
 factor is exactly 1. swereg records that the cause fitted no model, and
 the reason. A row-level risk set with no uncensored row stops the run,
@@ -669,7 +720,7 @@ person-trial deviates at time zero keeps no row, so no row needs its
 time-zero factor. Its three models are not fitted, and the run does not
 stop. swereg substitutes no marginal censoring rate for a model it could
 not fit.</p>
-<p>The stabilised weight for the row in interval
+<p>The stabilised weight for row
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">{k}</annotation></semantics></math>
 is</p>
 <p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msubsup><mi>W</mi><mrow><mi>m</mi><mo>,</mo><mi>k</mi></mrow><mi>C</mi></msubsup><mo>=</mo><mfrac><mrow><mn>1</mn><mo>−</mo><msub><mover><mi>p</mi><mo accent="true">‾</mo></mover><mi>a</mi></msub></mrow><mrow><mn>1</mn><mo>−</mo><msub><mi>p</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub></mrow></mfrac><munderover><mo>∏</mo><mrow><mi>j</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></munderover><mfrac><mrow><msubsup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mi>a</mi><mi mathvariant="normal">L</mi></msubsup><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow><msubsup><mi>q</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow><mi mathvariant="normal">L</mi></msubsup></mfrac><munderover><mo>∏</mo><mrow><mi>j</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow></munderover><mfrac><mrow><msubsup><mover><mi>q</mi><mo accent="true">‾</mo></mover><mi>a</mi><mi mathvariant="normal">D</mi></msubsup><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mo stretchy="false" form="postfix">)</mo></mrow><msubsup><mi>q</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow><mi mathvariant="normal">D</mi></msubsup></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
@@ -692,7 +743,7 @@ is the probability of remaining uncensored over row
 The denominator of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><msubsup><mi>W</mi><mrow><mi>m</mi><mo>,</mo><mi>k</mi></mrow><mi>C</mi></msubsup></mrow><annotation encoding="application/x-tex">SW^{C}_{m,k}</annotation></semantics></math>
 is therefore the joint probability of remaining uncensored through the
-start of interval
+start of row
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">{k}</annotation></semantics></math>.
 The time-zero, loss and deviation censoring weights are the three
 factors of
@@ -700,13 +751,13 @@ factors of
 and swereg keeps each of them beside their product. Two rules govern the
 ratio.</p>
 <ul>
-<li>The product is lagged. It stops at interval
+<li>The product is lagged. It stops at row
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">{k}-1</annotation></semantics></math>,
 so the uncensoring probability of a row does not enter its own weight. A
-censored interval stays in the risk set. The empty product gives the
-first interval of every person-trial its time-zero factor alone. An
-inclusive product belongs to data that delete the censoring row, and the
-two conventions are not mixed.</li>
+censored row stays in the risk set. The empty product gives the first
+row of every person-trial its time-zero factor alone. An inclusive
+product belongs to data that delete the censoring row, and the two
+conventions are not mixed.</li>
 <li>The numerators are marginal. Canonical stabilisation (Danaei et
 al. 2013) uses a numerator model conditional on baseline covariates,
 which then enter the outcome model too. Here the outcome model holds no
@@ -735,8 +786,9 @@ panel, pooled over arms and trials. The intention-to-treat analysis
 truncates the treatment weight once per enrollment, before the outcome
 is prepared. The per-protocol analysis truncates the product and not its
 components, so extreme components can offset each other. It takes the
-percentiles over all person-trial intervals of each analysis, one per
-comparison, outcome and follow-up. Primary analyses use truncated
+percentiles over all rows of each analysis, one per comparison, outcome
+and follow-up. A person-trial counts once for each of its rows, so a
+split moves the percentiles slightly. Primary analyses use truncated
 weights. The untruncated result of each estimand is reported beside them
 as a sensitivity analysis (1.9).</p>
 <p>Truncation trades bias for variance. It reduces the variance of the
@@ -800,19 +852,43 @@ person-years.</p>
 <div class="section level4">
 <h4 id="absolute-scale">1.8.5 Absolute scale<a class="anchor" aria-label="anchor" href="#absolute-scale"></a>
 </h4>
-<p>The survival of arm
+<p>The risk of arm
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">{a}</annotation></semantics></math>
-is a weighted product-limit estimate on the distinct stop times of the
+is a weighted Aalen-Johansen estimate on the distinct stop times of the
 rows. Every stop is a whole number of weeks, so the estimate moves on a
-weekly grid:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>S</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><mi>u</mi><mo>≤</mo><mi>t</mi></mrow></munder><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>−</mo><msub><mover><mi>h</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>u</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mover><mi>h</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>u</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mrow><mo>∑</mo><msub><mi>W</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>Y</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub></mrow><mrow><mo>∑</mo><msub><mi>W</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
-\hat S_{a}(t) = \prod_{u \le t} \{1 - \hat h_{a}(u)\},
+weekly grid. With
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>F</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\hat F_{a}(0) = 0</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>S</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\hat S_{a}(0) = 1</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>F</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mover><mi>F</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><msup><mi>t</mi><mo>−</mo></msup><mo stretchy="false" form="postfix">)</mo><mo>+</mo><msub><mover><mi>S</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><msup><mi>t</mi><mo>−</mo></msup><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><msubsup><mover><mi>h</mi><mo accent="true">̂</mo></mover><mi>a</mi><mi>Y</mi></msubsup><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mover><mi>S</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msub><mover><mi>S</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><msup><mi>t</mi><mo>−</mo></msup><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>−</mo><msubsup><mover><mi>h</mi><mo accent="true">̂</mo></mover><mi>a</mi><mi>Y</mi></msubsup><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msubsup><mover><mi>h</mi><mo accent="true">̂</mo></mover><mi>a</mi><mi>D</mi></msubsup><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo stretchy="false" form="postfix">}</mo><mo>,</mo></mrow><annotation encoding="application/x-tex">
+\hat F_{a}(t) = \hat F_{a}(t^{-}) + \hat S_{a}(t^{-}) \, \hat h^{Y}_{a}(t),
 \qquad
-\hat h_{a}(u) = \frac{\sum W_{i,m,j} \, Y_{i,m,j}}{\sum W_{i,m,j}}.
+\hat S_{a}(t) = \hat S_{a}(t^{-}) \{1 - \hat h^{Y}_{a}(t) - \hat h^{D}_{a}(t)\},
 </annotation></semantics></math></p>
-<p>Both sums run over the person-trials of arm
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover><mi>h</mi><mo accent="true">̂</mo></mover><mi>a</mi><mi>Y</mi></msubsup><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mrow><mo>∑</mo><msub><mi>W</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>Y</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub></mrow><mrow><mo>∑</mo><msub><mi>W</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msubsup><mover><mi>h</mi><mo accent="true">̂</mo></mover><mi>a</mi><mi>D</mi></msubsup><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mfrac><mrow><mo>∑</mo><msub><mi>W</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mspace width="0.167em"></mspace><msub><mi>D</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub></mrow><mrow><mo>∑</mo><msub><mi>W</mi><mrow><mi>i</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">
+\hat h^{Y}_{a}(t) = \frac{\sum W_{i,m,j} \, Y_{i,m,j}}{\sum W_{i,m,j}},
+\qquad
+\hat h^{D}_{a}(t) = \frac{\sum W_{i,m,j} \, D_{i,m,j}}{\sum W_{i,m,j}}.
+</annotation></semantics></math></p>
+<p>Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>t</mi><mo>−</mo></msup><annotation encoding="application/x-tex">t^{-}</annotation></semantics></math>
+is the stop time before
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">{t}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Y</mi><annotation encoding="application/x-tex">{Y}</annotation></semantics></math>
+marks the outcome and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">{D}</annotation></semantics></math>
+marks a death without it.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>S</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat S_{a}(t)</annotation></semantics></math>
+is the share alive without the outcome. The same recursion with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mover><mi>h</mi><mo accent="true">̂</mo></mover><mi>a</mi><mi>D</mi></msubsup><annotation encoding="application/x-tex">\hat h^{D}_{a}</annotation></semantics></math>
+gives the risk of death without the outcome,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover><mi>F</mi><mo accent="true">̂</mo></mover><mi>a</mi><mi>D</mi></msubsup><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat F^{D}_{a}(t)</annotation></semantics></math>.
+The two risks and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>S</mi><mo accent="true">̂</mo></mover><mi>a</mi></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat S_{a}(t)</annotation></semantics></math>
+add up to 1.</p>
+<p>All sums run over the person-trials of arm
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">{a}</annotation></semantics></math>.
-The numerator holds the events at the stop of their own row. The
+A numerator holds the events at the stop of their own row. The
 denominator holds the weight of every row at risk at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>u</mi><annotation encoding="application/x-tex">{u}</annotation></semantics></math>,
 so the risk set spans the stop time. A row is at risk at
@@ -827,14 +903,22 @@ estimate with the untruncated weight of its estimand. So each analysis
 has four risk differences: two estimands, each on two weights.
 Covariates do not enter the estimator, so the weights carry the whole
 adjustment, as in the IRR model. A stop time at which an arm has nobody
-at risk leaves the survival of that arm unchanged. The risk difference
-is
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>S</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mover><mi>S</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat S_{0}(t) - \hat S_{1}(t)</annotation></semantics></math>.</p>
-<p>The stored survival curves run to the end of follow-up, whatever the
+at risk leaves the risks of that arm unchanged. The risk difference is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>F</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><msub><mover><mi>F</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat F_{1}(t) - \hat F_{0}(t)</annotation></semantics></math>,
+and the risk ratio is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>F</mi><mo accent="true">̂</mo></mover><mn>1</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo><mi>/</mi><msub><mover><mi>F</mi><mo accent="true">̂</mo></mover><mn>0</mn></msub><mo stretchy="false" form="prefix">(</mo><mi>t</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\hat F_{1}(t) / \hat F_{0}(t)</annotation></semantics></math>.
+Two risks that differ by less than
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>12</mn></mrow></msup><annotation encoding="application/x-tex">10^{-12}</annotation></semantics></math>
+count as equal, and swereg sets their difference to 0. The ratio is not
+defined when either arm has no weighted event by week
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">{t}</annotation></semantics></math>.</p>
+<p>The stored risk curves run to the end of follow-up, whatever the
 minimum-events rule of 1.8.6 decides. After the reportable horizon, the
-stored curve carries no risk difference and no number needed to treat.
-In the survival figure, each curve stops at the reportable horizon. A
-grey band labelled “Not estimable” covers the rest of follow-up.</p>
+stored curve carries no risk difference, no risk ratio and no number
+needed to treat. It keeps the risks and the risk difference for death.
+In the figure of the risk over follow-up, each curve stops at the
+reportable horizon. A grey band labelled “Not estimable” covers the rest
+of follow-up.</p>
 <div class="section level5">
 <h5 id="protocol-adherence">Protocol adherence<a class="anchor" aria-label="anchor" href="#protocol-adherence"></a>
 </h5>
@@ -845,12 +929,14 @@ attached, so the counts read no outcome. A person-trial is observed at
 week
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">{t}</annotation></semantics></math>
 when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>≤</mo><mrow><mi>min</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>r</mi><mo>,</mo><mi>g</mi><mo>,</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">t \le \min(r, g, a)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>≤</mo><mrow><mi>min</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mi>r</mi><mo>,</mo><mi>g</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>a</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">t \le \min(r, g, m, a)</annotation></semantics></math>,
 and a missing boundary is ignored. Here
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">{r}</annotation></semantics></math>
 is the record end,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">{g}</annotation></semantics></math>
-is the first observation gap and
+is the first observation gap,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">{m}</annotation></semantics></math>
+is the death and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">{a}</annotation></semantics></math>
 is the administrative end. An observed person-trial is on protocol at
 week
@@ -914,7 +1000,7 @@ Each analysis runs four bootstraps, one for each risk difference of
 persons with replacement, and a drawn person brings all of their
 person-trials. One resample serves both arms. A person can be a
 comparator in an early trial and in the intervention arm of a later one.
-The survival estimates of the two arms are then correlated, and separate
+The risk estimates of the two arms are then correlated, and separate
 resamples per arm would ignore that covariance.</p>
 <p>The weights keep their estimated values in every replicate: the
 models of 1.8.1 and 1.8.2 are not refitted. The level of the interval is
@@ -924,7 +1010,15 @@ IRR.</p>
 including that time, the risk difference has no interval. Every
 replicate that is not missing would then give that arm a risk of exactly
 zero, and the percentiles would reflect the other arm alone. The point
-estimate is still reported.</p>
+estimate is still reported. The risk difference for death follows the
+same rule, on the deaths without the outcome.</p>
+<p>The risk ratio and the risk difference for death take their
+percentile intervals from the same replicates. A replicate with a
+comparator risk of 0 and an intervention risk above 0 has an infinite
+ratio, and it stays in the percentiles. A replicate with a risk of 0 in
+both arms, or with nobody at risk in an arm, has no ratio and is left
+out. The ratio has no interval when a bound is infinite, or when more
+than 5% of the replicates have no ratio.</p>
 <p>The interval of the number needed to treat is
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><mn>1</mn><mi>/</mi><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi></mrow></msub><mo>,</mo><mi>−</mi><mn>1</mn><mi>/</mi><msub><mrow><mi mathvariant="normal">R</mi><mi mathvariant="normal">D</mi></mrow><mrow><mi mathvariant="normal">h</mi><mi mathvariant="normal">i</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(-1/\mathrm{RD}_{\mathrm{lo}}, -1/\mathrm{RD}_{\mathrm{hi}})</annotation></semantics></math>.
 It exists only when the risk-difference interval strictly excludes zero,
@@ -989,11 +1083,12 @@ that length that computes only the rule. It gives no estimate.
 Enrollment follows the comparison to the end of that year, because the
 verdict needs data to its end.</p>
 <p>When any year up to the horizon fails, the estimates of that estimand
-are withheld. The IRR, the risk difference and the number needed to
-treat are reported as NE, not estimable. The subgroup IRRs and the
-effect-modification tests of 1.8.8 are withheld too. Events,
-person-time, rates and the stored survival curves are still
-reported.</p>
+are withheld. The IRR, the risk ratio, the risk difference and the
+number needed to treat are not reported, and the tables show NE, not
+estimable. The subgroup IRRs and the effect-modification tests of 1.8.8
+are withheld too. Events, person-time, rates, the stored risk curves and
+the risk difference for death are still reported. The rule judges the
+events of the outcome only.</p>
 <p>The rule also judges each subgroup level on its own rows, with its
 own pooled rate. A subgroup IRR is withheld when its own subgroup level
 fails the rule. The effect-modification test of a subgroup is withheld
@@ -1033,12 +1128,19 @@ still depends on the observed events, through the pooled rate.</p>
 <li>A missing confounder value at the recruiting week is singly imputed.
 The default draws one hot-deck value from the observed values, under a
 fixed seed.</li>
-<li>A missing confounder value during follow-up is carried forward from
-the last observed value of the same person-trial. The carry-forward
-starts from the value at the recruiting week. A person-trial with no
-observed value after entry therefore carries its entry value, imputed or
-not, through follow-up. swereg reports the filled rows and person-trials
-per confounder and per enrollment.</li>
+<li>A later missing weekly value takes the last observed weekly value of
+the same person, from the recruiting week on. This happens before the
+rows are split, so a change from observed to missing starts no new row.
+A person-trial with no observed value yet carries its imputed entry
+value, and a new row starts in the first week with an observed value. A
+week without a record counts as a missing weekly value too. This matters
+only without <code>observed_var</code>, because an absent week otherwise
+stops follow-up (1.4). Without <code>observed_var</code>, an interval
+without any record between time zero and the last record of the person
+gets a row too. When a week has more than one record, only the first one
+gives a value. swereg reports the filled rows and person-trials per
+confounder and per enrollment. A row counts as filled when the value of
+its first week is missing.</li>
 <li>A missing treatment value during follow-up is discordant in both
 arms (1.4).</li>
 <li>A missing treatment value in the enrollment period drops that week
@@ -1066,6 +1168,49 @@ For each subgroup, the pipeline fits rate ratios within each level. It
 also runs a joint Wald test of the interaction between treatment and the
 subgroup. Both run for both estimands. A level with no events returns no
 estimate rather than an unstable one.</p>
+<p>The pipeline also estimates the risks, the risk difference and the
+risk ratio within each level, at the end of follow-up and for both
+estimands. Each estimate is that of 1.8.5 on the person-trials of the
+level. The level is the one at the recruiting week. The number of
+person-trials with a missing level is reported.</p>
+<p>The test of effect modification on the absolute scale asks whether
+the risk difference is the same in every level. It is one Wald test of
+the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">{K}-1</annotation></semantics></math>
+differences between the risk difference of each level and that of the
+first level. With
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐝</mi><annotation encoding="application/x-tex">\mathbf{d}</annotation></semantics></math>
+for these differences and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐕</mi><annotation encoding="application/x-tex">\mathbf{V}</annotation></semantics></math>
+for their covariance over the bootstrap replicates, the statistic is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐝</mi><mi>⊤</mi></msup><msup><mi>𝐕</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup><mi>𝐝</mi></mrow><annotation encoding="application/x-tex">\mathbf{d}^{\top}\mathbf{V}^{-1}\mathbf{d}</annotation></semantics></math>.
+Its reference is the chi-squared distribution with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">{K}-1</annotation></semantics></math>
+degrees of freedom. The same test is used for two levels.</p>
+<p>This test is on the additive scale. Knol and VanderWeele (2012) name
+the importance of that scale for biology and public health. They
+recommend that a report gives the effect in each stratum, and the effect
+modification on the additive and on the multiplicative scale. The ratio
+of the risk ratios of two levels measures effect modification on the
+multiplicative scale. It is secondary. It is reported with a percentile
+interval and without a test.</p>
+<p>All levels share one bootstrap draw of persons. A person can change
+level between two trials, so the estimates of two levels can be
+correlated. The differences, the ratios and the covariance use the same
+replicates as the estimates of the levels.</p>
+<p>The test is withheld, with a reason, in these cases:</p>
+<ul>
+<li>A level has one arm only, or an arm without a weighted event.</li>
+<li>A level fails the minimum-events rule (1.8.6). That level then has
+no risk, no risk difference and no risk ratio.</li>
+<li>A difference is missing in more than 5% of the replicates.</li>
+<li>The covariance matrix is not of full rank.</li>
+</ul>
+<p>The weights are estimated in all person-trials, so the arms can
+differ within a level. For each level, swereg reports the largest
+absolute weighted standardised mean difference between the arms at time
+zero. It names the variable, which is a confounder or the enrollment
+period.</p>
 <p>The subgroup IRRs and the effect-modification test hold the time
 terms of the IRR model (1.8.9). A joint Wald test of the interaction
 between treatment and a natural spline of the trial tests heterogeneity
@@ -1107,31 +1252,22 @@ constant within a person-trial.</td>
 <tr class="odd">
 <td align="left">Time since time zero</td>
 <td align="left"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">u_{m,j}</annotation></semantics></math></td>
-<td align="left">The time since time zero at the start of the interval,
-in weeks.</td>
+<td align="left">The time since time zero at the start of the row, in
+weeks.</td>
 </tr>
 </tbody>
 </table>
-<p>Follow-up interval
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">{j}</annotation></semantics></math>
-of trial
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">{m}</annotation></semantics></math>
-is interval number
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">{j}+1</annotation></semantics></math>.
-With an enrollment period of
+<p>With an enrollment period of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">{w}</annotation></semantics></math>
 weeks, the three axes obey one identity.</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo><mi>m</mi><mo>+</mo><mo stretchy="false" form="prefix">(</mo><mi>j</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo><mi>j</mi><mspace width="0.167em"></mspace><mi>w</mi><mi>.</mi></mrow><annotation encoding="application/x-tex">
-c_{m,j} = m + (j + 1),
-\qquad
-u_{m,j} = j\,w .
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo><mi>m</mi><mo>+</mo><mo stretchy="false" form="prefix">⌊</mo><msub><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mi>/</mi><mi>w</mi><mo stretchy="false" form="postfix">⌋</mo><mo>+</mo><mn>1</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">
+c_{m,j} = m + \lfloor u_{m,j} / w \rfloor + 1 .
 </annotation></semantics></math></p>
-<p>Together they give
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo><mi>m</mi><mo>+</mo><msub><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mi>/</mi><mi>w</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">c_{m,j} = m + u_{m,j}/w + 1</annotation></semantics></math>,
-where
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mi>/</mi><mi>w</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">u_{m,j}/w + 1</annotation></semantics></math>
-is the interval number. Figure A shows the three axes on a Lexis
-diagram.</p>
+<p>Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⌊</mo><msub><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><mi>/</mi><mi>w</mi><mo stretchy="false" form="postfix">⌋</mo><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lfloor u_{m,j}/w \rfloor + 1</annotation></semantics></math>
+is the interval number, and the rows of one interval share it. Figure A
+shows the three axes on a Lexis diagram, with one row for each
+interval.</p>
 <div class="figure">
 <img src="tte-methodology_files/figure-html/time-term-lexis-1.png" class="r-plt" alt="Figure A. Each line is one person-trial from its time zero, and the black lines are one person in three successive trials. The dashed lines are one calendar period, one trial and one time since time zero." width="672"><p class="caption">
 Figure A. Each line is one person-trial from its time zero, and the
@@ -1164,7 +1300,7 @@ is the number of trials.</p>
 <tbody>
 <tr class="odd">
 <td align="left">Treatment weights (1.8.1)</td>
-<td align="left">none</td>
+<td align="left">flex(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">{m}</annotation></semantics></math>)</td>
 <td align="left">confounders at the recruiting week</td>
 <td align="left">none</td>
 <td align="left">binomial, logit link</td>
@@ -1190,8 +1326,8 @@ flex(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantic
 </tr>
 <tr class="even">
 <td align="left">Time-zero deviation (1.8.2)</td>
-<td align="left">none</td>
-<td align="left">confounders at the recruiting week</td>
+<td align="left">flex(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">{m}</annotation></semantics></math>)</td>
+<td align="left">confounders in the last week before time zero</td>
 <td align="left">none</td>
 <td align="left">binomial, logit link</td>
 <td align="left">logistic regression</td>
@@ -1246,18 +1382,25 @@ leaves out.
 </h5>
 <p>The outcome models and the loss and deviation denominators each hold
 two of the three axes. Their numerators hold the time since time zero
-only. The treatment-weight model and the time-zero model hold no time
-term. The identity makes the third axis a linear function of the other
-two. This is the age–period–cohort identity of Lexis-diagram analysis. A
+only. The treatment-weight model and the time-zero model hold the trial
+only. Their person-trials are all at time zero, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mi>m</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">c_{m,0} = m + 1</annotation></semantics></math>.
+On rows that start at the edge of an interval, the identity makes the
+third axis a linear function of the other two. This is the
+age–period–cohort identity of Lexis-diagram analysis. On those rows a
 linear term in the third axis therefore adds nothing to a model that
 holds the other two. Only the curvature of the third axis can add to the
-fit, and the data identify that curvature weakly.</p>
-<p>A grid of 10 trials and 8 follow-up intervals shows this. Its design
-matrix holds an intercept and natural cubic splines of 3 degrees of
-freedom in the trial and the time since time zero. Its rank is 7. A
-linear term in the calendar period leaves the rank at 7. A natural cubic
-spline of 3 degrees of freedom in the calendar period raises it to
-9.</p>
+fit, and the data identify that curvature weakly. A row that starts
+inside an interval has the calendar period of its interval and a later
+time since time zero. The identity does not hold there, so a linear term
+in the third axis can add a little. Those rows are few when few
+confounders change.</p>
+<p>A grid of 10 trials and 8 follow-up intervals shows this for whole
+intervals. Its design matrix holds an intercept and natural cubic
+splines of 3 degrees of freedom in the trial and the time since time
+zero. Its rank is 7. A linear term in the calendar period leaves the
+rank at 7. A natural cubic spline of 3 degrees of freedom in the
+calendar period raises it to 9.</p>
 </div>
 <div class="section level5">
 <h5 id="outcome-models-the-trial-and-the-time-since-time-zero">Outcome models: the trial and the time since time zero<a class="anchor" aria-label="anchor" href="#outcome-models-the-trial-and-the-time-since-time-zero"></a>
@@ -1280,6 +1423,18 @@ within trials” (p. 16) by default. Each enters the outcome model as a
 linear and a quadratic term.</p>
 <p>The trial term adjusts for differences in the event rate between
 trials. One treatment coefficient is then shared by every trial.</p>
+</div>
+<div class="section level5">
+<h5 id="baseline-models-the-trial">Baseline models: the trial<a class="anchor" aria-label="anchor" href="#baseline-models-the-trial"></a>
+</h5>
+<p>The comparator draw takes the same ratio in every trial. A trial with
+too few comparators therefore holds a larger share of intervention
+person-trials than the other trials. The trial term of the
+treatment-weight model adjusts for that difference. The outcome model
+also holds the trial, but the weighted risks of 1.8.5 hold no trial
+term, so the weights alone adjust them. The time-zero model holds the
+trial because the probability of a deviation can change over calendar
+time.</p>
 </div>
 <div class="section level5">
 <h5 id="censoring-denominators-the-calendar-period-and-the-time-since-time-zero">Censoring denominators: the calendar period and the time since time
@@ -1314,18 +1469,19 @@ the smaller numerator is therefore more variable weights, and not
 bias.</p>
 </div>
 <div class="section level5">
-<h5 id="time-read-at-the-start-of-the-interval">Time read at the start of the interval<a class="anchor" aria-label="anchor" href="#time-read-at-the-start-of-the-interval"></a>
+<h5 id="time-read-at-the-start-of-the-row">Time read at the start of the row<a class="anchor" aria-label="anchor" href="#time-read-at-the-start-of-the-row"></a>
 </h5>
 <p>Every model with a term in the time since time zero reads it at the
-interval start, and not at the interval stop. The last interval of a
-person-trial is cut short at an event or a censoring, so it stops before
-a whole interval ends. A flexible term read at the interval stop could
-then fit those last rows apart from the other rows. The last rows hold
-the events. Read at the interval start, every row of interval number
+start of the row, and not at its stop. The last row of a person-trial is
+cut short at an event or a censoring, so it stops before a whole
+interval ends. A flexible term read at the row stop could then fit those
+last rows apart from the other rows. The last rows hold the events. Read
+at the start, the first row of interval number
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">{k}</annotation></semantics></math>
 sits at
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mspace width="0.167em"></mspace><mi>w</mi></mrow><annotation encoding="application/x-tex">({k} - 1)\,{w}</annotation></semantics></math>
-weeks.</p>
+weeks, whether or not it is cut short. A row that starts where a
+confounder changes sits at that week.</p>
 <p>Danaei et al. (2013, p. 76) index follow-up by month of follow-up.
 TrialEmulation indexes it by the follow-up visit number (Su et al. 2024,
 p. 16). Both are interval numbers. The shorter width of the last row
@@ -1356,13 +1512,21 @@ values.</li>
 <li>2 or 3: a factor, which needs 2.</li>
 <li>1: no term.</li>
 </ul>
-<p>The penalised spline fits only inside the GAM engine. Every outcome
-model and the GLM loss and deviation models of 1.9 therefore start the
-ladder at the natural spline. A loss or deviation model counts the
-distinct values in its own risk set. It counts them in each stratum, by
-default each arm, after the rows of zero width leave. An outcome model
-counts them in the rows it fits, so a subgroup IRR counts the rows of
-its subgroup level.</p>
+<p>The penalised spline fits only inside the GAM engine. The two
+baseline models, every outcome model and the GLM loss and deviation
+models of 1.9 therefore start the ladder at the natural spline. A loss
+or deviation model counts the distinct values in its own risk set. It
+counts them in each stratum, by default each arm, after the rows of zero
+width leave. An outcome model counts them in the rows it fits, so a
+subgroup IRR counts the rows of its subgroup level. The treatment-weight
+model and the time-zero model count the trials in the person-trials they
+fit, which excludes a person-trial with a missing confounder.</p>
+<p>The two baseline models have one more rule. The two interior knots of
+the natural spline are the tertiles of the trial over the fitted
+person-trials. The spline cannot be fitted when both knots are at the
+first trial, or both at the last. This happens when about two thirds of
+the person-trials or more are in that trial. The trial term is then a
+factor for 4 to 9 trials, and a linear term for 10 or more.</p>
 </div>
 </div>
 <div class="section level4">
@@ -1421,9 +1585,34 @@ enrollment period (1.6).</li>
 eligible inside an enrollment period waits for the next time zero.</li>
 <li>The censoring models carry no lagged treatment term, so they hold no
 adherence history.</li>
+<li>Weekly data do not show the order of events within a week. A
+confounder that changes in the week of a deviation is not in the model
+of that deviation (1.4). If the change caused the deviation, a bias
+remains.</li>
+<li>An outcome late in a row takes the weight of the start of its row.
+That weight is a ratio of two probabilities of remaining uncensored up
+to the start. The deviations inside the row are not yet in it. When a
+diagnosis makes women stop, the diagnosed women who stay therefore count
+too little at the end of a row.</li>
+<li>The hazard of a deviation is estimated too high when deviations are
+frequent. The offset of a censored row is its width up to the stop, and
+that width depends on the deviation. In a simulation with a true weekly
+hazard of 0.36 the fitted one was 0.43 to 0.46. With a true hazard of
+0.051 it was 0.051 to 0.052. The diagnosed women who stay therefore
+count too much in later rows.</li>
+<li>These two errors pull in opposite directions, and they partly
+cancel. A repair of one alone does not remove the bias. Both are small
+when few women stop each week. An analysis with one row for each week
+has neither error.</li>
+<li>The loss and deviation models give one hazard to all weeks of a row.
+When the data end in one week for everybody and that end counts as a
+loss, the whole last calendar period gets a high hazard. The weights
+inside that period are then too large. The administrative end prevents
+this, because it is not a loss (1.4).</li>
 <li>There is no as-treated estimand.</li>
-<li>The absolute risk is cause-specific. Death censors follow-up, and no
-competing-risk cumulative incidence is estimated (1.6).</li>
+<li>The risk difference is a total effect. It includes an effect of the
+intervention through death, and no direct effect is estimated
+(1.6).</li>
 <li>The bootstrap for the risk difference holds the weights fixed, so
 its interval leaves out the uncertainty of the weight models
 (1.8.6).</li>
@@ -1431,10 +1620,10 @@ its interval leaves out the uncertainty of the weight models
 uncertainty into the variance (1.8.7).</li>
 <li>Comparator sampling discards comparator information, which costs
 precision (1.3).</li>
-<li>The propensity model and the time-zero model hold main effects only.
-The loss and deviation models hold main effects and time terms, which
-are smooth only with enough distinct values (1.8.2). Non-linearities
-need derived variables.</li>
+<li>The propensity model and the time-zero model hold the confounders as
+main effects only, beside the trial term. The loss and deviation models
+hold main effects and time terms, which are smooth only with enough
+distinct values (1.8.2). Non-linearities need derived variables.</li>
 </ul>
 <p>Each study adds its own limitations, such as misclassification and
 unmeasured confounding in the registers.</p>
@@ -1574,9 +1763,9 @@ first discordant week beyond the arm’s tolerance. See
 <td align="left">Hernán 2008, Danaei 2013</td>
 <td align="left">
 <code>$s2_ipw()</code>: Logistic regression P(A=1 |
-L_baseline), stabilized by default. L_baseline is the enrollment-period
-snapshot <code>.tte_entry__&lt;v&gt;</code>, read at the recruiting
-week.</td>
+L_baseline, trial), stabilized by default. L_baseline is the
+enrollment-period snapshot <code>.tte_entry__&lt;v&gt;</code>, read at
+the recruiting week.</td>
 </tr>
 <tr class="even">
 <td align="left">Time-varying IPW (as-treated)</td>
@@ -1734,9 +1923,10 @@ trial and follow-up terms. See section 1.8.9.</p>
 <tr class="odd">
 <td align="left">Cox proportional hazards</td>
 <td align="left">Hernán 2008 (ITT)</td>
-<td align="left">Not directly. <code>$survival_curve()</code> provides
-weighted discrete-time survival curves from the panel (ITT via baseline
-IPW, or PP via a time-varying weight).</td>
+<td align="left">Not directly. <code>$survival_curve()</code> gives the
+weighted risk of the outcome over follow-up, with death as a competing
+event. The baseline IPW gives the ITT curve, and a time-varying weight
+gives the PP curve.</td>
 </tr>
 <tr class="even">
 <td align="left">Pooled logistic regression</td>
@@ -1768,11 +1958,13 @@ therefore move the event rows on the time axis.</td>
 <code>$effect_modification_test()</code> includes the trial,
 <code>enrollment_period_id</code>:
 <code>splines::ns(enrollment_period_id, df = 3)</code> with ≥4 trials, a
-factor with 2-3, and no term with 1. The loss and deviation denominators
-instead include <code>period_id</code>, the calendar period of each
-follow-up interval. It takes the same thresholds, plus a penalised
-spline for ≥10 under the default GAM. Their numerators include neither.
-Section 1.8.9 gives the reason for each.</td>
+factor with 2-3, and no term with 1. The treatment model and the
+time-zero model hold the same term, or its replacement when the spline
+cannot be fitted (1.8.9). The loss and deviation denominators instead
+include <code>period_id</code>, the calendar period of each follow-up
+interval. It takes the same thresholds, plus a penalised spline for ≥10
+under the default GAM. Their numerators include neither. Section 1.8.9
+gives the reason for each.</td>
 </tr>
 <tr class="odd">
 <td align="left">Robust variance</td>
@@ -1798,16 +1990,16 @@ the reciprocal interval come from Altman (1998, <em>BMJ</em>). Altman
 reports an interval that crosses zero as running through infinity;
 swereg reports no interval there</td>
 <td align="left">
-<code>$risk_difference()</code>: the cause-specific
-risk difference at each distinct stop time, from weighted discrete-time
-survival in each arm. Death censors follow-up; there is no
-competing-risk model. The interval is a percentile bootstrap that
-resamples persons, with one resample shared by both arms and the weights
-held fixed. The number needed to treat is <code>-1/rd</code>, labelled
-NNTB or NNTH by the sign of <code>rd</code>, with an interval only when
-the risk-difference interval excludes zero. <code>$s3_analyze()</code>
-runs it for both estimands. See sections 1.6 (Causal contrasts), 1.8.5
-(Absolute scale) and 1.8.6 (Inference).</td>
+<code>$risk_difference()</code>: the risk difference at
+each distinct stop time, from the weighted Aalen-Johansen risk of each
+arm. Death without the outcome is a competing event. The interval is a
+percentile bootstrap that resamples persons, with one resample shared by
+both arms and the weights held fixed. The number needed to treat is
+<code>-1/rd</code>, labelled NNTB or NNTH by the sign of
+<code>rd</code>, with an interval only when the risk-difference interval
+excludes zero. <code>$s3_analyze()</code> runs it for both estimands.
+See sections 1.6 (Causal contrasts), 1.8.5 (Absolute scale) and 1.8.6
+(Inference).</td>
 </tr>
 </tbody>
 </table>
@@ -1879,7 +2071,7 @@ rerun uses the same data-generating processes, truth calculations and
 fit wrappers that the package’s test suite enforces in continuous
 integration. Section 4.2 maps each layer to its test file and describes
 how to regenerate the artifact.</p>
-<p>Provenance: generated 2026-12-21 21:52:28 UTC with swereg 27.3.47,
+<p>Provenance: generated 2026-12-25 19:52:42 UTC with swereg 27.3.48,
 TrialEmulation 0.0.5, under R version 4.6.2 (2026-10-29).</p>
 <div class="section level3">
 <h3 id="design-of-the-validation-battery">3.1 Design of the validation battery<a class="anchor" aria-label="anchor" href="#design-of-the-validation-battery"></a>
@@ -2683,9 +2875,10 @@ is less biased than IPCW with covariates frozen at baseline (|bias|
 time-updated fit excludes the truth. Part of that bias is the
 working-model average under a time-ramping effect, and not selection.
 The ITT estimand needs no censoring model against this feedback, and its
-interval covers the truth in the same data (bias -0.024). Where
-treatment–confounder feedback is central to the question, g-methods are
-indicated, and this pipeline does not implement them (1.7).</p>
+interval covers the truth in the same data (bias -0.024). The rows of
+that cell are one week wide. Section 3.8 has another simulation with
+feedback. There the mean risk difference with untruncated weights is
+within 3 Monte Carlo standard errors of the truth.</p>
 </div>
 <div class="section level3">
 <h3 id="full-pipeline-truth-recovery-plan-layer">3.5 Full-pipeline truth recovery (plan layer)<a class="anchor" aria-label="anchor" href="#full-pipeline-truth-recovery-plan-layer"></a>
@@ -2884,17 +3077,17 @@ weights. IRR scale.</caption>
 <td align="right">2.35 [1.90, 2.90]</td>
 <td align="center">yes</td>
 <td align="right">1.98</td>
-<td align="right">2.37 [1.92, 2.92]</td>
+<td align="right">2.36 [1.92, 2.92]</td>
 <td align="center">yes</td>
 </tr>
 <tr class="even">
 <td align="left">B_inform</td>
 <td align="left">informative</td>
 <td align="right">1.98</td>
-<td align="right">2.10 [1.79, 2.47]</td>
+<td align="right">2.09 [1.78, 2.45]</td>
 <td align="center">yes</td>
 <td align="right">1.98</td>
-<td align="right">2.04 [1.73, 2.39]</td>
+<td align="right">2.03 [1.73, 2.38]</td>
 <td align="center">yes</td>
 </tr>
 <tr class="odd">
@@ -2912,10 +3105,10 @@ weights. IRR scale.</caption>
 <p>Two rows of Table 12 need comment. In the confounded no-loss cell
 (B_none) the frailty confounds the crude comparison. The crude rate
 ratio in the enrolled ITT panel is 2.65, and the IPW-weighted rate ratio
-is 2.02, against a marginal truth of 1.98. On the log scale, the
+is 2.03, against a marginal truth of 1.98. On the log scale, the
 weighting removes more than 90% of the planted confounding. In the
 discontinuation cell the two estimands separate in the direction of the
-truths. On the log scale, PP − ITT = +0.418, against a true separation
+truths. On the log scale, PP − ITT = +0.417, against a true separation
 of +0.330. The per-protocol analysis censors at deviation and reweights
 toward the sustained-treatment truth of 2.0. Its estimate, 1.88 [1.63,
 2.18], has an interval that covers that truth. The ITT analysis keeps
@@ -3044,9 +3237,9 @@ complete pipeline:</p>
 <td align="left">B</td>
 <td align="left">5003</td>
 <td align="right">1.98</td>
-<td align="right">1.93 [1.69, 2.22]</td>
+<td align="right">1.93 [1.68, 2.22]</td>
 <td align="center">yes</td>
-<td align="right">1.93 [1.69, 2.22]</td>
+<td align="right">1.93 [1.68, 2.22]</td>
 <td align="center">yes</td>
 </tr>
 <tr class="even">
@@ -3080,9 +3273,9 @@ complete pipeline:</p>
 <td align="left">B</td>
 <td align="left">5007</td>
 <td align="right">1.98</td>
-<td align="right">1.94 [1.69, 2.22]</td>
+<td align="right">1.93 [1.68, 2.22]</td>
 <td align="center">yes</td>
-<td align="right">1.94 [1.69, 2.22]</td>
+<td align="right">1.93 [1.68, 2.22]</td>
 <td align="center">yes</td>
 </tr>
 <tr class="even">
@@ -3125,14 +3318,14 @@ seeds; truncated (primary) weights. Log-IRR scale.</caption>
 <td align="left">B</td>
 <td align="left">pp</td>
 <td align="right">+0.023</td>
-<td align="right">0.086</td>
+<td align="right">0.087</td>
 <td align="right">7/8</td>
 </tr>
 <tr class="even">
 <td align="left">B</td>
 <td align="left">itt</td>
 <td align="right">+0.023</td>
-<td align="right">0.086</td>
+<td align="right">0.087</td>
 <td align="right">7/8</td>
 </tr>
 </tbody>
@@ -3490,11 +3683,19 @@ and of <code>TrialEmulation</code> in Table 16 (0.059). The comparison
 leaves out the untruncated fit, because its bias in the harsh cell comes
 from unstable weights. The time-updated weights give the smallest of the
 three biases. All three estimates are therefore unusable. The comparison
-shows only which approach fails least. When a time-varying confounder is
-itself affected by earlier treatment, valid estimation needs methods
-designed for that feedback. Examples are the parametric g-formula and
-g-estimation of structural nested models (Hernán and Robins 2016). This
-pipeline implements neither.</p>
+shows only which approach fails least.</p>
+<p>Feedback alone does not rule out weighting. In the simulation of
+Keogh et al. (2023, scenario 1), earlier treatment lowers the
+confounder. The evidence holds 1,000 data sets of that simulation.
+swereg, <code>TrialEmulation</code>, <code>SEQTaRget</code> and
+<code>TTE</code> weight by the confounder at the visit of the treatment
+decision. With untruncated weights, the mean risk difference of each is
+within 3 Monte Carlo standard errors of the truth for its own target
+population. swereg gives -0.135, and the truth is -0.137. With the
+truncated weights, which are the primary ones, swereg gives -0.131. That
+is more than 3 standard errors from the truth. The parametric g-formula
+and g-estimation of structural nested models also allow for feedback
+(Hernán and Robins 2016). This pipeline implements neither.</p>
 <div class="figure">
 <img src="tte-methodology_files/figure-html/unnamed-chunk-42-1.png" class="r-plt" alt="Figure 4. Mean bias of the per-protocol log-IRR across every validation cell, one panel per scenario, with 95% Monte Carlo intervals; the vertical line marks zero. s1 to s3 have 20 datasets each, against the exact truth. The Table 16 grid cells have 10 each, against the Monte Carlo truth. Both swereg weight variants are shown together with TrialEmulation as the conditional-adjustment reference (a different estimation route, not a third weight variant: baseline covariate in the outcome model, no censoring weights, odds ratios converted to the rate-ratio scale). Truncation moves the mean bias up in the mild, base, reversed and harmful-effect cells, and down in the harsh cell, where the untruncated weights are unstable. It changes no estimate in s1. In the reversed-selection cell only the truncated fit's interval holds zero, and in the harmful-effect cell only the untruncated fit's interval does." width="720"><p class="caption">
 Figure 4. Mean bias of the per-protocol log-IRR across every validation
@@ -4000,6 +4201,20 @@ number of at least 0, default 0</td>
 </tr>
 <tr class="odd">
 <td align="left">1.4</td>
+<td align="left">Rows that end where a confounder changes</td>
+<td align="left">
+<code>R/tte_split_rows.R</code>, which the private
+<code>TTEEnrollment</code> method <code>enroll()</code> calls.
+<code>$split_report</code> counts the intervals and the rows, and the
+splits of each confounder. A confounder that changes within more than
+half of the intervals gives one message.
+<code>$confounders_before_time_zero</code> holds the values of the last
+week before time zero, one row for each person-trial. A panel built
+outside <code>enroll()</code> keeps its own rows, and its time-zero
+model reads the recruiting week</td>
+</tr>
+<tr class="even">
+<td align="left">1.4</td>
 <td align="left">Follow-up stop events, ties</td>
 <td align="left">The private <code>TTEEnrollment</code> method
 <code>s5_prepare_outcome()</code>, which
@@ -4010,15 +4225,18 @@ discordant week beyond tolerance. A panel built outside
 <code>enroll()</code> reads the <code>tstart</code> of the first
 discordant interval instead. <code>.deviation_clip</code> is
 <code>NA</code> when the deviation is not strictly before every other
-stop. The horizon comes from <code>follow_up</code>. The administrative
-end comes from the required spec key
-<code>admin_censoring_isoyearweek</code>, stored on the plan as
+stop. <code>.tte_death_boundary()</code> writes
+<code>weeks_to_death</code> from the column of the spec key
+<code>death_var</code>, and <code>event_death</code> is 1 on the row
+that ends in a competing death. The horizon comes from
+<code>follow_up</code>. The administrative end comes from the required
+spec key <code>admin_censoring_isoyearweek</code>, stored on the plan as
 <code>global_max_isoyearweek</code> and passed to <code>TTEDesign</code>
 as <code>admin_censor_isoyearweek</code>. TrialEmulation applies the
 same deviation rule in <code>expand_until_switch()</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">1.4</td>
 <td align="left">Loss of observation</td>
 <td align="left">
@@ -4044,23 +4262,30 @@ stored enrollment below schema 7, and a stored enrollment that lacks the
 column is below schema 7, so such a file cannot be read. Rebuild the
 plan with s0 and re-run s1</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">1.8.1</td>
 <td align="left">Stabilised IPW</td>
 <td align="left">
 <code>TTEEnrollment$s2_ipw(stabilize = TRUE)</code>, on
-the <code>.tte_entry__&lt;v&gt;</code> columns</td>
+the <code>.tte_entry__&lt;v&gt;</code> columns and the trial term of
+<code>.tte_baseline_period_term()</code> (1.8.9).
+<code>$ps_fit$period_term</code> records the term.
+<code>$period_balance</code> holds the balance of the trial between the
+arms, before weighting, with <code>ipw</code> and with
+<code>ipw_trunc</code>. Each value is the larger absolute standardised
+mean difference of <code>enrollment_period_id</code> and of its square,
+centred on the mean period of the person-trials</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">1.8.2</td>
 <td align="left">IPCW censoring models</td>
 <td align="left">The private <code>TTEEnrollment</code> method
 <code>s6_ipcw_pp()</code>, reached through
 <code>$s4_prepare_for_analysis(estimate_ipcw_pp_with_gam = TRUE, estimate_ipcw_pp_separately_by_treatment = TRUE)</code>.
 Three models per stratum. Loss: indicator <code>censor_loss</code>, on
-the rows with <code>event == 0</code>. Deviation: indicator
-<code>censor_deviation</code>, on the rows with <code>event == 0</code>
-and <code>censor_loss == 0</code>. Both use the GAM engine
+the rows with <code>event == 0</code> and <code>event_death == 0</code>.
+Deviation: indicator <code>censor_deviation</code>, on those rows with
+<code>censor_loss == 0</code>. Both use the GAM engine
 <code>mgcv::bam(..., discrete = TRUE)</code>. When its prediction stops
 with an “object not found” error, swereg fits the same formula again
 with <code>discrete = FALSE</code>. Other prediction errors stop s2. The
@@ -4073,18 +4298,19 @@ denominator is
 <code>splines::ns(var, df = 3)</code> with 4 to 9,
 <code>factor(var)</code> with 2 or 3, none with 1. Each count is over
 the risk set of the cause, after zero-width rows leave. Time zero:
-<code>stats::glm(deviation_time_zero ~ confounders, family = binomial())</code>
-on <code>$time_zero_deviation</code>, numerator the stratum’s
-proportion. <code>$ipcw_formulas[[stratum]][[cause]]</code> records each
-model, or <code>list(fitted = FALSE, reason = )</code> for a cause that
-fits none. <code>$s4_prepare_for_analysis()</code> keeps the
-person-trials that deviate at time zero in
-<code>$time_zero_deviation</code>. The panel keeps the three factors as
-<code>ipcw_pp_time_zero</code>, <code>ipcw_pp_loss</code> and
-<code>ipcw_pp_deviation</code>, and <code>ipcw_pp</code> is their
-product</td>
+<code>stats::glm(deviation_time_zero ~ confounders + flex(enrollment_period_id), family = binomial())</code>,
+where <code>flex()</code> is the term of
+<code>.tte_baseline_period_term()</code> (1.8.9), on
+<code>$time_zero_deviation</code>, numerator the stratum’s proportion.
+<code>$ipcw_formulas[[stratum]][[cause]]</code> records each model, or
+<code>list(fitted = FALSE, reason = )</code> for a cause that fits none.
+<code>$s4_prepare_for_analysis()</code> keeps the person-trials that
+deviate at time zero in <code>$time_zero_deviation</code>. The panel
+keeps the three factors as <code>ipcw_pp_time_zero</code>,
+<code>ipcw_pp_loss</code> and <code>ipcw_pp_deviation</code>, and
+<code>ipcw_pp</code> is their product</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">1.8.3</td>
 <td align="left">Weight truncation</td>
 <td align="left">In the pipeline,
@@ -4098,7 +4324,7 @@ exported as a sensitivity sheet, <code>Weight truncation (PP)</code> and
 <code>Weight truncation (ITT)</code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">1.8.4, 1.8.6</td>
 <td align="left">Outcome model and inference</td>
 <td align="left">
@@ -4116,14 +4342,17 @@ The Wald interval uses <code>qnorm(1 - (1 - conf_level) / 2)</code>, and
 <code>study.implementation.conf_level</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">1.6, 1.8.5, 1.8.6</td>
-<td align="left">Risk difference, number needed to treat, bootstrap
-interval</td>
+<td align="left">Risks, risk difference, risk ratio, number needed to
+treat, bootstrap interval</td>
 <td align="left">
 <code>TTEEnrollment$risk_difference(weight_col, n_boot, seed, conf_level)</code>.
-<code>$s3_analyze()</code> runs it four times on every ETT, at 500
-replicates and seed 1. The per-protocol weights are
+<code>.tte_risk_recursion()</code> in <code>R/tte_risk_curve.R</code>
+holds the recursion, and <code>$survival_curve()</code> calls it too.
+<code>.tte_risk_ratio()</code> gives the risk ratio, its interval and
+its status. <code>$s3_analyze()</code> runs it four times on every ETT,
+at 500 replicates and seed 1. The per-protocol weights are
 <code>analysis_weight_pp_trunc</code> (stored as
 <code>rd_pp_trunc</code> and <code>rd_curve_pp_trunc</code>) and
 <code>analysis_weight_pp</code> (stored as <code>rd_pp</code> and
@@ -4137,7 +4366,7 @@ stop time in weeks from time zero as the column
 <code>follow_up_interval</code>, and the stored risk-difference rows use
 the same name</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">1.4, 1.8.5</td>
 <td align="left">Protocol adherence</td>
 <td align="left">
@@ -4153,7 +4382,7 @@ table as <code>adherence</code> in each enrollment result.
 13 and 26 and every multiple of 52, up to the last follow-up week of the
 raw panel</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">1.6, 1.8.6</td>
 <td align="left">Minimum-events rule</td>
 <td align="left">
@@ -4192,18 +4421,19 @@ comparison. A change of the key needs a rerun of s3 only.
 by arm sheet of <code>feasibility.xlsx</code> keeps the eligibility
 counts by arm</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">1.8.7</td>
 <td align="left">Missing data</td>
 <td align="left">
 <code>TTEEnrollment$s1_impute_confounders(seed = 4)</code>.
 The method is the plan’s <code>impute_fn</code>, whose default
 <code><a href="../reference/tteenrollment_impute_confounders.html">tteenrollment_impute_confounders()</a></code> draws one hot-deck
-value. <code>TTEEnrollment$s1b_fill_followup_confounders()</code>
-carries a follow-up value forward, and
+value. <code>enroll()</code> splits the rows on the last observed weekly
+values. <code>TTEEnrollment$s1b_fill_followup_confounders()</code> then
+writes that value into each row whose first week is missing, and
 <code><a href="../reference/tteenrollment_fill_summary.html">tteenrollment_fill_summary()</a></code> counts the filled rows</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">1.8.8</td>
 <td align="left">Subgroups and heterogeneity</td>
 <td align="left">
@@ -4215,12 +4445,21 @@ and estimand. <code>$irr_by_subgroup()</code> and
 <code>$effect_modification_test()</code> take <code>conf_level</code>.
 The effect-modification model is
 <code>treatment * factor(subgroup) + flex(tstart) + flex(enrollment_period_id)</code>.
+<code>TTEEnrollment$rd_by_subgroup(weight_col, subgroup_var, n_boot, seed, conf_level)</code>
+gives the risk differences, the risk ratios, their contrasts, the Wald
+test and the balance of each level. <code>$s3_analyze()</code> runs it
+for each subgroup and estimand, at 500 replicates and seed 1, and stores
+it as <code>rdsub_&lt;variable&gt;_&lt;estimand&gt;</code>.
+<code>.tte_rd_sg_counts()</code> in <code>R/tte_rd_subgroup.R</code>
+gives every level the same draw of persons.
+<code>$get_subgroups()</code> returns these rows with
+<code>measure</code> equal to <code>"rd"</code>.
 <code>TTEEnrollment$heterogeneity_test(weight_col)</code> fits
 <code>treatment * splines::ns(enrollment_period_id, df = min(3, n - 1)) + flex(tstart)</code>,
 where <code>n</code> is the number of trials; <code>$s3_analyze()</code>
 does not call it</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">1.8.9</td>
 <td align="left">Time axes</td>
 <td align="left">Each row of the analysis panel carries the three axes
@@ -4230,11 +4469,14 @@ as columns. <code>period_id</code> is the calendar period
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">{m}</annotation></semantics></math>,
 and <code>tstart</code> is the time since time zero
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">u_{m,j}</annotation></semantics></math>.
-<code>tstop</code> is the interval stop. So <code>period_id</code> =
-<code>enrollment_period_id</code> + interval number, and the interval
-number is <code>tstart</code> / <code>period_width</code> + 1</td>
+<code>tstop</code> is the stop of the row. The rows of one interval
+share <code>period_id</code> and <code>trial_week</code>. So
+<code>period_id</code> = <code>enrollment_period_id</code> + interval
+number, and the interval number is
+<code>tstart %/% period_width + 1</code>
+</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">1.8.10</td>
 <td align="left">Baseline characteristics</td>
 <td align="left">
@@ -4244,7 +4486,7 @@ quartiles. With equal weights they equal
 <code><a href="https://rdrr.io/r/stats/median.html" class="external-link">stats::median()</a></code>
 </td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">1.9</td>
 <td align="left">Sensitivity analyses</td>
 <td align="left">The untruncated PP IRR is stored as
@@ -4271,7 +4513,7 @@ and <code>period_id</code>: <code>splines::ns(var, df = 3)</code> with 4
 or more distinct values, <code>factor(var)</code> with 2 or 3, none with
 1</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">1.11</td>
 <td align="left">Negative control exposures</td>
 <td align="left">
@@ -4279,7 +4521,7 @@ or more distinct values, <code>factor(var)</code> with 2 or 3, none with
 enrollment of each negative control exposure. The row of the
 minimum-events rule (1.6, 1.8.6) states what the exemption changes</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">1.12</td>
 <td align="left">Software</td>
 <td align="left">The <code>Imports</code> field of
@@ -4287,7 +4529,7 @@ minimum-events rule (1.6, 1.8.6) states what the exemption changes</td>
 <code>survey</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">1.8</td>
 <td align="left">Pre-specification</td>
 <td align="left">YAML spec parsed by <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code>;
@@ -4391,8 +4633,10 @@ file with the change.</p>
 <p>A saved R6 object runs the method bodies it was saved with. A stored
 enrollment or plan with an older schema can therefore fit other time
 terms than 1.8.9 states, with no warning. <code><a href="../reference/qs2_read.html">qs2_read()</a></code>
-refuses a stored enrollment below schema 7 and a stored plan below
-schema 6. Rebuild the plan with s0, then run s1, s2 and s3 again.</p>
+refuses a stored enrollment below schema 10 and a stored plan below
+schema 6. The rows of an enrollment below schema 10 hold the confounders
+of the first week of each interval. Rebuild the plan with s0, then run
+s1, s2 and s3 again.</p>
 </div>
 <div class="section level3">
 <h3 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -4414,9 +4658,16 @@ disease. <em>Stat Methods Med Res</em> 2013;22(1):70–96. DOI
 <li>Cole SR, Hernán MA. Constructing inverse probability weights for
 marginal structural models. <em>Am J Epidemiol</em> 2008;168(6):656–664.
 DOI 10.1093/aje/kwn164.</li>
+<li>Keogh RH, Gran JM, Seaman SR, Davies G, Vansteelandt S. Causal
+inference in survival analysis using longitudinal observational data:
+Sequential trials and marginal structural models. <em>Stat Med</em>
+2023;42(13):2191–2225. DOI 10.1002/sim.9718.</li>
 <li>Altman DG. Confidence intervals for the number needed to treat.
 <em>BMJ</em> 1998;317(7168):1309–1312. DOI
 10.1136/bmj.317.7168.1309.</li>
+<li>Knol MJ, VanderWeele TJ. Recommendations for presenting analyses of
+effect modification and interaction. <em>Int J Epidemiol</em>
+2012;41(2):514–520. DOI 10.1093/ije/dyr218.</li>
 <li>Benchimol EI, et al. The REporting of studies Conducted using
 Observational Routinely-collected health Data (RECORD) Statement.
 <em>PLoS Med</em> 2015;12(10):e1001885. DOI

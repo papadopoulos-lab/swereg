@@ -11,7 +11,7 @@ warns on the soft issues and stops on the hard issues."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -137,6 +137,10 @@ that column MUST be in the skeleton, and it MUST be logical.
 <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code> cannot run this check, because it reads no data.
 The <code>row_presence</code> sentinel names no column, so there is nothing to
 check.</p></li>
+<li><p>Death column: the spec MUST declare <code>death_var</code>. That column MUST be in
+the skeleton, and it MUST be logical. It MUST NOT hold a missing value,
+except in the rows where <code>is_isoyear</code> is <code>TRUE</code>. The s1a worker makes the
+same check on every skeleton file.</p></li>
 <li><p>Subgroups: the <code>variable</code> MUST be a skeleton column or the <code>variable</code> of
 a computed confounder. It MUST also be the <code>variable</code> of a confounder.
 The marginal weights are valid within a stratum only when the PS and

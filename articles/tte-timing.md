@@ -42,20 +42,23 @@ boundary sits one week after that count.
 It is a duration, and the two rows that reach that boundary already bill
 exactly the weeks between them.
 
-### The five boundary quantities
+### The six boundary quantities
 
 | Column | What it names |
 |----|----|
 | `weeks_to_event` | the week the first outcome occurrence stops in |
+| `weeks_to_death` | the week of death stops in, when the design names `death_var` |
 | `weeks_to_protocol_deviation` | the week per-protocol follow-up stops in |
 | `weeks_to_loss` | the week observation stops in |
 | `weeks_to_admin_end` | the week the administrative end stops in |
 | `weeks_to_record_end` | the week the person’s record stops in |
 
-Each of the five is an exclusive stop on the follow-up scale.
-`tests/testthat/test-interval-convention.R` pins each one with its own
-test. Every fixture there places its boundary where the exclusive and
-the inclusive reading disagree, and each test asserts both numbers.
+Each of the six is an exclusive stop on the follow-up scale.
+`tests/testthat/test-competing-death.R` pins `weeks_to_death`, and
+`tests/testthat/test-interval-convention.R` pins each of the others with
+its own test. Every fixture in that second file places its boundary
+where the exclusive and the inclusive reading disagree, and each test
+asserts both numbers.
 
 ## The worked skeleton
 
@@ -101,7 +104,7 @@ tte_person <- function(id, arm_weeks, discordant_fu = integer(0),
     eligible = seq_len(n) <= PW,
     died = (fu %in% event_fu) | (seq_len(n) %in% event_entry),
     on_tx = on_tx,
-    age = 50 + seq_len(n)
+    age = 50 + pmin(seq_len(n), PW + 1L)
   )
   d[!(fu %in% absent_fu)]
 }
@@ -213,8 +216,8 @@ therefore holds `period_id == enrollment_period_id + 1` and
 ### The recruiting week is not the first week of the enrollment period
 
 EARLY is on the intervention in every week. LATE holds `NA` in weeks 1
-and 2, then starts in week 3. `age` rises by one each week, so the
-recruiting week is visible in the value swereg reads.
+and 2, then starts in week 3. `age` rises by one each week up to time
+zero, so the recruiting week is visible in the value swereg reads.
 
 ``` r
 n <- length(weeks)
@@ -237,16 +240,52 @@ tte_enroll(three, tte_design())$data[
 
 `.tte_entry__age` holds 51 for EARLY and 53 for LATE. Week 1 gives 51
 and week 3 gives 53, so LATE is recruited in the week her treatment
-starts. The plain `age` column holds the time-updated value of the
-follow-up interval, which is 55.
+starts. The plain `age` column holds the value in each week of the row,
+which is 55.
 
 Entry covariates are therefore read in the **same** week treatment
 starts for an initiator, and not strictly before it. The rule is the
 same in both arms. A rule keyed to initiation cannot be, because a
-comparator never initiates. `$s2_ipw()`, `$table1()` and the time-zero
-censoring model read `.tte_entry__<v>`. The loss and deviation censoring
-models read the time-updated `<v>`, because censoring during follow-up
-depends on what is true during follow-up.
+comparator never initiates. `$s2_ipw()` and `$table1()` read
+`.tte_entry__<v>`. The loss and deviation censoring models read the
+time-updated `<v>`, because censoring during follow-up depends on what
+is true during follow-up. The time-zero censoring model reads the last
+week before time zero, from `$confounders_before_time_zero`.
+
+### A row ends where a confounder changes
+
+DX gets a diagnosis in follow-up week 3 and stops treatment in follow-up
+week 8.
+
+``` r
+dx <- rbindlist(list(tte_person("DX", rep(TRUE, n), discordant_fu = 8:12), tte_fillers()))
+dx[, sick := id == "DX" & isoyearweek >= weeks[PW + 3L]]
+dx_design <- tte_design()
+dx_design$confounder_vars <- c("age", "sick")
+split <- tte_enroll(dx, dx_design)
+split$data[id == "DX"][order(tstart), .(period_id, tstart, tstop, sick, weeks_to_protocol_deviation)]
+#>    period_id tstart tstop   sick weeks_to_protocol_deviation
+#>        <int>  <int> <int> <lgcl>                       <int>
+#> 1:      1567      0     2  FALSE                           7
+#> 2:      1567      2     4   TRUE                           7
+#> 3:      1568      4     8   TRUE                           7
+#> 4:      1569      8    12   TRUE                           7
+split$split_report
+#>    confounder rows_before rows_after rows_split splits
+#>        <char>       <num>      <num>      <num>  <num>
+#> 1:        age          63         64          0      0
+#> 2:       sick          63         64          1      1
+```
+
+The interval `[0, 4)` gives two rows, `[0, 2)` without the diagnosis and
+`[2, 4)` with it. Both keep the `period_id` of the interval. The
+deviation is at week 7, the start of follow-up week 8. The deviation
+model reads the values up to the week before it, so it reads the
+diagnosis.
+
+A diagnosis in the week of the deviation starts a row at the stop, and
+that row is dropped. The model does not read it, because weekly data do
+not show which came first.
 
 ### Enrollment period boundaries are anchored to the calendar
 
@@ -557,12 +596,13 @@ Re-run s1 (`$s1_generate_enrollments_and_ipw()`) to add the column.
 
 ## The last follow-up interval ends at the boundary, and it is kept
 
-The panel is one row per person-trial interval. Nothing is expanded
-weekly. Every interval before the boundary is complete follow-up. The
-interval that contains the boundary carries the event or the censoring.
+The panel is one row per person-trial interval, and one more for each
+week in which a confounder changes inside it. Nothing is expanded
+weekly. Every row before the boundary is complete follow-up. The row
+that contains the boundary carries the event or the censoring.
 
-That interval is kept in the analysis data. `s5_prepare_outcome()` sets
-its `tstop` to the exact boundary, and sets `person_weeks` to
+That row is kept in the analysis data. `s5_prepare_outcome()` sets its
+`tstop` to the exact boundary, and sets `person_weeks` to
 `tstop - tstart`. The row contributes the person-weeks before the
 boundary and none after it.
 
@@ -757,16 +797,18 @@ attrition sheet count such person-trials for each arm, in the step
 
 ## Limitations
 
-- **The censoring approximation is compressed.** The panel is one row
-  per follow-up interval, so a censoring model reads an interval and not
-  a week. A boundary inside an interval is exact in the person-time, and
-  the censoring probability that covers it is still an interval-level
-  quantity.
+- **The censoring approximation is compressed.** A row covers up to
+  `period_width` weeks, so a censoring model reads a row and not a week.
+  The confounders are constant within the row. A boundary inside it is
+  exact in the person-time. An outcome late in a row takes the weight of
+  the start of the row.
 - **Within-week ordering is unidentifiable.** A week is the finest
   resolution the source data carries. Two things in one week have no
-  order. swereg orders them by convention: a discordant week ends
-  per-protocol follow-up at its start, so an outcome in the same week
-  does not count.
+  order. swereg orders them by convention. A discordant week ends
+  per-protocol follow-up at its start, so an outcome or a death in the
+  same week does not count. An outcome and a death in one week count as
+  the outcome. A confounder that changes in the week of a deviation is
+  not in the model of that deviation.
 - **Timing is weekly, and not date-level.** A registry date is known to
   the day. The skeleton is a person-week grid, so every boundary rounds
   to a week.
@@ -780,9 +822,9 @@ attrition sheet count such person-trials for each arm, in the step
   2011).
 - **The censoring models carry no adherence history.** The loss and
   deviation models read the time-updated confounders, the start of the
-  follow-up interval and its calendar period. No model carries a lagged
-  treatment term. A person whose adherence fails over several months
-  therefore looks like one who fails for the first time.
+  row and its calendar period. No model carries a lagged treatment term.
+  A person whose adherence fails over several months therefore looks
+  like one who fails for the first time.
 - **swereg implements no grace period.** A grace period allows
   initiation within a fixed window after assignment without counting it
   as a deviation, and it requires cloning, censoring and weighting

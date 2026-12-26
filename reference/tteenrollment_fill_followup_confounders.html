@@ -11,7 +11,7 @@ observed value forward within each person-trial."><meta property="og:image" cont
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -96,9 +96,12 @@ observed value forward within each person-trial.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The carry starts from the entry-window snapshot, so the first row of a
-person-trial is never left <code>NA</code>. <code>$s1_impute_confounders()</code> supplies that
-snapshot value for a person-trial with no observed value before follow-up.</p>
+    <p>The carry starts from the last value observed from the recruiting week up to
+the week before time zero, <code>trial$confounders_before_time_zero</code>. A
+person-trial without one starts from the entry-window snapshot, which
+<code>$s1_impute_confounders()</code> then supplies.</p>
+<p><code>$enroll()</code> starts a new row where the last observed weekly value changes. A
+row that is <code>NA</code> therefore takes the value that holds in each of its weeks.</p>
 <p>The function reads <code>trial$design</code> for every column name. It fills only the
 confounders that carry a <code>.tte_entry__</code> snapshot column. A panel with no
 snapshot column at all comes back untouched.</p>
@@ -107,7 +110,7 @@ snapshot column at all comes back untouched.</p>
 <code>"fill_followup"</code> to <code>trial$steps_completed</code> once. A second call appends no
 second token and changes no value.</p>
 <p>The function stops when a filled row would still hold <code>NA</code>. That happens
-when the snapshot is <code>NA</code> and no earlier row of the same person-trial holds
+when that starting value is <code>NA</code> and no earlier row of the same person-trial holds
 a value.</p>
     </div>
     <div class="section level2">

@@ -11,7 +11,7 @@ one pass."><meta property="og:image" content="https://papadopoulos-lab.github.io
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,7 +100,7 @@ the path <code>$</code>.</p></dd>
 
 <dt><code>kind</code></dt>
 <dd><p>The problem kind. The Details section lists the
-thirteen kinds.</p></dd>
+fourteen kinds.</p></dd>
 
 <dt><code>message</code></dt>
 <dd><p>What is wrong, and the repair where swereg knows it.</p></dd>
@@ -110,7 +110,7 @@ thirteen kinds.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The checker reports thirteen kinds of problem:</p><dl><dt><code>unreadable</code></dt>
+    <p>The checker reports fourteen kinds of problem:</p><dl><dt><code>unreadable</code></dt>
 <dd><p>The file is missing, is not valid UTF-8, or is not
 valid YAML. This row is the only row, because the checker has no
 parsed specification to check.</p></dd>
@@ -167,6 +167,11 @@ the message names the enrollment id.</p></dd>
 <dd><p>The top-level key
 <code>feasibility_follow_up_weeks</code> is not one positive whole number of
 weeks. The checker writes one row, and the message names the key.</p></dd>
+
+<dt><code>death_var</code></dt>
+<dd><p>The top-level key <code>death_var</code> is missing, or it is not
+one column name. The checker writes one row, and the message shows the
+line to add.</p></dd>
 
 <dt><code>follow_up_only_enrollments</code></dt>
 <dd><p>A <code>follow_up</code> entry sets
@@ -229,12 +234,14 @@ schema declares.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                            &lt;char&gt;           &lt;char&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1:                 $/study/colour   undeclared_key</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2: $/study/implementation/version version_mismatch</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3:                              $       read_error</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                                                                                                                                             message</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                                                                                                                                              &lt;char&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1:                                                                                                                                       Unknown key 'colour'. $/study accepts: description, design, implementation, principal_investigator, title.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2:                                                                                                                                                           study$implementation$version is 'v001', and the file name spec_v002.yaml gives 'v002'.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3: The spec MUST declare both top-level design keys, period_width and admin_censoring_isoyearweek.\n  period_width is missing.\n  admin_censoring_isoyearweek is missing.\nFor example: period_width: 4 and admin_censoring_isoyearweek: "2025-01".</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3:                    $/death_var        death_var</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4:                              $       read_error</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                                                                                                                                                          message</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                                                                                                                                                           &lt;char&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:                                                                                                                                                    Unknown key 'colour'. $/study accepts: description, design, implementation, principal_investigator, title.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2:                                                                                                                                                                        study$implementation$version is 'v001', and the file name spec_v002.yaml gives 'v002'.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3: The spec MUST declare the top-level key death_var, the logical skeleton column that is TRUE in the week of death.\n  death_var is missing.\nAdd this line to a new version of the spec, with the column name of your skeleton:\ndeath_var: rd_death_any_cause</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4:              The spec MUST declare both top-level design keys, period_width and admin_censoring_isoyearweek.\n  period_width is missing.\n  admin_censoring_isoyearweek is missing.\nFor example: period_width: 4 and admin_censoring_isoyearweek: "2025-01".</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">spec_dir</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 </code></pre></div>
     </div>

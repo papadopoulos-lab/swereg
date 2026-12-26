@@ -23,7 +23,7 @@ follow_up + age_group), design params must match."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -148,7 +148,7 @@ leaves the risk set at <code>tstop</code>, and the row holds no part of that wee
 four-week follow-up intervals span <code>[0, 12)</code>. That is 12 person-weeks, and
 the intervals bill 4, 4 and 4. The inclusive convention bills 5, 5 and 5.</p>
 <p>Every <code>weeks_to_*</code> column is a boundary on the same scale, counted from
-time zero at week 0. <code>weeks_to_event</code>, <code>weeks_to_protocol_deviation</code>,
+time zero at week 0. <code>weeks_to_event</code>, <code>weeks_to_death</code>, <code>weeks_to_protocol_deviation</code>,
 <code>weeks_to_loss</code>, <code>weeks_to_admin_end</code>, <code>weeks_to_record_end</code> and
 <code>weeks_to_observation_gap</code> each name the first week the person no longer
 contributes. A <code>weeks_to_record_end</code> of
@@ -162,8 +162,10 @@ denominator, so swereg MUST read every stop as exclusive.</p>
 <code><a href="https://rdrr.io/r/base/difftime.html" class="external-link">difftime()</a></code> returns the whole weeks between that week and the time-zero
 week. The stop is one week later, because the person holds the whole of the
 administrative week.</p>
-<p><code>tests/testthat/test-interval-convention.R</code> pins each of the five
-boundaries.</p>
+<p><code>tests/testthat/test-interval-convention.R</code> pins <code>weeks_to_event</code>,
+<code>weeks_to_protocol_deviation</code>, <code>weeks_to_loss</code>, <code>weeks_to_admin_end</code> and
+<code>weeks_to_record_end</code>. <code>tests/testthat/test-competing-death.R</code> pins
+<code>weeks_to_death</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -818,7 +820,7 @@ the manifest order becomes the exhibit numbering. This is the single
 programmatic entry point: a project declares its exhibit set once and
 hands it over; other projects reuse the same driver with a different
 manifest. Each spec's <code>type</code> routes it to a producer:</p><dl><dt>figures</dt>
-<dd><p><code>"survival"</code> (weighted survival curve for one ETT cell,
+<dd><p><code>"survival"</code> (weighted risk curve for one ETT cell,
 one image per estimand), <code>"forest"</code> (forest plot over a named
 <code>exposures</code> set, one image per estimand), and <code>"consort"</code> (CONSORT
 flow diagram for an enrollment).</p></dd>
@@ -832,18 +834,15 @@ written as CSV).</p></dd>
 <code>.plan_export_table()</code> producers in <code>R/tteplan_export_figure.R</code>.</p>
 <p>Two <code>"forest"</code> and <code>"survival"</code> fields carry a decision worth stating
 here, because both are silent when they go wrong.</p>
-<p><code>"survival"</code> is drawn on the CUMULATIVE-FAILURE scale, which is one
-minus survival. A y-axis window is therefore meaningless until it says
-which scale it is measured on, so <code>ylim</code> requires a companion
-<code>ylim_scale</code>, either <code>"survival"</code> or <code>"cumulative_failure"</code>. A
-survival-scale window is translated onto the plotted scale:
-<code>c(0.95, 1)</code> becomes <code>c(0, 0.05)</code> and shows the same region of the figure
-it always did. An undeclared window is an error, not a guess. Left
-undeclared and applied as given, a survival-scale window clips the whole
-cumulative-failure curve out of view and produces a blank panel with no
-error and no warning.</p>
+<p><code>"survival"</code> draws the risk of the outcome, with death as a competing event.
+A y-axis window is meaningless until it says which scale it is measured on,
+so <code>ylim</code> requires a companion <code>ylim_scale</code>. <code>"cumulative_failure"</code> is the
+risk. <code>"survival"</code> is 1 minus the risk, the share without the outcome. A
+window on the second scale is translated onto the plotted one: <code>c(0.95, 1)</code>
+becomes <code>c(0, 0.05)</code>. An undeclared window is an error, because applied as
+given it can clip the whole curve out of view with no warning.</p>
 <p><code>"forest"</code> takes <code>risk_difference = TRUE</code> to SHOW the signed
-cause-specific risk difference per 10,000 people, with its interval.
+risk difference per 10,000 people, with its interval.
 The option computes nothing. <code>$s3_analyze()</code> computes the risk
 difference for every ETT and stores it, so this switch only decides
 whether the figure carries the two extra columns.</p>
@@ -1191,10 +1190,12 @@ estimand and weight combinations carry it:</p><ul><li><p>per-protocol on <code>a
 <li><p>intention-to-treat on <code>ipw</code>, stored under <code>rd_itt_untrunc</code>.</p></li>
 </ul><p>Each stores one summary row at the end of follow-up, with <code>rd</code>, <code>rd_lo</code>,
 <code>rd_hi</code>, <code>nnt</code>, <code>nnt_lo</code>, <code>nnt_hi</code>, <code>nnt_direction</code> and <code>interval_status</code>.
+It also holds the risk of the outcome in each arm, the risk ratio, and the
+risk difference for death without the outcome.
 Each also stores the full curve, one row per stop time, under
 <code>rd_curve_pp_trunc</code>, <code>rd_curve_pp</code>, <code>rd_curve_itt</code> or
-<code>rd_curve_itt_untrunc</code>, with <code>surv_comparator</code> and <code>surv_intervention</code>
-beside the risk difference. The rates and the IRR on <code>ipw</code> are stored under
+<code>rd_curve_itt_untrunc</code>, with the risks of each arm beside the risk
+difference and the risk ratio. Death is a competing event in every risk. The rates and the IRR on <code>ipw</code> are stored under
 <code>rates_itt_untrunc</code> and <code>irr_itt_untrunc</code>.</p>
 <p>The curve also carries <code>n_persons_at_risk_comparator</code> and
 <code>n_persons_at_risk_intervention</code>. Each is a head count of distinct people in
@@ -1212,12 +1213,13 @@ computes the expected events of each arm under the null. They are the pooled wei
 times the weighted person-years of that arm. A window passes when both arms
 reach <code>spec$min_expected_events_per_arm_per_year</code>. When a window fails, the
 method withholds the estimates of that estimand. It sets these to <code>NA</code>:</p><ul><li><p>the incidence rate ratios and the subgroup ratios;</p></li>
-<li><p>the risk differences and the numbers needed to treat;</p></li>
+<li><p>the risk differences, the risk ratios and the numbers needed to treat;</p></li>
 <li><p>the interaction tests.</p></li>
-</ul><p>Their <code>interval_status</code> and <code>horizon_status</code> then read
+</ul><p>Their <code>interval_status</code>, <code>rr_status</code> and <code>horizon_status</code> then read
 <code>"below minimum-events rule: &lt;arm&gt; arm, weeks &lt;lo&gt;-&lt;hi&gt;"</code>, which names the
-first failing window. Events, person-years, rates and the survival curve
-stay. The record is stored as <code>horizon_pp</code> and <code>horizon_itt</code>, and
+first failing window. Events, person-years, rates and the risk curves
+stay. The risk difference for death stays too, because the rule judges the
+outcome only. The record is stored as <code>horizon_pp</code> and <code>horizon_itt</code>, and
 <code>$get_horizon_windows()</code> returns its window table. Which windows pass depends
 on the observed events, through the pooled rate.</p>
 <p>The RD items on the untruncated weights, <code>analysis_weight_pp</code> and <code>ipw</code>,
@@ -1233,7 +1235,7 @@ withholds none of their estimates. Their <code>horizon_status</code> reads
 record of its estimand through the same <code>.tte_horizon_record()</code> call as
 the RD item on the truncated weight. The intention-to-treat record then takes the per-protocol
 decision. The method stores no estimate for the ETT: no summary, rate,
-ratio, risk difference, number needed to treat, survival curve or
+ratio, risk difference, number needed to treat, risk curve or
 subgroup result. The enrollment loop reads an analysis file of a reported
 ETT.</p>
 <p>The method stops when the spec has no
@@ -1412,8 +1414,9 @@ of <code>$export_tables()</code> are the only output that shows its decision.</p
 minimum-events rule that <code>$s3_analyze()</code> stored for the estimand. Both
 weightings of an estimand share one decision. A
 <code>horizon_status</code> that starts with <code>"below minimum-events rule"</code> marks a
-withheld estimand. Its ratio, risk difference and number needed to treat are
-<code>NA</code>, and <code>interval_status</code> holds the same text. A result stored before the
+withheld estimand. Its ratios, risk difference and number needed to treat are
+<code>NA</code>, and <code>interval_status</code> and <code>rr_status</code> hold the same text. The risks and
+the risk difference for death stay, because the rule judges the outcome only. A result stored before the
 rule gives <code>NA</code> in both columns.</p>
 <p>An ETT of an enrollment that sets <code>minimum_events_rule_exempt: true</code> has
 the <code>horizon_status</code> <code>"exempt from minimum-events rule"</code>. Its estimates
@@ -1431,12 +1434,21 @@ the intention-to-treat analysis set, which the CONSORT flow reads.
 <code>n_trials_deviated_time_zero_int</code> and <code>n_trials_deviated_time_zero_cmp</code>
 count the person-trials of each arm that a deviation at time zero removed
 from the per-protocol analysis file. They are <code>NA</code> on an
-intention-to-treat row and on a result stored before 27.3.17.</p><div class="section">
+intention-to-treat row and on a result stored before 27.3.17.</p>
+<p>The last twelve columns hold the risks at the end of follow-up, with death as
+a competing event. <code>risk_int</code> and <code>risk_cmp</code> are the risks of the outcome, and
+<code>rd</code> is <code>risk_int - risk_cmp</code>. <code>rr</code>, <code>rr_lo</code> and <code>rr_hi</code> are the risk ratio
+and its interval. <code>rr_status</code> is <code>"ok"</code> or says why a value is missing.
+<code>risk_death_int</code> and <code>risk_death_cmp</code> are the risks of death without the
+outcome. <code>rd_death</code>, <code>rd_death_lo</code> and <code>rd_death_hi</code> are their difference and
+its interval, and <code>rd_death_status</code> reads as <code>interval_status</code> does. All
+intervals come from the same bootstrap replicates. A result stored before
+these columns existed gives <code>NA</code>.</p><div class="section">
 <h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEPlan</span><span class="op">$</span><span class="fu">get_estimates</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-5">Returns<a class="anchor" aria-label="anchor" href="#returns-5"></a></h4>
-<p>A data.table with 51 columns. The identifiers come first, then
+<p>A data.table with 63 columns. The identifiers come first, then
 the weighted counts and the person-trials of each arm. The incidence rate
 ratio follows, then the risk difference and the number needed to treat.
 <code>n_boot</code>, <code>seed</code> and <code>conf_level</code> record what produced the
@@ -1447,20 +1459,24 @@ risk-difference interval.</p>
 
 <p></p><hr><a id="method-TTEPlan-get_curves"></a><div class="section">
 <h3 id="tteplan-get-curves-"><code>TTEPlan$get_curves()</code><a class="anchor" aria-label="anchor" href="#tteplan-get-curves-"></a></h3>
-<p>Every stored survival curve, as one flat table.</p>
+<p>Every stored risk curve, as one flat table.</p>
 <p>One row per emulated trial, estimand, weighting, arm and stop time.
 <code>follow_up_interval</code> holds the stop time, in weeks from time zero, of the
 rows the curve was evaluated at.
-<code>$s3_analyze()</code> stores one wide curve per estimand and weight, with a
-survival column for each arm. Each estimand has two curves. Per-protocol
+<code>$s3_analyze()</code> stores one wide curve per estimand and weight, with
+the columns of each arm side by side. Each estimand has two curves. Per-protocol
 stores them under <code>rd_curve_pp_trunc</code> and <code>rd_curve_pp</code>, and
 intention-to-treat under <code>rd_curve_itt</code> and <code>rd_curve_itt_untrunc</code>. This
 method returns one row per arm instead.</p>
-<p>The table carries the numbers at risk beside survival. <code>n_persons_at_risk</code> is
+<p><code>risk</code> is the risk of the outcome, with death as a competing event.
+<code>risk_death</code> is the risk of death without the outcome. The share alive without
+the outcome is <code>1 - risk - risk_death</code>. <code>surv</code> is <code>1 - risk</code>. It counts people
+who died without the outcome, so it is not survival.</p>
+<p>The table carries the numbers at risk beside the risks. <code>n_persons_at_risk</code> is
 an unweighted count of distinct people, per arm per stop time.
 <code>$s3_analyze()</code> stores it and this method melts it. A risk table reports
-people, so it cannot be derived from <code>surv</code>, which is a weighted probability.</p>
-<p>A curve stored before that column existed gives <code>NA</code>. A consumer that
+people, so it cannot be derived from <code>risk</code>, which is a weighted probability.</p>
+<p>A curve stored before a column existed gives <code>NA</code> in it. A consumer that
 draws a risk table MUST check for missing values first. It MUST refuse to
 draw. A row of missing counts looks like a drawn risk table.</p><div class="section">
 <h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
@@ -1468,7 +1484,8 @@ draw. A row of missing counts looks like a drawn risk table.</p><div class="sect
 </div><p></p><div class="section">
 <h4 id="returns-6">Returns<a class="anchor" aria-label="anchor" href="#returns-6"></a></h4>
 <p>A data.table with columns <code>ett_id</code>, <code>estimand</code>, <code>weights</code>,
-<code>arm</code>, <code>follow_up_interval</code>, <code>surv</code> and <code>n_persons_at_risk</code>.</p>
+<code>arm</code>, <code>follow_up_interval</code>, <code>surv</code>, <code>n_persons_at_risk</code>, <code>risk</code> and
+<code>risk_death</code>.</p>
 </div>
 
 </div>
@@ -1612,9 +1629,13 @@ counts to build its comparator-draw step, and that sum is a renderer's.</p>
 <p></p><hr><a id="method-TTEPlan-get_subgroups"></a><div class="section">
 <h3 id="tteplan-get-subgroups-"><code>TTEPlan$get_subgroups()</code><a class="anchor" aria-label="anchor" href="#tteplan-get-subgroups-"></a></h3>
 <p>Every stored stratified estimate, as one flat table.</p>
-<p>One row per emulated trial, estimand, weighting, subgroup variable and
-subgroup level. <code>subgroup_level</code> reads <code>"all"</code> on the whole-cohort row,
-and the level label on every other row.</p>
+<p>The column <code>measure</code> separates two families of rows. <code>"irr"</code> marks the rate
+ratios, which come first. <code>"rd"</code> marks the risk differences of
+<code>$rd_by_subgroup()</code>. Each family has one row per emulated trial, estimand,
+weighting, subgroup variable and subgroup level. In the <code>"irr"</code> rows,
+<code>subgroup_level</code> reads <code>"all"</code> on the whole-cohort row, and the level label on
+every other row. The <code>"rd"</code> rows have no <code>"all"</code> row. The columns of the other
+family are <code>NA</code>.</p>
 <p><code>subgroup_var</code> is part of the KEY, not a label. One emulated trial MAY
 carry several subgroup variables, and each one has its own <code>"all"</code> row.</p>
 <p>TWO p-values, and they answer different questions.</p><ul><li><p><code>irr_pvalue</code> is the stratum's own p-value. Is this stratum's rate
@@ -1657,15 +1678,27 @@ the failing levels, when a level fails;</p></li>
 result from before the per-level rule does. Rerun <code>$s3_analyze()</code>.</p>
 <p>Coverage. Study 002 runs no stratified analysis, so this method is
 tested against a fixture. Other studies in the fleet do configure
-subgroups, so treat the schema as production.</p><div class="section">
+subgroups, so treat the schema as production.</p>
+<p>The <code>"rd"</code> rows hold the numbers that <code>$rd_by_subgroup()</code> describes, at the end
+of follow-up. <code>em_rd_statistic</code>, <code>em_rd_df</code>, <code>em_rd_pvalue</code> and <code>em_rd_status</code>
+are the Wald test of the risk differences, on the additive scale. They repeat
+on every row of a result. A level that fails the minimum-events rule has no
+risk, no risk difference, no risk ratio and no contrast, and its statuses say
+so. The test is then withheld. The persons, the events and the balance stay.</p><div class="section">
 <h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEPlan</span><span class="op">$</span><span class="fu">get_subgroups</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-11">Returns<a class="anchor" aria-label="anchor" href="#returns-11"></a></h4>
-<p>A data.table with 15 columns: <code>ett_id</code>, <code>estimand</code>, <code>weights</code>,
-<code>subgroup_var</code>, <code>subgroup_level</code>, <code>strata_stored</code>, <code>irr</code>, <code>irr_lo</code>,
-<code>irr_hi</code>, <code>irr_pvalue</code>, <code>em_pvalue</code>, <code>ratio_of_irrs</code>, <code>ratio_lo</code>,
-<code>ratio_hi</code> and <code>horizon_status</code>.</p>
+<p>A data.table with 48 columns. The first 15 are <code>ett_id</code>, <code>estimand</code>,
+<code>weights</code>, <code>subgroup_var</code>, <code>subgroup_level</code>, <code>strata_stored</code>, <code>irr</code>,
+<code>irr_lo</code>, <code>irr_hi</code>, <code>irr_pvalue</code>, <code>em_pvalue</code>, <code>ratio_of_irrs</code>, <code>ratio_lo</code>,
+<code>ratio_hi</code> and <code>horizon_status</code>. Then come <code>measure</code>, <code>persons_int</code>,
+<code>persons_cmp</code>, <code>events_int</code>, <code>events_cmp</code>, <code>risk_int</code>, <code>risk_cmp</code>, <code>rd</code>,
+<code>rd_lo</code>, <code>rd_hi</code>, <code>interval_status</code>, <code>rr</code>, <code>rr_lo</code>, <code>rr_hi</code>, <code>rr_status</code>,
+<code>rd_diff</code>, <code>rd_diff_lo</code>, <code>rd_diff_hi</code>, <code>rd_diff_status</code>, <code>rr_ratio</code>,
+<code>rr_ratio_lo</code>, <code>rr_ratio_hi</code>, <code>rr_ratio_status</code>, <code>em_rd_statistic</code>,
+<code>em_rd_df</code>, <code>em_rd_pvalue</code>, <code>em_rd_status</code>, <code>smd_max</code>, <code>smd_max_variable</code>,
+<code>person_trials_missing</code>, <code>n_boot</code>, <code>seed</code> and <code>conf_level</code>.</p>
 </div>
 
 </div>
@@ -1934,7 +1967,8 @@ re-enrollment for each outcome/follow-up combo.</p><div class="section">
 <span>  intervention_tolerance_weeks <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  comparator_tolerance_weeks <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  argset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  feasibility_horizon <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  feasibility_horizon <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  death_var <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
@@ -1990,6 +2024,13 @@ also adds one at the next whole year of a follow-up that is not a whole
 number of years. It adds none where the enrollment already has an ETT of
 that length. See <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code>.</p></dd>
 
+      <dt><code>death_var</code></dt>
+<dd><p>Character or NULL, the logical column that is <code>TRUE</code> in the
+week of death (default: NULL). Every ETT of one enrollment MUST have the
+same value.
+An enrollment without <code>observed_var</code> places a death by interval, and not
+by week. See <a href="TTEDesign.html">TTEDesign</a>.</p></dd>
+
 
 </dl><p></p></div>
 </div>
@@ -2013,7 +2054,7 @@ that length. See <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a><
 <p>A list with:</p><dl><dt>design</dt>
 <dd><p>A <a href="TTEDesign.html">TTEDesign</a> object with column mappings. It carries
 the observation encoding and both arm tolerances that the spec
-declared for this enrollment.</p></dd>
+declared for this enrollment, and the death column of the spec.</p></dd>
 
 <dt>enrollment_id</dt>
 <dd><p>Character, the enrollment group ID</p></dd>

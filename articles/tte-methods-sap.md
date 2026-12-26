@@ -134,15 +134,16 @@ follow-up and no immortal time (Hernán and Robins 2016; Caniglia et
 al. 2023). Persons with an outcome before the enrollment period were
 excluded only if this was an eligibility criterion.
 
-Follow-up ended at the earliest of `[outcome]`, loss of observation, the
-administrative end of study (`[end]`) and the horizon of `[horizon]`.
-Loss of observation was defined as the first week after time zero in
-which the person was not under observation, either because of a gap or
-because the record had ended. No tolerance was applied to gaps in
-observation, and outcomes in that week or later were not counted. The
-end of follow-up was determined to the week. Death and the end of
-observation were treated as censoring and were not modelled as competing
-risks, so the risks were net risks.
+Follow-up ended at the earliest of `[outcome]`, death, loss of
+observation, the administrative end of study (`[end]`) and the horizon
+of `[horizon]`. Loss of observation was defined as the first week after
+time zero in which the person was not under observation, either because
+of a gap or because the record had ended. No tolerance was applied to
+gaps in observation, and outcomes in that week or later were not
+counted. The end of follow-up was determined to the week. Death without
+the outcome was a competing event, and loss of observation was treated
+as censoring. The risk of an outcome was its cumulative incidence, so a
+person who died without the outcome never had it.
 
 In the per-protocol analysis, follow-up also ended at deviation from the
 assigned treatment, defined as more than `[tolerance]` consecutive weeks
@@ -166,7 +167,10 @@ together with weighted event counts and rates per `[denominator]`
 person-years in each arm. We also reported the risk difference at the
 end of follow-up per `[denominator]` persons, and the corresponding
 number needed to treat for benefit (NNTB) or for harm (NNTH) (Altman
-1998).
+1998). The risk difference was the total effect of the treatment on the
+outcome. The total effect includes an effect through death, because a
+treatment that changes mortality also changes how many persons can have
+the outcome.
 
 Identification relied on consistency, positivity and no unmeasured
 confounding of treatment assignment given `[confounders]`. For the
@@ -179,34 +183,41 @@ for the censoring weights.
 We adjusted for `[confounders]` using stabilised inverse probability of
 treatment weights (Hernán et al. 2008). The treatment weights were
 estimated with a logistic regression of the assigned arm on
-`[confounders]`, fitted once to all trials pooled and separately for
-each comparison. The values of the confounders were those at the
-recruiting week, defined as the first week of the enrollment period in
-which the person was eligible and on one of the two treatment
-strategies. The weights standardised both arms to the confounder
-distribution of the enrolled person-trials, which were all intervention
-person-trials and the sampled comparator person-trials of each trial.
-Both estimands are therefore marginal effects in that population, which
-differs from the population of all eligible persons and from the treated
-population.
+`[confounders]` and the trial index, fitted once to all trials pooled
+and separately for each comparison. The values of the confounders were
+those at the recruiting week, defined as the first week of the
+enrollment period in which the person was eligible and on one of the two
+treatment strategies. The weights standardised both arms to the
+distribution of the confounders and the trial index in the enrolled
+person-trials, which were all intervention person-trials and the sampled
+comparator person-trials of each trial. Both estimands are therefore
+marginal effects in that population, which differs from the population
+of all eligible persons and from the treated population.
 
 For the per-protocol effect, we also used stabilised inverse probability
 of censoring weights, estimated separately in each arm. The censoring
 weight was the product of three factors, one each for loss of
-observation, deviation during follow-up and deviation at time zero. Loss
-of observation was modelled with a discrete-time model fitted to the
-intervals without an outcome. Deviation during follow-up was modelled
-with a discrete-time model fitted to the intervals with neither an
-outcome nor loss of observation. Both models included the most recent
-values of `[confounders]`, the time since time zero and the calendar
-period of follow-up (Danaei et al. 2013), and their numerator models
-included only the time since time zero. Each time term was a penalised
-spline if there were enough distinct values, and a simpler term
-otherwise. Deviation at time zero was modelled with a logistic
-regression on `[confounders]` at the recruiting week. This model was
-fitted to all person-trials, including those without any follow-up
-because of a deviation at time zero, and its numerator was the
-proportion of person-trials that deviated at time zero.
+observation, deviation during follow-up and deviation at time zero.
+Follow-up was divided into intervals. An interval ended early when the
+value of a confounder differed from the week before, and a new one
+started in that week. The confounders were therefore constant within
+each interval. A deviation at the start of a week was modelled with
+their values up to the week before. Values recorded in the week of the
+deviation itself were not used, because weekly data do not show which
+came first. Loss of observation was modelled with a discrete-time model
+fitted to the intervals without an outcome or a death. Deviation during
+follow-up was modelled with a discrete-time model fitted to the
+intervals without an outcome, a death or loss of observation. Both
+models included the values of `[confounders]` in the interval, the time
+since time zero and the calendar period of follow-up (Danaei et
+al. 2013), and their numerator models included only the time since time
+zero. Each time term was a penalised spline if there were enough
+distinct values, and a simpler term otherwise. Deviation at time zero
+was modelled with a logistic regression on `[confounders]` in the last
+week before time zero and the trial index. This model was fitted to all
+person-trials, including those without any follow-up because of a
+deviation at time zero, and its numerator was the proportion of
+person-trials that deviated at time zero.
 
 The weights were truncated at the 1st and 99th percentiles, so that a
 weight outside this range was set to the nearer of the two percentiles
@@ -223,9 +234,15 @@ values and as a factor if it had 2 or 3. The exponentiated coefficient
 of the arm was the estimate of the marginal IRR, pooled across trials.
 
 Calendar time was included as the calendar period in the models for loss
-of observation and deviation during follow-up, and as the trial index in
-the outcome model. It was not included in the treatment model or in the
-model for deviation at time zero.
+of observation and deviation during follow-up. It was included as the
+trial index in the outcome model, the treatment model and the model for
+deviation at time zero. The form of the trial index followed the rule
+above for the outcome model in all three, with one exception. In the
+treatment model and the model for deviation at time zero, the spline
+could not be used if both of its interior knots, at the tertiles, were
+at the first trial or both were at the last trial. The trial index was
+then included as a factor if there were 4 to 9 trials, and as a linear
+term if there were 10 or more.
 
 When events are rare, the IRR approximates the marginal hazard ratio
 (Thompson 1977). Because persons contributed several observations within
@@ -233,14 +250,14 @@ and across trials, confidence intervals were based on survey-linearised
 (sandwich) standard errors clustered on the person (Hernán et al. 2008;
 Danaei et al. 2013).
 
-Survival in each arm was estimated with a weighted product-limit
-estimator on the weekly grid of stop times, using the same weights as
-for the IRR. The risk difference was the difference between the arms in
-one minus survival. Its confidence interval, at the pre-specified level,
-was the percentile interval of 500 bootstrap replicates. In each
-replicate, persons and not person-trials were resampled, and the same
-resample was used for both arms. The weights were not re-estimated in
-the bootstrap.
+The risk in each arm was estimated with a weighted Aalen-Johansen
+estimator on the weekly grid of stop times. Death was a competing event,
+and the weights were those of the IRR. The risk difference was the risk
+in the intervention arm minus the risk in the comparator arm. Its
+confidence interval, at the pre-specified level, was the percentile
+interval of 500 bootstrap replicates. In each replicate, persons and not
+person-trials were resampled, and the same resample was used for both
+arms. The weights were not re-estimated in the bootstrap.
 
 Confidence intervals were not reported at times by which either arm had
 no weighted event. The number needed to treat was the negative
@@ -261,10 +278,25 @@ the rule depended on the observed events, because they determined the
 pooled event rate.
 
 Missing confounder values at the recruiting week were imputed once, with
-a hot-deck draw. Missing values during follow-up were carried forward
-within the person-trial. We assessed effect modification by
+a hot-deck draw. A later missing weekly value was replaced by the last
+observed value of the same person from the recruiting week on, before
+follow-up was divided into intervals. We assessed effect modification by
 `[subgroups]` with Wald tests of the interaction between treatment and
 subgroup, and estimated the IRR within each subgroup level.
+
+Within each subgroup level, we also estimated the risk in each arm, the
+risk difference and the risk ratio at each horizon. One joint Wald test
+assessed whether the risk difference was the same in all levels of a
+subgroup, on the additive scale. It tested the differences between the
+risk difference of each level and that of the first level, with their
+covariance over the bootstrap replicates. All levels used the same
+resamples of persons. The ratio of the risk ratios of two levels was a
+secondary measure, on the multiplicative scale. It was reported with a
+confidence interval and without a test. The minimum-events rule was
+applied to each subgroup level. A level that the rule withheld had no
+IRR, risk, risk difference or risk ratio. The comparisons with that
+level and both tests of effect modification of its subgroup were then
+withheld too.
 
 ### Sensitivity analyses
 

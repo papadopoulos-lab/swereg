@@ -26,11 +26,11 @@ and the intervals bill 4, 4 and 4. The inclusive convention bills 5, 5
 and 5.
 
 Every `weeks_to_*` column is a boundary on the same scale, counted from
-time zero at week 0. `weeks_to_event`, `weeks_to_protocol_deviation`,
-`weeks_to_loss`, `weeks_to_admin_end`, `weeks_to_record_end` and
-`weeks_to_observation_gap` each name the first week the person no longer
-contributes. A `weeks_to_record_end` of 9 means the person held
-follow-up weeks 1 to 9 and bills 9 person-weeks.
+time zero at week 0. `weeks_to_event`, `weeks_to_death`,
+`weeks_to_protocol_deviation`, `weeks_to_loss`, `weeks_to_admin_end`,
+`weeks_to_record_end` and `weeks_to_observation_gap` each name the first
+week the person no longer contributes. A `weeks_to_record_end` of 9
+means the person held follow-up weeks 1 to 9 and bills 9 person-weeks.
 
 The `+ 1` belongs to the inclusive convention, where weeks 1 through 4
 is `4 - 1 + 1 = 4`. Both are correct arithmetic. The two differ in
@@ -43,8 +43,10 @@ One place adds a week, and it converts a calendar reading into a stop.
 weeks between that week and the time-zero week. The stop is one week
 later, because the person holds the whole of the administrative week.
 
-`tests/testthat/test-interval-convention.R` pins each of the five
-boundaries.
+`tests/testthat/test-interval-convention.R` pins `weeks_to_event`,
+`weeks_to_protocol_deviation`, `weeks_to_loss`, `weeks_to_admin_end` and
+`weeks_to_record_end`. `tests/testthat/test-competing-death.R` pins
+`weeks_to_death`.
 
 ## See also
 
@@ -114,6 +116,12 @@ Other tte_classes:
   `"row_presence"` asserts a trimmed skeleton, where a row exists if and
   only if the person was observed that week.
 
+- `death_var`:
+
+  Character or NULL, the logical person-week column that is `TRUE` in
+  the week of death. `NULL` means that no death is known. Without
+  `observed_var`, swereg places a death by interval, and not by week.
+
 - `intervention_tolerance_weeks`:
 
   Integer, the tolerance in weeks for the intervention arm.
@@ -177,7 +185,8 @@ Create a new TTEDesign object.
       comparator_tolerance_weeks = 0L,
       admin_censor_var = NULL,
       admin_censor_isoyearweek = NULL,
-      period_width = 4L
+      period_width = 4L,
+      death_var = NULL
     )
 
 #### Arguments
@@ -291,6 +300,19 @@ Create a new TTEDesign object.
   person in that period's trial. Follow-up starts at time zero, which
   the interval convention section defines. Must be a positive integer.
 
+- `death_var`:
+
+  Character or NULL, the name of a logical person-week column that is
+  `TRUE` in the week of death (default: NULL). A death without the
+  outcome is then a competing event, and never loss of observation.
+  `NULL` means that no death is known. A record that ends at a death
+  then counts as loss. A spec MUST name the column, see
+  [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md).
+  With `observed_var`, a death stops follow-up at the end of its week. A
+  design without `observed_var` places the death by interval, and not by
+  week: follow-up stops at the end of the follow-up interval that holds
+  it. The outcome follows the same rule.
+
 ------------------------------------------------------------------------
 
 ### `TTEDesign$check_version()`
@@ -370,6 +392,7 @@ design_trimmed <- TTEDesign$new(
   confounder_vars = c("age", "education"),
   follow_up_time = 156L,
   eligible_var = "eligible",
-  observed_var = list(sentinel = "row_presence")
+  observed_var = list(sentinel = "row_presence"),
+  death_var = "death"
 )
 ```

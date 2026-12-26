@@ -238,10 +238,10 @@ enrollment$survival_curve(weight_col = "analysis_weight_pp_trunc")
 
 `$irr()`/`$rates()` wrap
 [`survey::svyglm`](https://rdrr.io/pkg/survey/man/svyglm.html) and
-`$survival_curve()` computes a weighted discrete-time survival curve
-from the panel. All three apply the weight column. `$irr()` also
-includes the trial-as-covariate term and returns effect estimates with
-person-level clustered standard errors.
+`$survival_curve()` computes the weighted risk of the outcome over
+follow-up. All three apply the weight column. `$irr()` also includes the
+trial-as-covariate term and returns effect estimates with person-level
+clustered standard errors.
 
 ### Class responsibilities in detail
 

@@ -12,20 +12,20 @@ code that uses `TTEDesign`, `TTEEnrollment` or `TTEPlan`.
 |:---|:---|
 | **skeleton** | Person-week panel created by [`create_skeleton()`](https://papadopoulos-lab.github.io/swereg/reference/create_skeleton.md) and enriched with registry data. One row per person per ISO week. Input to the TTE pipeline. Stored as batched `.qs2` files. |
 | **person-week** | Synonym for skeleton-level data before enrollment. The `data_level` of a `TTEEnrollment` starts as `"person_week"`. |
-| **trial** | After enrollment via `TTEEnrollment$new(..., ratio = )`, data is expanded to trial panels: one row per person per trial per time period. `data_level` becomes `"trial"`. |
+| **trial** | After enrollment via `TTEEnrollment$new(..., ratio = )`, data is expanded to trial panels: one row per person, trial and follow-up interval, and one more for each week in which a confounder changes inside the interval. `data_level` becomes `"trial"`. |
 | **counting-process** | The trial-level data uses counting-process format with `tstart`/`tstop` columns (Andersen-Gill style), suitable for time-varying Cox models and weighted Poisson regression. |
 
 ## Time axes
 
 Each trial-level row carries three time axes. One is a function of the
 other two: `period_id` = `enrollment_period_id` + interval number, where
-the interval number is `tstart / period_width + 1`.
+the interval number is `tstart %/% period_width + 1`.
 
 | Term | Meaning |
 |:---|:---|
 | **`period_id`** | The calendar period of a row: of a skeleton week before enrollment, and of a follow-up interval after it. `.assign_period_ids()` sets it from a fixed calendar origin. The IPCW denominator reads it. |
 | **`enrollment_period_id`** | The trial: the enrollment period of the person-trial, which ends at time zero. It is constant within a person-trial. The comparator draw and the outcome models read it. The attrition table and the comparator-draw counts that `$get_matching()` returns carry it as a key column. |
-| **time since time zero** | The weeks from time zero to the start of the follow-up interval, held in `tstart` (`design$tstart_var`). Every outcome and censoring model reads it at the interval start, and not at `tstop`. On the last row of a person-trial, `tstop` is the week where follow-up stops, which can fall inside the interval. |
+| **time since time zero** | The weeks from time zero to the start of the row, held in `tstart` (`design$tstart_var`). A row starts with a follow-up interval, or inside one where a confounder changes. Every outcome and censoring model reads the time at the start of the row, and not at `tstop`. On the last row of a person-trial, `tstop` is the week where follow-up stops, which can fall inside the interval. |
 
 [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
 section 1.8.9 states which axes each model holds, and why.
@@ -85,8 +85,9 @@ truncated copy `analysis_weight_pp_trunc`. It keeps the three factors of
 |:---|:---|
 | **IPW** (Inverse Probability of treatment Weighting) | Baseline confounding adjustment. Computed once per enrollment_id in Loop 1 via `$s2_ipw()`. |
 | **IPCW-PP** (Inverse Probability of Censoring Weighting, Per-Protocol) | Time-varying weight for per-protocol analysis. Accounts for treatment switching and loss to follow-up. Computed per ETT in Loop 2 via `$s4_prepare_for_analysis()`. `ipcw_pp` is the product `ipcw_pp_time_zero × ipcw_pp_loss × ipcw_pp_deviation`, one factor per censoring model. |
-| **loss model** | The IPCW model for loss of observation, indicator `censor_loss`. It fits on the rows without an outcome, because loss is observed after the outcome of a row. Its factor is `ipcw_pp_loss`. |
-| **deviation model** | The IPCW model for protocol deviation, indicator `censor_deviation`. It fits on the rows without an outcome that were not lost, because a person who is not observed cannot be seen to deviate. Its factor is `ipcw_pp_deviation`. |
+| **loss model** | The IPCW model for loss of observation, indicator `censor_loss`. It fits on the rows without an outcome or a competing death, because loss is observed after both events of a row. Its factor is `ipcw_pp_loss`. |
+| **deviation model** | The IPCW model for protocol deviation, indicator `censor_deviation`. It fits on the rows of the loss model that were not lost, because a person who is not observed cannot be seen to deviate. Its factor is `ipcw_pp_deviation`. |
+| **competing death** | A death that stops follow-up in a week without the outcome. `event_death` is 1 on that row, and both `event` and `censor_loss` are 0. swereg finds it in the skeleton column that the spec key `death_var` names. |
 | **deviation at time zero** | A deviation that stops per-protocol follow-up at time zero, so the person-trial keeps no row. `$time_zero_deviation` records every person-trial under follow-up at time zero, with `deviation_time_zero`. A logistic model fitted on that record gives the factor `ipcw_pp_time_zero`. |
 | **not-fitted sentinel** | `list(fitted = FALSE, reason = )` in `$ipcw_formulas[[stratum]][[cause]]`, for a cause with no censoring in its risk set. Its factor is 1. |
 | **analysis_weight_pp** | Final combined weight (`ipw × ipcw_pp`), not truncated. Created automatically by `$s4_prepare_for_analysis()`. |
@@ -239,5 +240,5 @@ Alternative approaches described in the literature:
   better balance.
 
 swereg combines the draw (for computational tractability) with IPW on
-the covariates taken at the recruiting week. The IPW step re-weights the
-drawn sample to balance those covariates.
+the covariates taken at the recruiting week and on the enrollment
+period. The IPW step re-weights the drawn sample to balance both.

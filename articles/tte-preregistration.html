@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -159,6 +159,8 @@ skeleton batch to validate the specification:</p>
 columns by name only, and reads no outcome value.</li>
 <li>It reads the values of the treatment, washout and categorical
 confounder columns, and the type of the observation column.</li>
+<li>It reads the type of the death column, <code>death_var</code>, and
+whether a weekly value is missing.</li>
 </ul>
 <p>A failed check stops s0 or gives a warning. A message can state a
 count of prevalent-user weeks, or a category value that the data hold
@@ -333,10 +335,10 @@ See “Sample size”.</td>
 <td align="left">
 <code>inclusion_criteria$isoyears</code>,
 <code>follow_up[]$weeks</code>,
-<code>admin_censoring_isoyearweek</code>
+<code>admin_censoring_isoyearweek</code>, <code>death_var</code>
 </td>
 <td align="left">Inclusion criteria (global), row “Isoyears:”;
-Follow-up; Study, row “Admin censoring:”</td>
+Follow-up; Study, rows “Admin censoring:” and “Death column:”</td>
 </tr>
 <tr class="odd">
 <td align="left">Manipulated variables</td>

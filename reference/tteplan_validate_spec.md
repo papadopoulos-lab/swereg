@@ -72,6 +72,11 @@ below is an error, except a declared category absent from the batch.
   cannot run this check, because it reads no data. The `row_presence`
   sentinel names no column, so there is nothing to check.
 
+- Death column: the spec MUST declare `death_var`. That column MUST be
+  in the skeleton, and it MUST be logical. It MUST NOT hold a missing
+  value, except in the rows where `is_isoyear` is `TRUE`. The s1a worker
+  makes the same check on every skeleton file.
+
 - Subgroups: the `variable` MUST be a skeleton column or the `variable`
   of a computed confounder. It MUST also be the `variable` of a
   confounder. The marginal weights are valid within a stratum only when

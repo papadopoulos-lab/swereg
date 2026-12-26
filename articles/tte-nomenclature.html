@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -140,7 +140,8 @@ per person per ISO week. Input to the TTE pipeline. Stored as batched
 <td align="left"><strong>trial</strong></td>
 <td align="left">After enrollment via
 <code>TTEEnrollment$new(..., ratio = )</code>, data is expanded to trial
-panels: one row per person per trial per time period.
+panels: one row per person, trial and follow-up interval, and one more
+for each week in which a confounder changes inside the interval.
 <code>data_level</code> becomes <code>"trial"</code>.</td>
 </tr>
 <tr class="even">
@@ -159,7 +160,7 @@ regression.</td>
 <p>Each trial-level row carries three time axes. One is a function of
 the other two: <code>period_id</code> =
 <code>enrollment_period_id</code> + interval number, where the interval
-number is <code>tstart / period_width + 1</code>.</p>
+number is <code>tstart %/% period_width + 1</code>.</p>
 <table class="table">
 <colgroup>
 <col width="40%">
@@ -187,10 +188,11 @@ carry it as a key column.</td>
 </tr>
 <tr class="odd">
 <td align="left"><strong>time since time zero</strong></td>
-<td align="left">The weeks from time zero to the start of the follow-up
-interval, held in <code>tstart</code> (<code>design$tstart_var</code>).
-Every outcome and censoring model reads it at the interval start, and
-not at <code>tstop</code>. On the last row of a person-trial,
+<td align="left">The weeks from time zero to the start of the row, held
+in <code>tstart</code> (<code>design$tstart_var</code>). A row starts
+with a follow-up interval, or inside one where a confounder changes.
+Every outcome and censoring model reads the time at the start of the
+row, and not at <code>tstop</code>. On the last row of a person-trial,
 <code>tstop</code> is the week where follow-up stops, which can fall
 inside the interval.</td>
 </tr>
@@ -348,18 +350,26 @@ factor per censoring model.</td>
 <tr class="odd">
 <td align="left"><strong>loss model</strong></td>
 <td align="left">The IPCW model for loss of observation, indicator
-<code>censor_loss</code>. It fits on the rows without an outcome,
-because loss is observed after the outcome of a row. Its factor is
-<code>ipcw_pp_loss</code>.</td>
+<code>censor_loss</code>. It fits on the rows without an outcome or a
+competing death, because loss is observed after both events of a row.
+Its factor is <code>ipcw_pp_loss</code>.</td>
 </tr>
 <tr class="even">
 <td align="left"><strong>deviation model</strong></td>
 <td align="left">The IPCW model for protocol deviation, indicator
-<code>censor_deviation</code>. It fits on the rows without an outcome
+<code>censor_deviation</code>. It fits on the rows of the loss model
 that were not lost, because a person who is not observed cannot be seen
 to deviate. Its factor is <code>ipcw_pp_deviation</code>.</td>
 </tr>
 <tr class="odd">
+<td align="left"><strong>competing death</strong></td>
+<td align="left">A death that stops follow-up in a week without the
+outcome. <code>event_death</code> is 1 on that row, and both
+<code>event</code> and <code>censor_loss</code> are 0. swereg finds it
+in the skeleton column that the spec key <code>death_var</code>
+names.</td>
+</tr>
+<tr class="even">
 <td align="left"><strong>deviation at time zero</strong></td>
 <td align="left">A deviation that stops per-protocol follow-up at time
 zero, so the person-trial keeps no row.
@@ -368,27 +378,27 @@ follow-up at time zero, with <code>deviation_time_zero</code>. A
 logistic model fitted on that record gives the factor
 <code>ipcw_pp_time_zero</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"><strong>not-fitted sentinel</strong></td>
 <td align="left">
 <code>list(fitted = FALSE, reason = )</code> in
 <code>$ipcw_formulas[[stratum]][[cause]]</code>, for a cause with no
 censoring in its risk set. Its factor is 1.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><strong>analysis_weight_pp</strong></td>
 <td align="left">Final combined weight (<code>ipw × ipcw_pp</code>), not
 truncated. Created automatically by
 <code>$s4_prepare_for_analysis()</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"><strong>analysis_weight_pp_trunc</strong></td>
 <td align="left">
 <code>analysis_weight_pp</code> truncated at the 1st
 and 99th percentiles. <code>$s4_prepare_for_analysis()</code> writes
 it.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><strong>truncation</strong></td>
 <td align="left">Winsorization of extreme weights at the 1st and 99th
 percentiles to reduce variance. It writes a copy with the suffix
@@ -676,8 +686,8 @@ analysis): Match on estimated propensity score. More complex but can
 achieve better balance.</li>
 </ul>
 <p>swereg combines the draw (for computational tractability) with IPW on
-the covariates taken at the recruiting week. The IPW step re-weights the
-drawn sample to balance those covariates.</p>
+the covariates taken at the recruiting week and on the enrollment
+period. The IPW step re-weights the drawn sample to balance both.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

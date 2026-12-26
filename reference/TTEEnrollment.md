@@ -50,14 +50,51 @@ calendar period of the follow-up interval.
 
 Each confounder reaches the panel twice. The `.tte_entry__<v>` column
 holds its value at the recruiting week, and `<v>` holds the time-updated
-value of the follow-up interval. `$s2_ipw()` and `$table1()` read the
-entry column. `$s1b_fill_followup_confounders()` fills a missing `<v>`
-from the last observed value of the same person-trial, seeded from the
-entry column. See
+value of the row. `$s2_ipw()` and `$table1()` read the entry column. A
+row covers one follow-up interval of `period_width` weeks, and it ends
+earlier where a confounder changes. So `<v>` holds in every week of its
+row. The rows of one interval share `period_id` and `trial_week`.
+`$s1b_fill_followup_confounders()` fills a missing `<v>` from the last
+observed value of the same person-trial. See
 [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md),
 section 1.8.7, for the full rule and
 [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md)
 for the trade-off between bias and statistical power.
+
+## Weeks without a record
+
+With `observed_var` in the design, follow-up stops at the first week in
+which the person is not observed. A person of `enrolled_ids` who is not
+observed at time zero has no follow-up.
+
+Without `observed_var`, swereg does not know why a week is absent.
+Follow-up goes on to the last record of the person. A week without a
+record then takes the last observed value of each confounder, from the
+recruiting week on. An interval without any record between time zero and
+the last record gets a row too. It holds no outcome and no death, and
+its treatment is that of the last record before it. So `tstart` always
+counts the calendar weeks from time zero.
+
+`enrolled_ids` can lack `recruit_week_index`. The panel then has no
+`.tte_entry__<v>` column, and values are carried forward from the first
+week of the enrollment period. Each row then holds the carried value
+from the start, because the fill needs that column. The model of a
+deviation at time zero reads the last value before time zero, and never
+a follow-up value. When that value is missing,
+`$s4_prepare_for_analysis()` stops if the model is needed, as for each
+missing confounder. `$s2_ipw()` and `$table1()` read the first row of
+the panel then, so supply `recruit_week_index`.
+
+A panel that swereg did not enroll keeps its rows as they are. Without
+the snapshot columns, each baseline model reads its first row.
+
+## Reserved names
+
+swereg writes these columns, so no column of the study MAY have one of
+these names: `isoyearweek` (apart from the ISO week itself),
+`period_id`, `enrollment_period_id`, `recruit_week_index`,
+`candidate_treatment`, `baseline_tx`, `trial_week`, `tstart`, `tstop`
+and `person_weeks`. Every name that starts with `.tte_` is reserved too.
 
 ## Methods
 
@@ -113,13 +150,15 @@ execution order):**
 
 - `$survival_curve(weight_col, save_path, title)`:
 
-  Weighted discrete-time survival curve from the person-week panel (ITT
-  via baseline IPW, or PP via a time-varying `analysis_weight_pp_trunc`)
+  Weighted risk of the outcome over follow-up, with death as a competing
+  event (ITT via baseline IPW, or PP via a time-varying
+  `analysis_weight_pp_trunc`)
 
 - `$risk_difference(weight_col, n_boot, seed, conf_level)`:
 
-  Signed cause-specific risk difference at each distinct stop time, with
-  a percentile bootstrap interval resampled at the person level
+  Risks, signed risk difference and risk ratio at each distinct stop
+  time, with percentile bootstrap intervals resampled at the person
+  level
 
 **Active bindings:**
 
@@ -145,11 +184,11 @@ and the intervals bill 4, 4 and 4. The inclusive convention bills 5, 5
 and 5.
 
 Every `weeks_to_*` column is a boundary on the same scale, counted from
-time zero at week 0. `weeks_to_event`, `weeks_to_protocol_deviation`,
-`weeks_to_loss`, `weeks_to_admin_end`, `weeks_to_record_end` and
-`weeks_to_observation_gap` each name the first week the person no longer
-contributes. A `weeks_to_record_end` of 9 means the person held
-follow-up weeks 1 to 9 and bills 9 person-weeks.
+time zero at week 0. `weeks_to_event`, `weeks_to_death`,
+`weeks_to_protocol_deviation`, `weeks_to_loss`, `weeks_to_admin_end`,
+`weeks_to_record_end` and `weeks_to_observation_gap` each name the first
+week the person no longer contributes. A `weeks_to_record_end` of 9
+means the person held follow-up weeks 1 to 9 and bills 9 person-weeks.
 
 The `+ 1` belongs to the inclusive convention, where weeks 1 through 4
 is `4 - 1 + 1 = 4`. Both are correct arithmetic. The two differ in
@@ -162,8 +201,10 @@ One place adds a week, and it converts a calendar reading into a stop.
 weeks between that week and the time-zero week. The stop is one week
 later, because the person holds the whole of the administrative week.
 
-`tests/testthat/test-interval-convention.R` pins each of the five
-boundaries.
+`tests/testthat/test-interval-convention.R` pins `weeks_to_event`,
+`weeks_to_protocol_deviation`, `weeks_to_loss`, `weeks_to_admin_end` and
+`weeks_to_record_end`. `tests/testthat/test-competing-death.R` pins
+`weeks_to_death`.
 
 ## See also
 
@@ -222,6 +263,26 @@ Other tte_classes:
   `NULL` when the design declares no `observed_var`, and when the caller
   supplies `enrolled_ids` from the two-pass pipeline.
 
+- `confounders_before_time_zero`:
+
+  A data.table or NULL. It holds one row for each enrolled person-trial:
+  the identifier, and each confounder in the last week before time zero.
+  A missing value takes the last observed value from the recruiting week
+  on. The model of a deviation at time zero reads it, and the recruiting
+  week where the value is missing. It is `NULL` on a panel that swereg
+  did not enroll. The model then reads the recruiting week, or the first
+  row without a snapshot.
+
+- `split_report`:
+
+  A data.table or NULL. It has one row for each confounder, and it
+  counts the panel rows at enrollment. `rows_before` is the number of
+  follow-up intervals, and `rows_after` the number of rows after all
+  splits. `rows_split` counts the intervals in which the confounder
+  changes, and `splits` its changes inside an interval. Two confounders
+  that change in the same week share one split, and each counts it. It
+  is `NULL` on a panel that swereg did not enroll.
+
 - `fill_summary`:
 
   A data.table or NULL. It holds the table
@@ -233,8 +294,20 @@ Other tte_classes:
 
   A data.table or NULL. It holds one row of diagnostics from the
   propensity model `$s2_ipw()` fits: `n_fit`, `rank`, `converged`,
-  `n_boundary` and `n_dropped_na_snapshot`. It stays `NULL` until
-  `$s2_ipw()` runs.
+  `n_boundary`, `n_dropped_na_snapshot` and `period_term`. `period_term`
+  is the term for the enrollment period in that model, and `""` for
+  none. It stays `NULL` until `$s2_ipw()` runs.
+
+- `period_balance`:
+
+  A data.table or NULL. It holds the balance of the enrollment period
+  between the arms, in one row with the columns `unweighted`, `ipw` and
+  `ipw_trunc`. Each value is the larger absolute standardised mean
+  difference of `enrollment_period_id` and of its square, centred on the
+  mean period of the person-trials. The square shows a difference in
+  spread between arms with the same mean. s1 computes it from the final
+  weights, after the last truncation. It stays `NULL` on an enrollment
+  that s1 did not build.
 
 - `ipcw_formulas`:
 
@@ -252,8 +325,9 @@ Other tte_classes:
   A data.table or NULL. `s5_prepare_outcome()` writes it for the
   per-protocol estimand. It holds one row for each person-trial with a
   known arm whose follow-up no other stop ends at time zero. Its columns
-  are the identifier, the arm, each confounder at the recruiting week,
-  and `deviation_time_zero`. That column is 1 when a deviation stops
+  are the identifier, the arm, `enrollment_period_id` when the panel has
+  it, each confounder in the last week before time zero, and
+  `deviation_time_zero`. That column is 1 when a deviation stops
   follow-up at time zero, so the person-trial keeps no row. The
   time-zero censoring model fits on this table. It is `NULL` for the
   intention-to-treat estimand.
@@ -310,6 +384,8 @@ Other tte_classes:
 
 - [`TTEEnrollment$risk_difference()`](#method-TTEEnrollment-risk_difference)
 
+- [`TTEEnrollment$rd_by_subgroup()`](#method-TTEEnrollment-rd_by_subgroup)
+
 - [`TTEEnrollment$new()`](#method-TTEEnrollment-initialize)
 
 - [`TTEEnrollment$s4_prepare_for_analysis()`](#method-TTEEnrollment-s4_prepare_for_analysis)
@@ -355,15 +431,20 @@ stops when the object carries an older schema.
 
 #### Details
 
-`.TTE_ENROLLMENT_SCHEMA_VERSION` is `8L`. It rises when a stored field
+`.TTE_ENROLLMENT_SCHEMA_VERSION` is `10L`. It rises when a stored field
 changes meaning, or when a reader needs a new field. Schema 4 stores the
 fill summary in `fill_summary` and the propensity-model diagnostics in
 `ps_fit`. Schema 5 names the panel column `enrollment_period_id`. Schema
 6 names the calendar period of each row `period_id`. Schema 7 carries
 the rare-condition rule. In schema 8, an outcome excludes a candidate
-person-trial only when it falls inside the enrollment period.
+person-trial only when it falls inside the enrollment period. In schema
+9, the treatment model and the time-zero deviation model hold a term for
+the enrollment period, and `weeks_to_death` holds the week of death when
+the design names `death_var`. In schema 10, a row ends where a
+confounder changes, and the time-zero deviation model reads
+`confounders_before_time_zero`.
 [`qs2_read()`](https://papadopoulos-lab.github.io/swereg/reference/qs2_read.md)
-refuses every enrollment below schema 8 before this check runs. The
+refuses every enrollment below schema 10 before this check runs. The
 check refuses the same objects.
 
 #### Returns
@@ -399,6 +480,14 @@ Summarize trial data statistics.
 - `pretty`:
 
   Logical, default FALSE. If TRUE, prints formatted output.
+
+#### Details
+
+After `$s4_prepare_for_analysis()`, the list also counts, for each arm,
+the person-trials that stopped at a competing death and at loss of
+observation. The deaths are `NA` when the design names no `death_var`,
+because no death is then known. All four counts are `NA` before that
+step.
 
 #### Returns
 
@@ -668,26 +757,34 @@ is `NA` when no fit produced the row.
 
 ### `TTEEnrollment$survival_curve()`
 
-Weighted discrete-time survival curve from the person-week panel. Per
-treatment arm and reporting time, forms the weighted hazard
-`h(t) = d(t) / Y(t)`, then `S(t) = prod(1 - h(t))`. The risk set `Y(t)`
-is `sum(w)` over every row that SPANS `t`, which is
-`tstart < t <= tstop`. The event count `d(t)` is `sum(w * event)` over
-the rows that stop at `t`. The weight column `weight_col` may vary over
-time. Because it works on the full panel (not one row per subject), it
-accepts time-varying weights: pass a baseline IPW column for the ITT/IPW
-curve, or a per-protocol weight (e.g. `"analysis_weight_pp_trunc"`) for
-the PP curve. The weight is applied to each at-risk row exactly as in
-`$rates()`/`$irr()`, so the curve shares their weighting convention.
-Deaths are censored, not modelled as a competing risk, so `surv` is
-cause-specific event-free survival under independent censoring;
-`1 - surv` is therefore cause-specific failure, NOT a real-world
-cumulative incidence (which would require a competing-risk estimator).
-This is a descriptive weighted curve, not the MSM-standardized survival
-estimator. Returned rows are post-interval survival at each observed
-`tstop`, one row per arm and time. Where an arm holds nobody at risk,
-the hazard is `NA` and the survival carries its latest exact value
-forward.
+Weighted risk of the outcome over follow-up, with death as a competing
+event.
+
+The method computes two weighted hazards per arm and stop time. `h_Y(t)`
+is `sum(w * event)` over the rows that stop at `t`, divided by `sum(w)`
+over every row that SPANS `t`. A row spans `t` when
+`tstart < t <= tstop`. `h_D(t)` is the same ratio for `event_death`.
+`S(0) = 1`, and the risk of the outcome is
+`F(t) = F(t-1) + S(t-1) h_Y(t)`, with
+`S(t) = S(t-1) (1 - h_Y(t) - h_D(t))`. This is the weighted
+Aalen-Johansen estimator, and `$risk_difference()` uses the same
+recursion.
+
+The weight MAY vary over time. Pass a baseline IPW column for the
+intention-to-treat curve, or a per-protocol weight, such as
+`"analysis_weight_pp_trunc"`, for the per-protocol curve. `$rates()` and
+`$irr()` apply the weight to the same rows.
+
+`risk` is the share of people who had the outcome by `t`. `risk_death`
+is the share who died without it. `surv` is `1 - risk`. It counts people
+who died without the outcome, so it is not survival. The share alive
+without the outcome is `1 - risk - risk_death`.
+
+A design without `death_var` knows no death. Its panel counts a death as
+loss of observation, and `risk_death` is then 0.
+
+Where an arm holds nobody at risk, both hazards are `NA` and the curve
+carries its latest value forward.
 
 #### Usage
 
@@ -736,46 +833,53 @@ forward.
 - `scale`:
 
   Character, y scale of the saved plot. `"survival"` (default) plots
-  `surv`, starting at full survival. `"cumulative_failure"` plots
-  `1 - surv`, starting at 0 – cause-specific failure, not a
-  competing-risk cumulative incidence function (see above). Ignored when
+  `surv`, the share without the outcome, starting at 1.
+  `"cumulative_failure"` plots the risk, starting at 0. Ignored when
   `save_path` is NULL, since no plot is built.
 
 #### Returns
 
 A data.table with columns `treatment_var`, `tstop`, `events` (weighted),
-`at_risk` (weighted), `n_persons_at_risk`, `hazard`, `surv` (invisibly
-if `save_path` is specified; a `group` column is also added when
-plotting).
+`at_risk` (weighted), `n_persons_at_risk`, `hazard`, `surv`,
+`events_death` (weighted), `hazard_death`, `risk` and `risk_death`
+(invisibly if `save_path` is specified; a `group` column is also added
+when plotting).
 
 `at_risk` and `n_persons_at_risk` answer different questions and both
 are returned. `at_risk` is the weighted risk set, `sum(w)`, and is the
 denominator of the hazard. `n_persons_at_risk` is an unweighted count of
 distinct people, taken over `design$person_id_var`, and is the number a
-risk table under a survival panel reports. It is not a row count: the
-panel holds one row per person-trial interval and a person contributes
-several sequential trials, so rows exceed people. `$rates()` reports the
-same idea at whole-arm grain under the name `n_persons`; the two names
-differ because the grain differs.
+risk table under a risk curve reports. It is not a row count: the panel
+holds one row per person-trial interval and a person contributes several
+sequential trials, so rows exceed people. `$rates()` reports the same
+idea at whole-arm grain under the name `n_persons`; the two names differ
+because the grain differs.
 
 ------------------------------------------------------------------------
 
 ### `TTEEnrollment$risk_difference()`
 
-Signed cause-specific risk difference at each follow-up interval, with a
-percentile bootstrap interval resampled at the person level.
+The risk of the outcome in each arm, the risk difference and the risk
+ratio at each stop time. The intervals are percentile intervals of a
+person-level bootstrap.
 
-The two arm-specific curves are the ones `$survival_curve()` builds,
-from the same weighted discrete-time hazard, so the point estimate here
-and the curve in the figure are the same numbers.
+Death without the outcome is a competing event, and the two risks are
+the ones `$survival_curve()` returns. The risk difference is therefore a
+total effect: it includes an effect of the intervention through death.
+The method also returns the risk of death without the outcome in each
+arm, and its risk difference, so that a reader sees both effects. The
+risk difference for death does not measure how much of the other one
+goes through death. All intervals come from the same replicates.
 
 The sign convention is fixed:
 
-`RD(t) = Risk_intervention(t) - Risk_comparator(t)`, which equals
-`S_comparator(t) - S_intervention(t)`.
+`RD(t) = Risk_intervention(t) - Risk_comparator(t)`.
 
 The returned `rd` is signed. A protective intervention gives a negative
-risk difference; that minus sign is the result and is never removed.
+risk difference; that minus sign is the result and is never removed. Two
+risks that differ by less than 1e-12 are equal, because rounding alone
+can separate them. Their difference is set to 0, and it has no direction
+and no number needed to treat.
 
 The bootstrap resamples PERSONS, not person-trials and not rows. A woman
 contributes several sequential trials that share her baseline covariates
@@ -800,9 +904,11 @@ anti-conservative, and more replicates do not repair it. The condition
 is evaluated per horizon and per arm, on the events up to and including
 that stop time.
 
-Deaths are censored, not modelled as a competing risk, so this is a
-cause-specific risk difference under independent censoring, not a
-competing-risk one.
+The risk ratio is the intervention risk divided by the comparator risk.
+A replicate with a comparator risk of 0 and an intervention risk above 0
+has an infinite ratio, and it stays in the percentiles. A replicate with
+a risk of 0 in both arms, or with nobody at risk in an arm, has no ratio
+and is left out.
 
 #### Usage
 
@@ -838,8 +944,32 @@ competing-risk one.
 A data.table with one row per distinct stop time of the panel rows, and
 columns `tstop` (named after `design$tstop_var`), `surv_comparator`,
 `surv_intervention`, `rd`, `rd_lo`, `rd_hi`, `interval_status`, `nnt`,
-`nnt_direction`, `n_persons_with_event_comparator` and
-`n_persons_with_event_intervention`.
+`nnt_lo`, `nnt_hi`, `nnt_direction`, `n_persons_with_event_comparator`,
+`n_persons_with_event_intervention`, `n_persons_at_risk_comparator`,
+`n_persons_at_risk_intervention`, `risk_comparator`,
+`risk_intervention`, `rr`, `rr_lo`, `rr_hi`, `rr_status`,
+`risk_death_comparator`, `risk_death_intervention`, `rd_death`,
+`rd_death_lo`, `rd_death_hi` and `rd_death_status`.
+
+`surv_comparator` and `surv_intervention` are 1 minus the risk of the
+outcome. They count people who died without the outcome.
+
+`rr_status` is one of these:
+
+- `"ok"`: the ratio and its interval exist. The interval can contain 1.
+
+- `"no event in either arm"`, `"no event in the comparator arm"` or
+  `"no event in the intervention arm"`: no ratio and no interval,
+  because that risk is 0.
+
+- `"too few replicates with a ratio"`: no interval, because more than 5%
+  of the replicates have no ratio.
+
+- `"no finite interval"`: no interval, because a bound is infinite.
+
+`rd_death_status` reads `"ok"`, `"spans null"` or `"zero-death arm"`.
+The last one means that an arm has no weighted death without the outcome
+through that stop time, so `rd_death` has no interval.
 
 `interval_status` takes one of three values. `"ok"` means the interval
 is estimable and strictly excludes the null. `"spans null"` means the
@@ -861,9 +991,143 @@ trials, which is one person who had the outcome. `$rates()` and
 `$summary()` report the event ROW count instead, and on real data the
 two numbers differ.
 
-The replicate matrix the interval was read off is attached as the
-`rd_boot` attribute (`n_boot` rows by one column per stop time),
-alongside `conf_level` and `n_boot`.
+The attributes `rd_boot`, `rr_boot` and `rd_death_boot` hold the
+replicates that the intervals were read off. Each has `n_boot` rows and
+one column per stop time. The attributes `conf_level` and `n_boot` hold
+the two settings.
+
+------------------------------------------------------------------------
+
+### `TTEEnrollment$rd_by_subgroup()`
+
+Risk differences and risk ratios within each level of a baseline
+subgroup, and a test whether the risk difference differs between the
+levels.
+
+Each estimate is that of `$risk_difference()` on the rows of the level,
+at the end of follow-up. The level is the one at the recruiting week. A
+person-trial with a missing level is left out, and
+`person_trials_missing` counts it.
+
+One bootstrap draw of persons serves every level. A person can be in one
+level in an early trial and in another level in a later one. She then
+has the same count in both.
+
+The first level is the reference. The contrasts are the difference
+between the risk differences and the ratio of the risk ratios, each with
+a percentile interval. The test is one Wald test of the K - 1
+differences between the risk differences of K levels. It uses their
+covariance over the replicates and a chi-squared distribution with K - 1
+degrees of freedom. It tests effect modification on the additive scale.
+The ratio of the risk ratios is on the multiplicative scale, it is
+secondary, and it has no test. Two risk differences that differ by less
+than 1e-12 are equal, and their difference is 0.
+
+The subgroup variable should be a confounder of the design, so that the
+weights are valid within each level.
+
+The method does not apply the minimum-events rule. `$s3_analyze()`
+applies it, because the rule is a property of the study.
+
+#### Usage
+
+    TTEEnrollment$rd_by_subgroup(
+      weight_col,
+      subgroup_var,
+      n_boot = 500L,
+      seed = NULL,
+      conf_level = 0.95
+    )
+
+#### Arguments
+
+- `weight_col`:
+
+  Character, required. Weight column (time-varying allowed), as in
+  `$risk_difference()`.
+
+- `subgroup_var`:
+
+  Character, required. A categorical baseline column with at least two
+  levels in the data. An empty string is a level, and only `NA` is a
+  missing one. Some names are reserved, so do not give the column one of
+  them: the result columns listed below, `event`, `event_death`,
+  `enrollment_period_id`, a name that starts with `.tte_entry__`, and
+  the names of the other design columns. The columns of
+  `$risk_difference()` and of `TTEPlan$get_subgroups()` are reserved
+  too.
+
+- `n_boot`:
+
+  Integer, number of bootstrap replicates (default 500).
+
+- `seed`:
+
+  Integer or NULL. When given, the draw is reproducible, and the method
+  restores the random stream of the caller.
+
+- `conf_level`:
+
+  Numeric in (0, 1), percentile interval level (default 0.95).
+
+#### Returns
+
+A data.table with one row per level, in sorted order:
+
+- `level`: the level as text.
+
+- `persons_intervention`, `persons_comparator`: the distinct people of
+  the level in each arm.
+
+- `events_intervention`, `events_comparator`: the unweighted count of
+  person-trials with the outcome.
+
+- `risk_intervention`, `risk_comparator`, `rd`, `rd_lo`, `rd_hi`, `rr`,
+  `rr_lo`, `rr_hi`: as in `$risk_difference()`.
+
+- `interval_status`, `rr_status`: as in `$risk_difference()`. A level
+  with one arm has no estimate, and both read
+  `"no person in the intervention arm"` or
+  `"no person in the comparator arm"`.
+
+- `smd_max`, `smd_max_variable`: the largest absolute weighted
+  standardised mean difference between the arms at time zero, and its
+  variable. The variables are the confounders and
+  `enrollment_period_id`. The value is `Inf` for a variable that
+  separates the arms without any spread.
+
+- `rd_diff`, `rd_diff_lo`, `rd_diff_hi`: `rd` of the level minus `rd` of
+  the first level.
+
+- `rr_ratio`, `rr_ratio_lo`, `rr_ratio_hi`: `rr` of the level divided by
+  `rr` of the first level.
+
+- `rd_diff_status`, `rr_ratio_status`: `"reference level"` on the first
+  row. `"ok"` means that the interval exists, and it can contain the
+  null. Any other value says why there is no interval.
+
+- `em_statistic`, `em_df`, `em_pvalue`, `em_status`: the Wald test, the
+  same on every row. `em_status` is `"ok"`, or it says why the test is
+  withheld.
+
+- `person_trials_missing`: the count of person-trials with a missing
+  level, the same on every row.
+
+The test is withheld in four cases:
+
+- a level has one arm only;
+
+- a level has an arm without a weighted event;
+
+- a difference is not finite in more than 5% of the replicates, and the
+  status is `"too few replicates with a difference"`;
+
+- the covariance is not of full rank, and the status says so.
+
+The attributes `rd_boot` and `rr_boot` hold the replicates, one row per
+replicate and one column per level. `rd_diff_boot` and `rr_ratio_boot`
+hold those of the contrasts, and `rd_diff_cov` the covariance of the
+test.
 
 ------------------------------------------------------------------------
 
@@ -975,20 +1239,31 @@ the deviation counts, and the row is not censored. A gap or a record end
 at the same week is loss. A planned end at the same week is complete
 follow-up.
 
+A death stops follow-up under both estimands when the design names
+`death_var`. swereg compares the stops in exact weeks. When two are
+equal, the order is: the outcome, the death, the administrative or
+requested end, loss, deviation. A death that stops follow-up without the
+outcome is a competing event. The last row of that person-trial has
+`event_death` 1, `event` 0, `censor_loss` 0 and `censor_deviation` 0. A
+deviation stops at the start of its week, so a deviation in the week of
+death comes before the death. `event_death` is 0 on every row when
+`death_var` is NULL, and when the outcome is death from any cause.
+
 The per-protocol censoring weight `ipcw_pp` is the product of three
 factors. By default each is fitted in each arm.
 
 - `ipcw_pp_loss` comes from a loss model fitted on the rows without an
-  outcome. Loss is observed after the outcome of a row.
+  outcome or a competing death. Loss is observed after both events of a
+  row.
 
 - `ipcw_pp_deviation` comes from a deviation model fitted on the rows
-  without an outcome that were not lost. A person who is not observed
-  cannot be seen to deviate.
+  without an outcome or a competing death that were not lost. A person
+  who is not observed cannot be seen to deviate.
 
 - `ipcw_pp_time_zero` comes from a logistic model of a deviation at time
-  zero on the confounders at the recruiting week. It is fitted on every
-  person-trial in `$time_zero_deviation`, including those that keep no
-  row.
+  zero on the confounders in the last week before time zero and the
+  enrollment period. It is fitted on every person-trial in
+  `$time_zero_deviation`, including those that keep no row.
 
 The columns `censor_loss` and `censor_deviation` mark the rows that each
 row-level cause censors.
@@ -1063,10 +1338,20 @@ Step 1: Impute missing confounders by sampling from observed values.
 
 Step 2: Calculates inverse probability of treatment weights.
 
-Estimates the propensity score P(A=1 \| L_baseline) via logistic
-regression on baseline rows only, then computes stabilized (or
-unstabilized) IPW. This addresses **baseline** confounding for the
+Estimates the propensity score P(A=1 \| L_baseline, enrollment period)
+via logistic regression on baseline rows only, then computes stabilized
+(or unstabilized) IPW. This addresses **baseline** confounding for the
 per-protocol analysis pipeline.
+
+The model also holds a term for the enrollment period,
+`enrollment_period_id`. The term is a natural spline with 3 degrees of
+freedom for 4 or more distinct enrollment periods, and a factor for 2 or
+3. The spline cannot be fitted when both of its interior knots, at the
+tertiles, are at the first or at the last enrollment period. The term is
+then a factor for 4 to 9 enrollment periods, and linear for 10 or more.
+The count reads only the rows that the fit uses. A panel with one
+enrollment period, or without the column, takes no term.
+`$ps_fit$period_term` holds the term, and `""` for none.
 
 Note: This does NOT estimate time-varying treatment weights for
 as-treated analysis (Danaei 2013, Section 4.3). As-treated analysis is
@@ -1077,9 +1362,9 @@ downstream by `survey::svydesign(ids = ~person_id_var)` in `$irr()`
 (Hernan 2008, Danaei 2013).
 
 `$ps_fit` also records `n_dropped_na_snapshot`, the person-trials the
-fit dropped for a missing confounder.
-[`stats::glm()`](https://rdrr.io/r/stats/glm.html) drops such a row and
-says nothing. The method prints a message when the count is above zero.
+fit leaves out for a missing confounder. The period term, its knots and
+the fit read only the rows that stay. The method prints a message when
+the count is above zero.
 
 The method stops when a character or factor confounder has fewer than 2
 levels on the rows the fit uses. The error names the enrollment, the

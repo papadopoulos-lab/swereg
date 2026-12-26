@@ -49,9 +49,9 @@ A data.table of class `tteenrollment_fill_aggregates`, with columns:
 
 - `rows_leading_na_in_entry_na_trials_n`:
 
-  Rows the imputed snapshot value reaches. Within each person-trial
-  whose snapshot is `NA`, it is the length of the `NA` run at the start
-  of that person-trial.
+  Rows the imputed snapshot value reaches: the length of the `NA` run at
+  the start of each person-trial with no value observed from the
+  recruiting week up to time zero.
 
 - `key_digest`:
 

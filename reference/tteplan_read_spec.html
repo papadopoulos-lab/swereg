@@ -11,7 +11,7 @@ fields are present."><meta property="og:image" content="https://papadopoulos-lab
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -107,8 +107,9 @@ exclusion criterion that is not a washout accepts it</p></li>
 <code><a href="../articles/tte-spec-schema.html">vignette("tte-spec-schema")</a></code>, section "What each rule computes", gives
 every rule form, every window form and what no rule can express.</p>
 <p>Validation checks:</p><ul><li><p>Required sections: study, enrollments, outcomes, follow_up,
-min_expected_events_per_arm_per_year, period_width and
-admin_censoring_isoyearweek</p></li>
+min_expected_events_per_arm_per_year, period_width,
+admin_censoring_isoyearweek and death_var</p></li>
+<li><p><code>death_var</code> MUST be one column name</p></li>
 <li><p><code>min_expected_events_per_arm_per_year</code> MUST be one finite number of
 at least 0</p></li>
 <li><p><code>study$implementation$project_prefix</code> must exist</p></li>
@@ -284,6 +285,26 @@ stops with the same form of message. <code><a href="tteplan_from_spec_and_regist
 reads both values from the spec, and it does not compare the week with the
 skeleton. <code>standing_methods$admin_censoring</code> MAY still describe the rule in
 prose. swereg does not read it.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="the-death-column">The death column<a class="anchor" aria-label="anchor" href="#the-death-column"></a></h2>
+
+
+
+<p>Every spec MUST declare the flat top-level key <code>death_var</code>. It names one
+skeleton column that is <code>TRUE</code> in the week of death. The skeleton MUST keep
+the row of that week, because swereg finds no death in a week without a row.</p>
+<div class="sourceCode"><pre><code><span></span>
+<span><span class="va">death_var</span><span class="op">:</span> <span class="va">rd_death_any_cause</span></span></code></pre></div>
+
+<p>swereg reads a death in a week without the outcome as a competing event, and
+not as loss of observation. <code>$s4_prepare_for_analysis()</code> gives the order of
+two stops in one week. The key covers death from any cause, also when an
+outcome is death from one cause.</p>
+<p>The function cannot check the column, because it reads no data.
+<code><a href="tteplan_validate_spec.html">tteplan_validate_spec()</a></code> checks the first skeleton file, and s1 checks
+every file. The column MUST be logical, and it MUST NOT hold a missing
+value outside the rows where <code>is_isoyear</code> is <code>TRUE</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

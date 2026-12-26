@@ -26,10 +26,14 @@ object, invisibly.
 
 ## Details
 
-The carry starts from the entry-window snapshot, so the first row of a
-person-trial is never left `NA`. `$s1_impute_confounders()` supplies
-that snapshot value for a person-trial with no observed value before
-follow-up.
+The carry starts from the last value observed from the recruiting week
+up to the week before time zero, `trial$confounders_before_time_zero`. A
+person-trial without one starts from the entry-window snapshot, which
+`$s1_impute_confounders()` then supplies.
+
+`$enroll()` starts a new row where the last observed weekly value
+changes. A row that is `NA` therefore takes the value that holds in each
+of its weeks.
 
 The function reads `trial$design` for every column name. It fills only
 the confounders that carry a `.tte_entry__` snapshot column. A panel
@@ -41,8 +45,8 @@ The function sorts `trial$data` by `id_var`, then `tstart_var`, then
 no second token and changes no value.
 
 The function stops when a filled row would still hold `NA`. That happens
-when the snapshot is `NA` and no earlier row of the same person-trial
-holds a value.
+when that starting value is `NA` and no earlier row of the same
+person-trial holds a value.
 
 ## See also
 

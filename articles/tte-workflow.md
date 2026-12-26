@@ -103,10 +103,11 @@ eligibility definition. Its `data_level` field tracks the lifecycle:
   isoyear / exclusion filters. One row per person per ISO week. This is
   the input to enrollment.
 - **`"trial"`**: the counting-process trial panel, with one row per
-  person per trial per time period. `$enroll()` produces it, and
-  `TTEEnrollment$new(..., ratio = )` calls `$enroll()` internally.
-  `tstart` / `tstop` columns appear here. This is the form IPW and
-  IPCW-PP estimation operates on.
+  person, trial and follow-up interval. A row ends early where a
+  confounder changes, and a new row starts there. `$enroll()` produces
+  it, and `TTEEnrollment$new(..., ratio = )` calls `$enroll()`
+  internally. `tstart` / `tstop` columns appear here. This is the form
+  IPW and IPCW-PP estimation operates on.
 
 Enrollment itself is the comparator draw in each enrollment period.
 Within each `period_width`-week enrollment period, swereg takes
@@ -253,6 +254,7 @@ follow_up:
 min_expected_events_per_arm_per_year: 5    # number >= 0
 period_width: 4                            # weeks per enrollment period
 admin_censoring_isoyearweek: "2025-01"     # last ISO week of follow-up
+death_var: rd_death_any_cause              # TRUE in the week of death
 
 enrollments:
   - id: "01"
@@ -324,6 +326,15 @@ cannot run that check, because it reads no data.
 To migrate an existing spec, copy it to a new version and add
 `observed_var` to every enrollment. Never edit a released spec version.
 That version is the record of what produced a run.
+
+#### The death column
+
+`death_var` names the logical skeleton column that is `TRUE` in the week
+of death. swereg then counts a death without the outcome as a competing
+event, and not as loss of observation. The key is required.
+[`tteplan_validate_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_validate_spec.md)
+checks the column against the first skeleton file, and s1 checks it
+against every file.
 
 #### Anatomy of an exclusion criterion
 
@@ -403,7 +414,8 @@ subprocess that:
 7.  Carries the last observed confounder value forward through follow-up
     via `$s1b_fill_followup_confounders()`.
 8.  Fits the baseline IPW model (stabilized logistic regression of
-    treatment on confounders) via `$s2_ipw()`.
+    treatment on the confounders and the enrollment period) via
+    `$s2_ipw()`.
 9.  Truncates extreme weights at 1/99 percentiles via
     `$s3_truncate_weights()`.
 10. Saves the result as `file_imp` (`{prefix}_imp_{enrollment_id}.qs2`).
@@ -481,14 +493,14 @@ Loop 2 runs sequentially in the main process, and it is not
 parallelized. I/O usually dominates the cost of each ETT, and the
 outcome and IPCW-PP models are fast.
 
-### The analysis file: rates, IRRs, survival curves
+### The analysis file: rates, IRRs, risk curves
 
 After Loop 2, each `file_analysis` is a trial-level panel with truncated
 combined weights ready for effect estimation. The `TTEEnrollment` R6
-class provides seven estimation methods: `$rates()`, `$irr()`,
+class provides eight estimation methods: `$rates()`, `$irr()`,
 `$survival_curve()`, `$risk_difference()`, `$heterogeneity_test()`,
-`$effect_modification_test()` and `$irr_by_subgroup()`. Each takes the
-weight column as its first argument.
+`$effect_modification_test()`, `$irr_by_subgroup()` and
+`$rd_by_subgroup()`. Each takes the weight column as its first argument.
 
 ``` r
 enrollment <- swereg::qs2_read(x_file_analysis)
@@ -502,7 +514,8 @@ enrollment$rates(weight_col = "analysis_weight_pp_trunc")
 # linear term for 2 to 4, and no term for 1.
 enrollment$irr(weight_col = "analysis_weight_pp_trunc")
 
-# Weighted discrete-time survival curve, one row per arm and time
+# Weighted risk of the outcome, with death as a competing event, one row
+# per arm and time
 enrollment$survival_curve(weight_col = "analysis_weight_pp_trunc")
 ```
 
@@ -533,9 +546,9 @@ modification or changing selection on treatment initiation.
 
 #### Effect modification by a baseline subgroup
 
-Two functions answer whether a categorical baseline covariate *modifies*
-the treatment effect. `irr_by_subgroup()` gives the stratum-specific
-IRRs. `effect_modification_test()` gives the formal interaction test:
+Two methods answer whether a categorical baseline covariate *modifies*
+the rate ratio. `irr_by_subgroup()` gives the stratum-specific IRRs.
+`effect_modification_test()` gives the formal interaction test:
 
 ``` r
 enrollment$irr_by_subgroup(
@@ -557,9 +570,25 @@ imply equal stratum IRRs, and non-overlapping CIs are not the test
 either. The subgroup variable MUST be a confounder, so the marginal
 weights stay valid within each stratum.
 
+`rd_by_subgroup()` answers the question on the absolute scale. It gives
+the risks, the risk difference and the risk ratio in each level, from
+one bootstrap draw of persons. One joint Wald test of the differences
+between the risk differences is in `em_pvalue`, and `em_status` says why
+a test is withheld:
+
+``` r
+enrollment$rd_by_subgroup(
+  weight_col   = "analysis_weight_pp_trunc",
+  subgroup_var = "rd_sex",
+  seed         = 1
+)
+```
+
 In the spec-driven pipeline, add a top-level `subgroups:` block. The
-analysis then runs automatically per ETT for both estimands. It appears
-in the “Effect modification” sheet of the exported workbook:
+analyses of the three methods then run automatically per ETT for both
+estimands. `plan$get_subgroups()` returns them. The “Effect
+modification” sheet of the exported workbook shows the rate ratios and
+their test:
 
 ``` yaml
 subgroups:

@@ -55,6 +55,8 @@ validate the specification:
   by name only, and reads no outcome value.
 - It reads the values of the treatment, washout and categorical
   confounder columns, and the type of the observation column.
+- It reads the type of the death column, `death_var`, and whether a
+  weekly value is missing.
 
 A failed check stops s0 or gives a warning. A message can state a count
 of prevalent-user weeks, or a category value that the data hold and the
@@ -157,7 +159,7 @@ come from `$print_target_checklist()` on the same plan.
 | Data collection procedures | `inclusion_criteria`, `exclusion_criteria`, `enrollments[]$additional_inclusion`, `enrollments[]$additional_exclusion`, `enrollments[]$observed_var` | Inclusion criteria (global); Exclusion criteria (global); Enrollments, rows “Additional inclusion:” and “Additional exclusion:” |
 | Sample size | n/a | n/a. See “Sample size”. |
 | Sample size rationale | `enrollments[]$treatment$implementation$comparator_to_intervention_ratio` | Enrollments, row “Comparator-to-intervention ratio:”. See “Sample size”. |
-| Starting and stopping rules | `inclusion_criteria$isoyears`, `follow_up[]$weeks`, `admin_censoring_isoyearweek` | Inclusion criteria (global), row “Isoyears:”; Follow-up; Study, row “Admin censoring:” |
+| Starting and stopping rules | `inclusion_criteria$isoyears`, `follow_up[]$weeks`, `admin_censoring_isoyearweek`, `death_var` | Inclusion criteria (global), row “Isoyears:”; Follow-up; Study, rows “Admin censoring:” and “Death column:” |
 | Manipulated variables | None | n/a |
 | Measured variables | `enrollments[]$treatment`, `outcomes[]`, `confounders[]`, the criteria, `subgroups[]` | Enrollments; Outcomes; Confounders; the criteria sections. The sheet does not list `subgroups[]`. |
 | Indices | `confounders[]` with `implementation$computed: true`, and their `source_variable` and `window` | Confounders, rows “Variable:” and “Window:” |

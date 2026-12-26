@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -210,7 +210,8 @@ after applying age-range / isoyear / exclusion filters. One row per
 person per ISO week. This is the input to enrollment.</li>
 <li>
 <strong><code>"trial"</code></strong>: the counting-process trial
-panel, with one row per person per trial per time period.
+panel, with one row per person, trial and follow-up interval. A row ends
+early where a confounder changes, and a new row starts there.
 <code>$enroll()</code> produces it, and
 <code>TTEEnrollment$new(..., ratio = )</code> calls
 <code>$enroll()</code> internally. <code>tstart</code> /
@@ -360,31 +361,32 @@ from Hernan et al. (2008) and Danaei et al. (2013).</p>
 <span id="cb2-76"><a href="#cb2-76" tabindex="-1"></a><span class="fu">min_expected_events_per_arm_per_year</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="co">    # number &gt;= 0</span></span>
 <span id="cb2-77"><a href="#cb2-77" tabindex="-1"></a><span class="fu">period_width</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span><span class="co">                            # weeks per enrollment period</span></span>
 <span id="cb2-78"><a href="#cb2-78" tabindex="-1"></a><span class="fu">admin_censoring_isoyearweek</span><span class="kw">:</span><span class="at"> </span><span class="st">"2025-01"</span><span class="co">     # last ISO week of follow-up</span></span>
-<span id="cb2-79"><a href="#cb2-79" tabindex="-1"></a></span>
-<span id="cb2-80"><a href="#cb2-80" tabindex="-1"></a><span class="fu">enrollments</span><span class="kw">:</span></span>
-<span id="cb2-81"><a href="#cb2-81" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"01"</span></span>
-<span id="cb2-82"><a href="#cb2-82" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none, age 40-75"</span></span>
-<span id="cb2-83"><a href="#cb2-83" tabindex="-1"></a><span class="at">    </span><span class="fu">family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main"</span></span>
-<span id="cb2-84"><a href="#cb2-84" tabindex="-1"></a><span class="at">    </span><span class="fu">observed_var</span><span class="kw">:</span></span>
-<span id="cb2-85"><a href="#cb2-85" tabindex="-1"></a><span class="at">      </span><span class="fu">sentinel</span><span class="kw">:</span><span class="at"> row_presence</span></span>
-<span id="cb2-86"><a href="#cb2-86" tabindex="-1"></a><span class="at">    </span><span class="fu">intervention_tolerance_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
-<span id="cb2-87"><a href="#cb2-87" tabindex="-1"></a><span class="at">    </span><span class="fu">comparator_tolerance_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
-<span id="cb2-88"><a href="#cb2-88" tabindex="-1"></a><span class="at">    </span><span class="fu">additional_inclusion</span><span class="kw">:</span></span>
-<span id="cb2-89"><a href="#cb2-89" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">type</span><span class="kw">:</span><span class="at"> age_range</span></span>
-<span id="cb2-90"><a href="#cb2-90" tabindex="-1"></a><span class="at">        </span><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">40</span></span>
-<span id="cb2-91"><a href="#cb2-91" tabindex="-1"></a><span class="at">        </span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">75</span></span>
-<span id="cb2-92"><a href="#cb2-92" tabindex="-1"></a><span class="at">        </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-93"><a href="#cb2-93" tabindex="-1"></a><span class="at">          </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_age_continuous</span></span>
-<span id="cb2-94"><a href="#cb2-94" tabindex="-1"></a><span class="at">    </span><span class="fu">treatment</span><span class="kw">:</span></span>
-<span id="cb2-95"><a href="#cb2-95" tabindex="-1"></a><span class="at">      </span><span class="fu">arms</span><span class="kw">:</span></span>
-<span id="cb2-96"><a href="#cb2-96" tabindex="-1"></a><span class="at">        </span><span class="fu">intervention</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation"</span></span>
-<span id="cb2-97"><a href="#cb2-97" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator</span><span class="kw">:</span><span class="at">   </span><span class="st">"No statin"</span></span>
-<span id="cb2-98"><a href="#cb2-98" tabindex="-1"></a><span class="at">      </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-99"><a href="#cb2-99" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator_to_intervention_ratio</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
-<span id="cb2-100"><a href="#cb2-100" tabindex="-1"></a><span class="at">        </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_statin_status</span></span>
-<span id="cb2-101"><a href="#cb2-101" tabindex="-1"></a><span class="at">        </span><span class="fu">intervention_value</span><span class="kw">:</span><span class="at"> initiated</span></span>
-<span id="cb2-102"><a href="#cb2-102" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator_value</span><span class="kw">:</span><span class="at"> not_initiated</span></span>
-<span id="cb2-103"><a href="#cb2-103" tabindex="-1"></a><span class="at">        </span><span class="fu">seed</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span></span></code></pre></div>
+<span id="cb2-79"><a href="#cb2-79" tabindex="-1"></a><span class="fu">death_var</span><span class="kw">:</span><span class="at"> rd_death_any_cause</span><span class="co">              # TRUE in the week of death</span></span>
+<span id="cb2-80"><a href="#cb2-80" tabindex="-1"></a></span>
+<span id="cb2-81"><a href="#cb2-81" tabindex="-1"></a><span class="fu">enrollments</span><span class="kw">:</span></span>
+<span id="cb2-82"><a href="#cb2-82" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"01"</span></span>
+<span id="cb2-83"><a href="#cb2-83" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none, age 40-75"</span></span>
+<span id="cb2-84"><a href="#cb2-84" tabindex="-1"></a><span class="at">    </span><span class="fu">family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main"</span></span>
+<span id="cb2-85"><a href="#cb2-85" tabindex="-1"></a><span class="at">    </span><span class="fu">observed_var</span><span class="kw">:</span></span>
+<span id="cb2-86"><a href="#cb2-86" tabindex="-1"></a><span class="at">      </span><span class="fu">sentinel</span><span class="kw">:</span><span class="at"> row_presence</span></span>
+<span id="cb2-87"><a href="#cb2-87" tabindex="-1"></a><span class="at">    </span><span class="fu">intervention_tolerance_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
+<span id="cb2-88"><a href="#cb2-88" tabindex="-1"></a><span class="at">    </span><span class="fu">comparator_tolerance_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
+<span id="cb2-89"><a href="#cb2-89" tabindex="-1"></a><span class="at">    </span><span class="fu">additional_inclusion</span><span class="kw">:</span></span>
+<span id="cb2-90"><a href="#cb2-90" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">type</span><span class="kw">:</span><span class="at"> age_range</span></span>
+<span id="cb2-91"><a href="#cb2-91" tabindex="-1"></a><span class="at">        </span><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">40</span></span>
+<span id="cb2-92"><a href="#cb2-92" tabindex="-1"></a><span class="at">        </span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">75</span></span>
+<span id="cb2-93"><a href="#cb2-93" tabindex="-1"></a><span class="at">        </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb2-94"><a href="#cb2-94" tabindex="-1"></a><span class="at">          </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_age_continuous</span></span>
+<span id="cb2-95"><a href="#cb2-95" tabindex="-1"></a><span class="at">    </span><span class="fu">treatment</span><span class="kw">:</span></span>
+<span id="cb2-96"><a href="#cb2-96" tabindex="-1"></a><span class="at">      </span><span class="fu">arms</span><span class="kw">:</span></span>
+<span id="cb2-97"><a href="#cb2-97" tabindex="-1"></a><span class="at">        </span><span class="fu">intervention</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation"</span></span>
+<span id="cb2-98"><a href="#cb2-98" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator</span><span class="kw">:</span><span class="at">   </span><span class="st">"No statin"</span></span>
+<span id="cb2-99"><a href="#cb2-99" tabindex="-1"></a><span class="at">      </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb2-100"><a href="#cb2-100" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator_to_intervention_ratio</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
+<span id="cb2-101"><a href="#cb2-101" tabindex="-1"></a><span class="at">        </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_statin_status</span></span>
+<span id="cb2-102"><a href="#cb2-102" tabindex="-1"></a><span class="at">        </span><span class="fu">intervention_value</span><span class="kw">:</span><span class="at"> initiated</span></span>
+<span id="cb2-103"><a href="#cb2-103" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator_value</span><span class="kw">:</span><span class="at"> not_initiated</span></span>
+<span id="cb2-104"><a href="#cb2-104" tabindex="-1"></a><span class="at">        </span><span class="fu">seed</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span></span></code></pre></div>
 <p><code><a href="../articles/tte-spec-schema.html">vignette("tte-spec-schema", package = "swereg")</a></code> lists
 every legal key path, and <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> refuses any
 key that list does not name. <code>family</code> is an optional label
@@ -427,6 +429,16 @@ no data.</p>
 <p>To migrate an existing spec, copy it to a new version and add
 <code>observed_var</code> to every enrollment. Never edit a released
 spec version. That version is the record of what produced a run.</p>
+</div>
+<div class="section level4">
+<h4 id="the-death-column">The death column<a class="anchor" aria-label="anchor" href="#the-death-column"></a>
+</h4>
+<p><code>death_var</code> names the logical skeleton column that is
+<code>TRUE</code> in the week of death. swereg then counts a death
+without the outcome as a competing event, and not as loss of
+observation. The key is required. <code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code>
+checks the column against the first skeleton file, and s1 checks it
+against every file.</p>
 </div>
 <div class="section level4">
 <h4 id="anatomy-of-an-exclusion-criterion">Anatomy of an exclusion criterion<a class="anchor" aria-label="anchor" href="#anatomy-of-an-exclusion-criterion"></a>
@@ -517,7 +529,8 @@ does the work, and the default draws one hot-deck value.</li>
 <li>Carries the last observed confounder value forward through follow-up
 via <code>$s1b_fill_followup_confounders()</code>.</li>
 <li>Fits the baseline IPW model (stabilized logistic regression of
-treatment on confounders) via <code>$s2_ipw()</code>.</li>
+treatment on the confounders and the enrollment period) via
+<code>$s2_ipw()</code>.</li>
 <li>Truncates extreme weights at 1/99 percentiles via
 <code>$s3_truncate_weights()</code>.</li>
 <li>Saves the result as <code>file_imp</code>
@@ -602,17 +615,17 @@ parallelized. I/O usually dominates the cost of each ETT, and the
 outcome and IPCW-PP models are fast.</p>
 </div>
 <div class="section level3">
-<h3 id="the-analysis-file-rates-irrs-survival-curves">The analysis file: rates, IRRs, survival curves<a class="anchor" aria-label="anchor" href="#the-analysis-file-rates-irrs-survival-curves"></a>
+<h3 id="the-analysis-file-rates-irrs-risk-curves">The analysis file: rates, IRRs, risk curves<a class="anchor" aria-label="anchor" href="#the-analysis-file-rates-irrs-risk-curves"></a>
 </h3>
 <p>After Loop 2, each <code>file_analysis</code> is a trial-level panel
 with truncated combined weights ready for effect estimation. The
-<code>TTEEnrollment</code> R6 class provides seven estimation methods:
+<code>TTEEnrollment</code> R6 class provides eight estimation methods:
 <code>$rates()</code>, <code>$irr()</code>,
 <code>$survival_curve()</code>, <code>$risk_difference()</code>,
 <code>$heterogeneity_test()</code>,
-<code>$effect_modification_test()</code> and
-<code>$irr_by_subgroup()</code>. Each takes the weight column as its
-first argument.</p>
+<code>$effect_modification_test()</code>,
+<code>$irr_by_subgroup()</code> and <code>$rd_by_subgroup()</code>. Each
+takes the weight column as its first argument.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">enrollment</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/qs2_read.html">qs2_read</a></span><span class="op">(</span><span class="va">x_file_analysis</span><span class="op">)</span></span>
 <span></span>
@@ -625,7 +638,8 @@ first argument.</p>
 <span><span class="co"># linear term for 2 to 4, and no term for 1.</span></span>
 <span><span class="va">enrollment</span><span class="op">$</span><span class="fu">irr</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Weighted discrete-time survival curve, one row per arm and time</span></span>
+<span><span class="co"># Weighted risk of the outcome, with death as a competing event, one row</span></span>
+<span><span class="co"># per arm and time</span></span>
 <span><span class="va">enrollment</span><span class="op">$</span><span class="fu">survival_curve</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span></code></pre></div>
 <p>swereg uses the IRR approximation to the hazard ratio because the
 alternative, <code><a href="https://rdrr.io/pkg/survey/man/svycoxph.html" class="external-link">survey::svycoxph()</a></code>, is computationally
@@ -652,10 +666,10 @@ modification or changing selection on treatment initiation.</p>
 <div class="section level4">
 <h4 id="effect-modification-by-a-baseline-subgroup">Effect modification by a baseline subgroup<a class="anchor" aria-label="anchor" href="#effect-modification-by-a-baseline-subgroup"></a>
 </h4>
-<p>Two functions answer whether a categorical baseline covariate
-<em>modifies</em> the treatment effect. <code>irr_by_subgroup()</code>
-gives the stratum-specific IRRs. <code>effect_modification_test()</code>
-gives the formal interaction test:</p>
+<p>Two methods answer whether a categorical baseline covariate
+<em>modifies</em> the rate ratio. <code>irr_by_subgroup()</code> gives
+the stratum-specific IRRs. <code>effect_modification_test()</code> gives
+the formal interaction test:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">enrollment</span><span class="op">$</span><span class="fu">irr_by_subgroup</span><span class="op">(</span></span>
 <span>  weight_col   <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span>,</span>
@@ -673,21 +687,34 @@ decide it by comparing the per-stratum confidence intervals. Overlapping
 CIs do not imply equal stratum IRRs, and non-overlapping CIs are not the
 test either. The subgroup variable MUST be a confounder, so the marginal
 weights stay valid within each stratum.</p>
+<p><code>rd_by_subgroup()</code> answers the question on the absolute
+scale. It gives the risks, the risk difference and the risk ratio in
+each level, from one bootstrap draw of persons. One joint Wald test of
+the differences between the risk differences is in
+<code>em_pvalue</code>, and <code>em_status</code> says why a test is
+withheld:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">enrollment</span><span class="op">$</span><span class="fu">rd_by_subgroup</span><span class="op">(</span></span>
+<span>  weight_col   <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span>,</span>
+<span>  subgroup_var <span class="op">=</span> <span class="st">"rd_sex"</span>,</span>
+<span>  seed         <span class="op">=</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span></code></pre></div>
 <p>In the spec-driven pipeline, add a top-level <code>subgroups:</code>
-block. The analysis then runs automatically per ETT for both estimands.
-It appears in the “Effect modification” sheet of the exported
-workbook:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">subgroups</span><span class="kw">:</span></span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sex"</span></span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_sex</span><span class="co">      # must also be a confounder</span></span></code></pre></div>
+block. The analyses of the three methods then run automatically per ETT
+for both estimands. <code>plan$get_subgroups()</code> returns them. The
+“Effect modification” sheet of the exported workbook shows the rate
+ratios and their test:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">subgroups</span><span class="kw">:</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sex"</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_sex</span><span class="co">      # must also be a confounder</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level3">
 <h3 id="running-the-full-pipeline">Running the full pipeline<a class="anchor" aria-label="anchor" href="#running-the-full-pipeline"></a>
 </h3>
 <p>The typical project script has the shape:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># 1. Load the study built by the skeleton pipeline</span></span>
 <span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/registrystudy_load.html">registrystudy_load</a></span><span class="op">(</span><span class="va">candidate_dir_meta</span><span class="op">)</span></span>
 <span></span>
@@ -736,7 +763,7 @@ per-protocol estimand of each ETT, and it fits no outcome model. The
 intention-to-treat estimand follows the per-protocol decision. Use it to
 choose the comparisons and the horizons before you register the
 study.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">s3_feasibility</span><span class="op">(</span>n_workers <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>The method reads the analysis file, weight, follow-up and threshold
@@ -838,7 +865,7 @@ works in a copy without it, and writes the texts marked in red, such as
 <strong>[PI: research question]</strong>. In a session without
 <code><a href="../reference/tte_stage.html">tte_stage()</a></code>, write the files with
 <code>$write_documents()</code>:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">write_documents</span><span class="op">(</span><span class="st">"feasibility"</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../articles/tte-methods-sap.html">vignette("tte-methods-sap")</a></code> lists the files and when
 each one is written.</p>
@@ -855,7 +882,7 @@ the plan itself. <code><a href="../reference/tte_stage.html">swereg::tte_stage()
 call. It loads the plan from <code>dir_tteplan</code>, runs the stage
 method for <code>stage</code>, then runs the steps that follow that
 method.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># s1.R, submitted as its own Slurm job</span></span>
 <span><span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tte_stage.html">tte_stage</a></span><span class="op">(</span></span>
 <span>  <span class="st">"s1"</span>,</span>
@@ -885,7 +912,7 @@ reporting of target trial emulations.
 version of that checklist. It maps each TARGET item to the swereg
 configuration that implements it, read from the spec YAML. It marks the
 items that need manual narrative reporting.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">print_target_checklist</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Read the output, edit it into a manuscript supplement, and submit it
 with the paper. It does not show that the analysis is correct. It shows

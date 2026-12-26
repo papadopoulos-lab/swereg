@@ -30,7 +30,7 @@ with one row per problem, and three character columns:
 
 - `kind`:
 
-  The problem kind. The Details section lists the thirteen kinds.
+  The problem kind. The Details section lists the fourteen kinds.
 
 - `message`:
 
@@ -40,7 +40,7 @@ The table has zero rows when the checker finds no problem.
 
 ## Details
 
-The checker reports thirteen kinds of problem:
+The checker reports fourteen kinds of problem:
 
 - `unreadable`:
 
@@ -108,6 +108,12 @@ The checker reports thirteen kinds of problem:
   The top-level key `feasibility_follow_up_weeks` is not one positive
   whole number of weeks. The checker writes one row, and the message
   names the key.
+
+- `death_var`:
+
+  The top-level key `death_var` is missing, or it is not one column
+  name. The checker writes one row, and the message shows the line to
+  add.
 
 - `follow_up_only_enrollments`:
 
@@ -180,11 +186,13 @@ tteplan_check_spec(spec_path)
 #>                            <char>           <char>
 #> 1:                 $/study/colour   undeclared_key
 #> 2: $/study/implementation/version version_mismatch
-#> 3:                              $       read_error
-#>                                                                                                                                                                                                                                             message
-#>                                                                                                                                                                                                                                              <char>
-#> 1:                                                                                                                                       Unknown key 'colour'. $/study accepts: description, design, implementation, principal_investigator, title.
-#> 2:                                                                                                                                                           study$implementation$version is 'v001', and the file name spec_v002.yaml gives 'v002'.
-#> 3: The spec MUST declare both top-level design keys, period_width and admin_censoring_isoyearweek.\n  period_width is missing.\n  admin_censoring_isoyearweek is missing.\nFor example: period_width: 4 and admin_censoring_isoyearweek: "2025-01".
+#> 3:                    $/death_var        death_var
+#> 4:                              $       read_error
+#>                                                                                                                                                                                                                                                          message
+#>                                                                                                                                                                                                                                                           <char>
+#> 1:                                                                                                                                                    Unknown key 'colour'. $/study accepts: description, design, implementation, principal_investigator, title.
+#> 2:                                                                                                                                                                        study$implementation$version is 'v001', and the file name spec_v002.yaml gives 'v002'.
+#> 3: The spec MUST declare the top-level key death_var, the logical skeleton column that is TRUE in the week of death.\n  death_var is missing.\nAdd this line to a new version of the spec, with the column name of your skeleton:\ndeath_var: rd_death_any_cause
+#> 4:              The spec MUST declare both top-level design keys, period_width and admin_censoring_isoyearweek.\n  period_width is missing.\n  admin_censoring_isoyearweek is missing.\nFor example: period_width: 4 and admin_censoring_isoyearweek: "2025-01".
 unlink(spec_dir, recursive = TRUE)
 ```

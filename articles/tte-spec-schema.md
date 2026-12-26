@@ -72,7 +72,7 @@ knitr::kable(
 
 | class    | key paths |
 |:---------|----------:|
-| consumed |       128 |
+| consumed |       129 |
 | metadata |         9 |
 
 | class | what swereg does with the key | a specification that carries it |
@@ -117,7 +117,7 @@ unknown key and accept these.
 
 ## Every declared key path
 
-The schema declares 137 key paths across 38 mapping contexts.
+The schema declares 138 key paths across 38 mapping contexts.
 
 ``` r
 knitr::kable(
@@ -134,6 +134,7 @@ knitr::kable(
 |:---|:---|:---|
 | `$` | `admin_censoring_isoyearweek` | consumed |
 | `$` | `confounders` | consumed |
+| `$` | `death_var` | consumed |
 | `$` | `enrollments` | consumed |
 | `$` | `exclusion_criteria` | consumed |
 | `$` | `feasibility_follow_up_weeks` | consumed |
@@ -298,6 +299,40 @@ with the skeleton.
 `$/standing_methods/admin_censoring` stays an optional `metadata` note.
 swereg does not read it. When the note states a week, keep it equal to
 `admin_censoring_isoyearweek`.
+
+## The death column
+
+Every specification MUST declare the flat top-level key `death_var`. It
+names one skeleton column that is `TRUE` in the week of death. The
+skeleton MUST keep the row of that week, because swereg finds no death
+in a week without a row.
+
+``` yaml
+death_var: rd_death_any_cause
+```
+
+The column holds death from any cause. swereg reads a death in a week
+without the outcome as a competing event, and never as loss of
+observation.
+[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md),
+section 1.4, gives the order of two stops in one week.
+
+- [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+  stops on a specification without the key, or with a value that is not
+  one column name. The message shows the line to add.
+- [`tteplan_check_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
+  reports the same message as one `death_var` row on the path
+  `$/death_var`.
+- [`tteplan_validate_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_validate_spec.md)
+  stops when the first skeleton file lacks the column. It also stops
+  when the column is not logical, or holds a missing value outside the
+  rows where `is_isoyear` is `TRUE`.
+- s1 checks each skeleton file in the same way, and the error names the
+  file.
+
+`$reload_spec()` refuses a change of the key, because the stops of the
+stored panels depend on it. Rebuild the plan with s0 and re-run s1, then
+s2 and s3.
 
 ## Open questions
 
@@ -1018,23 +1053,29 @@ score and IPCW models hold the subgroup variable. It also refuses a
 subgroup variable that is neither a skeleton column nor the column of a
 computed confounder.
 
-s3 analyses each subgroup variable for each ETT and both estimands. It
-computes the stratified rate ratios of `$irr_by_subgroup()` and the
-interaction test of `$effect_modification_test()`.
+s3 analyses each subgroup variable for each ETT and both estimands, with
+three methods:
+
+- `$irr_by_subgroup()` computes the stratified rate ratios.
+- `$effect_modification_test()` computes their interaction test.
+- `$rd_by_subgroup()` computes the risks, the risk difference and the
+  risk ratio of each level. It also computes one joint Wald test of the
+  differences between the risk differences.
+
 [`vignette("tte-workflow")`](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md)
-explains both estimators. The Effect modification sheet and
-`$get_subgroups()` show the results, and `$get_subgroups()` has a
-`horizon_status` column. A variable with one level in an ETT gets no
-stratified rate ratio and no interaction test.
+explains the three. `$get_subgroups()` returns every result. Its column
+`measure` separates the rate ratios, `"irr"`, from the risk differences,
+`"rd"`, and it has a `horizon_status` column. The Effect modification
+sheet shows the rate ratios and their test only. A variable with one
+level in an ETT gets no estimate by level and no test.
 
 From swereg 27.3.21, s3 applies the minimum-events rule to each subgroup
 level. It judges each non-missing subgroup level on its own rows, with
 its own pooled rate. The rule then has these effects:
 
-- A subgroup level that fails loses its rate ratio. The other levels
-  keep their estimates.
-- The interaction test of a variable is withheld when any of its levels
-  fails.
+- A subgroup level that fails loses its rate ratio, its risks, its risk
+  difference and its risk ratio. The other levels keep their estimates.
+- Both tests of a variable are withheld when any of its levels fails.
 - The `all` row follows the decision of the whole ETT.
 - An ETT that fails the rule withholds every subgroup result.
 - The intention-to-treat estimand takes the per-protocol decision of

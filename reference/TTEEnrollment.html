@@ -13,7 +13,7 @@ in-place without copy-on-write overhead."><meta property="og:image" content="htt
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,12 +115,49 @@ enrollment period, and the enrollment period carries no follow-up.
 period of the follow-up interval.</p>
 <p>Each confounder reaches the panel twice. The <code>.tte_entry__&lt;v&gt;</code> column holds
 its value at the recruiting week, and <code>&lt;v&gt;</code> holds the time-updated value of
-the follow-up interval. <code>$s2_ipw()</code> and <code>$table1()</code> read the entry column.
+the row. <code>$s2_ipw()</code> and <code>$table1()</code> read the entry column. A row covers one
+follow-up interval of <code>period_width</code> weeks, and it ends earlier where a
+confounder changes. So <code>&lt;v&gt;</code> holds in every week of its row. The rows of one
+interval share <code>period_id</code> and <code>trial_week</code>.
 <code>$s1b_fill_followup_confounders()</code> fills a missing <code>&lt;v&gt;</code> from the last
-observed value of the same person-trial, seeded from the entry column. See
+observed value of the same person-trial. See
 <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section 1.8.7, for the full rule and
 <code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code> for the trade-off between bias and statistical
 power.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="weeks-without-a-record">Weeks without a record<a class="anchor" aria-label="anchor" href="#weeks-without-a-record"></a></h2>
+
+
+<p>With <code>observed_var</code> in the design, follow-up stops at the first week in which the
+person is not observed. A person of <code>enrolled_ids</code> who is not observed at time
+zero has no follow-up.</p>
+<p>Without <code>observed_var</code>, swereg does not know why a week is absent. Follow-up
+goes on to the last record of the person. A week without a record then takes the
+last observed value of each confounder, from the recruiting week on. An interval
+without any record between time zero and the last record gets a row too. It holds
+no outcome and no death, and its treatment is that of the last record before it.
+So <code>tstart</code> always counts the calendar weeks from time zero.</p>
+<p><code>enrolled_ids</code> can lack <code>recruit_week_index</code>. The panel then has no
+<code>.tte_entry__&lt;v&gt;</code> column, and values are carried forward from the first week of
+the enrollment period. Each row then holds the carried value from the start,
+because the fill needs that column. The model of a deviation at time zero reads the last value
+before time zero, and never a follow-up value. When that value is missing,
+<code>$s4_prepare_for_analysis()</code> stops if the model is needed, as for each missing
+confounder. <code>$s2_ipw()</code> and <code>$table1()</code> read the first row of the panel then, so
+supply <code>recruit_week_index</code>.</p>
+<p>A panel that swereg did not enroll keeps its rows as they are. Without the
+snapshot columns, each baseline model reads its first row.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="reserved-names">Reserved names<a class="anchor" aria-label="anchor" href="#reserved-names"></a></h2>
+
+
+<p>swereg writes these columns, so no column of the study MAY have one of these
+names: <code>isoyearweek</code> (apart from the ISO week itself), <code>period_id</code>,
+<code>enrollment_period_id</code>, <code>recruit_week_index</code>,
+<code>candidate_treatment</code>, <code>baseline_tx</code>, <code>trial_week</code>, <code>tstart</code>, <code>tstop</code> and
+<code>person_weeks</code>. Every name that starts with <code>.tte_</code> is reserved too.</p>
     </div>
     <div class="section level2">
     <h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a></h2>
@@ -161,10 +198,10 @@ power.</p>
 <dd><p>Fit Poisson models and extract IRR</p></dd>
 
 <dt><code>$survival_curve(weight_col, save_path, title)</code></dt>
-<dd><p>Weighted discrete-time survival curve from the person-week panel (ITT via baseline IPW, or PP via a time-varying <code>analysis_weight_pp_trunc</code>)</p></dd>
+<dd><p>Weighted risk of the outcome over follow-up, with death as a competing event (ITT via baseline IPW, or PP via a time-varying <code>analysis_weight_pp_trunc</code>)</p></dd>
 
 <dt><code>$risk_difference(weight_col, n_boot, seed, conf_level)</code></dt>
-<dd><p>Signed cause-specific risk difference at each distinct stop time, with a percentile bootstrap interval resampled at the person level</p></dd>
+<dd><p>Risks, signed risk difference and risk ratio at each distinct stop time, with percentile bootstrap intervals resampled at the person level</p></dd>
 
 
 </dl><p><strong>Active bindings:</strong></p><dl><dt><code>$enrollment_stage</code></dt>
@@ -188,7 +225,7 @@ leaves the risk set at <code>tstop</code>, and the row holds no part of that wee
 four-week follow-up intervals span <code>[0, 12)</code>. That is 12 person-weeks, and
 the intervals bill 4, 4 and 4. The inclusive convention bills 5, 5 and 5.</p>
 <p>Every <code>weeks_to_*</code> column is a boundary on the same scale, counted from
-time zero at week 0. <code>weeks_to_event</code>, <code>weeks_to_protocol_deviation</code>,
+time zero at week 0. <code>weeks_to_event</code>, <code>weeks_to_death</code>, <code>weeks_to_protocol_deviation</code>,
 <code>weeks_to_loss</code>, <code>weeks_to_admin_end</code>, <code>weeks_to_record_end</code> and
 <code>weeks_to_observation_gap</code> each name the first week the person no longer
 contributes. A <code>weeks_to_record_end</code> of
@@ -202,8 +239,10 @@ denominator, so swereg MUST read every stop as exclusive.</p>
 <code><a href="https://rdrr.io/r/base/difftime.html" class="external-link">difftime()</a></code> returns the whole weeks between that week and the time-zero
 week. The stop is one week later, because the person holds the whole of the
 administrative week.</p>
-<p><code>tests/testthat/test-interval-convention.R</code> pins each of the five
-boundaries.</p>
+<p><code>tests/testthat/test-interval-convention.R</code> pins <code>weeks_to_event</code>,
+<code>weeks_to_protocol_deviation</code>, <code>weeks_to_loss</code>, <code>weeks_to_admin_end</code> and
+<code>weeks_to_record_end</code>. <code>tests/testthat/test-competing-death.R</code> pins
+<code>weeks_to_death</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -260,6 +299,26 @@ when the design declares no <code>observed_var</code>, and when the caller
 supplies <code>enrolled_ids</code> from the two-pass pipeline.</p></dd>
 
 
+    <dt><code>confounders_before_time_zero</code></dt>
+<dd><p>A data.table or NULL. It holds one row
+for each enrolled person-trial: the identifier, and each confounder in
+the last week before time zero. A missing value takes the last observed
+value from the recruiting week on. The model of a deviation at time zero
+reads it, and the recruiting week where the value is missing. It is <code>NULL</code>
+on a panel that swereg did not enroll. The model then reads the recruiting
+week, or the first row without a snapshot.</p></dd>
+
+
+    <dt><code>split_report</code></dt>
+<dd><p>A data.table or NULL. It has one row for each
+confounder, and it counts the panel rows at enrollment. <code>rows_before</code>
+is the number of follow-up intervals, and <code>rows_after</code> the number of
+rows after all splits. <code>rows_split</code> counts the intervals in which the
+confounder changes, and <code>splits</code> its changes inside an interval. Two
+confounders that change in the same week share one split, and each counts
+it. It is <code>NULL</code> on a panel that swereg did not enroll.</p></dd>
+
+
     <dt><code>fill_summary</code></dt>
 <dd><p>A data.table or NULL. It holds the table
 <code><a href="tteenrollment_fill_summary.html">tteenrollment_fill_summary()</a></code> returns, which reports what
@@ -270,8 +329,19 @@ It stays <code>NULL</code> until a caller assigns it.</p></dd>
     <dt><code>ps_fit</code></dt>
 <dd><p>A data.table or NULL. It holds one row of diagnostics
 from the propensity model <code>$s2_ipw()</code> fits: <code>n_fit</code>, <code>rank</code>,
-<code>converged</code>, <code>n_boundary</code> and <code>n_dropped_na_snapshot</code>. It stays
-<code>NULL</code> until <code>$s2_ipw()</code> runs.</p></dd>
+<code>converged</code>, <code>n_boundary</code>, <code>n_dropped_na_snapshot</code> and <code>period_term</code>.
+<code>period_term</code> is the term for the enrollment period in that model, and
+<code>""</code> for none. It stays <code>NULL</code> until <code>$s2_ipw()</code> runs.</p></dd>
+
+
+    <dt><code>period_balance</code></dt>
+<dd><p>A data.table or NULL. It holds the balance of the
+enrollment period between the arms, in one row with the columns
+<code>unweighted</code>, <code>ipw</code> and <code>ipw_trunc</code>. Each value is the larger absolute
+standardised mean difference of <code>enrollment_period_id</code> and of its
+square, centred on the mean period of the person-trials. The square
+shows a difference in spread between arms with the same mean. s1 computes it from the final weights, after the last
+truncation. It stays <code>NULL</code> on an enrollment that s1 did not build.</p></dd>
 
 
     <dt><code>ipcw_formulas</code></dt>
@@ -290,8 +360,8 @@ two formulas. A cause that fits no model is
 writes it for the per-protocol estimand. It holds one row for each
 person-trial with a known arm whose follow-up no other stop ends at
 time zero. Its columns are the identifier, the
-arm, each confounder at the recruiting week, and
-<code>deviation_time_zero</code>. That column is 1 when a deviation stops
+arm, <code>enrollment_period_id</code> when the panel has it, each confounder in
+the last week before time zero, and <code>deviation_time_zero</code>. That column is 1 when a deviation stops
 follow-up at time zero, so the person-trial keeps no row. The
 time-zero censoring model fits on this table. It is <code>NULL</code> for the
 intention-to-treat estimand.</p></dd>
@@ -343,6 +413,7 @@ or <code>"enrolled"</code> otherwise.</p></dd>
 <li><p><a href="#method-TTEEnrollment-irr_by_subgroup"><code>TTEEnrollment$irr_by_subgroup()</code></a></p></li>
 <li><p><a href="#method-TTEEnrollment-survival_curve"><code>TTEEnrollment$survival_curve()</code></a></p></li>
 <li><p><a href="#method-TTEEnrollment-risk_difference"><code>TTEEnrollment$risk_difference()</code></a></p></li>
+<li><p><a href="#method-TTEEnrollment-rd_by_subgroup"><code>TTEEnrollment$rd_by_subgroup()</code></a></p></li>
 <li><p><a href="#method-TTEEnrollment-initialize"><code>TTEEnrollment$new()</code></a></p></li>
 <li><p><a href="#method-TTEEnrollment-s4_prepare_for_analysis"><code>TTEEnrollment$s4_prepare_for_analysis()</code></a></p></li>
 <li><p><a href="#method-TTEEnrollment-s1_impute_confounders"><code>TTEEnrollment$s1_impute_confounders()</code></a></p></li>
@@ -375,15 +446,19 @@ class version. It stops when the object carries an older schema.</p><div class="
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">check_version</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="details-1">Details<a class="anchor" aria-label="anchor" href="#details-1"></a></h4>
-<p><code>.TTE_ENROLLMENT_SCHEMA_VERSION</code> is <code>8L</code>. It rises when a
+<p><code>.TTE_ENROLLMENT_SCHEMA_VERSION</code> is <code>10L</code>. It rises when a
 stored field changes meaning, or when a reader needs a new field.
 Schema 4 stores the fill summary in <code>fill_summary</code> and the
 propensity-model diagnostics in <code>ps_fit</code>. Schema 5 names the panel
 column <code>enrollment_period_id</code>. Schema 6 names the calendar period of
 each row <code>period_id</code>. Schema 7 carries the rare-condition rule. In
 schema 8, an outcome excludes a candidate person-trial only when it
-falls inside the enrollment period.
-<code><a href="qs2_read.html">qs2_read()</a></code> refuses every enrollment below schema 8 before this check
+falls inside the enrollment period. In schema 9, the treatment model and the
+time-zero deviation model hold a term for the enrollment period, and
+<code>weeks_to_death</code> holds the week of death when the design names <code>death_var</code>.
+In schema 10, a row ends where a confounder changes, and the time-zero
+deviation model reads <code>confounders_before_time_zero</code>.
+<code><a href="qs2_read.html">qs2_read()</a></code> refuses every enrollment below schema 10 before this check
 runs. The check refuses the same objects.</p>
 </div><p></p><div class="section">
 <h4 id="returns">Returns<a class="anchor" aria-label="anchor" href="#returns"></a></h4>
@@ -416,6 +491,12 @@ runs. The check refuses the same objects.</p>
 
 
 </dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="details-2">Details<a class="anchor" aria-label="anchor" href="#details-2"></a></h4>
+<p>After <code>$s4_prepare_for_analysis()</code>, the list also counts, for each
+arm, the person-trials that stopped at a competing death and at loss of
+observation. The deaths are <code>NA</code> when the design names no <code>death_var</code>,
+because no death is then known. All four counts are <code>NA</code> before that step.</p>
 </div><p></p><div class="section">
 <h4 id="returns-2">Returns<a class="anchor" aria-label="anchor" href="#returns-2"></a></h4>
 <p>If <code>pretty = FALSE</code>, a list with summary stats. If TRUE, prints
@@ -654,26 +735,27 @@ as one string. It is <code>NA</code> when no fit produced the row.</p>
 
 <p></p><hr><a id="method-TTEEnrollment-survival_curve"></a><div class="section">
 <h3 id="tteenrollment-survival-curve-"><code>TTEEnrollment$survival_curve()</code><a class="anchor" aria-label="anchor" href="#tteenrollment-survival-curve-"></a></h3>
-<p>Weighted discrete-time survival curve from the person-week
-panel. Per treatment arm and reporting time, forms the weighted hazard
-<code>h(t) = d(t) / Y(t)</code>, then <code>S(t) = prod(1 - h(t))</code>. The risk set <code>Y(t)</code>
-is <code>sum(w)</code> over every row that SPANS <code>t</code>, which is
-<code>tstart &lt; t &lt;= tstop</code>. The event count <code>d(t)</code> is <code>sum(w * event)</code> over
-the rows that stop at <code>t</code>. The weight column <code>weight_col</code> may vary over
-time. Because it works on the
-full panel (not one row per subject), it accepts time-varying weights:
-pass a baseline IPW column for the ITT/IPW curve, or a per-protocol weight
-(e.g. <code>"analysis_weight_pp_trunc"</code>) for the PP curve. The weight is applied
-to each at-risk row exactly as in <code>$rates()</code>/<code>$irr()</code>, so the curve shares
-their weighting convention. Deaths are censored, not modelled as a
-competing risk, so <code>surv</code> is cause-specific event-free survival under
-independent censoring; <code>1 - surv</code> is therefore cause-specific failure, NOT
-a real-world cumulative incidence (which would require a competing-risk
-estimator). This is a descriptive weighted curve, not the MSM-standardized
-survival estimator. Returned rows are post-interval survival at each
-observed <code>tstop</code>, one row per arm and time. Where an arm holds nobody at
-risk, the hazard is <code>NA</code> and the survival carries its latest exact value
-forward.</p><div class="section">
+<p>Weighted risk of the outcome over follow-up, with death as a
+competing event.</p>
+<p>The method computes two weighted hazards per arm and stop time. <code>h_Y(t)</code> is
+<code>sum(w * event)</code> over the rows that stop at <code>t</code>, divided by <code>sum(w)</code> over
+every row that SPANS <code>t</code>. A row spans <code>t</code> when <code>tstart &lt; t &lt;= tstop</code>. <code>h_D(t)</code>
+is the same ratio for <code>event_death</code>. <code>S(0) = 1</code>, and the risk of the outcome is
+<code>F(t) = F(t-1) + S(t-1) h_Y(t)</code>, with
+<code>S(t) = S(t-1) (1 - h_Y(t) - h_D(t))</code>. This is the weighted Aalen-Johansen
+estimator, and <code>$risk_difference()</code> uses the same recursion.</p>
+<p>The weight MAY vary over time. Pass a baseline IPW column for the
+intention-to-treat curve, or a per-protocol weight, such as
+<code>"analysis_weight_pp_trunc"</code>, for the per-protocol curve. <code>$rates()</code> and
+<code>$irr()</code> apply the weight to the same rows.</p>
+<p><code>risk</code> is the share of people who had the outcome by <code>t</code>. <code>risk_death</code> is the
+share who died without it. <code>surv</code> is <code>1 - risk</code>. It counts people who died
+without the outcome, so it is not survival. The share alive without the
+outcome is <code>1 - risk - risk_death</code>.</p>
+<p>A design without <code>death_var</code> knows no death. Its panel counts a death as loss
+of observation, and <code>risk_death</code> is then 0.</p>
+<p>Where an arm holds nobody at risk, both hazards are <code>NA</code> and the curve carries
+its latest value forward.</p><div class="section">
 <h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">survival_curve</span><span class="op">(</span></span>
 <span>  <span class="va">weight_col</span>,</span>
@@ -712,25 +794,24 @@ labels. <code>NULL</code> (default) falls back to "Intervention"/"Comparator".</
 
       <dt><code>scale</code></dt>
 <dd><p>Character, y scale of the saved plot. <code>"survival"</code>
-(default) plots <code>surv</code>, starting at full survival.
-<code>"cumulative_failure"</code> plots <code>1 - surv</code>, starting at 0 –
-cause-specific failure, not a competing-risk cumulative incidence
-function (see above). Ignored when <code>save_path</code> is NULL, since no plot
-is built.</p></dd>
+(default) plots <code>surv</code>, the share without the outcome, starting at 1.
+<code>"cumulative_failure"</code> plots the risk, starting at 0. Ignored when
+<code>save_path</code> is NULL, since no plot is built.</p></dd>
 
 
 </dl><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-9">Returns<a class="anchor" aria-label="anchor" href="#returns-9"></a></h4>
 <p>A data.table with columns <code>treatment_var</code>, <code>tstop</code>, <code>events</code>
-(weighted), <code>at_risk</code> (weighted), <code>n_persons_at_risk</code>, <code>hazard</code>, <code>surv</code>
+(weighted), <code>at_risk</code> (weighted), <code>n_persons_at_risk</code>, <code>hazard</code>, <code>surv</code>,
+<code>events_death</code> (weighted), <code>hazard_death</code>, <code>risk</code> and <code>risk_death</code>
 (invisibly if <code>save_path</code> is specified; a <code>group</code> column is also added
 when plotting).</p>
 <p><code>at_risk</code> and <code>n_persons_at_risk</code> answer different questions and both
 are returned. <code>at_risk</code> is the weighted risk set, <code>sum(w)</code>, and is the
 denominator of the hazard. <code>n_persons_at_risk</code> is an unweighted count
 of distinct people, taken over <code>design$person_id_var</code>, and is the
-number a risk table under a survival panel reports. It is not a row
+number a risk table under a risk curve reports. It is not a row
 count: the panel holds one row per person-trial interval and a person
 contributes several sequential trials, so rows exceed people.
 <code>$rates()</code> reports the same idea at whole-arm grain under the name
@@ -741,16 +822,23 @@ contributes several sequential trials, so rows exceed people.
 
 <p></p><hr><a id="method-TTEEnrollment-risk_difference"></a><div class="section">
 <h3 id="tteenrollment-risk-difference-"><code>TTEEnrollment$risk_difference()</code><a class="anchor" aria-label="anchor" href="#tteenrollment-risk-difference-"></a></h3>
-<p>Signed cause-specific risk difference at each follow-up
-interval, with a percentile bootstrap interval resampled at the person level.</p>
-<p>The two arm-specific curves are the ones <code>$survival_curve()</code> builds, from
-the same weighted discrete-time hazard, so the point estimate here and
-the curve in the figure are the same numbers.</p>
+<p>The risk of the outcome in each arm, the risk difference and the
+risk ratio at each stop time. The intervals are percentile intervals of a
+person-level bootstrap.</p>
+<p>Death without the outcome is a competing event, and the two risks are the ones
+<code>$survival_curve()</code> returns. The risk difference is therefore a total effect:
+it includes an effect of the intervention through death. The method also
+returns the risk of death without the outcome in each arm, and its risk
+difference, so that a reader sees both effects. The risk difference for death
+does not measure how much of the other one goes through death. All intervals
+come from the same replicates.</p>
 <p>The sign convention is fixed:</p>
-<p><code>RD(t) = Risk_intervention(t) - Risk_comparator(t)</code>, which equals
-<code>S_comparator(t) - S_intervention(t)</code>.</p>
+<p><code>RD(t) = Risk_intervention(t) - Risk_comparator(t)</code>.</p>
 <p>The returned <code>rd</code> is signed. A protective intervention gives a negative
-risk difference; that minus sign is the result and is never removed.</p>
+risk difference; that minus sign is the result and is never removed.
+Two risks that differ by less than 1e-12 are equal, because rounding alone can
+separate them. Their difference is set to 0, and it has no direction and no
+number needed to treat.</p>
 <p>The bootstrap resamples PERSONS, not person-trials and not rows. A woman
 contributes several sequential trials that share her baseline covariates
 and can carry the same outcome event, so her trials are not exchangeable;
@@ -771,9 +859,10 @@ percentiles then describe the other arm alone, which is
 anti-conservative, and more replicates do not repair it. The condition is
 evaluated per horizon and per arm, on the events up to and including that
 stop time.</p>
-<p>Deaths are censored, not modelled as a competing risk, so this is a
-cause-specific risk difference under independent censoring, not a
-competing-risk one.</p><div class="section">
+<p>The risk ratio is the intervention risk divided by the comparator risk. A
+replicate with a comparator risk of 0 and an intervention risk above 0 has an
+infinite ratio, and it stays in the percentiles. A replicate with a risk of 0
+in both arms, or with nobody at risk in an arm, has no ratio and is left out.</p><div class="section">
 <h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">risk_difference</span><span class="op">(</span></span>
 <span>  <span class="va">weight_col</span>,</span>
@@ -805,8 +894,26 @@ caller's random stream is restored afterwards.</p></dd>
 <p>A data.table with one row per distinct stop time of the panel rows,
 and columns <code>tstop</code>
 (named after <code>design$tstop_var</code>), <code>surv_comparator</code>, <code>surv_intervention</code>,
-<code>rd</code>, <code>rd_lo</code>, <code>rd_hi</code>, <code>interval_status</code>, <code>nnt</code>, <code>nnt_direction</code>,
-<code>n_persons_with_event_comparator</code> and <code>n_persons_with_event_intervention</code>.</p>
+<code>rd</code>, <code>rd_lo</code>, <code>rd_hi</code>, <code>interval_status</code>, <code>nnt</code>, <code>nnt_lo</code>, <code>nnt_hi</code>,
+<code>nnt_direction</code>, <code>n_persons_with_event_comparator</code>,
+<code>n_persons_with_event_intervention</code>, <code>n_persons_at_risk_comparator</code>,
+<code>n_persons_at_risk_intervention</code>, <code>risk_comparator</code>, <code>risk_intervention</code>,
+<code>rr</code>, <code>rr_lo</code>, <code>rr_hi</code>, <code>rr_status</code>, <code>risk_death_comparator</code>,
+<code>risk_death_intervention</code>, <code>rd_death</code>, <code>rd_death_lo</code>, <code>rd_death_hi</code> and
+<code>rd_death_status</code>.</p>
+<p><code>surv_comparator</code> and <code>surv_intervention</code> are 1 minus the risk of the
+outcome. They count people who died without the outcome.</p>
+<p><code>rr_status</code> is one of these:</p><ul><li><p><code>"ok"</code>: the ratio and its interval exist. The interval can contain
+1.</p></li>
+<li><p><code>"no event in either arm"</code>, <code>"no event in the comparator arm"</code> or
+<code>"no event in the intervention arm"</code>: no ratio and no interval, because
+that risk is 0.</p></li>
+<li><p><code>"too few replicates with a ratio"</code>: no interval, because more than
+5% of the replicates have no ratio.</p></li>
+<li><p><code>"no finite interval"</code>: no interval, because a bound is infinite.</p></li>
+</ul><p><code>rd_death_status</code> reads <code>"ok"</code>, <code>"spans null"</code> or <code>"zero-death arm"</code>. The
+last one means that an arm has no weighted death without the outcome
+through that stop time, so <code>rd_death</code> has no interval.</p>
 <p><code>interval_status</code> takes one of three values. <code>"ok"</code> means the interval
 is estimable and strictly excludes the null. <code>"spans null"</code> means the
 interval is estimable and contains the null. <code>"zero-event arm"</code> means
@@ -824,9 +931,109 @@ person-trial interval, and one woman can carry the event in two of her
 sequential trials, which is one person who had the outcome. <code>$rates()</code> and
 <code>$summary()</code> report the event ROW count instead, and on real data the two
 numbers differ.</p>
-<p>The replicate matrix the interval was read off is attached as the <code>rd_boot</code>
-attribute (<code>n_boot</code> rows by one column per stop time), alongside
-<code>conf_level</code> and <code>n_boot</code>.</p>
+<p>The attributes <code>rd_boot</code>, <code>rr_boot</code> and <code>rd_death_boot</code> hold the replicates
+that the intervals were read off. Each has <code>n_boot</code> rows and one column per
+stop time. The attributes <code>conf_level</code> and <code>n_boot</code> hold the two settings.</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-TTEEnrollment-rd_by_subgroup"></a><div class="section">
+<h3 id="tteenrollment-rd-by-subgroup-"><code>TTEEnrollment$rd_by_subgroup()</code><a class="anchor" aria-label="anchor" href="#tteenrollment-rd-by-subgroup-"></a></h3>
+<p>Risk differences and risk ratios within each level of a baseline
+subgroup, and a test whether the risk difference differs between the levels.</p>
+<p>Each estimate is that of <code>$risk_difference()</code> on the rows of the level, at the
+end of follow-up. The level is the one at the recruiting week. A
+person-trial with a missing level is left out, and
+<code>person_trials_missing</code> counts it.</p>
+<p>One bootstrap draw of persons serves every level. A person can be in one level
+in an early trial and in another level in a later one. She then has the same
+count in both.</p>
+<p>The first level is the reference. The contrasts are the difference between the
+risk differences and the ratio of the risk ratios, each with a percentile
+interval. The test is one Wald test of the K - 1 differences between the risk
+differences of K levels. It uses their covariance over the replicates and a
+chi-squared distribution with K - 1 degrees of freedom. It tests effect
+modification on the additive scale. The ratio of the risk ratios is on the
+multiplicative scale, it is secondary, and it has no test. Two risk
+differences that differ by less than 1e-12 are equal, and their difference is
+0.</p>
+<p>The subgroup variable should be a confounder of the design, so that the
+weights are valid within each level.</p>
+<p>The method does not apply the minimum-events rule. <code>$s3_analyze()</code> applies it,
+because the rule is a property of the study.</p><div class="section">
+<h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">rd_by_subgroup</span><span class="op">(</span></span>
+<span>  <span class="va">weight_col</span>,</span>
+<span>  <span class="va">subgroup_var</span>,</span>
+<span>  n_boot <span class="op">=</span> <span class="fl">500L</span>,</span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  conf_level <span class="op">=</span> <span class="fl">0.95</span></span>
+<span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>weight_col</code></dt>
+<dd><p>Character, required. Weight column (time-varying
+allowed), as in <code>$risk_difference()</code>.</p></dd>
+
+      <dt><code>subgroup_var</code></dt>
+<dd><p>Character, required. A categorical baseline column with at
+least two levels in the data. An empty string is a level, and only <code>NA</code> is a
+missing one. Some names are reserved, so do not give the column one of them:
+the result columns listed below, <code>event</code>, <code>event_death</code>,
+<code>enrollment_period_id</code>, a name that starts with <code>.tte_entry__</code>, and the
+names of the other design columns. The columns of <code>$risk_difference()</code> and of
+<code>TTEPlan$get_subgroups()</code> are reserved too.</p></dd>
+
+      <dt><code>n_boot</code></dt>
+<dd><p>Integer, number of bootstrap replicates (default 500).</p></dd>
+
+      <dt><code>seed</code></dt>
+<dd><p>Integer or NULL. When given, the draw is reproducible, and the
+method restores the random stream of the caller.</p></dd>
+
+      <dt><code>conf_level</code></dt>
+<dd><p>Numeric in (0, 1), percentile interval level
+(default 0.95).</p></dd>
+
+
+</dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-11">Returns<a class="anchor" aria-label="anchor" href="#returns-11"></a></h4>
+<p>A data.table with one row per level, in sorted order:</p><ul><li><p><code>level</code>: the level as text.</p></li>
+<li><p><code>persons_intervention</code>, <code>persons_comparator</code>: the distinct people of
+the level in each arm.</p></li>
+<li><p><code>events_intervention</code>, <code>events_comparator</code>: the unweighted count of
+person-trials with the outcome.</p></li>
+<li><p><code>risk_intervention</code>, <code>risk_comparator</code>, <code>rd</code>, <code>rd_lo</code>, <code>rd_hi</code>, <code>rr</code>,
+<code>rr_lo</code>, <code>rr_hi</code>: as in <code>$risk_difference()</code>.</p></li>
+<li><p><code>interval_status</code>, <code>rr_status</code>: as in <code>$risk_difference()</code>. A level
+with one arm has no estimate, and both read <code>"no person in the intervention arm"</code> or <code>"no person in the comparator arm"</code>.</p></li>
+<li><p><code>smd_max</code>, <code>smd_max_variable</code>: the largest absolute weighted
+standardised mean difference between the arms at time zero, and its
+variable. The variables are the confounders and <code>enrollment_period_id</code>.
+The value is <code>Inf</code> for a variable that separates the arms without any
+spread.</p></li>
+<li><p><code>rd_diff</code>, <code>rd_diff_lo</code>, <code>rd_diff_hi</code>: <code>rd</code> of the level minus <code>rd</code> of
+the first level.</p></li>
+<li><p><code>rr_ratio</code>, <code>rr_ratio_lo</code>, <code>rr_ratio_hi</code>: <code>rr</code> of the level divided by
+<code>rr</code> of the first level.</p></li>
+<li><p><code>rd_diff_status</code>, <code>rr_ratio_status</code>: <code>"reference level"</code> on the first
+row. <code>"ok"</code> means that the interval exists, and it can contain the null.
+Any other value says why there is no interval.</p></li>
+<li><p><code>em_statistic</code>, <code>em_df</code>, <code>em_pvalue</code>, <code>em_status</code>: the Wald test, the
+same on every row. <code>em_status</code> is <code>"ok"</code>, or it says why the test is
+withheld.</p></li>
+<li><p><code>person_trials_missing</code>: the count of person-trials with a missing
+level, the same on every row.</p></li>
+</ul><p>The test is withheld in four cases:</p><ul><li><p>a level has one arm only;</p></li>
+<li><p>a level has an arm without a weighted event;</p></li>
+<li><p>a difference is not finite in more than 5% of the replicates, and
+the status is <code>"too few replicates with a difference"</code>;</p></li>
+<li><p>the covariance is not of full rank, and the status says so.</p></li>
+</ul><p>The attributes <code>rd_boot</code> and <code>rr_boot</code> hold the replicates, one row per
+replicate and one column per level. <code>rd_diff_boot</code> and <code>rr_ratio_boot</code> hold
+those of the contrasts, and <code>rd_diff_cov</code> the covariance of the test.</p>
 </div>
 
 </div>
@@ -834,7 +1041,7 @@ attribute (<code>n_boot</code> rows by one column per stop time), alongside
 <p></p><hr><a id="method-TTEEnrollment-initialize"></a><div class="section">
 <h3 id="tteenrollment-new-"><code>TTEEnrollment$new()</code><a class="anchor" aria-label="anchor" href="#tteenrollment-new-"></a></h3>
 <p>Create a new TTEEnrollment object.</p><div class="section">
-<h4 id="usage-12">Usage<a class="anchor" aria-label="anchor" href="#usage-12"></a></h4>
+<h4 id="usage-13">Usage<a class="anchor" aria-label="anchor" href="#usage-13"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va"><a href="../reference/TTEEnrollment.html">TTEEnrollment</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
 <span>  <span class="va">data</span>,</span>
 <span>  <span class="va">design</span>,</span>
@@ -849,7 +1056,7 @@ attribute (<code>n_boot</code> rows by one column per stop time), alongside
 <span>  own_data <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-10">Arguments<a class="anchor" aria-label="anchor" href="#arguments-10"></a></h4>
+<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>data</code></dt>
 <dd><p>A data.table containing the trial data. A copy is made
 automatically to avoid modifying the caller's data.</p></dd>
@@ -925,19 +1132,30 @@ On a tie the other boundary labels the stop. An outcome in the week
 before the deviation counts, and the row is not censored. A gap or a
 record end at the same week is loss. A planned end at the same week is
 complete follow-up.</p>
+<p>A death stops follow-up under both estimands when the design names
+<code>death_var</code>. swereg compares the stops in exact weeks. When two are
+equal, the order is: the outcome, the death, the administrative or
+requested end, loss, deviation. A death that stops follow-up without
+the outcome is a competing event. The last row of that person-trial has
+<code>event_death</code> 1, <code>event</code> 0, <code>censor_loss</code> 0 and <code>censor_deviation</code> 0. A
+deviation stops at the start of its week, so a deviation in the week of
+death comes before the death. <code>event_death</code> is 0 on every row when
+<code>death_var</code> is NULL, and when the outcome is death from any cause.</p>
 <p>The per-protocol censoring weight <code>ipcw_pp</code> is the product of three
 factors. By default each is fitted in each arm.</p><ul><li><p><code>ipcw_pp_loss</code> comes from a loss model fitted on the rows
-without an outcome. Loss is observed after the outcome of a row.</p></li>
+without an outcome or a competing death. Loss is observed after both
+events of a row.</p></li>
 <li><p><code>ipcw_pp_deviation</code> comes from a deviation model fitted on the
-rows without an outcome that were not lost. A person who is not
-observed cannot be seen to deviate.</p></li>
+rows without an outcome or a competing death that were not lost. A
+person who is not observed cannot be seen to deviate.</p></li>
 <li><p><code>ipcw_pp_time_zero</code> comes from a logistic model of a deviation
-at time zero on the confounders at the recruiting week. It is fitted
+at time zero on the confounders in the last week before time zero and
+the enrollment period. It is fitted
 on every person-trial in <code>$time_zero_deviation</code>, including those
 that keep no row.</p></li>
 </ul><p>The columns <code>censor_loss</code> and <code>censor_deviation</code> mark the rows that each
 row-level cause censors.</p><div class="section">
-<h4 id="usage-13">Usage<a class="anchor" aria-label="anchor" href="#usage-13"></a></h4>
+<h4 id="usage-14">Usage<a class="anchor" aria-label="anchor" href="#usage-14"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">s4_prepare_for_analysis</span><span class="op">(</span></span>
 <span>  <span class="va">outcome</span>,</span>
 <span>  follow_up <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -947,7 +1165,7 @@ row-level cause censors.</p><div class="section">
 <span>  censoring_var <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-11">Arguments<a class="anchor" aria-label="anchor" href="#arguments-11"></a></h4>
+<h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>outcome</code></dt>
 <dd><p>Character scalar. Must be one of <code>design$outcome_vars</code>.</p></dd>
 
@@ -982,10 +1200,10 @@ writes.</p></dd>
 <p></p><hr><a id="method-TTEEnrollment-s1_impute_confounders"></a><div class="section">
 <h3 id="tteenrollment-s-impute-confounders-"><code>TTEEnrollment$s1_impute_confounders()</code><a class="anchor" aria-label="anchor" href="#tteenrollment-s-impute-confounders-"></a></h3>
 <p>Step 1: Impute missing confounders by sampling from observed values.</p><div class="section">
-<h4 id="usage-14">Usage<a class="anchor" aria-label="anchor" href="#usage-14"></a></h4>
+<h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">s1_impute_confounders</span><span class="op">(</span><span class="va">confounder_vars</span>, seed <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-12">Arguments<a class="anchor" aria-label="anchor" href="#arguments-12"></a></h4>
+<h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>confounder_vars</code></dt>
 <dd><p>Character vector of confounder column names to impute.</p></dd>
 
@@ -1001,10 +1219,19 @@ writes.</p></dd>
 <p></p><hr><a id="method-TTEEnrollment-s2_ipw"></a><div class="section">
 <h3 id="tteenrollment-s-ipw-"><code>TTEEnrollment$s2_ipw()</code><a class="anchor" aria-label="anchor" href="#tteenrollment-s-ipw-"></a></h3>
 <p>Step 2: Calculates inverse probability of treatment weights.</p>
-<p>Estimates the propensity score P(A=1 | L_baseline) via logistic
+<p>Estimates the propensity score P(A=1 | L_baseline, enrollment period) via logistic
 regression on baseline rows only, then computes stabilized (or
 unstabilized) IPW. This addresses <strong>baseline</strong> confounding for the
 per-protocol analysis pipeline.</p>
+<p>The model also holds a term for the enrollment period,
+<code>enrollment_period_id</code>. The term is a natural spline with 3 degrees of
+freedom for 4 or more distinct enrollment periods, and a factor for 2 or 3.
+The spline cannot be fitted when both of its interior knots, at the tertiles,
+are at the first or at the last enrollment period. The term is then a factor
+for 4 to 9 enrollment periods, and linear for 10 or more.
+The count reads only the rows that the fit uses. A panel with one enrollment
+period, or without the column, takes no term. <code>$ps_fit$period_term</code> holds the
+term, and <code>""</code> for none.</p>
 <p>Note: This does NOT estimate time-varying treatment weights
 for as-treated analysis (Danaei 2013, Section 4.3). As-treated
 analysis is not currently implemented.</p>
@@ -1012,15 +1239,15 @@ analysis is not currently implemented.</p>
 downstream by <code>survey::svydesign(ids = ~person_id_var)</code> in
 <code>$irr()</code> (Hernan 2008, Danaei 2013).</p>
 <p><code>$ps_fit</code> also records <code>n_dropped_na_snapshot</code>, the person-trials the fit
-dropped for a missing confounder. <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm()</a></code> drops such a row and says
-nothing. The method prints a message when the count is above zero.</p>
+leaves out for a missing confounder. The period term, its knots and the fit
+read only the rows that stay. The method prints a message when the count is above zero.</p>
 <p>The method stops when a character or factor confounder has fewer than 2
 levels on the rows the fit uses. The error names the enrollment, the model
 and each such confounder.</p><div class="section">
-<h4 id="usage-15">Usage<a class="anchor" aria-label="anchor" href="#usage-15"></a></h4>
+<h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">s2_ipw</span><span class="op">(</span>stabilize <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-13">Arguments<a class="anchor" aria-label="anchor" href="#arguments-13"></a></h4>
+<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>stabilize</code></dt>
 <dd><p>Logical, default TRUE.</p></dd>
 
@@ -1033,7 +1260,7 @@ and each such confounder.</p><div class="section">
 <p></p><hr><a id="method-TTEEnrollment-s3_truncate_weights"></a><div class="section">
 <h3 id="tteenrollment-s-truncate-weights-"><code>TTEEnrollment$s3_truncate_weights()</code><a class="anchor" aria-label="anchor" href="#tteenrollment-s-truncate-weights-"></a></h3>
 <p>Step 3: Truncates extreme weights at specified quantiles.</p><div class="section">
-<h4 id="usage-16">Usage<a class="anchor" aria-label="anchor" href="#usage-16"></a></h4>
+<h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">s3_truncate_weights</span><span class="op">(</span></span>
 <span>  weight_cols <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  lower <span class="op">=</span> <span class="fl">0.01</span>,</span>
@@ -1041,7 +1268,7 @@ and each such confounder.</p><div class="section">
 <span>  suffix <span class="op">=</span> <span class="st">"_trunc"</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-14">Arguments<a class="anchor" aria-label="anchor" href="#arguments-14"></a></h4>
+<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>weight_cols</code></dt>
 <dd><p>Character vector or NULL.</p></dd>
 
@@ -1063,7 +1290,7 @@ and each such confounder.</p><div class="section">
 <p></p><hr><a id="method-TTEEnrollment-weight_summary"></a><div class="section">
 <h3 id="tteenrollment-weight-summary-"><code>TTEEnrollment$weight_summary()</code><a class="anchor" aria-label="anchor" href="#tteenrollment-weight-summary-"></a></h3>
 <p>Print weight distribution diagnostics.</p><div class="section">
-<h4 id="usage-17">Usage<a class="anchor" aria-label="anchor" href="#usage-17"></a></h4>
+<h4 id="usage-18">Usage<a class="anchor" aria-label="anchor" href="#usage-18"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">weight_summary</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -1073,7 +1300,7 @@ and each such confounder.</p><div class="section">
 <h3 id="tteenrollment-s-b-fill-followup-confounders-"><code>TTEEnrollment$s1b_fill_followup_confounders()</code><a class="anchor" aria-label="anchor" href="#tteenrollment-s-b-fill-followup-confounders-"></a></h3>
 <p>Step 1b: Fill the follow-up confounders by carrying the last
 observed value forward from the entry-window snapshot.</p><div class="section">
-<h4 id="usage-18">Usage<a class="anchor" aria-label="anchor" href="#usage-18"></a></h4>
+<h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">s1b_fill_followup_confounders</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -1082,10 +1309,10 @@ observed value forward from the entry-window snapshot.</p><div class="section">
 <p></p><hr><a id="method-TTEEnrollment-clone"></a><div class="section">
 <h3 id="tteenrollment-clone-"><code>TTEEnrollment$clone()</code><a class="anchor" aria-label="anchor" href="#tteenrollment-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
+<h4 id="usage-20">Usage<a class="anchor" aria-label="anchor" href="#usage-20"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEEnrollment</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-15">Arguments<a class="anchor" aria-label="anchor" href="#arguments-15"></a></h4>
+<h4 id="arguments-16">Arguments<a class="anchor" aria-label="anchor" href="#arguments-16"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

@@ -92,7 +92,7 @@ every week.
 
 ``` r
 library(swereg)
-#> swereg 27.3.48
+#> swereg 27.3.49
 #> https://papadopoulos-lab.github.io/swereg/
 library(data.table)
 #> 
@@ -113,6 +113,7 @@ for (p in 1:4) {
 }
 sk[, rd_age_continuous := 50 + id / 2]
 sk[, osd_a := rbinom(.N, 1L, 0.005)]
+sk[, rd_death_any_cause := FALSE]
 sk[, week := NULL]
 setkey(sk, id, isoyearweek)
 ```

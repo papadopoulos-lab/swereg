@@ -36,6 +36,10 @@ inherits:
 
 - The union of weight_cols from all trials
 
+- `$confounders_before_time_zero` of all trials, row-bound
+
+- `$split_report`, added up over the trials
+
 ## See also
 
 Other tte_methods:

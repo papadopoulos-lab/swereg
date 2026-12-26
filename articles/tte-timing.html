@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -143,7 +143,7 @@ MUST NOT add one. It is a duration, and the two rows that reach that
 boundary already bill exactly the weeks between them.</p>
 </div>
 <div class="section level3">
-<h3 id="the-five-boundary-quantities">The five boundary quantities<a class="anchor" aria-label="anchor" href="#the-five-boundary-quantities"></a>
+<h3 id="the-six-boundary-quantities">The six boundary quantities<a class="anchor" aria-label="anchor" href="#the-six-boundary-quantities"></a>
 </h3>
 <table class="table">
 <colgroup>
@@ -160,28 +160,36 @@ boundary already bill exactly the weeks between them.</p>
 <td>the week the first outcome occurrence stops in</td>
 </tr>
 <tr class="even">
+<td><code>weeks_to_death</code></td>
+<td>the week of death stops in, when the design names
+<code>death_var</code>
+</td>
+</tr>
+<tr class="odd">
 <td><code>weeks_to_protocol_deviation</code></td>
 <td>the week per-protocol follow-up stops in</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>weeks_to_loss</code></td>
 <td>the week observation stops in</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>weeks_to_admin_end</code></td>
 <td>the week the administrative end stops in</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>weeks_to_record_end</code></td>
 <td>the week the person’s record stops in</td>
 </tr>
 </tbody>
 </table>
-<p>Each of the five is an exclusive stop on the follow-up scale.
-<code>tests/testthat/test-interval-convention.R</code> pins each one
-with its own test. Every fixture there places its boundary where the
-exclusive and the inclusive reading disagree, and each test asserts both
-numbers.</p>
+<p>Each of the six is an exclusive stop on the follow-up scale.
+<code>tests/testthat/test-competing-death.R</code> pins
+<code>weeks_to_death</code>, and
+<code>tests/testthat/test-interval-convention.R</code> pins each of the
+others with its own test. Every fixture in that second file places its
+boundary where the exclusive and the inclusive reading disagree, and
+each test asserts both numbers.</p>
 </div>
 </div>
 <div class="section level2">
@@ -229,7 +237,7 @@ intervals.</p>
 <span>    eligible <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="va">PW</span>,</span>
 <span>    died <span class="op">=</span> <span class="op">(</span><span class="va">fu</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">event_fu</span><span class="op">)</span> <span class="op">|</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">event_entry</span><span class="op">)</span>,</span>
 <span>    on_tx <span class="op">=</span> <span class="va">on_tx</span>,</span>
-<span>    age <span class="op">=</span> <span class="fl">50</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span>
+<span>    age <span class="op">=</span> <span class="fl">50</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>, <span class="va">PW</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span>
 <span>  <span class="va">d</span><span class="op">[</span><span class="op">!</span><span class="op">(</span><span class="va">fu</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">absent_fu</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="op">}</span></span>
@@ -395,8 +403,8 @@ period<a class="anchor" aria-label="anchor" href="#the-recruiting-week-is-not-th
 </h3>
 <p>EARLY is on the intervention in every week. LATE holds
 <code>NA</code> in weeks 1 and 2, then starts in week 3.
-<code>age</code> rises by one each week, so the recruiting week is
-visible in the value swereg reads.</p>
+<code>age</code> rises by one each week up to time zero, so the
+recruiting week is visible in the value swereg reads.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">weeks</span><span class="op">)</span></span>
 <span><span class="va">three</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -416,16 +424,50 @@ visible in the value swereg reads.</p>
 <span><span class="co">#&gt; 3:   LATE    TRUE                 1566      1567              53    55</span></span></code></pre></div>
 <p><code>.tte_entry__age</code> holds 51 for EARLY and 53 for LATE. Week
 1 gives 51 and week 3 gives 53, so LATE is recruited in the week her
-treatment starts. The plain <code>age</code> column holds the
-time-updated value of the follow-up interval, which is 55.</p>
+treatment starts. The plain <code>age</code> column holds the value in
+each week of the row, which is 55.</p>
 <p>Entry covariates are therefore read in the <strong>same</strong> week
 treatment starts for an initiator, and not strictly before it. The rule
 is the same in both arms. A rule keyed to initiation cannot be, because
-a comparator never initiates. <code>$s2_ipw()</code>,
-<code>$table1()</code> and the time-zero censoring model read
-<code>.tte_entry__&lt;v&gt;</code>. The loss and deviation censoring
-models read the time-updated <code>&lt;v&gt;</code>, because censoring
-during follow-up depends on what is true during follow-up.</p>
+a comparator never initiates. <code>$s2_ipw()</code> and
+<code>$table1()</code> read <code>.tte_entry__&lt;v&gt;</code>. The loss
+and deviation censoring models read the time-updated
+<code>&lt;v&gt;</code>, because censoring during follow-up depends on
+what is true during follow-up. The time-zero censoring model reads the
+last week before time zero, from
+<code>$confounders_before_time_zero</code>.</p>
+</div>
+<div class="section level3">
+<h3 id="a-row-ends-where-a-confounder-changes">A row ends where a confounder changes<a class="anchor" aria-label="anchor" href="#a-row-ends-where-a-confounder-changes"></a>
+</h3>
+<p>DX gets a diagnosis in follow-up week 3 and stops treatment in
+follow-up week 8.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">tte_person</span><span class="op">(</span><span class="st">"DX"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, discordant_fu <span class="op">=</span> <span class="fl">8</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>, <span class="fu">tte_fillers</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">dx</span><span class="op">[</span>, <span class="va">sick</span> <span class="op">:=</span> <span class="va">id</span> <span class="op">==</span> <span class="st">"DX"</span> <span class="op">&amp;</span> <span class="va">isoyearweek</span> <span class="op">&gt;=</span> <span class="va">weeks</span><span class="op">[</span><span class="va">PW</span> <span class="op">+</span> <span class="fl">3L</span><span class="op">]</span><span class="op">]</span></span>
+<span><span class="va">dx_design</span> <span class="op">&lt;-</span> <span class="fu">tte_design</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">dx_design</span><span class="op">$</span><span class="va">confounder_vars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"sick"</span><span class="op">)</span></span>
+<span><span class="va">split</span> <span class="op">&lt;-</span> <span class="fu">tte_enroll</span><span class="op">(</span><span class="va">dx</span>, <span class="va">dx_design</span><span class="op">)</span></span>
+<span><span class="va">split</span><span class="op">$</span><span class="va">data</span><span class="op">[</span><span class="va">id</span> <span class="op">==</span> <span class="st">"DX"</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">tstart</span><span class="op">)</span>, <span class="fu">.</span><span class="op">(</span><span class="va">period_id</span>, <span class="va">tstart</span>, <span class="va">tstop</span>, <span class="va">sick</span>, <span class="va">weeks_to_protocol_deviation</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    period_id tstart tstop   sick weeks_to_protocol_deviation</span></span>
+<span><span class="co">#&gt;        &lt;int&gt;  &lt;int&gt; &lt;int&gt; &lt;lgcl&gt;                       &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:      1567      0     2  FALSE                           7</span></span>
+<span><span class="co">#&gt; 2:      1567      2     4   TRUE                           7</span></span>
+<span><span class="co">#&gt; 3:      1568      4     8   TRUE                           7</span></span>
+<span><span class="co">#&gt; 4:      1569      8    12   TRUE                           7</span></span>
+<span><span class="va">split</span><span class="op">$</span><span class="va">split_report</span></span>
+<span><span class="co">#&gt;    confounder rows_before rows_after rows_split splits</span></span>
+<span><span class="co">#&gt;        &lt;char&gt;       &lt;num&gt;      &lt;num&gt;      &lt;num&gt;  &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:        age          63         64          0      0</span></span>
+<span><span class="co">#&gt; 2:       sick          63         64          1      1</span></span></code></pre></div>
+<p>The interval <code>[0, 4)</code> gives two rows, <code>[0, 2)</code>
+without the diagnosis and <code>[2, 4)</code> with it. Both keep the
+<code>period_id</code> of the interval. The deviation is at week 7, the
+start of follow-up week 8. The deviation model reads the values up to
+the week before it, so it reads the diagnosis.</p>
+<p>A diagnosis in the week of the deviation starts a row at the stop,
+and that row is dropped. The model does not read it, because weekly data
+do not show which came first.</p>
 </div>
 <div class="section level3">
 <h3 id="enrollment-period-boundaries-are-anchored-to-the-calendar">Enrollment period boundaries are anchored to the calendar<a class="anchor" aria-label="anchor" href="#enrollment-period-boundaries-are-anchored-to-the-calendar"></a>
@@ -435,7 +477,7 @@ during follow-up depends on what is true during follow-up.</p>
 <code><a href="https://rdrr.io/pkg/cstime/man/dates_by_isoyearweek.html" class="external-link">cstime::dates_by_isoyearweek</a></code>, which starts at ISO week
 <code>1900-01</code>. Two studies with different start dates share the
 same boundaries.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">period_of</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">w</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">w</span>, <span class="fu">cstime</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/cstime/man/dates_by_isoyearweek.html" class="external-link">dates_by_isoyearweek</a></span><span class="op">$</span><span class="va">isoyearweek</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1L</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%/%</a></span> <span class="va">PW</span></span>
 <span><span class="op">}</span></span>
@@ -518,7 +560,7 @@ declares neither form.</p>
 <p>W has the outcome in week 2 of her enrollment period and starts
 treatment in week 4 of the same enrollment period. K is the same woman
 without the outcome.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">qual</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"W"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="fl">13L</span><span class="op">)</span><span class="op">)</span>, event_entry <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span>,</span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"K"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="cn">NA</span>, <span class="cn">NA</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="fl">13L</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -572,7 +614,7 @@ runs before the draw, so the draw refills the ratio from qualified
 comparators alone.</p>
 <p>An unqualified comparator therefore cannot shrink the enrolled
 set.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">one_int</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"I1"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"CBAD"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">FALSE</span>, <span class="va">n</span><span class="op">)</span>, event_entry <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span>,</span>
@@ -617,7 +659,7 @@ keeps only the rows before the first switch.</p>
 </h3>
 <p>Four women, each on the intervention, differing only in which
 follow-up weeks are discordant.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dev</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"SWITCH_3_4"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, discordant_fu <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3L</span>, <span class="fl">4L</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"RETURN_2"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, discordant_fu <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span>,</span>
@@ -663,7 +705,7 @@ discordant week is an initiation, and an initiation is the event that
 defines the other arm.</p>
 <p>Set them from the protocol, and never from each other. The two women
 below share one discordant pattern and get opposite verdicts.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">asym</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"INT"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, discordant_fu <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2L</span>, <span class="fl">3L</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"CMP"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">FALSE</span>, <span class="va">n</span><span class="op">)</span>, discordant_fu <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2L</span>, <span class="fl">3L</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -685,7 +727,7 @@ absent week, under both estimands. No tolerance applies, because loss of
 observation is not discordance. The person may return in a later week.
 She is still censored at the gap, and an outcome at or after the gap
 week never counts.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"GAP"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, absent_fu <span class="op">=</span> <span class="fl">5L</span>, event_fu <span class="op">=</span> <span class="fl">7L</span><span class="op">)</span>,</span>
 <span>  <span class="fu">tte_fillers</span><span class="op">(</span><span class="op">)</span></span>
@@ -726,16 +768,16 @@ to add the column.</p>
 <h2 id="the-last-follow-up-interval-ends-at-the-boundary-and-it-is-kept">The last follow-up interval ends at the boundary, and it is
 kept<a class="anchor" aria-label="anchor" href="#the-last-follow-up-interval-ends-at-the-boundary-and-it-is-kept"></a>
 </h2>
-<p>The panel is one row per person-trial interval. Nothing is expanded
-weekly. Every interval before the boundary is complete follow-up. The
-interval that contains the boundary carries the event or the
-censoring.</p>
-<p>That interval is kept in the analysis data.
+<p>The panel is one row per person-trial interval, and one more for each
+week in which a confounder changes inside it. Nothing is expanded
+weekly. Every row before the boundary is complete follow-up. The row
+that contains the boundary carries the event or the censoring.</p>
+<p>That row is kept in the analysis data.
 <code>s5_prepare_outcome()</code> sets its <code>tstop</code> to the
 exact boundary, and sets <code>person_weeks</code> to
 <code>tstop - tstart</code>. The row contributes the person-weeks before
 the boundary and none after it.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">clip</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">tte_person</span><span class="op">(</span><span class="st">"EVENT7"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, event_fu <span class="op">=</span> <span class="fl">7L</span><span class="op">)</span>, <span class="fu">tte_fillers</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">tte_prepare</span><span class="op">(</span><span class="fu">tte_enroll</span><span class="op">(</span><span class="va">clip</span>, <span class="fu">tte_design</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span></span>
 <span>  <span class="va">id</span> <span class="op">==</span> <span class="st">"EVENT7"</span></span>
@@ -753,7 +795,7 @@ Reading the boundary at the interval stop would bill 8.</p>
 <h3 id="a-record-that-ends-inside-a-follow-up-interval-bills-only-the-weeks-present">A record that ends inside a follow-up interval bills only the weeks
 present<a class="anchor" aria-label="anchor" href="#a-record-that-ends-inside-a-follow-up-interval-bills-only-the-weeks-present"></a>
 </h3>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gone</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">tte_person</span><span class="op">(</span><span class="st">"GONE"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, absent_fu <span class="op">=</span> <span class="fl">11</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>, <span class="fu">tte_fillers</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">tte_prepare</span><span class="op">(</span><span class="fu">tte_enroll</span><span class="op">(</span><span class="va">gone</span>, <span class="fu">tte_design</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span></span>
 <span>  <span class="va">id</span> <span class="op">==</span> <span class="st">"GONE"</span></span>
@@ -779,7 +821,7 @@ follow-up. A loss or a deviation on the same week does not censor.</li>
 <li>A loss of observation beats a protocol deviation, because a person
 who is not observed cannot be seen to deviate.</li>
 </ol>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tie</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"SAME_WEEK"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, discordant_fu <span class="op">=</span> <span class="fl">6L</span>, event_fu <span class="op">=</span> <span class="fl">6L</span><span class="op">)</span>,</span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"WEEK_BEFORE"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, discordant_fu <span class="op">=</span> <span class="fl">6L</span>, event_fu <span class="op">=</span> <span class="fl">5L</span><span class="op">)</span>,</span>
@@ -805,7 +847,7 @@ outcome falls after the stop. It does not count, and
 <div class="section level3">
 <h3 id="the-administrative-end-exactly">The administrative end, exactly<a class="anchor" aria-label="anchor" href="#the-administrative-end-exactly"></a>
 </h3>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">adm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">tte_person</span><span class="op">(</span><span class="st">"ADM"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span><span class="op">)</span>, <span class="fu">tte_fillers</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">tte_prepare</span><span class="op">(</span><span class="fu">tte_enroll</span><span class="op">(</span><span class="va">adm</span>, <span class="fu">tte_design</span><span class="op">(</span>admin <span class="op">=</span> <span class="va">weeks</span><span class="op">[</span><span class="fl">10</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">[</span></span>
 <span>  <span class="va">id</span> <span class="op">==</span> <span class="st">"ADM"</span></span>
@@ -855,7 +897,7 @@ changes do not enter.</p>
 sustained non-treatment. Follow-up runs from <code>L</code> and stops at
 the first deviation that exceeds the arm’s tolerance. The censoring
 weight adjusts for the selection that this censoring introduces.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"SWITCH"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, discordant_fu <span class="op">=</span> <span class="fl">5</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>, <span class="fu">tte_fillers</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
@@ -882,7 +924,7 @@ stops, and <code>censor_deviation</code> marks the row that a deviation
 stops. A woman who is discordant in follow-up week 1 stops at time zero,
 so she keeps no row. <code>$time_zero_deviation</code> keeps her, and
 the time-zero model of the censoring weight fits on that record.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">zs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/rbindlist.html" class="external-link">rbindlist</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"ZERO"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, discordant_fu <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>,</span>
 <span>  <span class="fu">tte_person</span><span class="op">(</span><span class="st">"SWITCH"</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">TRUE</span>, <span class="va">n</span><span class="op">)</span>, discordant_fu <span class="op">=</span> <span class="fl">5</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>,</span>
@@ -918,17 +960,19 @@ attrition sheet count such person-trials for each arm, in the step
 </h2>
 <ul>
 <li>
-<strong>The censoring approximation is compressed.</strong> The
-panel is one row per follow-up interval, so a censoring model reads an
-interval and not a week. A boundary inside an interval is exact in the
-person-time, and the censoring probability that covers it is still an
-interval-level quantity.</li>
+<strong>The censoring approximation is compressed.</strong> A row
+covers up to <code>period_width</code> weeks, so a censoring model reads
+a row and not a week. The confounders are constant within the row. A
+boundary inside it is exact in the person-time. An outcome late in a row
+takes the weight of the start of the row.</li>
 <li>
 <strong>Within-week ordering is unidentifiable.</strong> A week is
 the finest resolution the source data carries. Two things in one week
-have no order. swereg orders them by convention: a discordant week ends
-per-protocol follow-up at its start, so an outcome in the same week does
-not count.</li>
+have no order. swereg orders them by convention. A discordant week ends
+per-protocol follow-up at its start, so an outcome or a death in the
+same week does not count. An outcome and a death in one week count as
+the outcome. A confounder that changes in the week of a deviation is not
+in the model of that deviation.</li>
 <li>
 <strong>Timing is weekly, and not date-level.</strong> A registry
 date is known to the day. The skeleton is a person-week grid, so every
@@ -947,10 +991,9 @@ about them (Dafni 2011).</li>
 <li>
 <strong>The censoring models carry no adherence history.</strong>
 The loss and deviation models read the time-updated confounders, the
-start of the follow-up interval and its calendar period. No model
-carries a lagged treatment term. A person whose adherence fails over
-several months therefore looks like one who fails for the first
-time.</li>
+start of the row and its calendar period. No model carries a lagged
+treatment term. A person whose adherence fails over several months
+therefore looks like one who fails for the first time.</li>
 <li>
 <strong>swereg implements no grace period.</strong> A grace period
 allows initiation within a fixed window after assignment without

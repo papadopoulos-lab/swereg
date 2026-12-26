@@ -19,7 +19,7 @@ refuses the object, so that reinterpretation cannot happen in silence."><meta pr
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -106,7 +106,7 @@ leaves the risk set at <code>tstop</code>, and the row holds no part of that wee
 four-week follow-up intervals span <code>[0, 12)</code>. That is 12 person-weeks, and
 the intervals bill 4, 4 and 4. The inclusive convention bills 5, 5 and 5.</p>
 <p>Every <code>weeks_to_*</code> column is a boundary on the same scale, counted from
-time zero at week 0. <code>weeks_to_event</code>, <code>weeks_to_protocol_deviation</code>,
+time zero at week 0. <code>weeks_to_event</code>, <code>weeks_to_death</code>, <code>weeks_to_protocol_deviation</code>,
 <code>weeks_to_loss</code>, <code>weeks_to_admin_end</code>, <code>weeks_to_record_end</code> and
 <code>weeks_to_observation_gap</code> each name the first week the person no longer
 contributes. A <code>weeks_to_record_end</code> of
@@ -120,8 +120,10 @@ denominator, so swereg MUST read every stop as exclusive.</p>
 <code><a href="https://rdrr.io/r/base/difftime.html" class="external-link">difftime()</a></code> returns the whole weeks between that week and the time-zero
 week. The stop is one week later, because the person holds the whole of the
 administrative week.</p>
-<p><code>tests/testthat/test-interval-convention.R</code> pins each of the five
-boundaries.</p>
+<p><code>tests/testthat/test-interval-convention.R</code> pins <code>weeks_to_event</code>,
+<code>weeks_to_protocol_deviation</code>, <code>weeks_to_loss</code>, <code>weeks_to_admin_end</code> and
+<code>weeks_to_record_end</code>. <code>tests/testthat/test-competing-death.R</code> pins
+<code>weeks_to_death</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -188,6 +190,13 @@ of which is set. <code>column</code> names a real logical person-week column.
 row exists if and only if the person was observed that week.</p></dd>
 
 
+    <dt><code>death_var</code></dt>
+<dd><p>Character or NULL, the logical person-week column that
+is <code>TRUE</code> in the week of death. <code>NULL</code> means that no death is known.
+Without <code>observed_var</code>, swereg places a death by interval, and not by
+week.</p></dd>
+
+
     <dt><code>intervention_tolerance_weeks</code></dt>
 <dd><p>Integer, the tolerance in weeks for
 the intervention arm.</p></dd>
@@ -248,7 +257,8 @@ time zero, which the interval convention section defines.</p></dd>
 <span>  comparator_tolerance_weeks <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  admin_censor_var <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  admin_censor_isoyearweek <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  period_width <span class="op">=</span> <span class="fl">4L</span></span>
+<span>  period_width <span class="op">=</span> <span class="fl">4L</span>,</span>
+<span>  death_var <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h4>
@@ -342,6 +352,17 @@ week. Initiation in any week of an enrollment period enrolls the person
 in that period's trial. Follow-up starts at time zero, which the
 interval convention section defines. Must be a positive integer.</p></dd>
 
+      <dt><code>death_var</code></dt>
+<dd><p>Character or NULL, the name of a logical person-week column
+that is <code>TRUE</code> in the week of death (default: NULL). A death without the
+outcome is then a competing event, and never loss of observation. <code>NULL</code>
+means that no death is known. A record that ends at a death then counts
+as loss. A spec MUST name the column, see <code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code>.
+With <code>observed_var</code>, a death stops follow-up at the end of its week. A
+design without <code>observed_var</code> places the death by interval, and not by
+week: follow-up stops at the end of the follow-up interval that holds it.
+The outcome follows the same rule.</p></dd>
+
 
 </dl><p></p></div>
 </div>
@@ -427,7 +448,8 @@ class version. It stops when the object carries an older schema.</p><div class="
 <span class="r-in"><span>  confounder_vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"education"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  follow_up_time <span class="op">=</span> <span class="fl">156L</span>,</span></span>
 <span class="r-in"><span>  eligible_var <span class="op">=</span> <span class="st">"eligible"</span>,</span></span>
-<span class="r-in"><span>  observed_var <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sentinel <span class="op">=</span> <span class="st">"row_presence"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  observed_var <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sentinel <span class="op">=</span> <span class="st">"row_presence"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  death_var <span class="op">=</span> <span class="st">"death"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

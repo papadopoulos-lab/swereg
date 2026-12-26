@@ -114,6 +114,7 @@ writeLines(
     "min_expected_events_per_arm_per_year: 5",
     "period_width: 4",
     "admin_censoring_isoyearweek: '2025-01'",
+    "death_var: rd_death_any_cause",
     "enrollments:",
     "  - id: '01'",
     "    name: A vs B",
@@ -144,7 +145,7 @@ out <- tteplan_excel_spec_summary(
   path = file.path(spec_dir, "spec_v001.xlsx"),
   code_registry = study
 )
-#> Spec summary saved to: /tmp/RtmpHUXX25/file1e6b4c5591cb/spec_v001.xlsx
+#> Spec summary saved to: /tmp/RtmpiKpIj0/file1d6c60a897d4/spec_v001.xlsx
 openxlsx::getSheetNames(out)
 #> [1] "Study Specification"   "Target trial protocol"
 unlink(spec_dir, recursive = TRUE)

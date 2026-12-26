@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,6 +66,96 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="27.3.49" id="swereg-27349">swereg 27.3.49<a class="anchor" aria-label="anchor" href="#swereg-27349"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-27-3-49">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-27-3-49"></a></h3>
+<ul><li>
+<strong>The treatment model and the time-zero deviation model hold a term for the enrollment period.</strong> The rate ratio adjusted for calendar time in its own model, and the risk difference did not. Treatment weights change in a panel with two or more enrollment periods.</li>
+<li>
+<strong>Every spec MUST name its death column in the new key <code>death_var</code>.</strong> For example, <code>death_var: rd_death_any_cause</code>. <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops without it. <code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code> and s1 stop when the column is absent, is not logical, or holds a missing weekly value.</li>
+<li>
+<strong>A death without the outcome is a competing event, and no longer loss of observation.</strong> The panel has the new columns <code>weeks_to_death</code> and <code>event_death</code>. Neither per-protocol censoring model fits the row that ends in such a death, so the censoring weights change.</li>
+<li>
+<strong>The risk is the cumulative incidence of the outcome, with death as a competing event.</strong> Until now a death was censoring. The risk difference and the number needed to treat change in a study with deaths. They are now a total effect, which includes an effect through death.</li>
+<li>
+<strong><code>surv</code>, <code>surv_comparator</code> and <code>surv_intervention</code> are 1 minus that risk.</strong> They count people who died without the outcome, so they are not survival.</li>
+<li>
+<strong><code>$export()</code> stops on a risk curve that an older <code>$s3_analyze()</code> stored.</strong> Run <code>$s3_analyze()</code> again.</li>
+<li>
+<strong>A panel row ends where a confounder changes.</strong> Until now a row held the confounders of the first week of its interval. With 4-week intervals, a diagnosis in week 2 was therefore not in the model of a stop in week 4. A stop at the start of a week is now modelled with the values up to the week before. Per-protocol weights and estimates change when a confounder changes during follow-up.</li>
+<li>
+<strong>The model of a deviation at time zero reads the confounders of the last week before time zero.</strong> It read the recruiting week. The new field <code>$confounders_before_time_zero</code> of an enrollment holds those values.</li>
+<li>
+<strong><code><a href="../reference/qs2_read.html">qs2_read()</a></code> refuses a stored enrollment below schema 10.</strong> An older enrollment holds weights without the period term, and it has no <code>weeks_to_death</code>. Its rows hold the confounders of the first week of each interval. Rebuild the plan with s0 and re-run s1, then s2 and s3.</li>
+<li>
+<strong><code>$get_subgroups()</code> returns two families of rows, and the new column <code>measure</code> separates them.</strong> <code>"irr"</code> marks the rows of before, which come first. <code>"rd"</code> marks one row per level with the risk difference. Code that selects rows by level MUST also select by <code>measure</code>. The <code>subgroups</code> table of <code>results.qs2</code> changes in the same way.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-27-3-49">New features<a class="anchor" aria-label="anchor" href="#new-features-27-3-49"></a></h3>
+<ul><li>
+<strong><code>$risk_difference()</code> returns the risks, the risk ratio and the risk difference for death.</strong> The new columns are <code>risk_*</code>, <code>rr*</code>, <code>risk_death_*</code> and <code>rd_death*</code>. <code>rr_status</code> says why a ratio or its interval is missing.</li>
+<li>
+<strong><code>$rd_by_subgroup()</code> gives the risks, the risk difference and the risk ratio in each level of a subgroup.</strong> One Wald test asks whether the risk difference differs between the levels, on the additive scale. All levels share one bootstrap draw of persons.</li>
+<li>
+<strong><code>$s3_analyze()</code> runs <code>$rd_by_subgroup()</code> for each subgroup variable and both estimands.</strong> The minimum-events rule withholds each level that fails, and then the test.</li>
+<li><strong>The SAP, the methods text and the OSF form of a study with subgroups describe that analysis.</strong></li>
+<li>
+<strong><code>$get_estimates()</code> has 12 new columns and <code>$get_curves()</code> has <code>risk</code> and <code>risk_death</code>.</strong> They hold the same numbers at the end of follow-up and at each stop time.</li>
+<li>
+<strong><code>$survival_curve()</code> returns <code>events_death</code>, <code>hazard_death</code>, <code>risk</code> and <code>risk_death</code>.</strong> Its figure is labelled “Weighted cumulative incidence of the outcome” or “Weighted share without the outcome (1 minus the risk)”.</li>
+<li>
+<strong><code>$summary()</code> counts the competing deaths and the losses of each arm.</strong> s3 stores the summary of the per-protocol analysis.</li>
+<li>
+<strong><code>TTEDesign$new()</code> and <code>$add_one_ett()</code> have the argument <code>death_var</code>.</strong> The default <code>NULL</code> means that no death is known, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> says so.</li>
+<li><strong><code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> reports a missing or bad <code>death_var</code> as the new kind <code>death_var</code>.</strong></li>
+<li>
+<strong><code>$period_balance</code> holds the balance of the enrollment period between the arms.</strong> s1 writes the larger standardised difference of the period and of its centred square, before weighting, with <code>ipw</code> and with <code>ipw_trunc</code>. <code>$ps_fit</code> has the new column <code>period_term</code>.</li>
+<li>
+<strong>The time-zero deviation model warns when a fitted probability is within 1e-8 of 1.</strong> The warning names the arm and the enrollment periods.</li>
+<li>
+<strong><code>$split_report</code> of an enrollment counts the rows before and after the split, and the splits of each confounder.</strong> A confounder that changes within more than half of the follow-up intervals gives a message.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="changes-27-3-49">Changes<a class="anchor" aria-label="anchor" href="#changes-27-3-49"></a></h3>
+<ul><li>
+<strong>The SAP, the methods text, the results text, the OSF form, the TARGET checklist and the protocol table say that death is a competing event.</strong> They also say that the risk difference is a total effect.</li>
+<li><strong>The SAP, the methods text, the OSF form, the TARGET checklist and the spec summary say that an interval ends where a confounder changes.</strong></li>
+<li>
+<strong>The bootstrap holds the events of an arm as a list and no longer as a dense matrix.</strong> On a simulated panel of 150,000 person-trials and 156 stop times, the peak memory of <code>$risk_difference()</code> fell from 2,712 MB to 2,127 MB.</li>
+<li>
+<strong>More column names of the data are safe.</strong> A panel column named <code>effective_follow_up</code> changed the end of follow-up, and <code>design</code> stopped s2. A person, treatment or outcome column named <code>j</code>, <code>ratio</code>, <code>n_to_sample</code> or <code>recruit_isoyearweek</code>, among others, stopped the enrollment.</li>
+<li>
+<strong>A subgroup level can be an empty string or have the name <code>all</code>.</strong> The results text stopped on an empty level and left out a level named <code>all</code>. The “Effect modification” sheet gave the level <code>all</code> the rate ratio of the whole cohort.</li>
+<li>
+<strong>A missing weekly confounder value takes the last observed weekly value from the recruiting week on.</strong> It took the last value of a first week of an interval, or the value of the recruiting week. <code>rows_from_imputed_entry_n</code> of the fill summary no longer counts a person-trial with a value observed before time zero.</li>
+<li>
+<strong>A week without a record takes the last observed confounder value too, and a second record of a week gives no confounder value.</strong> Without <code>observed_var</code>, a diagnosis in the second week of an interval no longer counts from its first week when that week has no record.</li>
+<li>
+<strong>Without <code>observed_var</code>, an interval without any record between time zero and the last record gets a row.</strong> It takes the last observed confounders and treatment, and it holds no outcome. swereg dropped it until now and numbered the later rows too early. A design with <code>observed_var</code> stops at the first absent week, and it does not change.</li>
+<li>
+<strong><code>enrolled_ids</code> without <code>recruit_week_index</code> give a panel with the carried confounder values.</strong> That panel has no recruiting-week columns, so no later step filled its gaps, and s4 stopped.</li>
+<li>
+<strong>A person of <code>enrolled_ids</code> who is not observed at time zero has no follow-up.</strong> swereg did not see an absence that started before time zero. s1 never enrolls such a person.</li>
+<li>
+<strong>The time-zero deviation model never reads a follow-up value.</strong> Without <code>recruit_week_index</code> in <code>enrolled_ids</code>, a value that is missing before time zero stays missing.</li>
+<li>
+<strong>A simulation measures what the enrollment period in the weights changes.</strong> It changes little when every initiator gets 2 comparators. When late periods lack comparators, the intention-to-treat risk difference has a bias of 0.00041 without the period and 0.00001 with it. The weights are untruncated there, and the true value is -0.00141.</li>
+<li>
+<strong>The validation evidence compares swereg with eight other packages and with exact truths.</strong> <code>dev/validation_packages.R</code> lists each estimand and rule, <code>dev/validation_references.md</code> the papers, and <code>$packages</code> of the evidence the results.</li>
+<li>
+<strong>The validation evidence comes from the code with the split rows.</strong> In the simulation of Keogh et al. (2023, scenario 1), the true per-protocol risk difference is -0.137. The estimate is -0.135 with untruncated weights and -0.131 with truncated weights. With one confounder value for each interval, the untruncated estimate was -0.128.</li>
+<li>
+<strong>The methodology article no longer says that a confounder affected by earlier treatment rules out weighting.</strong> Section 3.8 has the numbers.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="known-limits-27-3-49">Known limits<a class="anchor" aria-label="anchor" href="#known-limits-27-3-49"></a></h3>
+<ul><li>
+<strong>The per-protocol estimates are biased when many persons stop treatment soon after a diagnosis.</strong> In a simulation, 30% of the diagnosed persons stopped each week. The risk difference then had a bias of 0.030 (Monte Carlo standard error 0.009, true value -0.133). With 5% each week the bias was -0.0013. Section 1.10 of the methodology article gives the cause.</li>
+<li>
+<strong>The intention-to-treat analysis has no weight for loss of observation.</strong> Its estimates are biased when loss depends on a cause of the outcome. In validation scenario s3 with deaths, the risk difference was -0.114 and the true value -0.118. Section 1.7 of the methodology article states the assumption.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="27.3.48" id="swereg-27348">swereg 27.3.48<a class="anchor" aria-label="anchor" href="#swereg-27348"></a></h2>
 <div class="section level3">

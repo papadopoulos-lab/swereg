@@ -9,7 +9,7 @@ batched processing where data is too large to fit in memory at once."><meta prop
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.48</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -96,6 +96,8 @@ batched processing where data is too large to fit in memory at once.</p>
     <p>All trials must have the same design and data_level. The combined trial inherits:</p><ul><li><p>The design and data_level from the first trial</p></li>
 <li><p>The intersection of steps_completed from all trials</p></li>
 <li><p>The union of weight_cols from all trials</p></li>
+<li><p><code>$confounders_before_time_zero</code> of all trials, row-bound</p></li>
+<li><p><code>$split_report</code>, added up over the trials</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
