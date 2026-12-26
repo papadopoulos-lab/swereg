@@ -457,9 +457,10 @@ validation_claims <- list(
   },
 
   # "Feedback alone does not rule out weighting." In the simulation of Keogh et
-  # al. (2023, scenario 1), TrialEmulation, SEQTaRget and TTE are within 3 Monte
-  # Carlo standard errors of the true risk difference. swereg is not, and it is
-  # when each row holds the confounder of the next visit.
+  # al. (2023, scenario 1), the mean risk difference of swereg, TrialEmulation,
+  # SEQTaRget and TTE is within 3 Monte Carlo standard errors of its truth, with
+  # untruncated weights. With truncated weights swereg is more than 3 standard
+  # errors above the truth.
   feedback_weights_keogh = function(ev) {
     x <- as.data.frame(ev$packages$cells)
     x <- x[
@@ -467,16 +468,22 @@ validation_claims <- list(
       ,
       drop = FALSE
     ]
-    within <- abs(x$package_estimate - x$truth) <=
-      3 * sqrt(x$package_se^2 + x$truth_se^2)
-    names(within) <- x$package
-    others <- c(
-      "TrialEmulation",
-      "SEQTaRget",
-      "TTE",
-      "swereg, confounder of the next visit"
-    )
-    nrow(x) == 5L && all(within[others]) && !within[["swereg"]]
+    se <- sqrt(x$package_se^2 + x$truth_se^2)
+    within <- abs(x$package_estimate - x$truth) <= 3 * se
+    own <- x$package == "swereg"
+    programs <- c("swereg", "TrialEmulation", "SEQTaRget", "TTE")
+    reps <- as.data.frame(ev$packages$reps)
+    cut <- reps$estimate[
+      reps$scenario == "Keogh 2023, scenario 1" &
+        reps$quantity == "rd_h5" &
+        reps$package == "swereg" &
+        reps$weight == "truncated"
+    ]
+    cut_se <- sqrt(stats::var(cut) / length(cut) + x$truth_se[own]^2)
+    nrow(x) == 4L &&
+      setequal(x$package, programs) &&
+      all(within) &&
+      mean(cut) - x$truth[own] > 3 * cut_se
   },
 
   # "Truncation moves the mean bias up in the mild, base, reversed and

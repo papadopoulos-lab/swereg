@@ -409,15 +409,6 @@ validation_cells <- function() {
       "RD and RR",
       "Keogh 2023, scenario 1",
       "pp",
-      c("rd_h5", "log_rr_h5"),
-      "swereg, confounder of the next visit",
-      "report",
-      note = "The same estimator, with the confounder that the next treatment depends on in each row. It shows what the timing of the confounder does."
-    ),
-    .vp_set(
-      "RD and RR",
-      "Keogh 2023, scenario 1",
-      "pp",
       c(paste0("survival_treated_h", 1:5), paste0("survival_untreated_h", 1:5)),
       "Keogh 2023, Table 3",
       "paper",

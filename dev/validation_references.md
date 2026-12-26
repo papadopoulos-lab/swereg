@@ -2,6 +2,8 @@
 
 An AI agent (Claude) made this list on 2026-12-25. It retrieved the full text of each paper from PubMed Central or arXiv. It did not read each paper from start to end. It searched each text for the claim and read the passages that it found, and it read the simulation section of Keogh 2023. A verdict below covers the named passage only. No supplement was opened.
 
+The list has the ten papers of the plan, and Hernán 2010. Later on 2026-12-25 the agent searched each full text for its quotation again. All quotations are there, under the section that is named. No paper was seen only as an abstract.
+
 "Claim" names a section of `vignettes/tte-methodology.Rmd`. Each quotation is copied from the paper and has at most 25 words.
 
 | Paper | Verdict |

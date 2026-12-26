@@ -1929,12 +1929,6 @@ cmp_single <- function(cells, keogh, seed = .CMP_SEEDS$one) {
 ## the run ====
 CORES_6 <- val_cores(min(16L, MAX_WORKERS))
 cells <- validation_cells()
-# A row of swereg ends where a confounder changes, so `cmp_nested_trial()` needs no
-# second panel with the confounder of the next visit. Its declared cells go away.
-cells <- .cmp_rows(
-  cells,
-  cells$package != "swereg, confounder of the next visit"
-)
 
 ## the exact truths, against a simulation of 2 million persons in each arm ====
 grid <- CJ(
