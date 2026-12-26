@@ -1,4 +1,4 @@
-# swereg 27.3.48
+# swereg 27.3.49
 
 ## Breaking changes
 
@@ -8,18 +8,17 @@
 * **The risk is the cumulative incidence of the outcome, with death as a competing event.** Until now a death was censoring. The risk difference and the number needed to treat change in a study with deaths. They are now a total effect, which includes an effect through death.
 * **`surv`, `surv_comparator` and `surv_intervention` are 1 minus that risk.** They count people who died without the outcome, so they are not survival.
 * **`$export()` stops on a risk curve that an older `$s3_analyze()` stored.** Run `$s3_analyze()` again.
-* **A panel row ends where a confounder changes.** Until now a row held the confounders of the first week of its 4-week interval. A diagnosis in week 2 was therefore not in the model of a stop in week 4. A stop at the start of a week is now modelled with the values up to the week before. Per-protocol weights and estimates change when a confounder changes during follow-up.
-* **The model of a deviation at time zero reads the confounders of the last week before time zero.** It read the recruiting week.
+* **A panel row ends where a confounder changes.** Until now a row held the confounders of the first week of its interval. With 4-week intervals, a diagnosis in week 2 was therefore not in the model of a stop in week 4. A stop at the start of a week is now modelled with the values up to the week before. Per-protocol weights and estimates change when a confounder changes during follow-up.
+* **The model of a deviation at time zero reads the confounders of the last week before time zero.** It read the recruiting week. The new field `$confounders_before_time_zero` of an enrollment holds those values.
 * **`qs2_read()` refuses a stored enrollment below schema 10.** An older enrollment holds weights without the period term, and it has no `weeks_to_death`. Its rows hold the confounders of the first week of each interval. Rebuild the plan with s0 and re-run s1, then s2 and s3.
-* **`$export_tables()` stops on a plan whose s3 ran before this version.** The stored results do not name their spec, files and packages. Run `$s3_analyze()` again.
-* **`$get_subgroups()` returns two families of rows, and the new column `measure` separates them.** `"irr"` marks the rows of before, which come first and keep their values. `"rd"` marks one row per level with the risk difference. Code that selects rows by level MUST also select by `measure`. The `subgroups` table of `results.qs2` changes in the same way.
+* **`$get_subgroups()` returns two families of rows, and the new column `measure` separates them.** `"irr"` marks the rows of before, which come first. `"rd"` marks one row per level with the risk difference. Code that selects rows by level MUST also select by `measure`. The `subgroups` table of `results.qs2` changes in the same way.
 
 ## New features
 
 * **`$risk_difference()` returns the risks, the risk ratio and the risk difference for death.** The new columns are `risk_*`, `rr*`, `risk_death_*` and `rd_death*`. `rr_status` says why a ratio or its interval is missing.
 * **`$rd_by_subgroup()` gives the risks, the risk difference and the risk ratio in each level of a subgroup.** One Wald test asks whether the risk difference differs between the levels, on the additive scale. All levels share one bootstrap draw of persons.
 * **`$s3_analyze()` runs `$rd_by_subgroup()` for each subgroup variable and both estimands.** The minimum-events rule withholds each level that fails, and then the test.
-* **The SAP, the methods text and the OSF form of a study with subgroups describe that analysis.** The documents of a study without subgroups do not change.
+* **The SAP, the methods text and the OSF form of a study with subgroups describe that analysis.**
 * **`$get_estimates()` has 12 new columns and `$get_curves()` has `risk` and `risk_death`.** They hold the same numbers at the end of follow-up and at each stop time.
 * **`$survival_curve()` returns `events_death`, `hazard_death`, `risk` and `risk_death`.** Its figure is labelled "Weighted cumulative incidence of the outcome" or "Weighted share without the outcome (1 minus the risk)".
 * **`$summary()` counts the competing deaths and the losses of each arm.** s3 stores the summary of the per-protocol analysis.
@@ -28,7 +27,38 @@
 * **`$period_balance` holds the balance of the enrollment period between the arms.** s1 writes the larger standardised difference of the period and of its centred square, before weighting, with `ipw` and with `ipw_trunc`. `$ps_fit` has the new column `period_term`.
 * **The time-zero deviation model warns when a fitted probability is within 1e-8 of 1.** The warning names the arm and the enrollment periods.
 * **`$split_report` of an enrollment counts the rows before and after the split, and the splits of each confounder.** A confounder that changes within more than half of the follow-up intervals gives a message.
-* **`$confounders_before_time_zero` of an enrollment holds the confounders of the last week before time zero.**
+
+## Changes
+
+* **The SAP, the methods text, the results text, the OSF form, the TARGET checklist and the protocol table say that death is a competing event.** They also say that the risk difference is a total effect.
+* **The SAP, the methods text, the OSF form, the TARGET checklist and the spec summary say that an interval ends where a confounder changes.**
+* **The bootstrap holds the events of an arm as a list and no longer as a dense matrix.** On a simulated panel of 150,000 person-trials and 156 stop times, the peak memory of `$risk_difference()` fell from 2,712 MB to 2,127 MB.
+* **More column names of the data are safe.** A panel column named `effective_follow_up` changed the end of follow-up, and `design` stopped s2. A person, treatment or outcome column named `j`, `ratio`, `n_to_sample` or `recruit_isoyearweek`, among others, stopped the enrollment.
+* **A subgroup level can be an empty string or have the name `all`.** The results text stopped on an empty level and left out a level named `all`. The "Effect modification" sheet gave the level `all` the rate ratio of the whole cohort.
+* **A missing weekly confounder value takes the last observed weekly value from the recruiting week on.** It took the last value of a first week of an interval, or the value of the recruiting week. `rows_from_imputed_entry_n` of the fill summary no longer counts a person-trial with a value observed before time zero.
+* **A week without a record takes the last observed confounder value too, and a second record of a week gives no confounder value.** Without `observed_var`, a diagnosis in the second week of an interval no longer counts from its first week when that week has no record.
+* **Without `observed_var`, an interval without any record between time zero and the last record gets a row.** It takes the last observed confounders and treatment, and it holds no outcome. swereg dropped it until now and numbered the later rows too early. A design with `observed_var` stops at the first absent week, and it does not change.
+* **`enrolled_ids` without `recruit_week_index` give a panel with the carried confounder values.** That panel has no recruiting-week columns, so no later step filled its gaps, and s4 stopped.
+* **A person of `enrolled_ids` who is not observed at time zero has no follow-up.** swereg did not see an absence that started before time zero. s1 never enrolls such a person.
+* **The time-zero deviation model never reads a follow-up value.** Without `recruit_week_index` in `enrolled_ids`, a value that is missing before time zero stays missing.
+* **A simulation measures what the enrollment period in the weights changes.** It changes little when every initiator gets 2 comparators. When late periods lack comparators, the intention-to-treat risk difference has a bias of 0.00041 without the period and 0.00001 with it. The weights are untruncated there, and the true value is -0.00141.
+* **The validation evidence compares swereg with eight other packages and with exact truths.** `dev/validation_packages.R` lists each estimand and rule, `dev/validation_references.md` the papers, and `$packages` of the evidence the results.
+* **The validation evidence comes from the code with the split rows.** In the simulation of Keogh et al. (2023, scenario 1), the true per-protocol risk difference is -0.137. The estimate is -0.135 with untruncated weights and -0.131 with truncated weights. With one confounder value for each interval, the untruncated estimate was -0.128.
+* **The methodology article no longer says that a confounder affected by earlier treatment rules out weighting.** Section 3.8 has the numbers.
+
+## Known limits
+
+* **The per-protocol estimates are biased when many persons stop treatment soon after a diagnosis.** In a simulation, 30% of the diagnosed persons stopped each week. The risk difference then had a bias of 0.030 (Monte Carlo standard error 0.009, true value -0.133). With 5% each week the bias was -0.0013. Section 1.10 of the methodology article gives the cause.
+* **The intention-to-treat analysis has no weight for loss of observation.** Its estimates are biased when loss depends on a cause of the outcome. In validation scenario s3 with deaths, the risk difference was -0.114 and the true value -0.118. Section 1.7 of the methodology article states the assumption.
+
+# swereg 27.3.48
+
+## Breaking changes
+
+* **`$export_tables()` stops on a plan whose s3 ran before this version.** The stored results do not name their spec, files and packages. Run `$s3_analyze()` again.
+
+## New features
+
 * **`results.qs2` has a manifest.** `writeit::write_results()` writes it. It holds the md5 of the spec file, and the size and modification time of each analysis file and raw file (#77). It also holds the package versions of s3, of the skeleton steps and of the export.
 * **`results.qs2` has the table `arms`.** It has one row per arm of each enrollment, and `reference` marks the comparator.
 
@@ -36,22 +66,7 @@
 
 * **`$s3_analyze()` stamps the spec, the files and the package versions on each stored result.** It stops when the spec file of the plan is not there.
 * **The skeleton summary holds the package versions of each build step.** s1 freezes them in `plan$skeleton_summary`.
-* **The SAP, the methods text, the results text, the OSF form, the TARGET checklist and the protocol table say that death is a competing event.** They also say that the risk difference is a total effect.
-* **The bootstrap holds the events of an arm as a list and no longer as a dense matrix.** On a simulated panel of 150,000 person-trials and 156 stop times, the peak memory of `$risk_difference()` fell from 2,712 MB to 2,127 MB.
-* **A panel column can have the name of a variable inside swereg.** A column named `effective_follow_up` changed the end of follow-up, and `design` stopped s2.
-* **A subgroup level can be an empty string or have the name `all`.** The results text stopped on an empty level and left out a level named `all`, and the "Effect modification" sheet gave that level the rate ratio of the whole cohort.
-* **A missing weekly confounder value takes the last observed weekly value from the recruiting week on.** It took the last value of a first week of an interval, or the value of the recruiting week. `rows_from_imputed_entry_n` of the fill summary no longer counts a person-trial with a value observed before time zero.
-* **A week without a record takes the last observed confounder value too, and a second record of a week gives no confounder value.** Without `observed_var`, a diagnosis in the second week of an interval no longer counts from its first week when that week has no record.
-* **Without `observed_var`, an interval without any record between time zero and the last record gets a row.** It takes the last observed confounders and treatment, and it holds no outcome. swereg dropped it until now and numbered the later rows too early. A design with `observed_var` stops at the first absent week, and it does not change.
-* **`enrolled_ids` without `recruit_week_index` give a panel with the carried confounder values.** That panel has no recruiting-week columns, so no later step filled its gaps, and s4 stopped.
-* **A person of `enrolled_ids` who is not observed at time zero has no follow-up.** swereg did not see an absence that started before time zero. s1 never enrolls such a person.
-* **The time-zero deviation model never reads a follow-up value.** Without `recruit_week_index` in `enrolled_ids`, a value that is missing before time zero stays missing.
-* **A person, treatment or outcome column can have the name of a local variable of the enrollment.** Among others, `j`, `ratio`, `n_to_sample` and `recruit_isoyearweek` stopped it.
 * **swereg imports writeit.**
-* **A simulation measures what the enrollment period in the weights changes.** It changes little when every initiator gets 2 comparators. When late periods lack comparators, the intention-to-treat risk difference (untruncated weights, true value -0.00141) has a bias of 0.00041 without the period and 0.00001 with it.
-* **The validation evidence compares swereg with eight other packages and with exact truths.** `dev/validation_packages.R` lists each estimand and rule, `dev/validation_references.md` the papers, and `$packages` of the evidence the results.
-* **The validation evidence comes from the code with the split rows.** In the simulation of Keogh et al. (2023, scenario 1), the true per-protocol risk difference is -0.137. The estimate is -0.135 with untruncated weights and -0.131 with truncated weights. With one confounder value for each interval, the untruncated estimate was -0.128.
-* **The methodology article no longer says that a confounder affected by earlier treatment rules out weighting.** Section 3.8 has the numbers.
 
 # swereg 27.3.47
 

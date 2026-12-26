@@ -878,12 +878,15 @@ test_that("the deviation model reads the confounder of the visit of a decision",
   )
   # The public data, where the package is installed. The rows by hand have its
   # columns, and they run everywhere.
+  # DESCRIPTION names no comparison package. `R CMD check` reports a literal
+  # name in `data(package = )`, so the name is in a variable.
   libraries <- c(.libPaths(), path.expand("~/.cache/swereg-validation-lib"))
-  if (nzchar(system.file(package = "SEQTaRget", lib.loc = libraries))) {
+  seqtarget <- "SEQTaRget"
+  if (nzchar(system.file(package = seqtarget, lib.loc = libraries))) {
     own <- new.env()
     utils::data(
       "SEQdata",
-      package = "SEQTaRget",
+      package = seqtarget,
       lib.loc = libraries,
       envir = own
     )

@@ -265,6 +265,31 @@ TTEPlan$set(
   if (.ett_optional_differs(.ett_death_name(first), death_name)) {
     .ett_stop_mismatch("death_var", enrollment_id)
   }
+  .ett_check_tolerances(
+    existing,
+    enrollment_id,
+    intervention_tolerance_weeks,
+    comparator_tolerance_weeks
+  )
+  return(invisible(NULL))
+}
+
+
+#' Stop unless a new ETT has the two tolerances of its enrollment
+#'
+#' @param existing The ETTs of the enrollment, at least one.
+#' @param enrollment_id The enrollment of the new ETT.
+#' @param intervention_tolerance_weeks,comparator_tolerance_weeks The
+#'   tolerances of the new ETT.
+#' @return `invisible(NULL)`.
+#' @noRd
+.ett_check_tolerances <- function(
+  existing,
+  enrollment_id,
+  intervention_tolerance_weeks,
+  comparator_tolerance_weeks
+) {
+  first <- existing[1]
   if (
     .ett_column_differs(
       existing,
