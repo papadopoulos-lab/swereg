@@ -159,6 +159,9 @@ test_that("images match on inventory, dimensions and renderer input", {
   ".acc_matching" = "accessor module",
   ".acc_ett_labels" = "accessor module",
   ".acc_subgroups" = "accessor module",
+  # The rate ratio rows of `.acc_subgroups()`, until the rate ratio leaves.
+  ".irr_subgroup_rows" = "accessor module",
+  ".acc_subgroup_decisions" = "accessor module",
   ".acc_horizon_windows" = "accessor module",
   ".acc_horizon_records" = "accessor module",
   ".tteplan_fill_summary" = "accessor module",

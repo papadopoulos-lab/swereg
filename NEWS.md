@@ -1,3 +1,16 @@
+# swereg 27.3.50
+
+## Breaking changes
+
+* **`tteplan_load()` refuses a plan that an older swereg saved.** The plan schema is 7. The minimum-events records of the subgroup levels are in new slots, `sgrule_<variable>_<estimand>`. Rebuild the plan with s0 and re-run s1, then s2 and s3.
+
+## Changes
+
+* **A results row keeps its events, person-years and rates when its rate ratio failed.** The results sheets and the weight truncation sheets left out the row, or left its counts empty. The forest plot left out the row.
+* **The minimum-events rule judges the subgroup levels in the `$rd_by_subgroup()` step of `$s3_analyze()`.** The decisions do not change.
+* **`$results_summary()` has the new column `rd`, the status of the stored risk difference.**
+* **The log of `$s3_analyze()` counts the risk differences that are missing or have no interval.**
+
 # swereg 27.3.49
 
 ## Breaking changes

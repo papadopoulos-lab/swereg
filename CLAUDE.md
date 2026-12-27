@@ -709,7 +709,7 @@ When creating packages that may serve different audiences (local vs internationa
 
 A refactor can break each invariant below with no error and no warning. Read the named file
 before you change it. Some of these carry a pinning test and some do not. Read the subsection
-rather than assume. Invariants 1, 2 and 4 name their tests. Invariant 7 names the test files
+rather than assume. Invariants 1, 2, 4 and 7 name their tests. Invariant 8 names the test files
 that pin parts of the generated text.
 
 Every item names a file and a symbol, checked against the tree on 2026-10-11.
@@ -767,7 +767,7 @@ edit, with no error.
 | `.SKELETON_SCHEMA_VERSION` | `1L` | `R/r6_skeleton.R` |
 | `.TTE_DESIGN_SCHEMA_VERSION` | `3L` | `R/r6_tteenrollment.R` |
 | `.TTE_ENROLLMENT_SCHEMA_VERSION` | `10L` | `R/r6_tteenrollment.R` |
-| `.TTE_PLAN_SCHEMA_VERSION` | `6L` | `R/r6_tteplan.R` |
+| `.TTE_PLAN_SCHEMA_VERSION` | `7L` | `R/r6_tteplan.R` |
 
 Bump only the constant whose stored shape or meaning changed. The study version and the
 skeleton version never merge. `.REGISTRY_STUDY_SCHEMA_VERSION` and
@@ -781,7 +781,23 @@ marks only the `(id, isoyearweek)` pairs that `skel_pts` already holds. Its outp
 depends on which rows exist when it runs, and row deletion has one declared home for that
 reason. Check any change to phase ordering against `add_rx()`, and not against the hashes alone.
 
-### 7. Generated manuscript prose carries methods claims no test reads
+### 7. Nothing that stays reads the rate ratio
+
+The rate ratio leaves swereg (#80). `R/tte_irr_output.R` holds the rate ratio's part of every
+output that also holds other results. An output calls it only where it places rate ratio cells,
+columns or words. No other result reads its values or the slots `irr_*`, `subgroup_*` and
+`emtest_*`.
+
+The minimum-events records of the subgroup levels come from the `rd_by_subgroup` item of s3. They
+are in the slots `sgrule_<variable>_<estimand>`.
+
+`tests/testthat/test-irr-independent.R` pins both. It removes those slots from a stored plan and
+compares every other output. It also compares the plan with a fixture of 27.3.49. The test builds
+the plan through every stage, and takes 170 s on bench (20 cores, 2026-12-26). When a change of an
+output is intended, make the fixture again with `dev/generate_irr_independent_fixture.R`, and say
+in the commit what changed.
+
+### 8. Generated manuscript prose carries methods claims no test reads
 
 `.plan_print_target_checklist()` in `R/tteplan_reporting.R` generates the TARGET checklist
 methods text. `.build_consort_dot()` in `R/consort.R` generates the CONSORT diagram node labels.
@@ -806,7 +822,7 @@ A design word is a claim about the whole pipeline. Matching, stratification, wei
 censoring each oblige something downstream. Check the obligation rather than re-read the step
 that names it.
 
-### 8. Three test-suite shapes to watch while you move code
+### 9. Three test-suite shapes to watch while you move code
 
 **A test that reads the source tree skips under `R CMD check`.** Tests run from a built tarball
 there, so the source tree is absent and the `skip_if()` fires. The file is then red locally and

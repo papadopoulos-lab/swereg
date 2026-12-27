@@ -157,13 +157,13 @@ FS_SHEETS <- c("Arm sizes", FF_MIN_SHEETS)
 
 # The per-protocol record of level `level` in the ETT of enrollment `eid`
 # with follow-up `weeks`. `$s3_feasibility()` reads its own records. The
-# workbooks of `$export_tables()` read the `hsub_rd_sg_pp` slot that s3
+# workbooks of `$export_tables()` read the `sgrule_rd_sg_pp` slot that s3
 # stored. So each workbook is checked against the records it was built from.
 .fs_level_rec <- function(fx, eid, weeks, level, export) {
   ett <- fx$plan$ett
   id <- ett$ett_id[ett$enrollment_id == eid & ett$follow_up == weeks]
   if (export) {
-    return(fx$plan$results_ett[[id]]$hsub_rd_sg_pp[[level]])
+    return(fx$plan$results_ett[[id]]$sgrule_rd_sg_pp[[level]])
   }
   return(fx$plan$feasibility$records[[id]]$pp$subgroups$rd_sg[[level]])
 }

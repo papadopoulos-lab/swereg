@@ -44,6 +44,8 @@ val_n_replicates <- function(scenario) {
   "R/r6_tteenrollment_weighting.R",
   "R/tte_ipcw_helpers.R",
   "R/tte_estimation.R",
+  "R/tte_estimator_checks.R",
+  "R/tte_format.R",
   "R/tte_risk_difference.R",
   "R/tte_risk_curve.R",
   "R/tte_risk_sets.R",

@@ -391,12 +391,12 @@ doc_subgroup_plan <- function(env = parent.frame()) {
           ))
         })
       )
-      slots <- paste0(c("subgroup", "emtest", "hsub"), "_rd_sex_", est)
+      slots <- paste0(c("subgroup", "emtest", "sgrule"), "_rd_sex_", est)
       plan$results_ett[[id]][slots] <- new
     }
   }
   id <- doc_ett_id(plan, "01", "Outcome A", 52L)
-  plan$results_ett[[id]]$hsub_rd_sex_pp$men <- list(
+  plan$results_ett[[id]]$sgrule_rd_sex_pp$men <- list(
     withheld = TRUE,
     exempt = FALSE,
     status = paste0(swereg:::.HORIZON_STATUS_PREFIX, ": year 1")

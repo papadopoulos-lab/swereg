@@ -558,7 +558,7 @@
           ))
         })
         names(recs) <- lv
-        plan$results_ett[[eid]][[paste0("hsub_", sv, "_", est)]] <- recs
+        plan$results_ett[[eid]][[paste0("sgrule_", sv, "_", est)]] <- recs
       }
     }
   }
@@ -750,7 +750,7 @@
   # and `by_year`.
   for (eid in names(plan$results_ett)) {
     res <- plan$results_ett[[eid]]
-    for (slot in grep("^hsub_.+_(pp|itt)$", names(res), value = TRUE)) {
+    for (slot in grep("^sgrule_.+_(pp|itt)$", names(res), value = TRUE)) {
       own <- res[[paste0("horizon_", sub("^.*_", "", slot))]]
       if (is.list(own)) {
         res[[slot]] <- lapply(res[[slot]], function(x) {

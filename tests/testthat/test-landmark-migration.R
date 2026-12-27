@@ -17,7 +17,7 @@
 #
 # The reachability witness is `qs2_read()`. It is the function every swereg
 # reader goes through. It refuses an enrollment below schema 7 and a plan
-# below schema 6 itself, and it calls `check_version()` on any other R6 object
+# below schema 7 itself, and it calls `check_version()` on any other R6 object
 # it deserialises. `test-schema-refusal.R` tests the first part.
 
 skip_if_not_installed("data.table")
@@ -93,10 +93,11 @@ test_that("a version-2 object is refused, not reinterpreted", {
   # that could have written any of them. 26.15.0 moved the enrollment to 5
   # and the plan to 4. The `period_id` rename moved the enrollment to 6 and
   # the plan to 5. The enrollment-period outcome check moved the enrollment
-  # to 8, and the period term of the weight models moved it to 9.
+  # to 8, and the period term of the weight models moved it to 9. The records
+  # of the minimum-events rule per subgroup level moved the plan to 7.
   expect_identical(swereg:::.TTE_DESIGN_SCHEMA_VERSION, 3L)
   expect_identical(swereg:::.TTE_ENROLLMENT_SCHEMA_VERSION, 10L)
-  expect_identical(swereg:::.TTE_PLAN_SCHEMA_VERSION, 6L)
+  expect_identical(swereg:::.TTE_PLAN_SCHEMA_VERSION, 7L)
 
   # --- TTEDesign ---
   design_path <- .lmg_save(

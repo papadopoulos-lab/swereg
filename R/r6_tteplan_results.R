@@ -4,8 +4,9 @@
 #' @include r6_tteplan.R
 #' @description Print a diagnostic summary of stored results.
 #'
-#' Shows one row per ETT with enrollment, event count, and whether
-#' IRR/rates computed successfully.
+#' Shows one row per ETT with enrollment, event count, and the status of the
+#' stored rate ratio, rates and risk difference. All three are those of the
+#' per-protocol estimand with truncated weights.
 #'
 #' This method reads `self$results_ett` directly, and it is the one
 #' DIAGNOSTIC exception to the rule that every consumer reads an accessor.

@@ -80,7 +80,7 @@
   # level record, so each level here takes the record of its ETT.
   for (id in names(plan$results_ett)) {
     res <- plan$results_ett[[id]]
-    for (slot in grep("^hsub_.+_(pp|itt)$", names(res), value = TRUE)) {
+    for (slot in grep("^sgrule_.+_(pp|itt)$", names(res), value = TRUE)) {
       own <- res[[paste0("horizon_", sub("^.*_", "", slot))]]
       res[[slot]] <- lapply(res[[slot]], function(x) own)
     }

@@ -1,6 +1,6 @@
 Package: swereg
 Title: Manipulating Swedish Registry Data
-Version: 27.3.49
+Version: 27.3.50
 Author: Richard Aubrey White [aut, cre] (<https://orcid.org/0000-0002-6747-1726>)
 Maintainer: Richard Aubrey White <hello@rwhite.no>
 Authors@R: c(
@@ -109,6 +109,7 @@ Collate:
     'parse_swedish_date.R'
     'path_resolution.R'
     'pipeline_batch_workers.R'
+    'plot_sidecars.R'
     'population_specs.R'
     'pre2dup_hospital.R'
     'pre2dup_periods.R'
@@ -160,18 +161,23 @@ Collate:
     'tte_enrollment_periods.R'
     'tte_entry_snapshot.R'
     'tte_estimation.R'
+    'tte_estimator_checks.R'
+    'tte_format.R'
     'tte_horizon_rule.R'
     'tte_horizon_rule_guard.R'
     'tte_ipcw_helpers.R'
+    'tte_irr_output.R'
     'tte_landmark_qualify.R'
     'tte_mde.R'
     'tte_observed_var.R'
+    'tte_rd_row.R'
     'tte_rd_subgroup.R'
     'tte_risk_curve.R'
     'tte_risk_difference.R'
     'tte_risk_sets.R'
     'tte_s0_flags.R'
     'tte_schema_migration.R'
+    'tte_slot_combo.R'
     'tte_split_rows.R'
     'tte_stage.R'
     'tte_survival_render.R'

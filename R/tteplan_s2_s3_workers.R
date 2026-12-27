@@ -512,9 +512,9 @@
 #'   `horizon` method returns that record alone, and stops without a rule.
 #'   s3 calls it for a feasibility-horizon ETT. The parent passes both on
 #'   every item. A direct `risk_difference` call without them returns no
-#'   record. On a weight of `.HORIZON_WEIGHTS`, the `irr_by_subgroup` method
+#'   record. On a weight of `.HORIZON_WEIGHTS`, the `rd_by_subgroup` method
 #'   also returns the per-level records of `.tte_horizon_subgroup_records()`
-#'   as `hsub_<subgroup_var>_<estimand>`. The `horizon` method returns them
+#'   as `sgrule_<subgroup_var>_<estimand>`. The `horizon` method returns them
 #'   for each variable of `subgroup_var`.
 #' @param follow_up Numeric(1), the follow-up of the ETT in weeks, or `NULL`.
 #' @return A named list: the result slots of the method, `swereg_version_s2`,
@@ -625,7 +625,18 @@
 
   # Always return a named list so the caller can merge with:
   #   for (k in names(res)) self$results_ett[[eid]][[k]] <- res[[k]]
-  if (method == "summary_and_rates") {
+  if (method %in% .IRR_S3_METHODS) {
+    return(.irr_s3_dispatch(
+      enrollment,
+      method,
+      weight_col,
+      ett_id,
+      subgroup_var,
+      conf_level,
+      estimand,
+      slot_suffix
+    ))
+  } else if (method == "summary_and_rates") {
     return(list(
       summary = enrollment$summary(),
       rates_pp_trunc = .s3_safe_call(
@@ -638,27 +649,6 @@
         "rates_pp",
         ett_id
       )
-    ))
-  } else if (method == "irr") {
-    # ITT weights on ipw_trunc -> irr_itt, and on ipw -> irr_itt_untrunc.
-    # PP weights on analysis_weight_pp[_trunc] -> irr_pp[_trunc].
-    slot <- paste0("irr_", slot_suffix)
-    # The estimability decision is stored beside the ratio, exactly as
-    # `nnt_direction` is stored beside the risk difference. A reader of
-    # `plan$results_ett` reads the decision and applies no rule of its own.
-    #
-    # The WHOLE row goes in, so `.tte_irr_estimable()` reads the per-arm
-    # counts `events_intervention` and `events_comparator` that `$irr()` put
-    # there. The ratio alone cannot separate an empty arm from a real effect.
-    return(setNames(
-      list(.s3_mark_irr_estimable(
-        .s3_safe_call(
-          \() enrollment$irr(weight_col = weight_col, conf_level = conf_level),
-          slot,
-          ett_id
-        )
-      )),
-      slot
     ))
   } else if (method == "rates") {
     # ITT rates on ipw_trunc -> rates_itt, for the ITT forest plot, and on
@@ -693,17 +683,6 @@
       follow_up,
       estimand
     ))
-  } else if (method == "irr_by_subgroup") {
-    return(.s3_dispatch_irr_by_subgroup(
-      enrollment,
-      weight_col,
-      ett_id,
-      subgroup_var,
-      conf_level,
-      horizon_rule,
-      follow_up,
-      estimand
-    ))
   } else if (method == "rd_by_subgroup") {
     return(.s3_dispatch_rd_by_subgroup(
       enrollment,
@@ -711,24 +690,9 @@
       ett_id,
       subgroup_var,
       conf_level,
-      estimand
-    ))
-  } else if (method == "effect_modification_test") {
-    # Interaction Wald test; slot e.g. emtest_rd_sex_pp / _itt.
-    slot <- paste0("emtest_", subgroup_var, "_", estimand)
-    return(setNames(
-      list(.s3_safe_call(
-        \() {
-          return(enrollment$effect_modification_test(
-            weight_col,
-            subgroup_var,
-            conf_level
-          ))
-        },
-        slot,
-        ett_id
-      )),
-      slot
+      estimand,
+      horizon_rule,
+      follow_up
     ))
   } else {
     stop("Unknown method: ", method, call. = FALSE)
@@ -946,68 +910,21 @@
   return(out)
 }
 
-#' The `irr_by_subgroup` method of `.s3_ett_dispatch()`.
-#'
-#' Stratified IRRs within `subgroup_var`, in a slot such as
-#' `subgroup_rd_sex_pp`. s3 calls it on the truncated weight of each estimand
-#' only.
-#'
-#' @param enrollment,weight_col,ett_id,subgroup_var,conf_level The arguments of
-#'   `.s3_ett_dispatch()`.
-#' @param horizon_rule,follow_up The arguments of `.s3_ett_dispatch()`.
-#' @param estimand Character(1), `"itt"` or `"pp"`.
-#' @return A named list of result slots.
-#' @noRd
-.s3_dispatch_irr_by_subgroup <- function(
-  enrollment,
-  weight_col,
-  ett_id,
-  subgroup_var,
-  conf_level,
-  horizon_rule,
-  follow_up,
-  estimand
-) {
-  slot <- paste0("subgroup_", subgroup_var, "_", estimand)
-  out <- setNames(
-    list(.s3_safe_call(
-      \() enrollment$irr_by_subgroup(weight_col, subgroup_var, conf_level),
-      slot,
-      ett_id
-    )),
-    slot
-  )
-  # The per-level records of the rule, OUTSIDE `.s3_safe_call()`, for the
-  # reason that `.s3_dispatch_risk_difference()` gives. The parent withholds
-  # each level that fails, in `.s3_apply_horizon_rule()`.
-  if (!is.null(horizon_rule) && weight_col %in% .HORIZON_WEIGHTS) {
-    out <- c(
-      out,
-      .s3_dispatch_subgroup_records(
-        enrollment,
-        subgroup_var,
-        weight_col,
-        follow_up,
-        horizon_rule,
-        estimand
-      )
-    )
-  }
-  return(out)
-}
 
 #' The `rd_by_subgroup` method of `.s3_ett_dispatch()`.
 #'
-#' Risk differences within `subgroup_var`, in the slot of `.tte_rd_sg_slot()`.
-#' The replicates and the seed are those of the `risk_difference` method. The
-#' item computes no record of the minimum-events rule. The `irr_by_subgroup` item
-#' of the same variable and estimand returns the per-level records, and the parent
-#' applies them to both.
+#' Risk differences within `subgroup_var`, in the slot of `.tte_rd_sg_slot()`,
+#' and the per-level records of the minimum-events rule, in the slot of
+#' `.tte_horizon_subgroup_slot()`. The replicates and the seed are those of the
+#' `risk_difference` method. The parent withholds each level that fails, in
+#' `.s3_apply_horizon_rule()`.
 #'
 #' @param enrollment,weight_col,ett_id,subgroup_var,conf_level The arguments of
 #'   `.s3_ett_dispatch()`.
 #' @param estimand Character(1), `"itt"` or `"pp"`.
-#' @return A named list of one result slot, without the replicate matrices.
+#' @param horizon_rule,follow_up The arguments of `.s3_ett_dispatch()`. Without
+#'   a rule the item returns no records.
+#' @return A named list of result slots, without the replicate matrices.
 #' @noRd
 .s3_dispatch_rd_by_subgroup <- function(
   enrollment,
@@ -1015,7 +932,9 @@
   ett_id,
   subgroup_var,
   conf_level,
-  estimand
+  estimand,
+  horizon_rule = NULL,
+  follow_up = NULL
 ) {
   slot <- .tte_rd_sg_slot(subgroup_var, estimand)
   out <- .s3_safe_call(
@@ -1045,5 +964,21 @@
     }
     data.table::setattr(out, "seed", .S3_RD_SEED)
   }
-  return(setNames(list(out), slot))
+  out <- setNames(list(out), slot)
+  # The per-level records of the rule, OUTSIDE `.s3_safe_call()`, for the
+  # reason that `.s3_dispatch_risk_difference()` gives.
+  if (!is.null(horizon_rule) && weight_col %in% .HORIZON_WEIGHTS) {
+    out <- c(
+      out,
+      .s3_dispatch_subgroup_records(
+        enrollment,
+        subgroup_var,
+        weight_col,
+        follow_up,
+        horizon_rule,
+        estimand
+      )
+    )
+  }
+  return(out)
 }

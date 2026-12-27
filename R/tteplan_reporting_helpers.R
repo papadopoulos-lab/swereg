@@ -154,6 +154,23 @@
 }
 
 
+#' Whether one result slot holds a result, a failure or nothing
+#'
+#' @param value The slot.
+#' @param reason Logical(1). `TRUE` adds the stored reason of a failure.
+#' @return Character(1), `"OK"`, `"SKIP"` or `"NULL"`.
+#' @noRd
+.plan_slot_status <- function(value, reason = FALSE) {
+  if (is.null(value)) {
+    return("NULL")
+  }
+  if (!isTRUE(value$skipped)) {
+    return("OK")
+  }
+  return(if (reason) paste0("SKIP: ", value$reason) else "SKIP")
+}
+
+
 #' Print the stored-results diagnostic
 #'
 #' The body of `TTEPlan$results_summary()`. It reports on the CACHE and
@@ -176,27 +193,14 @@
     }
     r <- plan$results_ett[[ett_id]]
     n_events <- if (!is.null(r$summary)) r$summary$n_events else NA
-    irr_status <- if (is.null(r$irr_pp_trunc)) {
-      "NULL"
-    } else if (isTRUE(r$irr_pp_trunc$skipped)) {
-      paste0("SKIP: ", r$irr_pp_trunc$reason)
-    } else {
-      "OK"
-    }
-    rates_status <- if (is.null(r$rates_pp_trunc)) {
-      "NULL"
-    } else if (isTRUE(r$rates_pp_trunc$skipped)) {
-      "SKIP"
-    } else {
-      "OK"
-    }
     return(data.table::data.table(
       enrollment = r$enrollment_id,
       ett_id = ett_id,
       description = r$description,
       n_events = n_events,
-      irr = irr_status,
-      rates = rates_status
+      irr = .irr_summary_status(r),
+      rates = .plan_slot_status(r$rates_pp_trunc),
+      rd = .plan_slot_status(r$rd_pp_trunc, reason = TRUE)
     ))
   })
   dt <- data.table::rbindlist(rows)

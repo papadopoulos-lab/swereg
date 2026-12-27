@@ -1,0 +1,616 @@
+# The plan, the outputs and the comparison of test-irr-independent.R.
+# dev/generate_irr_independent_fixture.R sources this file as well, so the
+# fixture and the test read each output in the same way.
+#
+# The plan has two comparisons, and the second is exempt from the
+# minimum-events rule. It has two outcomes, two horizons, both estimands,
+# deaths, stops of the treatment, the rare-condition rule and two subgroups.
+# The level "thin" of the subgroup "Group" holds about 40 persons. At a rule
+# value of 2, it passes for Outcome A, and the rule withholds it for Outcome B
+# in comparison 01. The censoring models are GLMs, and iri_build_plan() gives
+# the linear algebra one thread, so the machine load changes no estimate.
+
+IRI_FIXTURE <- "irr-independent-a7d26aa7.rds"
+
+# The skeleton of the plan: spr_skeleton() with deaths, a second outcome and
+# two subgroup variables.
+iri_skeleton <- function() {
+  sk <- spr_skeleton(n_persons = 1600L)
+  weeks <- sort(unique(sk$isoyearweek))
+  week <- match(sk$isoyearweek, weeks)
+  last <- 60L + (sk$id * 37L) %% (length(weeks) - 60L)
+  dies <- sk$id %% 6L == 0L
+  data.table::set(sk, j = "rd_death_any_cause", value = dies & week == last)
+  .tte_keep <- which(!dies | week <= last)
+  sk <- sk[.tte_keep]
+  event <- withr::with_seed(5, stats::rbinom(nrow(sk), 1L, 0.004))
+  data.table::set(sk, j = "osd_b", value = as.logical(event))
+  sex <- ifelse(sk$id %% 2L == 0L, "men", "women")
+  group <- ifelse(sk$id %% 37L == 0L, "thin", "thick")
+  data.table::set(sk, j = "rd_sex", value = sex)
+  data.table::set(sk, j = "rd_grp", value = group)
+  data.table::setkeyv(sk, c("id", "isoyearweek"))
+  # Every fifth treated person stops 20 weeks after the start, so the
+  # per-protocol results differ from the intention-to-treat results. Nobody
+  # of the level "thin" stops, so that level keeps enough events to pass the
+  # rule for Outcome A.
+  week <- match(sk$isoyearweek, weeks)
+  start <- stats::ave(
+    ifelse(sk$rd_tx %in% "treated", week, Inf),
+    sk$id,
+    FUN = min
+  )
+  stops <- which(
+    sk$id %% 5L == 0L & sk$rd_grp == "thick" & week >= start + 20L
+  )
+  data.table::set(sk, i = stops, j = "rd_tx", value = "control")
+  return(sk)
+}
+
+iri_spec <- function(last_week) {
+  named <- function(name, variable) {
+    return(list(name = name, implementation = list(variable = variable)))
+  }
+  spec <- spr_report_spec()
+  spec$admin_censoring_isoyearweek <- last_week
+  spec$outcomes <- list(
+    c(
+      named("Outcome A", "osd_a"),
+      list(role = "primary", description = "invented event.")
+    ),
+    c(
+      named("Outcome B", "osd_b"),
+      list(role = "secondary", description = "invented event.")
+    )
+  )
+  spec$follow_up <- list(
+    list(label = "6 months", weeks = 26L),
+    list(label = "1 year", weeks = 52L)
+  )
+  subgroups <- list(named("Sex", "rd_sex"), named("Group", "rd_grp"))
+  spec$confounders <- c(spec$confounders, subgroups)
+  spec$subgroups <- subgroups
+  spec$min_expected_events_per_arm_per_year <- 2
+  spec$enrollments[[2L]]$minimum_events_rule_exempt <- TRUE
+  return(spec)
+}
+
+# All stages of the plan below `root`, through tte_stage(). Returns the plan
+# after s3, and the documents and the workbook of the feasibility stage.
+iri_build_plan <- function(root, n_workers = 4L) {
+  # The workers inherit both. In comparison 02 the level "thin" has no event in
+  # one arm, and the ratio of the rate ratios is then about 400,000. With
+  # another number of threads that ratio changes by 1e-11 of its value.
+  withr::local_envvar(OMP_NUM_THREADS = "1", OPENBLAS_NUM_THREADS = "1")
+  dirs <- file.path(root, c("spec", "tteplan", "results", "meta"))
+  for (d in dirs) {
+    dir.create(d, recursive = TRUE, showWarnings = FALSE)
+  }
+  sk <- iri_skeleton()
+  skeleton <- file.path(dirs[2L], SPR_SKELETON)
+  qs2::qs_save(sk, skeleton)
+  spr_write_spec(iri_spec(max(sk$isoyearweek)), dirs[1L])
+  plan <- suppressMessages(swereg::tteplan_from_spec_and_registrystudy(
+    study = list(skeleton_files = skeleton, data_meta_dir = dirs[4L]),
+    candidate_dir_spec = dirs[1L],
+    candidate_dir_tteplan = dirs[2L],
+    candidate_dir_results = dirs[3L],
+    spec_version = "v001",
+    check_skeletons = FALSE
+  ))
+  plan$code_registry <- doc_registry()
+  plan$save()
+  # tte_stage() sets global progress handlers, which R refuses inside a call
+  # that has handlers of its own.
+  testthat::local_mocked_bindings(
+    handlers = function(...) invisible(NULL),
+    .package = "progressr"
+  )
+  withr::local_options(list(progressr.enable = getOption("progressr.enable")))
+  log <- list()
+  stage <- function(name, ...) {
+    log[[name]] <<- suppressWarnings(utils::capture.output(
+      plan <<- suppressMessages(swereg::tte_stage(
+        name,
+        dirs[2L],
+        n_workers = n_workers,
+        swereg_dev_path = swereg:::.swereg_dev_path(),
+        ...
+      ))
+    ))
+    return(invisible(NULL))
+  }
+  stage("s1", check_skeletons = FALSE)
+  stage("s2", estimate_ipcw_pp_with_gam = FALSE)
+  stage("feasibility")
+  documents <- iri_documents(plan, "feasibility")
+  workbook <- iri_workbook(file.path(plan$dir_results, "feasibility.xlsx"))
+  stage("s3")
+  return(list(
+    plan = plan,
+    feasibility = list(documents = documents, workbook = workbook),
+    s3_lines = grep("^s3: ", log$s3, value = TRUE)
+  ))
+}
+
+# The Markdown of the four documents.
+iri_documents <- function(plan, stage) {
+  text <- swereg:::.TTE_DOCUMENT_TEXT
+  if (stage == "feasibility") {
+    text <- text[names(text) != "results_autogenerated"]
+  }
+  return(lapply(text, function(f) return(iri_try(f(plan, stage)))))
+}
+
+# The cells of each sheet, as text and without a header row.
+iri_workbook <- function(path) {
+  sheets <- openxlsx::getSheetNames(path)
+  out <- lapply(sheets, function(s) {
+    x <- openxlsx::read.xlsx(
+      path,
+      sheet = s,
+      colNames = FALSE,
+      skipEmptyRows = FALSE,
+      skipEmptyCols = FALSE
+    )
+    x <- as.matrix(as.data.frame(lapply(x, as.character)))
+    dimnames(x) <- NULL
+    return(x)
+  })
+  return(stats::setNames(out, sheets))
+}
+
+# The distribution of each weight in each analysis file, by arm.
+iri_weights <- function(plan) {
+  out <- list()
+  cols <- c(
+    "ipw",
+    "ipw_trunc",
+    "ipcw_pp",
+    "analysis_weight_pp",
+    "analysis_weight_pp_trunc"
+  )
+  for (which_file in c("file_analysis", "file_analysis_itt")) {
+    for (file in plan$ett[[which_file]]) {
+      enr <- swereg::qs2_read(file.path(plan$dir_tteplan, file), nthreads = 1L)
+      arm <- enr$data[[enr$design$treatment_var]]
+      for (col in intersect(cols, names(enr$data))) {
+        out[[paste(file, col)]] <- lapply(
+          split(enr$data[[col]], arm),
+          function(w) {
+            return(c(
+              n = length(w),
+              missing = sum(is.na(w)),
+              sum = sum(w),
+              squares = sum(w^2),
+              stats::quantile(w, c(0, 0.01, 0.25, 0.5, 0.75, 0.99, 1))
+            ))
+          }
+        )
+      }
+    }
+  }
+  return(out)
+}
+
+IRI_ACCESSORS <- c(
+  "get_estimates",
+  "get_curves",
+  "get_subgroups",
+  "get_baselines",
+  "get_adherence",
+  "get_attrition",
+  "get_matching",
+  "get_horizon_windows",
+  "get_protocol_table",
+  "get_sparse_decision"
+)
+
+IRI_PRINTED <- c(
+  "print",
+  "print_spec_summary",
+  "print_target_checklist",
+  "results_summary"
+)
+
+# The exhibits of `$export()`. `forest = FALSE` leaves the forest plots out.
+iri_manifest <- function(forest) {
+  survival <- lapply(c("osd_a", "osd_b"), function(o) {
+    return(list(
+      type = "survival",
+      label = paste0("survival_", o),
+      enrollment = "01",
+      outcome = o,
+      follow_up = 52L,
+      age_group = "40_80",
+      estimands = c("pp", "itt")
+    ))
+  })
+  other <- list(
+    list(type = "consort", enrollment = "01"),
+    list(type = "table1", enrollment = "02")
+  )
+  forests <- lapply(c(TRUE, FALSE), function(rd) {
+    return(list(
+      type = "forest",
+      label = if (rd) "forest_rd" else "forest_plain",
+      estimands = c("pp", "itt"),
+      exposures = list(first = c("ETT00002", "ETT00004"), second = "ETT00006"),
+      risk_difference = rd
+    ))
+  })
+  return(c(survival, other, if (forest) forests))
+}
+
+# The value of `expr`. An error becomes the text "stopped: <message>", so the
+# comparison names the output that stopped and goes on with the next one.
+iri_try <- function(expr) {
+  return(tryCatch(
+    suppressMessages(suppressWarnings(expr)),
+    error = function(e) return(paste("stopped:", conditionMessage(e)))
+  ))
+}
+
+# Every output of the plan after s3, keyed by name. The files go to `dir`.
+iri_outputs <- function(plan, dir, forest = TRUE) {
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  # So that `$results_summary()` prints each ETT on one line.
+  withr::local_options(list(width = 200L))
+  accessors <- lapply(stats::setNames(nm = IRI_ACCESSORS), function(a) {
+    return(iri_try(get(a, envir = plan)()))
+  })
+  printed <- lapply(stats::setNames(nm = IRI_PRINTED), function(m) {
+    return(iri_try(utils::capture.output(get(m, envir = plan)())))
+  })
+  printed$tteplan_osf_text <- iri_try(as.character(unlist(
+    swereg::tteplan_osf_text(plan$spec_path)
+  )))
+  exhibits <- file.path(dir, "exhibits")
+  written <- character(0)
+  steps <- list(
+    export_tables = function() {
+      return(plan$export_tables(path = file.path(dir, "tables.xlsx")))
+    },
+    excel_spec_summary = function() {
+      return(plan$excel_spec_summary(path = file.path(dir, "spec.xlsx")))
+    },
+    export = function() {
+      return(plan$export(iri_manifest(forest), exhibits))
+    },
+    write_documents = function() {
+      written <<- basename(plan$write_documents("results"))
+      return(NULL)
+    }
+  )
+  writers <- lapply(steps, function(step) {
+    return(iri_try({
+      utils::capture.output(step())
+      "written"
+    }))
+  })
+  csv <- list.files(exhibits, "[.]csv$", full.names = TRUE)
+  decisions <- lapply(stats::setNames(nm = c("pp", "itt")), function(est) {
+    return(iri_try(
+      swereg:::.acc_horizon_records(plan, est, subgroups = TRUE)
+    ))
+  })
+  return(list(
+    accessors = accessors,
+    printed = printed,
+    writers = writers,
+    decisions = decisions,
+    documents = iri_documents(plan, "results"),
+    # Markdown where the machine has no pandoc.
+    document_files = sort(sub("[.](docx|md)$", "", written), method = "radix"),
+    tables = iri_try(iri_workbook(file.path(dir, "tables.xlsx"))),
+    feasibility = iri_try(iri_workbook(file.path(dir, "feasibility.xlsx"))),
+    spec = iri_try(iri_workbook(file.path(dir, "spec.xlsx"))),
+    results = iri_try(iri_results(file.path(dir, "results.qs2"))),
+    table1_csv = lapply(csv, data.table::fread, colClasses = "character"),
+    files = sort(list.files(dir, recursive = TRUE), method = "radix")
+  ))
+}
+
+# Every text of `x` that iri_try() wrote for an output that stopped.
+iri_stopped <- function(x, at = "") {
+  if (is.list(x)) {
+    keys <- names(x)
+    if (is.null(keys)) {
+      keys <- as.character(seq_along(x))
+    }
+    return(unlist(lapply(seq_along(x), function(i) {
+      return(iri_stopped(x[[i]], paste0(at, "/", keys[i])))
+    })))
+  }
+  if (is.character(x) && length(x) == 1L && grepl("^stopped: ", x)) {
+    return(paste0(at, " ", x))
+  }
+  return(character(0))
+}
+
+# `results.qs2` without the fields that name the run and the machine: the run
+# ids, the versions, and the manifest with file times and package versions.
+iri_results <- function(path) {
+  x <- qs2::qs_read(path)
+  run_ids <- c("s1_run_id", "s2_run_id")
+  x$ett <- as.list(x$ett)[setdiff(names(x$ett), run_ids)]
+  drop <- c(
+    run_ids,
+    "swereg_version",
+    "swereg_version_computing",
+    "manifest"
+  )
+  return(x[setdiff(names(x), drop)])
+}
+
+# `x` with the root, the versions and the times of the run replaced.
+iri_mask <- function(x, root) {
+  if (is.list(x)) {
+    for (i in seq_along(x)) {
+      if (!is.null(x[[i]])) {
+        x[[i]] <- iri_mask(x[[i]], root)
+      }
+    }
+    return(x)
+  }
+  if (inherits(x, "POSIXt")) {
+    return(rep("<time>", length(x)))
+  }
+  if (!is.character(x)) {
+    return(x)
+  }
+  version <- function(package) {
+    return(as.character(utils::packageVersion(package)))
+  }
+  x[] <- gsub(root, "<root>", x, fixed = TRUE)
+  x[] <- gsub("\033\\[[0-9;]*m", "", x)
+  x[] <- gsub(version("swereg"), "<swereg>", x, fixed = TRUE)
+  x[] <- gsub(version("data.table"), "<data.table>", x, fixed = TRUE)
+  x[] <- gsub(R.version.string, "<R>", x, fixed = TRUE)
+  day <- "[0-9]{4}-[0-9]{2}-[0-9]{2}"
+  x[] <- gsub(paste0(day, " [0-9]{2}:[0-9]{2}:[0-9]{2}"), "<time>", x)
+  x[] <- gsub(paste0("^Date: ", day), "Date: <day>", x)
+  # The documents write the day of the run as "5 March 2026".
+  written <- paste0(
+    "[0-9]{1,2} (",
+    paste(month.name, collapse = "|"),
+    ") [0-9]{4}"
+  )
+  x[] <- gsub(written, "<day>", x)
+  return(x)
+}
+
+# The places where two values differ, as text. Numbers agree within the
+# relative tolerance `tol`. Two texts that are both numbers are compared as
+# numbers, because a workbook cell is read as text.
+iri_diff <- function(got, want, tol, at = "") {
+  if (is.list(want) || is.list(got)) {
+    if (!is.list(want) || !is.list(got)) {
+      return(paste0(at, ": a list against ", class(want)[1L]))
+    }
+    if (!identical(names(got), names(want)) || length(got) != length(want)) {
+      odd <- c(
+        setdiff(names(got), names(want)),
+        setdiff(names(want), names(got))
+      )
+      return(paste0(
+        at,
+        ": names or length differ (",
+        length(got),
+        " against ",
+        length(want),
+        "): ",
+        toString(odd)
+      ))
+    }
+    keys <- names(want)
+    if (is.null(keys)) {
+      keys <- as.character(seq_along(want))
+    }
+    return(unlist(lapply(seq_along(want), function(i) {
+      return(iri_diff(got[[i]], want[[i]], tol, paste0(at, "/", keys[i])))
+    })))
+  }
+  if (!identical(dim(got), dim(want)) || length(got) != length(want)) {
+    return(paste0(
+      at,
+      ": size ",
+      paste(c(dim(got), length(got)), collapse = "x"),
+      " against ",
+      paste(c(dim(want), length(want)), collapse = "x")
+    ))
+  }
+  if (length(want) == 0L) {
+    return(character(0))
+  }
+  if (is.factor(got)) {
+    got <- as.character(got)
+  }
+  if (is.factor(want)) {
+    want <- as.character(want)
+  }
+  bad <- which(!iri_same(got, want, tol))
+  if (length(bad) == 0L) {
+    return(character(0))
+  }
+  return(paste0(
+    at,
+    "[",
+    bad[1L],
+    "]: ",
+    format(got[bad[1L]], digits = 16L),
+    " against ",
+    format(want[bad[1L]], digits = 16L),
+    " (",
+    length(bad),
+    " of ",
+    length(want),
+    " differ)"
+  ))
+}
+
+iri_same <- function(got, want, tol) {
+  if (is.function(want) || is.environment(want)) {
+    return(identical(got, want))
+  }
+  same <- (is.na(got) & is.na(want)) | (got == want) %in% TRUE
+  if (is.numeric(want) != is.numeric(got)) {
+    return(rep(FALSE, length(want)))
+  }
+  a <- suppressWarnings(as.numeric(got))
+  b <- suppressWarnings(as.numeric(want))
+  near <- abs(a - b) <= tol * pmax(1, abs(b))
+  return(same | near %in% TRUE)
+}
+
+
+# ---- the outputs without the rate ratio --------------------------------------
+
+# A stored plan without any slot of the rate ratio. The rate ratio item
+# returned the records `hsub_*` up to 27.3.49.
+IRI_IRR_SLOTS <- "^(irr|subgroup|emtest|hsub)_"
+
+iri_strip <- function(plan) {
+  out <- plan$clone()
+  out$results_ett <- lapply(plan$results_ett, function(res) {
+    return(res[!grepl(IRI_IRR_SLOTS, names(res))])
+  })
+  return(out)
+}
+
+# The columns of the rate ratio, by hand.
+IRI_ESTIMATE_COLS <- c(
+  "irr",
+  "irr_lo",
+  "irr_hi",
+  "irr_pvalue",
+  "irr_estimable",
+  "irr_stored",
+  "irr_interval_stored"
+)
+IRI_SUBGROUP_COLS <- c(
+  "irr",
+  "irr_lo",
+  "irr_hi",
+  "irr_pvalue",
+  "em_pvalue",
+  "ratio_of_irrs",
+  "ratio_lo",
+  "ratio_hi"
+)
+# The headers of its cells in the results sheets, and the row that holds them.
+IRI_SHEET_HEADERS <- list(
+  "Summary" = list(1L, c("ITT IRR (CI)", "PP IRR (CI)")),
+  "PP results" = list(3L, c("IRR", "95% CI", "p-value")),
+  "ITT results" = list(3L, c("IRR", "95% CI", "p-value")),
+  "Weight truncation (PP)" = list(4L, c("IRR", "95% CI", "p-value")),
+  "Weight truncation (ITT)" = list(4L, c("IRR", "95% CI", "p-value"))
+)
+
+# `outputs` without what belongs to the rate ratio alone:
+#   - its columns, and its rows of `$get_subgroups()`;
+#   - its cells in the results sheets, and the sheet "Effect modification";
+#   - its words in the results text.
+# Everything else stays and is compared.
+iri_without_irr <- function(outputs) {
+  estimates <- function(x) {
+    return(as.list(x)[setdiff(names(x), IRI_ESTIMATE_COLS)])
+  }
+  subgroups <- function(x) {
+    if (!is.data.frame(x)) {
+      return(x)
+    }
+    .tte_rows <- which(x$measure == "rd")
+    x <- x[.tte_rows]
+    return(as.list(x)[setdiff(names(x), IRI_SUBGROUP_COLS)])
+  }
+  outputs$accessors$get_estimates <- estimates(outputs$accessors$get_estimates)
+  outputs$accessors$get_subgroups <- subgroups(outputs$accessors$get_subgroups)
+  if (is.list(outputs$results)) {
+    outputs$results$estimates <- estimates(outputs$results$estimates)
+    outputs$results$subgroups <- subgroups(outputs$results$subgroups)
+  }
+  if (is.list(outputs$tables)) {
+    for (sheet in names(IRI_SHEET_HEADERS)) {
+      x <- outputs$tables[[sheet]]
+      spec <- IRI_SHEET_HEADERS[[sheet]]
+      if (nrow(x) >= spec[[1L]]) {
+        x <- x[, !x[spec[[1L]], ] %in% spec[[2L]], drop = FALSE]
+      }
+      outputs$tables[[sheet]] <- x
+    }
+    outputs$tables[["Effect modification"]] <- NULL
+  }
+  outputs$printed$results_summary <- iri_summary_columns(
+    outputs$printed$results_summary,
+    drop = "irr"
+  )
+  outputs$documents$results_autogenerated <- iri_text_without_irr(
+    outputs$documents$results_autogenerated
+  )
+  return(outputs)
+}
+
+# The lines of `$results_summary()` without the status columns `drop`, and with
+# single spaces. The status columns are the last words of each line.
+iri_summary_columns <- function(lines, drop) {
+  words <- strsplit(trimws(lines), " +")
+  status <- intersect(c("irr", "rates", "rd"), words[[1L]])
+  rows <- grepl(
+    "^(enrollment ett_id|<char> <char>|[0-9]+: )",
+    trimws(gsub(
+      " +",
+      " ",
+      lines
+    ))
+  )
+  out <- vapply(
+    seq_along(words),
+    function(i) {
+      w <- words[[i]]
+      if (rows[i]) {
+        n <- length(w) - length(status)
+        w <- c(w[seq_len(n)], w[n + which(!status %in% drop)])
+      }
+      return(paste(w, collapse = " "))
+    },
+    character(1)
+  )
+  return(out)
+}
+
+# The results text without the rate ratio. The function removes:
+#   - its brackets after the counts;
+#   - the sentence that says it was not computed;
+#   - its columns of the tables, and the table of the subgroups;
+#   - its items in the list of what was not computed.
+iri_text_without_irr <- function(text) {
+  x <- unlist(strsplit(text, "\n", fixed = TRUE))
+  x <- gsub(" \\(IRR [^()]*\\)", "", x)
+  x <- gsub(" The IRRs? at [^.]* (was|were) not computed[.]", "", x)
+  missing <- grepl("^- .*: .* Reason: ", x)
+  only_irr <- missing & !grepl("events and person-years|risk difference", x)
+  if (any(missing) && all(missing == only_irr)) {
+    x <- x[!missing & !grepl("^The results below were not computed", x)]
+  }
+  table <- grepl("^[|]", x)
+  block <- cumsum(c(TRUE, diff(table) != 0L))
+  out <- lapply(split(x, block), function(b) {
+    if (!grepl("^[|]", b[1L])) {
+      return(b)
+    }
+    cells <- strsplit(sub("^[|]", "", b), "|", fixed = TRUE)
+    head <- trimws(cells[[1L]])
+    if ("Subgroup" %in% head) {
+      return(character(0))
+    }
+    keep <- !grepl("^IRR", head)
+    return(vapply(
+      cells,
+      function(v) return(paste(trimws(v)[keep], collapse = " | ")),
+      character(1)
+    ))
+  })
+  out <- unlist(out, use.names = FALSE)
+  return(out[nzchar(out)])
+}

@@ -70,8 +70,8 @@ test_that("(1) a thin level is withheld, the other level is reported, and the in
   )
 
   # The stored slots behind the accessor.
-  expect_true(res$hsub_rd_sg_pp$thin$withheld)
-  expect_false(res$hsub_rd_sg_pp$big$withheld)
+  expect_true(res$sgrule_rd_sg_pp$thin$withheld)
+  expect_false(res$sgrule_rd_sg_pp$big$withheld)
   expect_true(is.na(res$emtest_rd_sg_pp$p_value))
   expect_true(all(is.na(res$emtest_rd_sg_pp$interaction_coefs$estimate)))
   expect_true(is.na(attr(res$subgroup_rd_sg_pp, "em_pvalue")))
@@ -106,13 +106,13 @@ test_that("(3) an intention-to-treat level is withheld when its per-protocol lev
   .hl_skip()
   fx <- .hl_fixture()
   res <- fx$plan$results_ett$ETT00001
-  itt <- res$hsub_rd_sg_itt$thin
+  itt <- res$sgrule_rd_sg_itt$thin
   # The intention-to-treat level passes on its own windows ...
   expect_true(all(itt$windows$pass))
   # ... and takes the failing decision of its per-protocol level.
   expect_identical(itt$decided_by, "pp")
   expect_true(itt$withheld)
-  expect_identical(itt$status, res$hsub_rd_sg_pp$thin$status)
+  expect_identical(itt$status, res$sgrule_rd_sg_pp$thin$status)
 
   r <- .hl_rows(fx$plan, "ETT00001", "itt")
   expect_true(is.na(.hl_level(r, "thin")$irr))
@@ -124,7 +124,7 @@ test_that("(4) a part-year ETT withholds the level that the record of its source
   .hl_skip()
   fx <- .hl_fixture()
   res <- fx$plan$results_ett$ETT00002
-  own <- res$hsub_rd_sg_pp$thin
+  own <- res$sgrule_rd_sg_pp$thin
   # The level passes on the part-year ETT's own windows ...
   expect_true(all(own$windows$pass))
   # ... and takes the failing decision of ETT00001.
@@ -139,9 +139,9 @@ test_that("(4) a part-year ETT withholds the level that the record of its source
 
   # A source that is a feasibility-horizon ETT holds per-level records too.
   src <- fx$plan$results_ett$ETT00004
-  expect_identical(names(src$hsub_rd_sg_pp), c("big", "thin"))
-  expect_true(src$hsub_rd_sg_pp$thin$withheld)
-  part <- fx$plan$results_ett$ETT00003$hsub_rd_sg_pp$thin
+  expect_identical(names(src$sgrule_rd_sg_pp), c("big", "thin"))
+  expect_true(src$sgrule_rd_sg_pp$thin$withheld)
+  part <- fx$plan$results_ett$ETT00003$sgrule_rd_sg_pp$thin
   expect_identical(part$decided_by_ett, "ETT00004")
   expect_true(part$withheld)
   expect_true(is.na(.hl_level(.hl_rows(fx$plan, "ETT00003", "pp"), "thin")$irr))
@@ -152,8 +152,8 @@ test_that("(5) an exempt enrollment withholds nothing at any level", {
   fx <- .hl_fixture()
   res <- fx$plan$results_ett$ETT00005
   # The rule fails the level, and the exemption keeps it reported.
-  expect_true(res$hsub_rd_sg_pp$thin$withheld)
-  expect_true(res$hsub_rd_sg_pp$thin$exempt)
+  expect_true(res$sgrule_rd_sg_pp$thin$withheld)
+  expect_true(res$sgrule_rd_sg_pp$thin$exempt)
   for (est in c("pp", "itt")) {
     r <- .hl_rows(fx$plan, "ETT00005", est)
     for (lv in c("big", "thin")) {
@@ -174,7 +174,7 @@ test_that("(6) a subgroup variable with one level gives one record and no error"
   for (eid in sprintf("ETT%05d", c(1:3, 5:6))) {
     res <- fx$plan$results_ett[[eid]]
     for (est in c("pp", "itt")) {
-      recs <- res[[paste0("hsub_rd_one_", est)]]
+      recs <- res[[paste0("sgrule_rd_one_", est)]]
       expect_identical(names(recs), "x", info = paste(eid, est))
       # The estimator stops below 2 levels, and the worker stores a skip.
       expect_true(
@@ -185,7 +185,7 @@ test_that("(6) a subgroup variable with one level gives one record and no error"
   }
   # The NA rows are dropped: "big" and "thin" are the only levels of rd_sg.
   expect_identical(
-    names(fx$plan$results_ett$ETT00001$hsub_rd_sg_pp),
+    names(fx$plan$results_ett$ETT00001$sgrule_rd_sg_pp),
     c("big", "thin")
   )
   sg <- fx$plan$get_subgroups()
@@ -219,7 +219,7 @@ test_that("(7) results without per-level records make get_subgroups() and export
   # ETT00006, so only the refusal can stop its export.
   for (eid in c("ETT00001", "ETT00006")) {
     old <- kept
-    for (s in grep("^hsub_", names(old[[eid]]), value = TRUE)) {
+    for (s in grep("^sgrule_", names(old[[eid]]), value = TRUE)) {
       old[[eid]][[s]] <- NULL
     }
     plan$results_ett <- old
@@ -244,7 +244,7 @@ test_that("(8) the \"all\" row carries the status of the whole ETT when the ETT 
   withr::defer(plan$results_ett <- kept)
 
   # Every branch of the rule for the "all" row, on the stored records.
-  recs <- kept$ETT00001$hsub_rd_sg_pp
+  recs <- kept$ETT00001$sgrule_rd_sg_pp
   ett_pass <- kept$ETT00001$horizon_pp
   ett_fail <- utils::modifyList(
     ett_pass,
@@ -258,11 +258,11 @@ test_that("(8) the \"all\" row carries the status of the whole ETT when the ETT 
     "below minimum-events rule: subgroup level thin"
   )
   expect_identical(
-    status_of(ett_pass, kept$ETT00006$hsub_rd_sg_pp),
+    status_of(ett_pass, kept$ETT00006$sgrule_rd_sg_pp),
     swereg:::.HORIZON_STATUS_PASS
   )
   expect_identical(
-    status_of(ett_exempt, kept$ETT00005$hsub_rd_sg_pp),
+    status_of(ett_exempt, kept$ETT00005$sgrule_rd_sg_pp),
     swereg:::.HORIZON_STATUS_EXEMPT
   )
 

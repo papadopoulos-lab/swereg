@@ -108,7 +108,7 @@ skip_if_not_installed("data.table")
 }
 
 # The per-level records of the minimum-events rule that `$s3_analyze()`
-# stores as `hsub_<variable>_<estimand>`, one per level. Every level passes.
+# stores as `sgrule_<variable>_<estimand>`, one per level. Every level passes.
 .acc_fix_hsub <- function(levels) {
   recs <- lapply(levels, function(l) {
     return(list(
@@ -368,7 +368,7 @@ skip_if_not_installed("data.table")
       } else {
         character(0)
       }
-      plan$results_ett$ETT00001[[paste0("hsub_", sv, "_", est)]] <-
+      plan$results_ett$ETT00001[[paste0("sgrule_", sv, "_", est)]] <-
         .acc_fix_hsub(lv)
     }
   }

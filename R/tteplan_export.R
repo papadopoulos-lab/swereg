@@ -202,7 +202,7 @@
     "PP results",
     plan,
     rates_slot = "rates_pp_trunc",
-    irr_slot = "irr_pp_trunc",
+    irr_slot = .IRR_SLOTS$pp[["truncated"]],
     rd_slot = "rd_pp_trunc",
     title = "Per-protocol results (truncated weights) - all ETTs",
     power = power
@@ -219,7 +219,7 @@
     "ITT results",
     plan,
     rates_slot = "rates_itt",
-    irr_slot = "irr_itt",
+    irr_slot = .IRR_SLOTS$itt[["truncated"]],
     rd_slot = "rd_itt",
     title = "Intention-to-treat results - all ETTs",
     power = power
@@ -239,9 +239,9 @@
     "Weight truncation (PP)",
     plan,
     trunc_rates_slot = "rates_pp_trunc",
-    trunc_irr_slot = "irr_pp_trunc",
+    trunc_irr_slot = .IRR_SLOTS$pp[["truncated"]],
     untrunc_rates_slot = "rates_pp",
-    untrunc_irr_slot = "irr_pp",
+    untrunc_irr_slot = .IRR_SLOTS$pp[["untruncated"]],
     trunc_rd_slot = "rd_pp_trunc",
     untrunc_rd_slot = "rd_pp",
     title = paste0(
@@ -263,9 +263,9 @@
     "Weight truncation (ITT)",
     plan,
     trunc_rates_slot = "rates_itt",
-    trunc_irr_slot = "irr_itt",
+    trunc_irr_slot = .IRR_SLOTS$itt[["truncated"]],
     untrunc_rates_slot = "rates_itt_untrunc",
-    untrunc_irr_slot = "irr_itt_untrunc",
+    untrunc_irr_slot = .IRR_SLOTS$itt[["untruncated"]],
     trunc_rd_slot = "rd_itt",
     untrunc_rd_slot = "rd_itt_untrunc",
     title = paste0(

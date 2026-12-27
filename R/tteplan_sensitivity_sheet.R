@@ -10,16 +10,10 @@
 #' suffixes (`events_intervention`, `rate_cmp`, etc.) since the arm identities
 #' are carried in the separate id columns of the sensitivity sheet.
 #'
-#' Returns `NULL` when the combination has nothing to report. Three states give
-#' that answer, and `$get_estimates()` reports all three as absent rows or as
-#' `NA`:
-#' \itemize{
-#'   \item the combination stored neither rates nor a ratio, so it has no row;
-#'   \item the rates are unusable, which is every per-arm field `NA`. A stored
-#'     rates table with no arm column, or with the wrong number of arm rows,
-#'     reads this way;
-#'   \item the ratio is unusable, which is every ratio field `NA`.
-#' }
+#' Returns `NULL` when the combination has no usable rates: it has no row of
+#' `$get_estimates()`, or its `rates_stored` is `FALSE`. A stored rates table
+#' with no arm column, or with the wrong number of arm rows, reads this way. A
+#' missing rate ratio does not empty the counts. Its three cells are empty.
 #'
 #' `withheld` is `TRUE` when the minimum-events rule withheld the ratio of the
 #' combination. `.sensitivity_row_fmt()` then prints `NE`.
@@ -41,31 +35,22 @@
   }
   row <- est[hit[1L]]
   # The stored SHAPE, not the stored values. A combination whose rates table
-  # holds `NA` numbers still reports its identifiers and its ratio, with blank
-  # rate cells. A combination that has no usable rates table reports nothing.
+  # holds `NA` numbers still reports its identifiers, with blank rate cells. A
+  # combination that has no usable rates table reports nothing.
   if (!isTRUE(row$rates_stored)) {
     return(NULL)
   }
-  # The stored SHAPE, not the stored values. A combination whose ratio failed
-  # still reports its arm counts, and a combination that has no ratio slot
-  # reports nothing.
-  if (!isTRUE(row$irr_stored) || !isTRUE(row$irr_interval_stored)) {
-    return(NULL)
-  }
-
-  return(list(
-    events_intervention = row$events_int,
-    py_intervention = row$py_int,
-    rate_intervention = row$rate_int,
-    events_cmp = row$events_cmp,
-    py_cmp = row$py_cmp,
-    rate_cmp = row$rate_cmp,
-    irr = row$irr,
-    lo = row$irr_lo,
-    hi = row$irr_hi,
-    pvalue = row$irr_pvalue,
-    irr_estimable = row$irr_estimable,
-    withheld = .tte_horizon_withheld(row$horizon_status)
+  return(c(
+    list(
+      events_intervention = row$events_int,
+      py_intervention = row$py_int,
+      rate_intervention = row$rate_int,
+      events_cmp = row$events_cmp,
+      py_cmp = row$py_cmp,
+      rate_cmp = row$rate_cmp
+    ),
+    .irr_measurements(row),
+    list(withheld = .tte_horizon_withheld(row$horizon_status))
   ))
 }
 
@@ -84,9 +69,7 @@
   "Events (cmp)" = "0.0",
   "PY (cmp)" = "#,##0",
   "Rate/100k (cmp)" = "0.0",
-  "IRR" = NA,
-  "95% CI" = NA,
-  "p-value" = "[<0.001]\"<0.001\";0.000"
+  .IRR_SHEET_NUMFMT
 )
 
 
@@ -100,9 +83,8 @@
 #' @return A character vector of 9 headers.
 #' @noRd
 .measurement_headers <- function(conf_level) {
-  h <- names(.MEASUREMENT_NUMFMT)
-  h[h == "95% CI"] <- paste0(.ff_conf_pct(conf_level), "% CI")
-  return(h)
+  counts <- setdiff(names(.MEASUREMENT_NUMFMT), names(.IRR_SHEET_NUMFMT))
+  return(c(counts, .irr_sheet_headers(conf_level)))
 }
 
 
@@ -260,59 +242,33 @@
 #' disambiguating column names (`col_key_prefix` prepended to the 9 fixed
 #' column names): events / PY / rate / p-value are bare numerics (formatted in
 #' Excel via `.apply_measurement_numfmt()`); IRR and the interval (key
-#' `95% CI`) stay display strings.
-#' `.ff_irr_num()` formats the ratio and its bounds. Any positive ratio or bound
-#' below 0.01 keeps two significant digits. Values of 0.01 and above keep two
-#' decimals.
+#' `95% CI`) stay display strings, from `.irr_sheet_cells()`.
 #' Display headers are written separately by the sheet writer, so the prefix
 #' never appears in the worksheet.
 #' @noRd
 .sensitivity_row_fmt <- function(m, col_key_prefix) {
-  display_names <- names(.MEASUREMENT_NUMFMT)
-  if (is.null(m)) {
-    cells <- list(
-      NA_real_,
-      NA_real_,
-      NA_real_,
-      NA_real_,
-      NA_real_,
-      NA_real_,
-      NA_character_,
-      NA_character_,
-      NA_real_
-    )
+  counts <- if (is.null(m)) {
+    rep(list(NA_real_), 6L)
   } else {
-    # The STORED decision. `$s3_analyze()` makes it once, beside the ratio.
-    # See `.tte_irr_estimable()` for why a ratio of exactly 0 is inestimable
-    # rather than zero.
-    irr_estimable <- .tte_irr_estimable_stored(m$irr, m$irr_estimable)
-    ci <- .sensitivity_ci_cell(m, irr_estimable)
-    cells <- list(
+    list(
       as.numeric(m$events_intervention),
       as.numeric(m$py_intervention),
       as.numeric(m$rate_intervention),
       as.numeric(m$events_cmp),
       as.numeric(m$py_cmp),
-      as.numeric(m$rate_cmp),
-      if (irr_estimable) .ff_irr_num(m$irr) else NA_character_,
-      ci,
-      as.numeric(m$pvalue)
+      as.numeric(m$rate_cmp)
     )
-    # The minimum-events rule withheld the ratio. The ratio and the interval
-    # read `NE`. The p-value is a number column, so the sheet writer puts `NE`
-    # in it after the write, through `.sheet_write_ne()`.
-    if (isTRUE(m$withheld)) {
-      cells[7:8] <- list("NE", "NE")
-      cells[[9]] <- NA_real_
-    }
   }
-  return(setNames(cells, paste0(col_key_prefix, display_names)))
+  return(setNames(
+    c(counts, .irr_sheet_cells(m)),
+    paste0(col_key_prefix, names(.MEASUREMENT_NUMFMT))
+  ))
 }
 
 
 #' The interval cell of one measurement block of a sensitivity sheet
 #'
-#' A step of `.sensitivity_row_fmt()`. The cell holds the interval only when
+#' A step of `.irr_sheet_cells()`. The cell holds the interval only when
 #' the ratio is estimable and both bounds are finite and positive.
 #'
 #' @param m One measurement block, as `.sensitivity_row_fmt()` receives it.
@@ -472,9 +428,9 @@
 #' study level.
 #'
 #' `trunc_rd_slot` and `untrunc_rd_slot` default to the risk-difference slot
-#' of the ratio slot of their side. So `"irr_pp"` gives `"rd_pp"`, and
-#' `"irr_itt"` gives `"rd_itt"`. Each MUST name the estimand and weighting
-#' combination of the ratio slot of its side, as the rates slot MUST.
+#' of the rates slot of their side. So `"rates_pp"` gives `"rd_pp"`, and
+#' `"rates_itt"` gives `"rd_itt"`. Each MUST name the estimand and weighting
+#' combination of the rates slot of its side, as the ratio slot MUST.
 #'
 #' A risk difference that the minimum-events rule withheld reads `NE` in its
 #' three cells, as the withheld ratio does. A row without a stored risk
@@ -497,8 +453,8 @@
   trunc_irr_slot,
   untrunc_rates_slot,
   untrunc_irr_slot,
-  trunc_rd_slot = sub("^irr_", "rd_", trunc_irr_slot),
-  untrunc_rd_slot = sub("^irr_", "rd_", untrunc_irr_slot),
+  trunc_rd_slot = sub("^rates_", "rd_", trunc_rates_slot),
+  untrunc_rd_slot = sub("^rates_", "rd_", untrunc_rates_slot),
   title = NULL,
   left_label = "Truncated weights",
   right_label = "Untruncated weights"
@@ -511,11 +467,11 @@
   # result on the combination, so a mismatched pair would silently report the
   # rates of one weighting beside the ratio of another.
   .sensitivity_assert_one_combo(list(
-    c(trunc_rates_slot, trunc_irr_slot),
-    c(trunc_rd_slot, trunc_irr_slot),
-    c(untrunc_rates_slot, untrunc_irr_slot),
-    c(untrunc_rd_slot, untrunc_irr_slot)
+    c(trunc_rd_slot, trunc_rates_slot),
+    c(untrunc_rd_slot, untrunc_rates_slot)
   ))
+  .irr_assert_combo(trunc_rates_slot, trunc_irr_slot)
+  .irr_assert_combo(untrunc_rates_slot, untrunc_irr_slot)
 
   ett <- .plan_ett_reported(plan)
   if (is.null(ett) || nrow(ett) == 0L) {
@@ -538,8 +494,8 @@
     ett,
     est,
     c(
-      trunc_irr = trunc_irr_slot,
-      untrunc_irr = untrunc_irr_slot,
+      trunc_rates = trunc_rates_slot,
+      untrunc_rates = untrunc_rates_slot,
       trunc_rd = trunc_rd_slot,
       untrunc_rd = untrunc_rd_slot
     )
@@ -653,7 +609,7 @@
 #' Stop when two slots of one side name different combinations
 #'
 #' @param pairs A list of character(2) vectors. Each holds a slot and the
-#'   ratio slot of the same side.
+#'   rates slot of the same side.
 #' @return `invisible(NULL)`.
 #' @noRd
 .sensitivity_assert_one_combo <- function(pairs) {
@@ -731,7 +687,7 @@
 #' @param plan A TTEPlan.
 #' @param ett The reported rows of `plan$ett`.
 #' @param est The `$get_estimates()` table.
-#' @param slots Named character vector: `trunc_irr`, `untrunc_irr`,
+#' @param slots Named character vector: `trunc_rates`, `untrunc_rates`,
 #'   `trunc_rd` and `untrunc_rd`.
 #' @return A list. `rows` holds one named list of cells per sheet row.
 #'   `ne_left` and `ne_right` are `TRUE` where the ratio of a side is
@@ -759,8 +715,12 @@
   )
   for (i in seq_len(nrow(ett))) {
     eid <- ett$ett_id[i]
-    untrunc_m <- .sensitivity_row_measurements(est, eid, slots[["untrunc_irr"]])
-    trunc_m <- .sensitivity_row_measurements(est, eid, slots[["trunc_irr"]])
+    untrunc_m <- .sensitivity_row_measurements(
+      est,
+      eid,
+      slots[["untrunc_rates"]]
+    )
+    trunc_m <- .sensitivity_row_measurements(est, eid, slots[["trunc_rates"]])
     if (is.null(trunc_m) && is.null(untrunc_m)) {
       next
     }
@@ -792,11 +752,11 @@
     out$marker_right <- c(out$marker_right, attr(untrunc_rd_cells, "marker"))
     out$absent_left <- c(
       out$absent_left,
-      !any(.sensitivity_combo_rows(est, eid, slots[["trunc_irr"]]))
+      !any(.sensitivity_combo_rows(est, eid, slots[["trunc_rates"]]))
     )
     out$absent_right <- c(
       out$absent_right,
-      !any(.sensitivity_combo_rows(est, eid, slots[["untrunc_irr"]]))
+      !any(.sensitivity_combo_rows(est, eid, slots[["untrunc_rates"]]))
     )
   }
   return(out)
@@ -959,16 +919,19 @@
   .apply_measurement_numfmt(wb, sheet_name, lay$trunc_start, body_rows)
   .apply_measurement_numfmt(wb, sheet_name, lay$untrunc_start, body_rows)
   # The p-value of a withheld ratio reads `NE`, as the ratio does.
-  p_left <- lay$trunc_start + lay$n_meas - 1L
-  p_right <- lay$untrunc_start + lay$n_meas - 1L
-  .sheet_write_ne(wb, sheet_name, body_rows[built$ne_left], p_left)
-  .sheet_write_ne(wb, sheet_name, body_rows[built$ne_right], p_right)
+  .irr_sheet_write_ne(wb, sheet_name, body_rows[built$ne_left], lay$trunc_start)
+  .irr_sheet_write_ne(
+    wb,
+    sheet_name,
+    body_rows[built$ne_right],
+    lay$untrunc_start
+  )
   # The risk difference per 10,000 is a number column. A withheld or
   # missing risk difference gets its marker after the write.
   rd_fmt <- openxlsx::createStyle(numFmt = .RD_SHEET_NUMFMT[[3L]])
   for (side in list(
-    list(col = p_left + 1L, markers = built$marker_left),
-    list(col = p_right + 1L, markers = built$marker_right)
+    list(col = lay$trunc_start + lay$n_meas, markers = built$marker_left),
+    list(col = lay$untrunc_start + lay$n_meas, markers = built$marker_right)
   )) {
     openxlsx::addStyle(
       wb,

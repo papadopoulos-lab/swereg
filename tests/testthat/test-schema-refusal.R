@@ -3,7 +3,8 @@
 # The `period_id` rename raised the TTEEnrollment schema to 6 and the TTEPlan
 # schema to 5. The rare-condition rule raised them to 7 and 6. The
 # enrollment-period outcome check raised the TTEEnrollment schema to 8, and the period
-# term of the baseline weight models raised it to 9. A
+# term of the baseline weight models raised it to 9. The records of the
+# minimum-events rule per subgroup level raised the TTEPlan schema to 7. A
 # deserialised R6 object runs the method bodies it was saved
 # with, so an old object under a migrated column would fit the wrong model and
 # give no error. `qs2_read()` therefore refuses it, BEFORE any method of the
@@ -121,7 +122,7 @@ test_that("qs2_read() refuses a schema-5 enrollment and a schema-4 plan", {
   expect_true(grepl(plan_path, msg, fixed = TRUE))
   expect_true(grepl(.srf_rebuild, msg, fixed = TRUE))
   expect_true(grepl("TTEPlan at schema version 4", msg, fixed = TRUE))
-  expect_true(grepl("requires version 6", msg, fixed = TRUE))
+  expect_true(grepl("requires version 7", msg, fixed = TRUE))
   expect_false(grepl(.srf_old_body, msg, fixed = TRUE))
 })
 
@@ -141,7 +142,7 @@ test_that("qs2_read() reads an enrollment and a plan at the current schema", {
 
   plan <- qs2_read(plan_path)
   expect_s3_class(plan, "TTEPlan")
-  expect_identical(swereg:::.tte_stored_schema(plan), 6L)
+  expect_identical(swereg:::.tte_stored_schema(plan), 7L)
 })
 
 test_that("objects that swereg 26.14.0 saved are refused through every reader", {

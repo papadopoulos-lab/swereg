@@ -1083,15 +1083,19 @@ Results are stored in \code{self$results_enrollment} and \code{self$results_ett}
 Every targeted result is recomputed on each call (no skip cache). Use
 \code{plan$save()} to persist.
 
-The method ends with two lines on stdout. The first names every ETT whose
-incidence rate ratio is \code{NA}, which means one arm held no event. The
-second names every ETT whose fit raised a warning and still produced an
-estimate. An ETT with no event in one arm appears on the first line only,
-because its fit returns \code{NA} and raises a warning. Both counts read the
-\verb{irr_*} slots this call stored. The fit runs in a worker subprocess. The
-pool keeps that subprocess's output only when the item fails, so a warning
-from a successful fit reaches nobody. The driver is the only place a reader
-of the job log meets either signal.
+The method reports the health of the estimates on stdout. The first line
+names every ETT whose incidence rate ratio is \code{NA}, which means one arm held
+no event. The second names every ETT whose fit raised a warning and still
+produced an estimate. An ETT with no event in one arm appears on the first
+line only, because its fit returns \code{NA} and raises a warning. Both counts
+read the \verb{irr_*} slots this call stored. The fit runs in a worker
+subprocess. The pool keeps that subprocess's output only when the item fails,
+so a warning from a successful fit reaches nobody. The driver is the only
+place a reader of the job log meets either signal.
+
+The next line names every ETT with a missing risk difference. One more line
+names every ETT whose risk difference has no interval, when there is one. An
+arm without an event gives no interval.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TTEPlan$s3_analyze(
@@ -1183,8 +1187,9 @@ prints that year under the follow-up, and names the horizon-only ETT.
 \subsection{\code{TTEPlan$results_summary()}}{
   Print a diagnostic summary of stored results.
 
-Shows one row per ETT with enrollment, event count, and whether
-IRR/rates computed successfully.
+Shows one row per ETT with enrollment, event count, and the status of the
+stored rate ratio, rates and risk difference. All three are those of the
+per-protocol estimand with truncated weights.
 
 This method reads \code{self$results_ett} directly, and it is the one
 DIAGNOSTIC exception to the rule that every consumer reads an accessor.

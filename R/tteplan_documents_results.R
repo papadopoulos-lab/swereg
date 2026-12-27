@@ -177,49 +177,6 @@
 }
 
 
-#' A rate ratio and its interval, from the cells of the workbook
-#'
-#' @param irr,lo,hi Numeric(1), the stored ratio and its bounds.
-#' @param estimable Logical(1), the stored decision, or `NA`.
-#' @return A list: `irr`, `NA` when the ratio is not estimable, and `ci`, `NA`
-#'   when the plan holds no usable interval.
-#' @noRd
-.results_ratio <- function(irr, lo, hi, estimable = NA) {
-  cells <- .sensitivity_row_fmt(
-    list(
-      events_intervention = NA,
-      py_intervention = NA,
-      rate_intervention = NA,
-      events_cmp = NA,
-      py_cmp = NA,
-      rate_cmp = NA,
-      irr = irr,
-      lo = lo,
-      hi = hi,
-      pvalue = NA,
-      irr_estimable = estimable
-    ),
-    ""
-  )
-  return(list(irr = cells[["IRR"]], ci = cells[["95% CI"]]))
-}
-
-
-#' A rate ratio as a table cell
-#' @noRd
-.results_ratio_cell <- function(r) {
-  if (is.na(r$irr)) {
-    return("not estimable")
-  }
-  return(paste0(
-    r$irr,
-    " (",
-    if (is.na(r$ci)) "CI not reported" else r$ci,
-    ")"
-  ))
-}
-
-
 #' The rate ratio, risk difference and number needed to treat of one analysis
 #'
 #' A withheld estimate is `NE`. The workbook shows no risk difference without
@@ -230,17 +187,9 @@
 #' @return Character(3), the table cells.
 #' @noRd
 .results_cells <- function(row, withheld) {
+  irr <- .irr_text_cell(row, withheld)
   if (withheld) {
-    return(rep("NE", 3L))
-  }
-  irr <- "not computed"
-  if (isTRUE(row$irr_stored)) {
-    irr <- .results_ratio_cell(.results_ratio(
-      row$irr,
-      row$irr_lo,
-      row$irr_hi,
-      row$irr_estimable
-    ))
+    return(c(irr, rep("NE", 2L)))
   }
   if (!isTRUE(row$rd_stored)) {
     return(c(irr, rep("not computed", 2L)))
@@ -332,22 +281,19 @@
 
 
 # What a paragraph can say of a horizon without a result: the subject for one
-# horizon, the subject for several, and the end of the sentence. The order is
-# that of the sentences.
-.RESULTS_GAPS <- list(
-  all = c(
-    "the numbers of events and the IRR",
-    "the numbers of events and the IRRs",
-    "not computed"
+# horizon, the subject for several, and the end of the sentence for one and
+# for several. The order is that of the sentences.
+.RESULTS_GAPS <- c(
+  .IRR_TEXT_GAPS["all"],
+  list(
+    counts = c(
+      "the numbers of events",
+      "the numbers of events",
+      "were not computed",
+      "were not computed"
+    )
   ),
-  counts = c("the numbers of events", "the numbers of events", "not computed"),
-  irr = c("the IRR", "the IRRs", "not computed"),
-  estimable = c("the IRR", "the IRRs", "could not be estimated"),
-  withheld = c(
-    "the IRR",
-    "the IRRs",
-    "withheld under the minimum-events rule"
-  )
+  .IRR_TEXT_GAPS[c("irr", "estimable", "withheld")]
 )
 
 
@@ -359,15 +305,14 @@
 #'   missing.
 #' @noRd
 .results_gap <- function(row, withheld) {
-  if (withheld) {
-    return("withheld")
+  irr <- .irr_text_gap(row, withheld)
+  if (identical(irr, "withheld")) {
+    return(irr)
   }
-  counts <- .results_has_counts(row)
-  if (!isTRUE(row$irr_stored)) {
-    return(if (counts) "irr" else "all")
+  if (.results_has_counts(row)) {
+    return(irr)
   }
-  r <- .results_ratio(row$irr, row$irr_lo, row$irr_hi, row$irr_estimable)
-  return(c(if (!counts) "counts", if (is.na(r$irr)) "estimable"))
+  return(if (identical(irr, "irr")) "all" else c("counts", irr))
 }
 
 
@@ -380,20 +325,12 @@
 .results_gap_text <- function(gap, horizons) {
   words <- .RESULTS_GAPS[[gap]]
   one <- length(horizons) == 1L
-  verb <- if (gap == "estimable") {
-    ""
-  } else if (one && gap %in% c("irr", "withheld")) {
-    "was "
-  } else {
-    "were "
-  }
   return(paste0(
     words[if (one) 1L else 2L],
     " at ",
     .osf_and(horizons),
     " ",
-    verb,
-    words[3L],
+    words[if (one) 3L else 4L],
     "."
   ))
 }
@@ -407,21 +344,12 @@
 #' @return Character(1), one sentence, or `NULL` without counts and IRR.
 #' @noRd
 .results_clause <- function(row, pct, name_arms) {
-  r <- if (isTRUE(row$irr_stored)) {
-    .results_ratio(row$irr, row$irr_lo, row$irr_hi, row$irr_estimable)
-  }
-  has_irr <- !is.na(r$irr %||% NA)
-  ci <- paste0(
-    pct,
-    "% CI ",
-    if (is.na(r$ci %||% NA)) "not reported" else r$ci
-  )
   if (!.results_has_counts(row)) {
-    return(if (has_irr) paste0("the IRR was ", r$irr, " (", ci, ")."))
+    return(.irr_text_alone(row, pct))
   }
   return(paste0(
     .results_counts_text(.results_counts(row), name_arms),
-    if (has_irr) paste0(" (IRR ", r$irr, ", ", ci, ")"),
+    .irr_text_bracket(row, pct),
     "."
   ))
 }
@@ -519,7 +447,7 @@
       "Outcome",
       "Horizon",
       "Analysis",
-      paste0("IRR", ci),
+      .irr_text_header(ci),
       paste0(
         "Risk difference per ",
         .doc_count(.DOC_DENOMINATOR),
@@ -606,7 +534,8 @@
           x$ett[i, ],
           v,
           estimand,
-          .em_slot_rows(stored, x$ett$ett_id[i], v, estimand)
+          .acc_subgroup_decisions(plan, x$ett$ett_id[i], v, estimand),
+          stored
         )
       }
     }
@@ -627,143 +556,44 @@
 }
 
 
+#' The label of each subgroup level, as "Sex: men"
+#' @noRd
+.results_level_labels <- function(name, levels) {
+  return(paste0(
+    name,
+    ": ",
+    .doc_escape(.tte_level_text(levels)),
+    recycle0 = TRUE
+  ))
+}
+
+
 #' The results of one subgroup variable, for one ETT and estimand
-#'
-#' The level `"all"` repeats the estimate in all persons, so it is left out.
-#' Its line carries the decision on the interaction test.
 #'
 #' @param x The facts of `.results_facts()`.
 #' @param e One row of `x$ett`.
 #' @param variable Character(1), the subgroup variable.
 #' @param estimand A name of `.TTE_ESTIMANDS`.
-#' @param stored The lines of `$get_subgroups()` of these three.
-#' @return A list: `ett_id`, `variable`, `estimand`, `rows`, the table lines,
-#'   `missing`, whether the IRRs and the interaction test were not computed,
-#'   and `withheld`, what the rule withheld for this subgroup alone.
+#' @param rule The decisions of `.acc_subgroup_decisions()`.
+#' @param stored `$get_subgroups()`.
+#' @return A list: `ett_id`, `variable`, `estimand`, `withheld`, what the rule
+#'   withheld for this subgroup alone, and `irr`, the lines of
+#'   `.irr_text_subgroup()`.
 #' @noRd
-.results_subgroup <- function(x, e, variable, estimand, stored) {
+.results_subgroup <- function(x, e, variable, estimand, rule, stored) {
   name <- .results_subgroup_name(x$spec, variable)
-  whole <- .results_withheld(x, e, estimand)
-  # By position. A level can be the empty string, or have the name "all" of the
-  # whole-cohort row, which is the first row.
-  strata <- which(stored$strata_stored)
-  strata <- strata[strata > 1L | stored$subgroup_level[strata] != "all"]
-  levels <- as.character(stored$subgroup_level[strata])
-  level_ne <- .tte_horizon_withheld(stored$horizon_status[strata])
-  test_ne <- .em_row_withheld(stored, "all")
-  test <- if (whole || test_ne) {
-    c("NE", "NE")
-  } else {
-    .results_interaction(x, e$ett_id, variable, estimand, stored)
-  }
-  ratio <- vapply(
-    seq_along(strata),
-    function(k) {
-      if (whole || level_ne[k]) {
-        return("NE")
-      }
-      return(.results_ratio_cell(.results_ratio(
-        stored$irr[strata[k]],
-        stored$irr_lo[strata[k]],
-        stored$irr_hi[strata[k]]
-      )))
-    },
-    character(1)
-  )
-  labels <- paste0(name, ": ", .doc_escape(.tte_level_text(levels)))
-  if (length(levels) == 0L) {
-    labels <- name
-    ratio <- if (whole) "NE" else "not computed"
-  }
-  rows <- vapply(
-    seq_along(labels),
-    function(k) {
-      return(.doc_table_row(c(
-        .results_id_cells(x, e, estimand),
-        labels[k],
-        ratio[k],
-        if (k == 1L) test else c("", "")
-      )))
-    },
-    character(1)
-  )
   return(list(
     ett_id = e$ett_id,
     variable = variable,
     estimand = estimand,
-    rows = rows,
-    missing = c(length(levels) == 0L, identical(test[1L], "not computed")),
-    withheld = if (!whole) {
+    withheld = if (!.results_withheld(x, e, estimand)) {
       c(
-        labels[seq_along(levels)][level_ne],
-        if (test_ne) paste0(name, ", interaction test")
+        .results_level_labels(name, rule$levels[rule$withheld]),
+        if (rule$test_withheld) paste0(name, ", interaction test")
       )
-    }
-  ))
-}
-
-
-#' The P value of an interaction test, and the ratio of the IRRs
-#'
-#' @param x The facts of `.results_facts()`.
-#' @param ett_id,variable,estimand What the test belongs to.
-#' @param stored The lines of `$get_subgroups()`.
-#' @return Character(2), the table cells.
-#' @noRd
-.results_interaction <- function(x, ett_id, variable, estimand, stored) {
-  slot <- paste0("emtest_", variable, "_", estimand)
-  if (nrow(stored) == 0L || slot %in% names(x$skips[[ett_id]])) {
-    return(rep("not computed", 2L))
-  }
-  p <- .em_val(stored, "em_pvalue")
-  ratio <- .em_val(stored, "ratio_of_irrs")
-  return(c(
-    if (is.na(p)) {
-      "not reported"
-    } else if (p < 0.001) {
-      .doc_escape("<0.001")
-    } else {
-      .results_number(p, 3L)
     },
-    if (is.na(ratio)) {
-      "not reported"
-    } else {
-      .results_ratio_cell(.results_ratio(
-        ratio,
-        .em_val(stored, "ratio_lo"),
-        .em_val(stored, "ratio_hi")
-      ))
-    }
+    irr = .irr_text_subgroup(x, e, variable, estimand, stored)
   ))
-}
-
-
-#' The subgroup table of each comparison
-#' @noRd
-.results_subgroup_tables <- function(x) {
-  ids <- vapply(x$subgroups, function(g) return(g$ett_id), character(1))
-  return(.results_by_comparison(x, function(etts) {
-    rows <- lapply(
-      x$subgroups[ids %in% etts$ett_id],
-      function(g) return(g$rows)
-    )
-    if (length(rows) == 0L) {
-      return(NULL)
-    }
-    ci <- paste0(" (", x$pct, "% CI)")
-    return(.results_table(
-      c(
-        "Outcome",
-        "Horizon",
-        "Analysis",
-        "Subgroup",
-        paste0("IRR", ci),
-        "P value for interaction",
-        paste0("Ratio of IRRs", ci)
-      ),
-      unlist(rows)
-    ))
-  }))
 }
 
 
@@ -819,7 +649,7 @@
     row <- .results_row(x, e$ett_id, combo$estimand, combo$weights)
     gone <- c(
       "events and person-years" = !.results_has_counts(row),
-      "IRR" = !isTRUE(row$irr_stored),
+      .irr_text_missing(row),
       "risk difference" = !isTRUE(row$rd_stored)
     )
     slots <- c(combo$rates, combo$irr, combo$rd)
@@ -837,30 +667,12 @@
 }
 
 
-#' The subgroup results that the plan lacks for one ETT
-#' @noRd
-.results_missing_subgroups <- function(x, e, skips) {
-  out <- character(0)
-  for (g in x$subgroups) {
-    if (g$ett_id != e$ett_id) {
-      next
-    }
-    slots <- paste0(c("subgroup_", "emtest_"), g$variable, "_", g$estimand)
-    label <- paste0(
-      .TTE_ESTIMANDS[[g$estimand]],
-      c(" IRRs by ", " interaction test for "),
-      .results_subgroup_name(x$spec, g$variable)
-    )
-    out <- c(out, stats::setNames(skips[slots], label)[g$missing])
-  }
-  return(out)
-}
-
-
 #' What is missing, as one phrase
 #' @noRd
 .results_missing_names <- function(what) {
-  if (length(what) >= 3L * length(.ACC_ESTIMATE_SLOTS)) {
+  # The counts, the risk difference and the rate ratio of each combination.
+  each <- 2L + length(.irr_text_missing(NULL))
+  if (length(what) >= each * length(.ACC_ESTIMATE_SLOTS)) {
     return("all per-protocol and intention-to-treat results")
   }
   return(.osf_and(what))
@@ -955,7 +767,7 @@
       character(1)
     )),
     subgroup_tables = if (length(x$subgroups) > 0L) {
-      .results_subgroup_tables(x)
+      .results_subgroup_tables(x) %||% ""
     } else {
       ""
     },

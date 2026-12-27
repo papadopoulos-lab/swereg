@@ -9,8 +9,8 @@
 
 # The result slots of the two estimands. The per-protocol slots are the
 # truncated-weight combination, which is the one the "PP results" sheet shows.
-.SUMMARY_ITT_SLOTS <- c(irr = "irr_itt", rd = "rd_itt")
-.SUMMARY_PP_SLOTS <- c(irr = "irr_pp_trunc", rd = "rd_pp_trunc")
+.SUMMARY_ITT_SLOTS <- c(rates = "rates_itt", rd = "rd_itt")
+.SUMMARY_PP_SLOTS <- c(rates = "rates_pp_trunc", rd = "rd_pp_trunc")
 
 
 #' Read the `family` of one enrollment from the plan's spec
@@ -79,13 +79,13 @@
 #'   person-years of each arm.
 #' @noRd
 .summary_estimand_cells <- function(est, ett_ids, slots) {
-  combo <- .tte_slot_combo(slots[["irr"]])
+  combo <- .tte_slot_combo(slots[["rates"]])
   if (!identical(.tte_slot_combo(slots[["rd"]]), combo)) {
     stop(
       "'",
       slots[["rd"]],
       "' and '",
-      slots[["irr"]],
+      slots[["rates"]],
       "' name different estimand and weighting combinations",
       call. = FALSE
     )
@@ -101,7 +101,7 @@
   rd_cells <- vector("list", n)
   on_sheet <- logical(n)
   for (i in seq_len(n)) {
-    m <- .sensitivity_row_measurements(est, ett_ids[i], slots[["irr"]])
+    m <- .sensitivity_row_measurements(est, ett_ids[i], slots[["rates"]])
     hit <- which(
       est$ett_id == ett_ids[i] &
         est$estimand == combo[["estimand"]] &
@@ -114,7 +114,7 @@
       next
     }
     on_sheet[i] <- TRUE
-    out <- .summary_irr_fill(out, i, m)
+    out <- .summary_count_fill(out, i, m)
     rd_cells[[i]] <- .rd_sheet_cells(rd_row)
   }
   if (!.results_has_rd(rd_cells[on_sheet])) {
@@ -137,15 +137,9 @@
 #'   `.sensitivity_row_measurements()`.
 #' @return `out`, with the ratio cell and the person-years of the ETT set.
 #' @noRd
-.summary_irr_fill <- function(out, i, m) {
+.summary_count_fill <- function(out, i, m) {
   fmt <- .sensitivity_row_fmt(m, "")
-  irr <- fmt[["IRR"]]
-  ci <- fmt[["95% CI"]]
-  if (isTRUE(m$withheld)) {
-    out$irr_ci[i] <- "NE"
-  } else if (!is.na(irr)) {
-    out$irr_ci[i] <- if (is.na(ci)) irr else paste0(irr, " (", ci, ")")
-  }
+  out$irr_ci[i] <- .irr_summary_cell(m) %||% NA_character_
   out$py_int[i] <- fmt[["PY (int)"]]
   out$py_cmp[i] <- fmt[["PY (cmp)"]]
   return(out)

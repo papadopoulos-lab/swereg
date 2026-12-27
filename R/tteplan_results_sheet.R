@@ -335,27 +335,18 @@
 #' @return `NULL`, invisibly.
 #' @noRd
 .results_assert_one_combo <- function(rates_slot, irr_slot, rd_slot) {
-  if (!identical(.tte_slot_combo(rates_slot), .tte_slot_combo(irr_slot))) {
-    stop(
-      "'",
-      rates_slot,
-      "' and '",
-      irr_slot,
-      "' name different estimand and weighting combinations",
-      call. = FALSE
-    )
-  }
+  .irr_assert_combo(rates_slot, irr_slot)
   # The risk difference belongs to the SAME combination as the rates and the
   # ratio, so `$get_estimates()` already carries it on the same row.
   if (
     !is.null(rd_slot) &&
-      !identical(.tte_slot_combo(rd_slot), .tte_slot_combo(irr_slot))
+      !identical(.tte_slot_combo(rd_slot), .tte_slot_combo(rates_slot))
   ) {
     stop(
       "'",
       rd_slot,
       "' and '",
-      irr_slot,
+      rates_slot,
       "' name different estimand and weighting combinations",
       call. = FALSE
     )
@@ -415,7 +406,7 @@
   ett,
   est,
   combo,
-  irr_slot,
+  rates_slot,
   rd_slot,
   power,
   mde_conf_level
@@ -427,7 +418,7 @@
   ne_irr <- logical(0)
   for (i in seq_len(nrow(ett))) {
     eid <- ett$ett_id[i]
-    m <- .sensitivity_row_measurements(est, eid, irr_slot)
+    m <- .sensitivity_row_measurements(est, eid, rates_slot)
     hit <- which(
       est$ett_id == eid &
         est$estimand == combo[["estimand"]] &
@@ -631,7 +622,7 @@
   .results_assert_one_combo(rates_slot, irr_slot, rd_slot)
 
   est <- plan$get_estimates()
-  combo <- .tte_slot_combo(irr_slot)
+  combo <- .tte_slot_combo(rates_slot)
   mde_conf_level <- .s3_conf_level(plan$spec)
   display_names <- .measurement_headers(mde_conf_level)
   mde_names <- names(.MDE_SHEET_NUMFMT)
@@ -641,7 +632,7 @@
     ett,
     est,
     combo,
-    irr_slot,
+    rates_slot,
     rd_slot,
     power,
     mde_conf_level
@@ -701,11 +692,11 @@
     data_start_row:data_end_row
   )
   # The p-value of a withheld ratio reads `NE`, as the ratio does.
-  .sheet_write_ne(
+  .irr_sheet_write_ne(
     wb,
     sheet_name,
     (data_start_row:data_end_row)[built$ne_irr],
-    n_id + length(display_names)
+    n_id + 1L
   )
   mde_start <- n_id + length(display_names) + 1L
   for (j in seq_along(.MDE_SHEET_NUMFMT)) {

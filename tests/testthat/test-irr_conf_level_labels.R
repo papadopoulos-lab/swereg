@@ -73,8 +73,8 @@ skip_if_not_installed("openxlsx")
       emtest_Z_itt = emt,
       # The per-level records of the minimum-events rule that s3 stores.
       # Every level passes.
-      hsub_Z_pp = hsub,
-      hsub_Z_itt = hsub
+      sgrule_Z_pp = hsub,
+      sgrule_Z_itt = hsub
     )
   )
   plan

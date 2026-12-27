@@ -409,6 +409,6 @@ test_that("a plan stamped with the 27.2.0 schema is refused", {
   qs2::qs_save(spr_stamp(plan, 5L), path)
   expect_error(
     swereg::qs2_read(path),
-    "TTEPlan at schema version 5, and this swereg requires version 6"
+    "TTEPlan at schema version 5, and this swereg requires version 7"
   )
 })

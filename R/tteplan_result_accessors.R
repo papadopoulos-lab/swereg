@@ -66,28 +66,28 @@
     estimand = "pp",
     weights = "truncated",
     rates = "rates_pp_trunc",
-    irr = "irr_pp_trunc",
+    irr = .IRR_SLOTS$pp[["truncated"]],
     rd = "rd_pp_trunc"
   ),
   list(
     estimand = "pp",
     weights = "untruncated",
     rates = "rates_pp",
-    irr = "irr_pp",
+    irr = .IRR_SLOTS$pp[["untruncated"]],
     rd = "rd_pp"
   ),
   list(
     estimand = "itt",
     weights = "truncated",
     rates = "rates_itt",
-    irr = "irr_itt",
+    irr = .IRR_SLOTS$itt[["truncated"]],
     rd = "rd_itt"
   ),
   list(
     estimand = "itt",
     weights = "untruncated",
     rates = "rates_itt_untrunc",
-    irr = "irr_itt_untrunc",
+    irr = .IRR_SLOTS$itt[["untruncated"]],
     rd = "rd_itt_untrunc"
   )
 )
@@ -190,13 +190,7 @@
     n_trials_deviated_time_zero_cmp = "numeric",
     persons_event_int = "numeric",
     persons_event_cmp = "numeric",
-    irr = "numeric",
-    irr_lo = "numeric",
-    irr_hi = "numeric",
-    irr_pvalue = "numeric",
-    irr_estimable = "logical",
-    irr_stored = "logical",
-    irr_interval_stored = "logical",
+    .IRR_ESTIMATE_COLS,
     rd_stored = "logical",
     rd = "numeric",
     rd_lo = "numeric",
@@ -277,15 +271,7 @@
     weights = "character",
     subgroup_var = "character",
     subgroup_level = "character",
-    strata_stored = "logical",
-    irr = "numeric",
-    irr_lo = "numeric",
-    irr_hi = "numeric",
-    irr_pvalue = "numeric",
-    em_pvalue = "numeric",
-    ratio_of_irrs = "numeric",
-    ratio_lo = "numeric",
-    ratio_hi = "numeric",
+    .IRR_SUBGROUP_COLS,
     horizon_status = "character",
     measure = "character",
     persons_int = "numeric",
@@ -656,22 +642,23 @@
     }
     return(.acc_row(
       .ACC_SCHEMA$estimates,
-      list(
-        ett_id = as.character(ett_id),
-        enrollment_id = labels$enrollment_id,
-        enrollment_name = labels$enrollment_name,
-        outcome_var = labels$outcome_var,
-        outcome_name = labels$outcome_name,
-        outcome_role = labels$outcome_role,
-        follow_up = labels$follow_up,
-        age_group = labels$age_group,
-        intervention_name = labels$intervention_name,
-        comparator_name = labels$comparator_name,
-        n_events = n_events,
-        rates_stored = FALSE,
-        irr_stored = FALSE,
-        irr_interval_stored = FALSE,
-        rd_stored = FALSE
+      c(
+        list(
+          ett_id = as.character(ett_id),
+          enrollment_id = labels$enrollment_id,
+          enrollment_name = labels$enrollment_name,
+          outcome_var = labels$outcome_var,
+          outcome_name = labels$outcome_name,
+          outcome_role = labels$outcome_role,
+          follow_up = labels$follow_up,
+          age_group = labels$age_group,
+          intervention_name = labels$intervention_name,
+          comparator_name = labels$comparator_name,
+          n_events = n_events,
+          rates_stored = FALSE,
+          rd_stored = FALSE
+        ),
+        .irr_absent_fields()
       )
     ))
   }
@@ -703,12 +690,12 @@
   # share it, because the decision of the estimand covers both.
   horizon <- .acc_slot(res, paste0("horizon_", combo$estimand))
   rates_value <- .acc_slot(res, combo$rates)
-  irr_value <- .acc_slot(res, combo$irr)
   rd_row <- .acc_slot(res, combo$rd)
   # No slot, no row. A row of identifiers with nothing measured under them
   # reports a combination nobody computed, and the reader cannot tell it from
   # one that failed.
-  if (is.null(rates_value) && is.null(irr_value) && is.null(rd_row)) {
+  has_irr <- isTRUE(.irr_is_stored(res, combo))
+  if (is.null(rates_value) && !has_irr && is.null(rd_row)) {
     return(NULL)
   }
   rates <- .acc_rates_arms(rates_value)
@@ -746,14 +733,7 @@
       "n_persons_with_event_intervention"
     ),
     persons_event_cmp = .acc_num1(rd_row, "n_persons_with_event_comparator"),
-    irr = .acc_num1(irr_value, "IRR"),
-    irr_lo = .acc_num1(irr_value, "IRR_lower"),
-    irr_hi = .acc_num1(irr_value, "IRR_upper"),
-    irr_pvalue = .acc_num1(irr_value, "IRR_pvalue"),
-    irr_estimable = .acc_lgl1(irr_value, "irr_estimable"),
-    irr_stored = !is.null(irr_value),
-    irr_interval_stored = !is.null(irr_value) &&
-      all(c("IRR_lower", "IRR_upper") %in% names(irr_value)),
+    .irr_estimate_fields(res, combo),
     rd_stored = data.table::is.data.table(rd_row) && nrow(rd_row) > 0L,
     rd = .acc_num1(rd_row, "rd"),
     rd_lo = .acc_num1(rd_row, "rd_lo"),
@@ -1268,7 +1248,7 @@
 #'
 #' The writers and the subgroup accessor call it. It checks each ETT of
 #' `plan$ett` with a stored result and a non-empty `subgroup_vars`. That result
-#' MUST hold the slot `hsub_<variable>_<estimand>` of each subgroup variable
+#' MUST hold the slot `sgrule_<variable>_<estimand>` of each subgroup variable
 #' and each estimand. A result that s3 stored before it judged each level
 #' holds none.
 #' A feasibility-horizon ETT is not checked, because it reports no subgroup
@@ -1395,7 +1375,7 @@
 #' A feasibility-horizon ETT gets no row.
 #'
 #' `horizon_status` is the status of the minimum-events rule. A level row
-#' carries the `status` of its own record in `hsub_<variable>_<estimand>`.
+#' carries the `status` of its own record in `sgrule_<variable>_<estimand>`.
 #' The `"all"` row carries the status of the interaction test, from
 #' `.tte_horizon_subgroup_status()`. The accessor stops first, through
 #' `.tte_assert_subgroup_records_present()`, when a stored result holds no
@@ -1411,18 +1391,9 @@
   if (is.null(ett_ids) || length(ett_ids) == 0L) {
     return(.acc_empty(.ACC_SCHEMA$subgroups))
   }
-  rows <- list()
-  for (id in ett_ids) {
-    res <- plan$results_ett[[id]]
-    for (key in .acc_subgroup_keys(res)) {
-      out <- .acc_subgroup_key_rows(res, id, key)
-      if (!is.null(out)) {
-        rows[[length(rows) + 1L]] <- out
-      }
-    }
-  }
   # The rate-ratio rows come first. A consumer that takes the first row of a
   # level then reads the rate ratio.
+  rows <- c(list(), .irr_subgroup_rows(plan, ett_ids))
   for (id in ett_ids) {
     rows <- c(rows, .acc_rd_subgroup_rows(plan$results_ett[[id]], id))
   }
@@ -1560,6 +1531,30 @@
 }
 
 
+#' What the rule decided for each level of one subgroup variable of one ETT
+#'
+#' @param plan A TTEPlan.
+#' @param ett_id Character(1), the ETT id.
+#' @param subgroup_var Character(1), the subgroup variable.
+#' @param estimand Character(1), `"pp"` or `"itt"`.
+#' @return A list: `levels`, `withheld`, one logical per level, and
+#'   `test_withheld`, the decision on a test over all levels.
+#' @noRd
+.acc_subgroup_decisions <- function(plan, ett_id, subgroup_var, estimand) {
+  res <- plan$results_ett[[as.character(ett_id)]]
+  recs <- res[[.tte_horizon_subgroup_slot(subgroup_var, estimand)]]
+  status <- .tte_horizon_subgroup_status(
+    .acc_slot(res, paste0("horizon_", estimand)),
+    recs
+  )
+  return(list(
+    levels = names(recs) %||% character(0),
+    withheld = unname(vapply(recs, .tte_horizon_level_withheld, logical(1))),
+    test_withheld = .tte_horizon_withheld(status)
+  ))
+}
+
+
 #' The horizon records of one estimand of the stored s3 results
 #'
 #' The Minimum events sheets read it. It returns the record of every stored
@@ -1569,7 +1564,7 @@
 #' @param estimand Character(1), `"pp"` or `"itt"`.
 #' @param subgroups Logical(1). When `TRUE`, each record also holds
 #'   `subgroups`, as in `$s3_feasibility()`. It holds the records of the
-#'   `hsub_<variable>_<estimand>` slots, by variable and then by level. Each
+#'   `sgrule_<variable>_<estimand>` slots, by variable and then by level. Each
 #'   one is stripped by `.tte_feasibility_strip()`.
 #' @return A list keyed by ETT id. Each element is the stored horizon record,
 #'   or `NULL` when the result holds none.

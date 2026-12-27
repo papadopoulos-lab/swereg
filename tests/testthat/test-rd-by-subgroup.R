@@ -1694,7 +1694,7 @@ test_that("an analysis that fails the rule withholds every level", {
 })
 
 test_that("an exempt enrollment keeps the estimates of a failing level", {
-  expect_true(sg_plan()$results_ett$ETT5$hsub_sg_pp$c$withheld)
+  expect_true(sg_plan()$results_ett$ETT5$sgrule_sg_pp$c$withheld)
   x <- sg_get("ETT5", "pp", "sg")
   want <- sg_from_file("ETT5", "pp", "sg")
   expect_identical(x$rd, want$rd)
@@ -1777,7 +1777,7 @@ SG_STORED <- c(".tte_rd_sg_withhold", ".acc_rd_subgroup_rows")
 
 test_that("no name of the user masks a local variable of the functions that read a stored table", {
   stored <- sg_plan()$results_ett$ETT1$rdsub_sg_pp
-  recs <- sg_plan()$results_ett$ETT1$hsub_sg_pp
+  recs <- sg_plan()$results_ett$ETT1$sgrule_sg_pp
   read <- function(var, extra = NULL) {
     x <- data.table::copy(stored)
     for (nm in setdiff(names(extra), names(x))) {
@@ -1790,7 +1790,7 @@ test_that("no name of the user masks a local variable of the functions that read
     )
     res <- stats::setNames(
       list(x, recs),
-      paste0(c("rdsub_", "hsub_"), var, "_pp")
+      paste0(c("rdsub_", "sgrule_"), var, "_pp")
     )
     out <- as.list(swereg:::.acc_rd_subgroup_rows(res, "ETT1")[[1]])
     expect_identical(out$subgroup_var, rep(var, 3))
@@ -1899,7 +1899,7 @@ test_that("the name of a level does not change what the rule withholds", {
     status <- stats::setNames("below minimum-events rule: x", names[2])
     x <- swereg:::.tte_rd_sg_withhold(x, status, "below minimum-events rule: y")
     recs <- lapply(1:3, function(k) list(status = paste("record", k)))
-    res <- list(rdsub_sg_pp = x, hsub_sg_pp = stats::setNames(recs, names))
+    res <- list(rdsub_sg_pp = x, sgrule_sg_pp = stats::setNames(recs, names))
     out <- swereg:::.acc_rd_subgroup_rows(res, "ETT1")[[1]]
     stopifnot(identical(out$subgroup_level, names))
     return(as.list(out)[setdiff(names(out), "subgroup_level")])
@@ -1947,7 +1947,7 @@ SG_BY_SLOT <- c(
 test_that("the name of the subgroup variable changes nothing that is stored or read", {
   # ETT1 with its per-protocol slots only, under the name `var`.
   stored <- sg_plan()$results_ett$ETT1
-  slots <- c("subgroup_", "emtest_", "rdsub_", "hsub_")
+  slots <- c("subgroup_", "emtest_", "rdsub_", "sgrule_")
   read <- function(var, change) {
     res <- stored[paste0(slots, "sg_pp")]
     names(res) <- paste0(slots, var, "_pp")
@@ -1965,10 +1965,10 @@ test_that("the name of the subgroup variable changes nothing that is stored or r
     return(swereg:::.tte_horizon_withhold(res, "pp", list(status = status)))
   }
   level <- function(res, var) {
-    recs <- res[[paste0("hsub_", var, "_pp")]]
+    recs <- res[[paste0("sgrule_", var, "_pp")]]
     recs$b$withheld <- TRUE
     recs$b$status <- "below minimum-events rule: level"
-    res[[paste0("hsub_", var, "_pp")]] <- recs
+    res[[paste0("sgrule_", var, "_pp")]] <- recs
     return(swereg:::.tte_horizon_subgroup_withhold(res, var, "pp", recs))
   }
   names <- sg_names_of(SG_BY_SLOT)
@@ -2280,10 +2280,10 @@ sg_results_text <- function(levels = c("men", "women"), var = "rd_sex") {
     res <- plan$results_ett[[id]]
     for (est in c("pp", "itt")) {
       slot <- function(prefix) paste0(prefix, "_rd_sex_", est)
-      if (is.null(res[[slot("hsub")]])) {
+      if (is.null(res[[slot("sgrule")]])) {
         next
       }
-      names(res[[slot("hsub")]]) <- levels
+      names(res[[slot("sgrule")]]) <- levels
       data.table::set(
         res[[slot("subgroup")]],
         j = "level",

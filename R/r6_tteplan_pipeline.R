@@ -985,15 +985,19 @@ TTEPlan$set(
 #' Every targeted result is recomputed on each call (no skip cache). Use
 #' `plan$save()` to persist.
 #'
-#' The method ends with two lines on stdout. The first names every ETT whose
-#' incidence rate ratio is `NA`, which means one arm held no event. The
-#' second names every ETT whose fit raised a warning and still produced an
-#' estimate. An ETT with no event in one arm appears on the first line only,
-#' because its fit returns `NA` and raises a warning. Both counts read the
-#' `irr_*` slots this call stored. The fit runs in a worker subprocess. The
-#' pool keeps that subprocess's output only when the item fails, so a warning
-#' from a successful fit reaches nobody. The driver is the only place a reader
-#' of the job log meets either signal.
+#' The method reports the health of the estimates on stdout. The first line
+#' names every ETT whose incidence rate ratio is `NA`, which means one arm held
+#' no event. The second names every ETT whose fit raised a warning and still
+#' produced an estimate. An ETT with no event in one arm appears on the first
+#' line only, because its fit returns `NA` and raises a warning. Both counts
+#' read the `irr_*` slots this call stored. The fit runs in a worker
+#' subprocess. The pool keeps that subprocess's output only when the item fails,
+#' so a warning from a successful fit reaches nobody. The driver is the only
+#' place a reader of the job log meets either signal.
+#'
+#' The next line names every ETT with a missing risk difference. One more line
+#' names every ETT whose risk difference has no interval, when there is one. An
+#' arm without an event gives no interval.
 #'
 #' @param enrollment_ids Character vector of enrollment IDs to analyze, or
 #'   `NULL` (default) for all.
@@ -1118,7 +1122,8 @@ TTEPlan$set(
       p
     )
     .s3_warn_stale_s2(c(s2_versions, health$s2_versions), s3_version)
-    .s3_report_estimate_health(health)
+    .s3_report_estimate_health(health$ratio)
+    .s3_report_rd_health(health$rd)
     .s3_horizon_report(self$results_ett, ett_todo$ett_id)
 
     return(invisible(self))
@@ -1249,17 +1254,9 @@ TTEPlan$set(
     pp = list(
       path = apath,
       weight = "analysis_weight_pp_trunc",
-      ratio_calls = list(
-        list(
-          method = "irr",
-          weight_col = "analysis_weight_pp_trunc",
-          slot = "irr_pp_trunc"
-        ),
-        list(
-          method = "irr",
-          weight_col = "analysis_weight_pp",
-          slot = "irr_pp"
-        )
+      ratio_calls = c(
+        .irr_s3_call("pp", "truncated", "analysis_weight_pp_trunc"),
+        .irr_s3_call("pp", "untruncated", "analysis_weight_pp")
       ),
       rd_calls = list(
         list(weight_col = "analysis_weight_pp_trunc", slot = "rd_pp_trunc"),
@@ -1269,27 +1266,19 @@ TTEPlan$set(
     itt = list(
       path = itt_apath,
       weight = "ipw_trunc",
-      ratio_calls = list(
-        list(
-          method = "irr",
-          weight_col = "ipw_trunc",
-          slot = "irr_itt"
-        ),
-        list(
+      ratio_calls = c(
+        .irr_s3_call("itt", "truncated", "ipw_trunc"),
+        list(list(
           method = "rates",
           weight_col = "ipw_trunc",
           slot = "rates_itt"
-        ),
-        list(
-          method = "irr",
-          weight_col = "ipw",
-          slot = "irr_itt_untrunc"
-        ),
-        list(
+        )),
+        .irr_s3_call("itt", "untruncated", "ipw"),
+        list(list(
           method = "rates",
           weight_col = "ipw",
           slot = "rates_itt_untrunc"
-        )
+        ))
       ),
       rd_calls = list(
         list(weight_col = "ipw_trunc", slot = "rd_itt"),

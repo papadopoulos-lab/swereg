@@ -69,20 +69,18 @@
 )
 
 # The result slots of each estimand that the rule withholds. The subgroup
-# and interaction-test slots end in `_pp` or `_itt`, and
-# `.tte_horizon_withhold()` finds them by that suffix. Per-protocol has two
+# slots end in `_pp` or `_itt`, and `.tte_horizon_withhold()` finds them by
+# that suffix. `.IRR_SLOTS` holds the rate ratio slots. Per-protocol has two
 # risk differences, one on each weight. The record of the truncated weight
 # withholds both.
 .HORIZON_SLOTS <- list(
   pp = list(
-    irr = c("irr_pp_trunc", "irr_pp"),
     rd = c("rd_pp_trunc", "rd_pp"),
     curve = c("rd_curve_pp_trunc", "rd_curve_pp")
   ),
   # Intention-to-treat has the same two weights, `ipw_trunc` and `ipw`. The
   # stored `horizon_itt` withholds both.
   itt = list(
-    irr = c("irr_itt", "irr_itt_untrunc"),
     rd = c("rd_itt", "rd_itt_untrunc"),
     curve = c("rd_curve_itt", "rd_curve_itt_untrunc")
   )
@@ -604,7 +602,7 @@
 #' @noRd
 .tte_horizon_withhold <- function(res, estimand, record) {
   slots <- .HORIZON_SLOTS[[estimand]]
-  res <- .tte_horizon_map_tables(res, slots$irr, .tte_horizon_withhold_irr)
+  res <- .irr_withhold_estimand(res, estimand)
   res <- .tte_horizon_map_tables(res, slots$rd, function(x) {
     return(.tte_rd_withhold_rows(data.table::copy(x), TRUE, record$status))
   })
@@ -612,17 +610,6 @@
     return(.tte_horizon_withhold_curve(x, record))
   })
   sfx <- paste0("_", estimand, "$")
-  res <- .tte_horizon_map_tables(
-    res,
-    grep(paste0("^subgroup_.+", sfx), names(res), value = TRUE),
-    .tte_horizon_withhold_subgroup
-  )
-  for (s in grep(paste0("^emtest_.+", sfx), names(res), value = TRUE)) {
-    em <- res[[s]]
-    if (is.list(em) && !isTRUE(em$skipped)) {
-      res[[s]] <- .tte_horizon_withhold_emtest(em)
-    }
-  }
   # The risk differences by subgroup: every level, with the status of the ETT.
   return(.tte_horizon_map_tables(
     res,
@@ -856,10 +843,10 @@
 #'
 #' @param subgroup_var Character(1), the subgroup column.
 #' @param estimand Character(1), `"pp"` or `"itt"`.
-#' @return Character(1), `hsub_<subgroup_var>_<estimand>`.
+#' @return Character(1), `sgrule_<subgroup_var>_<estimand>`.
 #' @noRd
 .tte_horizon_subgroup_slot <- function(subgroup_var, estimand) {
-  return(paste0("hsub_", subgroup_var, "_", estimand))
+  return(paste0("sgrule_", subgroup_var, "_", estimand))
 }
 
 
@@ -986,7 +973,7 @@
 #' Give each intention-to-treat level the decision of its per-protocol level
 #'
 #' @param pp,itt The per-level records of one subgroup variable, from the
-#'   `hsub_<var>_pp` and `hsub_<var>_itt` slots.
+#'   `sgrule_<var>_pp` and `sgrule_<var>_itt` slots.
 #' @return `itt`. Each level carries the decision fields of the same
 #'   per-protocol level, through `.tte_horizon_follow_pp()`. A level without
 #'   a per-protocol record is withheld, through
@@ -1074,19 +1061,9 @@
 
 #' Withhold the levels of one subgroup variable that fail the rule
 #'
-#' For each failing level, the function sets the rate ratio, its interval and
-#' its p-value of that level's row to `NA`, and `irr_estimable` to `FALSE`.
-#' The `"all"` row stays: it follows the rule of the whole ETT. When any level
-#' fails, the function also sets the interaction test of the variable to `NA`:
-#' \itemize{
-#'   \item `p_value`, `ratio_of_irrs`, `ratio_lower` and `ratio_upper` of the
-#'     `emtest_*` slot;
-#'   \item `estimate`, `se` and `p` of its `interaction_coefs`;
-#'   \item the `em_pvalue` and `ratio_of_irrs` attributes of the stratified
-#'     table.
-#' }
-#' `.tte_rd_sg_withhold()` withholds the same levels of the `rdsub_*` slot, their
-#' contrasts and the test on the risk-difference scale.
+#' `.tte_rd_sg_withhold()` withholds the failing levels of the `rdsub_*` slot, their
+#' contrasts and the test on the risk-difference scale. `.irr_withhold_levels()`
+#' does the same for the rate ratios.
 #'
 #' @param res One element of `plan$results_ett`.
 #' @param subgroup_var Character(1), the subgroup column.
@@ -1102,16 +1079,7 @@
     return(res)
   }
   fail <- names(recs)[failing]
-  s <- paste0("subgroup_", subgroup_var, "_", estimand)
-  v <- res[[s]]
-  if (data.table::is.data.table(v) && nrow(v) > 0L) {
-    res[[s]] <- .tte_horizon_subgroup_withhold_levels(v, fail)
-  }
-  e <- paste0("emtest_", subgroup_var, "_", estimand)
-  em <- res[[e]]
-  if (is.list(em) && !isTRUE(em$skipped)) {
-    res[[e]] <- .tte_horizon_subgroup_withhold_emtest(em)
-  }
+  res <- .irr_withhold_levels(res, subgroup_var, estimand, fail)
   status <- vapply(
     recs[failing],
     function(rec) return(as.character(rec[["status"]])[1L]),
@@ -1217,7 +1185,7 @@
 #' @return A character vector, one element per variable, in slot order.
 #' @noRd
 .tte_horizon_subgroup_vars <- function(res) {
-  m <- regmatches(names(res), regexec("^hsub_(.+)_(pp|itt)$", names(res)))
+  m <- regmatches(names(res), regexec("^sgrule_(.+)_(pp|itt)$", names(res)))
   m <- Filter(function(x) length(x) == 3L, m)
   return(unique(vapply(m, function(x) x[2L], character(1))))
 }

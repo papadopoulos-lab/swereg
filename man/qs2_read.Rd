@@ -26,8 +26,8 @@ writes no qdata file.
 }
 \section{Stored objects from an older schema}{
 
-The reader refuses a \link{TTEEnrollment} below schema 7 and a \link{TTEPlan} below
-schema 6. The error names the file. It says to rebuild the plan with s0 and
+The reader refuses a \link{TTEEnrollment} below schema 10 and a \link{TTEPlan} below
+schema 7. The error names the file. It says to rebuild the plan with s0 and
 re-run s1, then s2 and s3. The reader does not migrate such an object.
 
 The refusal runs here, before the reader calls \code{check_version()}. A

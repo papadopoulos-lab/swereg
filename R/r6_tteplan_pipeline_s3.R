@@ -357,20 +357,7 @@
   calls <- list()
   for (sv in sg_vars) {
     for (est in est_s3) {
-      calls[[length(calls) + 1L]] <- .s3_call(
-        est$path,
-        "irr_by_subgroup",
-        est$weight,
-        "subgroup",
-        sv
-      )
-      calls[[length(calls) + 1L]] <- .s3_call(
-        est$path,
-        "effect_modification_test",
-        est$weight,
-        "emtest",
-        sv
-      )
+      calls <- c(calls, .irr_s3_subgroup_calls(est, sv))
       calls[[length(calls) + 1L]] <- .s3_call(
         est$path,
         "rd_by_subgroup",
@@ -499,7 +486,8 @@
 #' the item fails, so a warning from a successful fit reaches nobody. An NA
 #' ratio reached the operator only as an empty cell in a sheet opened days
 #' later. In one 30-batch run 1,232 of 1,710 stored ratios were NA and nothing
-#' said so. The Slurm log now names both.
+#' said so. The Slurm log now names both, and the risk differences that are
+#' missing or have no interval.
 #'
 #' @param self The `TTEPlan`. The name is `self`, so the slot lines read as
 #'   they do in `$s3_analyze()`.
@@ -508,8 +496,9 @@
 #' @param s3_version Character(1), the swereg version that runs s3.
 #' @param spec_stamps From `.s3_spec_stamps()`.
 #' @param n_workers,swereg_dev_path,p The pool settings and the progressor.
-#' @return A list: `irr_id`, `irr_na` and `irr_warn`, one element per stored
-#'   ratio row, and `s2_versions`, the s2 version of each worker return.
+#' @return A list of three fields, each with one element per worker return.
+#'   `ratio` comes from `.s3_irr_health()` and `rd` from `.s3_rd_health()`.
+#'   `s2_versions` is the s2 version of the return.
 #' @noRd
 .s3_run_ett_loop <- function(
   self,
@@ -523,9 +512,8 @@
   p
 ) {
   out <- list(
-    irr_id = character(0),
-    irr_na = logical(0),
-    irr_warn = logical(0),
+    ratio = list(),
+    rd = list(),
     s2_versions = character(0)
   )
   if (length(all_items) == 0L) {
@@ -557,10 +545,8 @@
       out$s2_versions,
       all_results[[j]][["swereg_version_s2"]] %||% NA_character_
     )
-    h <- .s3_irr_health(all_results[[j]], eid)
-    out$irr_id <- c(out$irr_id, h$irr_id)
-    out$irr_na <- c(out$irr_na, h$irr_na)
-    out$irr_warn <- c(out$irr_warn, h$irr_warn)
+    out$ratio[[j]] <- .s3_irr_health(all_results[[j]], eid)
+    out$rd[[j]] <- .s3_rd_health(all_results[[j]], eid)
   }
   rm(all_results)
   # The horizon decisions, after every worker return is stored. It stops
@@ -690,15 +676,71 @@
   return(invisible(NULL))
 }
 
+#' The risk-difference health of one worker return
+#'
+#' @param res One worker return of the s3 ETT loop.
+#' @param eid Character(1), the ETT id.
+#' @return A data.frame with one row per `rd_pp*` and `rd_itt*` slot of `res`.
+#'   `id` is the ETT id. `missing` is `TRUE` when the slot holds no risk
+#'   difference. `no_interval` is `TRUE` when it holds one without an interval.
+#' @noRd
+.s3_rd_health <- function(res, eid) {
+  slots <- grep("^rd_(pp|itt)(_trunc|_untrunc)?$", names(res), value = TRUE)
+  rows <- lapply(slots, function(slot) {
+    v <- res[[slot]]
+    stored <- data.table::is.data.table(v) && nrow(v) > 0L
+    missing <- !stored || is.na(v$rd[1L])
+    return(data.frame(
+      id = eid,
+      missing = missing,
+      no_interval = !missing && anyNA(c(v$rd_lo[1L], v$rd_hi[1L]))
+    ))
+  })
+  return(do.call(rbind, rows))
+}
+
+#' Print the risk-difference lines of s3
+#'
+#' @param health A list of the returns of `.s3_rd_health()`.
+#' @return `NULL`, invisibly. It prints nothing when s3 ran no risk difference.
+#' @noRd
+.s3_report_rd_health <- function(health) {
+  health <- do.call(rbind, health)
+  n <- NROW(health)
+  if (n == 0L) {
+    return(invisible(NULL))
+  }
+  line <- function(hit, what) {
+    cat(sprintf(
+      "s3: %d of %d risk differences %s: %s\n",
+      sum(hit),
+      n,
+      what,
+      paste(sort(unique(health$id[hit])), collapse = ", ")
+    ))
+    return(invisible(NULL))
+  }
+  if (any(health$missing)) {
+    line(health$missing, "are missing")
+  } else {
+    cat(sprintf("s3: all %d risk differences are finite.\n", n))
+  }
+  if (any(health$no_interval)) {
+    line(health$no_interval, "have no interval")
+  }
+  return(invisible(NULL))
+}
+
 #' Print the two estimate-health lines of s3
 #'
-#' @param health The return of `.s3_run_ett_loop()`.
+#' @param health A list of the returns of `.s3_irr_health()`.
 #' @return `NULL`, invisibly.
 #' @noRd
 .s3_report_estimate_health <- function(health) {
-  irr_id <- health$irr_id
-  irr_na <- health$irr_na
-  irr_warn <- health$irr_warn
+  pick <- function(nm) return(unlist(lapply(health, function(h) h[[nm]])))
+  irr_id <- pick("irr_id")
+  irr_na <- pick("irr_na")
+  irr_warn <- pick("irr_warn")
   n_irr <- length(irr_id)
   if (any(irr_na)) {
     cat(sprintf(

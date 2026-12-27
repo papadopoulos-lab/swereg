@@ -2989,7 +2989,7 @@ with the change.
 A saved R6 object runs the method bodies it was saved with. A stored
 enrollment or plan with an older schema can therefore fit other time terms
 than 1.8.9 states, with no warning. `qs2_read()` refuses a stored enrollment
-below schema 10 and a stored plan below schema 6. The rows of an enrollment below
+below schema 10 and a stored plan below schema 7. The rows of an enrollment below
 schema 10 hold the confounders of the first week of each interval. Rebuild the plan with s0,
 then run s1, s2 and s3 again.
 
