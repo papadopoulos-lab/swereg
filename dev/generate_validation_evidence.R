@@ -23,7 +23,7 @@
 
 STARTED <- Sys.time()
 library(data.table)
-devtools::load_all(".")
+devtools::load_all(".", helpers = FALSE)
 .libPaths(c(.libPaths(), path.expand("~/.cache/swereg-validation-lib")))
 source("dev/validation_packages.R")
 PACKAGES <- c(
@@ -37,7 +37,11 @@ VERSIONS <- vapply(
   character(1)
 )
 options(swereg.warn_prevalent_user = FALSE)
-for (f in list.files("tests/testthat", "^helper-", full.names = TRUE)) {
+helpers <- c(
+  "tests/testthat/helper-portable.R",
+  list.files("tests/testthat", "^helper-tte", full.names = TRUE)
+)
+for (f in helpers) {
   source(f)
 }
 EVIDENCE_PATH <- "vignettes/tte-validation-evidence.rds"
@@ -67,7 +71,9 @@ ev <- list(
     script_md5 = tools::md5sum(c(
       "dev/generate_validation_evidence.R",
       "dev/validation_packages.R",
-      list.files("tests/testthat", "^helper-tte", full.names = TRUE)
+      "dev/validation_evidence.md",
+      "tests/testthat/test-validation-full.R",
+      helpers
     )),
     packages = VERSIONS
   )

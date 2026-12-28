@@ -954,6 +954,6 @@ test_that("the evidence names its commit, its scripts and its times", {
   expect_true(all(nzchar(c(VP_META$started_utc, VP_META$ended_utc))))
   expect_setequal(
     unlist(strsplit(VP_META$runs$parts, ",")),
-    if (identical(VP_META$runs$parts, "all")) "all" else as.character(0:7)
+    if (identical(VP_META$runs$parts, "all")) "all" else as.character(0:6)
   )
 })
