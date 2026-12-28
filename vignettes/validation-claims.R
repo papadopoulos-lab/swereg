@@ -1,621 +1,679 @@
-# The validation claims of vignette("tte-methodology"): section 3, and the
-# passages of sections 1 and 4 that cite it. Each claim is one named function
-# of the evidence object, readRDS("tte-validation-evidence.rds"), and returns
-# TRUE or FALSE. The vignette sources this file and stops building when a
-# claim is FALSE, through stopifnot(claim("<name>")).
-# tests/testthat/test-vignette-claims.R checks every claim on the shipped
-# evidence, and checks that the vignette names each claim and no other.
-#
-# Base R only, so the file works whether or not data.table is attached.
-
-# The Monte Carlo standard-error multiple of the test tiers
-# (tests/testthat/test-validation-fast.R and test-validation-full.R).
-.vc_k <- 3.5
-
-# The exact limit of an ITT fit without loss weights, minus the exact
-# log-IRR truth, in s3 and s4. The ITT estimand carries no loss weight, so
-# informative loss moves its estimate by this much in any correct
-# implementation. dev/generate_validation_evidence.R computes it with
-# val_itt_design_limit() and writes it to `ev$itt_design_limit`. This
-# function stops when the evidence has no finite value for s3 and s4.
-.vc_itt_design_limit <- function(ev) {
-  lim <- ev$itt_design_limit
-  ok <- is.numeric(lim) &&
-    all(c("s3", "s4") %in% names(lim)) &&
-    all(is.finite(lim[c("s3", "s4")]))
-  if (!ok) {
-    stop(
-      "The validation evidence has no ITT design limit for s3 and s4 ",
-      "(ev$itt_design_limit). Run dev/generate_validation_evidence.R again.",
-      call. = FALSE
-    )
-  }
-  lim[c("s3", "s4")]
-}
-
-# Rows of `ev$validation_summary`, the exact-truth cells. NULL selects all.
-.vc_exact <- function(
-  ev,
-  scenario = NULL,
-  estimand = NULL,
-  weight = NULL,
-  quantity = NULL
+.vc_claim <- function(
+  id,
+  part,
+  h,
+  direction,
+  value,
+  result,
+  old_id = id,
+  unit = "intervals"
 ) {
-  s <- as.data.frame(ev$validation_summary)
-  keep <- rep(TRUE, nrow(s))
-  if (!is.null(scenario)) keep <- keep & s$scenario %in% scenario
-  if (!is.null(estimand)) keep <- keep & s$estimand %in% estimand
-  if (!is.null(weight)) keep <- keep & s$weight %in% weight
-  if (!is.null(quantity)) keep <- keep & s$quantity %in% quantity
-  s[keep, , drop = FALSE]
-}
-
-# One value of `ev$validation_summary`.
-.vc_exact1 <- function(ev, scenario, estimand, weight, quantity, col = "bias") {
-  s <- .vc_exact(ev, scenario, estimand, weight, quantity)
-  stopifnot(nrow(s) == 1L)
-  s[[col]]
-}
-
-# TRUE when `s` has exactly `n` rows and each mean bias is within .vc_k Monte
-# Carlo standard errors of zero.
-.vc_unbiased <- function(s, n) {
-  nrow(s) == n && all(abs(s$bias) <= .vc_k * s$mc_se)
-}
-
-# Mean bias and Monte Carlo standard error of `col` in `ev$triangle_reps`,
-# against the exact log-IRR truth, for one scenario and estimand.
-.vc_tri <- function(ev, scenario, estimand, col) {
-  r <- as.data.frame(ev$triangle_reps)
-  r <- r[r$scenario == scenario & r$estimand == estimand, , drop = FALSE]
-  b <- r[[col]] - r$truth_exact
-  c(n = length(b), bias = mean(b), se = stats::sd(b) / sqrt(length(b)))
-}
-
-# The three fits of the cross-package matrix.
-.vc_tri_fits <- c("sw_est", "sw_est_untrunc", "te_est")
-
-# Per-cell summary of `ev$trunc_grid`: mean bias and Monte Carlo standard
-# error of the truncated swereg fit (t), the untruncated swereg fit (u) and
-# TrialEmulation (te), the spread of each (t_sd, u_sd, te_sd) and the
-# root-mean-squared error of each (t_rmse, u_rmse, te_rmse). One row per
-# cell, named by the cell.
-.vc_grid <- function(ev) {
-  g <- as.data.frame(ev$trunc_grid)
-  cells <- unique(g$cell)
-  out <- do.call(rbind, lapply(cells, function(cl) {
-    x <- g[g$cell == cl, , drop = FALSE]
-    n <- nrow(x)
-    f <- function(b) c(mean(b), stats::sd(b) / sqrt(n), stats::sd(b), sqrt(mean(b^2)))
-    v <- c(f(x$b_sw_trunc), f(x$b_sw_untrunc), f(x$b_te))
-    data.frame(
-      cell = cl,
-      n = n,
-      t = v[1], t_se = v[2], t_sd = v[3], t_rmse = v[4],
-      u = v[5], u_se = v[6], u_sd = v[7], u_rmse = v[8],
-      te = v[9], te_se = v[10], te_sd = v[11], te_rmse = v[12]
-    )
-  }))
-  rownames(out) <- out$cell
-  out
-}
-
-# The per-protocol cells of Figures 4 to 6: s1 to s3 of `ev$triangle_reps`
-# against the exact truth, and the cells of `ev$trunc_grid`. Columns as in
-# .vc_grid().
-.vc_pp_cells <- function(ev) {
-  r <- as.data.frame(ev$triangle_reps)
-  r <- r[r$estimand == "pp", , drop = FALSE]
-  tri <- data.frame(
-    cell = r$scenario,
-    b_sw_trunc = r$sw_est - r$truth_exact,
-    b_sw_untrunc = r$sw_est_untrunc - r$truth_exact,
-    b_te = r$te_est - r$truth_exact
+  d <- data.frame(
+    old_id,
+    id,
+    quantity = "RD",
+    part,
+    horizon = paste(h, unit),
+    direction,
+    result = all(result)
   )
-  g <- as.data.frame(ev$trunc_grid)[, c("cell", "b_sw_trunc", "b_sw_untrunc", "b_te")]
-  .vc_grid(list(trunc_grid = rbind(tri, g)))
+  d$value <- list(as.numeric(value))
+  return(d)
 }
 
-# TRUE when the 95% Monte Carlo interval of mean `m` with standard error `se`
-# holds zero.
-.vc_covers0 <- function(m, se) abs(m) <= stats::qnorm(0.975) * se
+.vc_covers <- function(lo, target, hi) {
+  return(is.finite(lo) & is.finite(hi) & lo <= target & target <= hi)
+}
 
-validation_claims <- list(
-  # 3.3 -- cross-package matrix ----------------------------------------------
+.vc_interval <- function(bias, se) {
+  return(abs(bias) <= stats::qnorm(0.975) * se)
+}
 
-  # "In Table 4, every interval of both packages covers the exact truth."
-  tri_single_covers = function(ev) {
-    t <- as.data.frame(ev$triangle)
-    nrow(t) == 6L &&
-      all(t$sw_lo <= t$truth_exact & t$truth_exact <= t$sw_hi) &&
-      all(t$te_lo <= t$truth_exact & t$truth_exact <= t$te_hi)
-  },
-
-  # "In the s3 ITT cell both estimates are below the truth."
-  tri_single_s3_itt_below = function(ev) {
-    t <- as.data.frame(ev$triangle)
-    t <- t[t$scenario == "s3" & t$estimand == "itt", , drop = FALSE]
-    nrow(t) == 1L && t$sw_est < t$truth_exact && t$te_est < t$truth_exact
-  },
-
-  # "In s1 and s2, every fit is within 3.5 Monte Carlo standard errors of the
-  # exact truth, for both estimands."
-  tri_s1_s2_unbiased = function(ev) {
-    ok <- c()
-    for (s in c("s1", "s2")) {
-      for (e in c("pp", "itt")) {
-        for (f in .vc_tri_fits) {
-          x <- .vc_tri(ev, s, e, f)
-          ok <- c(ok, x[["n"]] == 20 && abs(x[["bias"]]) <= .vc_k * x[["se"]])
-        }
-      }
-    }
-    length(ok) == 12L && all(ok)
-  },
-
-  # "In the s3 per-protocol cell, the untruncated swereg fit and
-  # TrialEmulation are within 3.5 Monte Carlo standard errors of the truth.
-  # The truncated swereg fit is not."
-  tri_s3_pp = function(ev) {
-    t <- .vc_tri(ev, "s3", "pp", "sw_est")
-    u <- .vc_tri(ev, "s3", "pp", "sw_est_untrunc")
-    te <- .vc_tri(ev, "s3", "pp", "te_est")
-    abs(t[["bias"]]) > .vc_k * t[["se"]] &&
-      abs(u[["bias"]]) <= .vc_k * u[["se"]] &&
-      abs(te[["bias"]]) <= .vc_k * te[["se"]]
-  },
-
-  # "In the s3 ITT cell every fit is below the truth, and each of the three
-  # means is within 3.5 Monte Carlo standard errors of the exact limit of an
-  # ITT fit without loss weights."
-  tri_s3_itt_design = function(ev) {
-    ok <- vapply(
-      .vc_tri_fits,
-      function(f) {
-        x <- .vc_tri(ev, "s3", "itt", f)
-        x[["bias"]] < 0 &&
-          abs(x[["bias"]] - .vc_itt_design_limit(ev)[["s3"]]) <= .vc_k * x[["se"]]
+.vc_exact <- function(ev, h) {
+  x <- as.data.frame(ev$validation_summary)
+  x <- x[x$quantity == paste0("rd_h", h), ]
+  x <- x[order(x$scenario, x$estimand, x$weight), ]
+  p <- x[x$estimand == "pp", ]
+  t <- p[p$weight == "truncated", ]
+  u <- p[p$weight == "untruncated", ]
+  s1 <- x$z[x$scenario == "s1"]
+  s2 <- x$z[x$scenario == "s2" & x$estimand == "itt"]
+  shift <- t$mean_estimate - u$mean_estimate
+  cv <- as.data.frame(ev$rd_coverage)
+  cv <- cv[cv$h == h, ]
+  cv <- cv[order(cv$scenario), ]
+  j <- if (h == 20) 1:4 else 1L
+  itt <- x[x$estimand == "itt" & x$scenario %in% c("s3", "s4"), ]
+  uncut <- itt[itt$weight == "untruncated", ]
+  lim <- as.data.frame(ev$itt_design_limit)
+  lim <- lim[lim$h == h, ]
+  delta <- lim$bias[match(uncut$scenario, lim$scenario)]
+  design <- (uncut$bias - delta) / uncut$mc_se
+  out <- rbind(
+    .vc_claim(
+      "exact_s1_unbiased",
+      "0",
+      h,
+      "s1, both estimands and weights within 3.5 SE",
+      s1,
+      length(s1) == 4 && all(abs(s1) <= 3.5)
+    ),
+    .vc_claim(
+      "exact_pp_untruncated_unbiased",
+      "0",
+      h,
+      "s1 to s4 untruncated PP within 3.5 SE",
+      u$z,
+      nrow(u) == 4 && all(abs(u$z) <= 3.5)
+    ),
+    .vc_claim(
+      "exact_itt_s2_unbiased",
+      "0",
+      h,
+      "s2 ITT with both weights within 3.5 SE",
+      s2,
+      length(s2) == 2 && all(abs(s2) <= 3.5)
+    ),
+    .vc_claim(
+      "exact_pp_truncation_shift",
+      "0",
+      h,
+      if (h == 20) {
+        "s1 below 0.0005, s2 to s4 higher with greater absolute bias"
+      } else {
+        "s1 below 0.0005"
       },
-      logical(1)
+      shift[j],
+      abs(shift[1]) < 0.0005 &&
+        (h != 20 || all(shift[-1] > 0 & abs(t$bias[-1]) > abs(u$bias[-1])))
+    ),
+    .vc_claim(
+      "exact_itt_design_bias",
+      "0",
+      h,
+      if (h == 20) {
+        "s3 and s4 ITT means below truth, untruncated within 3.5 SE of limit"
+      } else {
+        "s3 and s4 ITT means above truth, untruncated within 3.5 SE of limit"
+      },
+      c(itt$bias, design),
+      nrow(itt) == 4 &&
+        all(abs(design) <= 3.5) &&
+        all(sign(itt$bias) == if (h == 20) -1 else 1)
+    ),
+    .vc_claim(
+      "rd_coverage_nominal",
+      "0",
+      h,
+      "Untruncated PP coverage in [0.90, 0.99]",
+      cv$coverage,
+      identical(cv$scenario, c("s1", "s2", "s4")) &&
+        all(cv$R == 200 & cv$coverage >= 0.90 & cv$coverage <= 0.99)
     )
-    all(ok)
-  },
-
-  # 3.4 -- stress matrix -----------------------------------------------------
-
-  # "At the event risk of the rare-outcome cell, the per-protocol fit
-  # completes and its interval covers the truth."
-  stress_rare_covers = function(ev) {
-    st <- as.data.frame(ev$stress)
-    x <- st[st$cell == "rare_outcome" & st$estimand == "pp", , drop = FALSE]
-    nrow(x) == 1L && is.finite(x$est) && x$lo <= x$truth && x$truth <= x$hi
-  },
-
-  # "Under a true null the interval covers zero."
-  stress_null_covers = function(ev) {
-    st <- as.data.frame(ev$stress)
-    x <- st[st$cell == "null_effect", , drop = FALSE]
-    nrow(x) == 1L && x$truth == 0 && x$lo <= 0 && 0 <= x$hi
-  },
-
-  # "In the attrition cell the per-protocol interval covers the truth, and the
-  # ITT estimate is displaced and its interval excludes the truth."
-  stress_attrition = function(ev) {
-    st <- as.data.frame(ev$stress)
-    pp <- st[st$cell == "informative_attrition" & st$estimand == "pp", ]
-    itt <- st[st$cell == "informative_attrition" & st$estimand == "itt", ]
-    nrow(pp) == 1L &&
-      nrow(itt) == 1L &&
-      pp$lo <= pp$truth && pp$truth <= pp$hi &&
-      (itt$truth < itt$lo || itt$truth > itt$hi)
-  },
-
-  # "Refitting on identical data reproduced the estimate exactly."
-  stress_determinism = function(ev) {
-    isTRUE(ev$stress_determinism$identical) &&
-      ev$stress_determinism$max_abs_delta == 0
-  },
-
-  # "The pooled IRR lies above the cumulative-rate truth on every seed, and
-  # swereg and TrialEmulation agree with each other more closely than either
-  # agrees with that truth."
-  stress_harmful = function(ev) {
-    sh <- as.data.frame(ev$stress_harmful)
-    nrow(sh) == 3L &&
-      all(sh$sw_est > sh$truth) &&
-      max(abs(sh$sw_est - sh$te_est)) < min(sh$sw_est - sh$truth)
-  },
-
-  # "Each tightening of the truncation percentiles moves the ITT estimate
-  # further toward the null." (Table 9, and 1.8.3)
-  stress_trunc_monotone = function(ev) {
-    tc <- as.data.frame(ev$stress_trunc)
-    nrow(tc) == 3L &&
-      all(tc$truth < 0) &&
-      all(diff(tc$est) > 0) &&
-      all(tc$est > tc$truth)
-  },
-
-  # "Time-updated censoring covariates give a smaller absolute bias than
-  # covariates frozen at baseline, but a bias remains: the interval of the
-  # time-updated fit excludes the truth. The ITT interval covers its truth."
-  # (Table 10, and 1.7)
-  stress_tv = function(ev) {
-    tv <- as.data.frame(ev$stress_tv)
-    up <- tv[1, ]
-    fr <- tv[2, ]
-    itt <- tv[3, ]
-    grepl("time-updated", up$fit) &&
-      grepl("frozen", fr$fit) &&
-      grepl("itt", itt$fit) &&
-      abs(up$est - up$truth) < abs(fr$est - fr$truth) &&
-      (up$truth < up$lo || up$truth > up$hi) &&
-      itt$lo <= itt$truth && itt$truth <= itt$hi
-  },
-
-  # 3.5 -- plan layer --------------------------------------------------------
-
-  # "In B_none, the weighting removes more than 90% of the planted
-  # confounding on the log scale."
-  plan_ipw_removes_confounding = function(ev) {
-    pl <- as.data.frame(ev$plan)
-    b <- pl[pl$cell == "B_none", , drop = FALSE]
-    nrow(b) == 1L &&
-      abs(log(b$ipw_rr) - log(b$truth_pp)) <
-        0.1 * abs(log(b$crude_rr) - log(b$truth_pp))
-  },
-
-  # "In the discontinuation cell the two estimands separate in the direction
-  # of the truths, and the per-protocol interval covers the
-  # sustained-treatment truth of 2.0."
-  plan_disc = function(ev) {
-    pl <- as.data.frame(ev$plan)
-    d <- pl[pl$cell == "DISC", , drop = FALSE]
-    nrow(d) == 1L &&
-      d$truth_pp == 2 &&
-      d$truth_pp > d$truth_itt &&
-      d$pp_irr > d$itt_irr &&
-      d$pp_lo <= d$truth_pp && d$truth_pp <= d$pp_hi
-  },
-
-  # "In both plan-layer Monte Carlo scenarios and for both estimands, the
-  # mean log-scale bias is within 3.5 Monte Carlo standard errors of zero, and
-  # at least 6 of the 8 intervals cover the truth."
-  plan_mc = function(ev) {
-    mc <- as.data.frame(ev$plan_mc)
-    ok <- c()
-    for (sc in c("A", "B")) {
-      x <- mc[mc$scenario == sc, , drop = FALSE]
-      for (e in c("pp", "itt")) {
-        est <- x[[paste0(e, "_irr")]]
-        lo <- x[[paste0(e, "_lo")]]
-        hi <- x[[paste0(e, "_hi")]]
-        b <- log(est) - log(x$truth)
-        se <- stats::sd(log(est)) / sqrt(nrow(x))
-        ok <- c(
-          ok,
-          nrow(x) == 8L &&
-            abs(mean(b)) <= .vc_k * se &&
-            sum(lo <= x$truth & x$truth <= hi) >= 6L
-        )
-      }
-    }
-    length(ok) == 4L && all(ok)
-  },
-
-  # 3.6 -- coverage calibration ---------------------------------------------
-
-  # "The per-protocol interval stays close to nominal in all three scenarios,
-  # and so does the ITT interval in s1 and s2." Close to nominal is the rule
-  # of the full tier: coverage in [0.90, 0.99]. The s3 ITT row is left out:
-  # its claim is the design bias (coverage_itt_s3_design), not coverage.
-  coverage_nominal = function(ev) {
-    cv <- as.data.frame(ev$coverage)
-    x <- cv[!(cv$scenario == "s3" & cv$estimand == "itt"), , drop = FALSE]
-    nrow(cv) == 6L &&
-      nrow(x) == 5L &&
-      all(x$M == 200L) &&
-      all(x$coverage >= 0.90 & x$coverage <= 0.99)
-  },
-
-  # "Each per-protocol mean bias is less than a quarter of the spread of
-  # single estimates."
-  coverage_pp_bias_small = function(ev) {
-    cv <- as.data.frame(ev$coverage)
-    cv <- cv[cv$estimand == "pp", , drop = FALSE]
-    nrow(cv) == 3L && all(abs(cv$mc_mean_bias) < 0.25 * cv$mc_sd)
-  },
-
-  # "The s3 ITT point estimate carries the design bias: it is below the truth
-  # and within 3.5 Monte Carlo standard errors of the exact limit of an ITT
-  # fit without loss weights. That bias is less than a third of the spread of
-  # single estimates."
-  coverage_itt_s3_design = function(ev) {
-    cv <- as.data.frame(ev$coverage)
-    x <- cv[cv$scenario == "s3" & cv$estimand == "itt", , drop = FALSE]
-    se <- x$mc_sd / sqrt(x$n_fit)
-    nrow(x) == 1L &&
-      x$mc_mean_bias < 0 &&
-      abs(x$mc_mean_bias - .vc_itt_design_limit(ev)[["s3"]]) <= .vc_k * se &&
-      abs(x$mc_mean_bias) < x$mc_sd / 3
-  },
-
-  # 3.7 -- marginal versus conditional ---------------------------------------
-
-  # "The swereg - TrialEmulation gaps of Table 4 are smaller in the ITT cells
-  # of s2 and s3 than in the per-protocol cells. In s1 both gaps are below
-  # 0.001."
-  tri_gap_pattern = function(ev) {
-    t <- as.data.frame(ev$triangle)
-    g <- function(sc, e) {
-      x <- t[t$scenario == sc & t$estimand == e, , drop = FALSE]
-      abs(x$sw_est - x$te_est)
-    }
-    max(g("s2", "itt"), g("s3", "itt")) < min(g("s2", "pp"), g("s3", "pp")) &&
-      g("s1", "pp") < 0.001 &&
-      g("s1", "itt") < 0.001
-  },
-
-  # 3.8 -- truncation-tradeoff grid --------------------------------------------
-
-  # "The truncated fit is above the truth in the mild, base and harsh cells,
-  # and its 95% Monte Carlo interval excludes zero in each. Its bias grows
-  # from the mild to the harsh cell." (also 1.8.3)
-  grid_dose_truncated = function(ev) {
-    g <- .vc_grid(ev)[c("mild", "base", "harsh"), ]
-    nrow(g) == 3L &&
-      all(g$t > 0) &&
-      !any(.vc_covers0(g$t, g$t_se)) &&
-      all(diff(g$t) > 0)
-  },
-
-  # "At the harshest setting the untruncated fit degrades: the spread of its
-  # estimates is more than twice that of the truncated fit."
-  grid_harsh_unstable = function(ev) {
-    g <- .vc_grid(ev)["harsh", ]
-    g$u_sd > 2 * g$t_sd
-  },
-
-  # "The 95% Monte Carlo interval of TrialEmulation holds zero in the mild,
-  # base and harsh cells."
-  grid_te_measured = function(ev) {
-    g <- .vc_grid(ev)[c("mild", "base", "harsh"), ]
-    nrow(g) == 3L && all(.vc_covers0(g$te, g$te_se))
-  },
-
-  # "With the selection reversed, only the truncated fit's 95% Monte Carlo
-  # interval holds zero, and the other two fits are below zero. With a
-  # harmful effect, only the untruncated fit's
-  # interval holds zero, and the other two fits are above the truth."
-  # (also the Figure 4 caption)
-  grid_reversed_harmful = function(ev) {
-    g <- .vc_grid(ev)
-    r <- g["reversed", ]
-    h <- g["harmful", ]
-    .vc_covers0(r$t, r$t_se) &&
-      r$u < 0 &&
-      r$te < 0 &&
-      !.vc_covers0(r$u, r$u_se) &&
-      !.vc_covers0(r$te, r$te_se) &&
-      .vc_covers0(h$u, h$u_se) &&
-      !.vc_covers0(h$t, h$t_se) &&
-      !.vc_covers0(h$te, h$te_se) &&
-      h$t > 0 &&
-      h$te > 0
-  },
-
-  # "No fit has the smallest absolute mean bias in every cell." Over the
-  # informative-loss cells of Figure 2 (s3 and the grid cells other than
-  # base) and over the grid of Table 16.
-  grid_no_dominance = function(ev) {
-    p <- .vc_pp_cells(ev)
-    best <- function(cells) {
-      x <- p[cells, c("t", "u", "te")]
-      unique(apply(abs(x), 1, which.min))
-    }
-    fig2 <- c("s3", "mild", "harsh", "reversed", "harmful", "unmeasured_loss", "unmeasured_adherence")
-    t16 <- c("mild", "base", "harsh", "reversed", "harmful", "unmeasured_loss", "unmeasured_adherence")
-    all(c(fig2, t16) %in% rownames(p)) &&
-      length(best(fig2)) > 1L &&
-      length(best(t16)) > 1L
-  },
-
-  # "In both unmeasured-driver cells every fit is below the truth.
-  # TrialEmulation is displaced the most and the truncated swereg fit the
-  # least. The TrialEmulation interval excludes zero in both."
-  grid_unmeasured = function(ev) {
-    g <- .vc_grid(ev)[c("unmeasured_loss", "unmeasured_adherence"), ]
-    nrow(g) == 2L &&
-      all(g$te < g$u & g$u < g$t & g$t < 0) &&
-      !any(.vc_covers0(g$te, g$te_se))
-  },
-
-  # "Truncated and untruncated mean biases differ less in the two
-  # unmeasured-driver cells than in any measured-covariate cell."
-  grid_unmeasured_silent = function(ev) {
-    g <- .vc_grid(ev)
-    d <- abs(g$t - g$u)
-    unm <- g$cell %in% c("unmeasured_loss", "unmeasured_adherence")
-    sum(unm) == 2L && sum(!unm) == 5L && max(d[unm]) < min(d[!unm])
-  },
-
-  # "Every approach in the feedback cell is biased, more than 3.5 Monte Carlo
-  # standard errors from zero, and by more than twice the largest absolute
-  # mean bias of the truncated swereg fit and of TrialEmulation in Table 16.
-  # The time-updated covariate gives the smallest bias of the three." (also
-  # 1.7)
-  feedback_boundary = function(ev) {
-    fb <- as.data.frame(ev$feedback_grid)
-    n <- nrow(fb)
-    b <- sapply(fb[, c("b_sw_updated", "b_sw_frozen", "b_te_baseline")], mean)
-    se <- sapply(fb[, c("b_sw_updated", "b_sw_frozen", "b_te_baseline")], stats::sd) / sqrt(n)
-    g <- .vc_grid(ev)
-    n == 10L &&
-      all(abs(b) > .vc_k * se) &&
-      min(abs(b)) > 2 * max(abs(c(g$t, g$te))) &&
-      which.min(abs(b)) == 1L
-  },
-
-  # "Feedback alone does not rule out weighting." In the simulation of Keogh et
-  # al. (2023, scenario 1), the mean risk difference of swereg, TrialEmulation,
-  # SEQTaRget and TTE is within 3 Monte Carlo standard errors of its truth, with
-  # untruncated weights. With truncated weights swereg is more than 3 standard
-  # errors above the truth.
-  feedback_weights_keogh = function(ev) {
-    x <- as.data.frame(ev$packages$cells)
-    x <- x[
-      x$scenario == "Keogh 2023, scenario 1" & x$quantity == "rd_h5",
-      ,
-      drop = FALSE
-    ]
-    se <- sqrt(x$package_se^2 + x$truth_se^2)
-    within <- abs(x$package_estimate - x$truth) <= 3 * se
-    own <- x$package == "swereg"
-    programs <- c("swereg", "TrialEmulation", "SEQTaRget", "TTE")
-    reps <- as.data.frame(ev$packages$reps)
-    cut <- reps$estimate[
-      reps$scenario == "Keogh 2023, scenario 1" &
-        reps$quantity == "rd_h5" &
-        reps$package == "swereg" &
-        reps$weight == "truncated"
-    ]
-    cut_se <- sqrt(stats::var(cut) / length(cut) + x$truth_se[own]^2)
-    nrow(x) == 4L &&
-      setequal(x$package, programs) &&
-      all(within) &&
-      mean(cut) - x$truth[own] > 3 * cut_se
-  },
-
-  # "Truncation moves the mean bias up in the mild, base, reversed and
-  # harmful-effect cells, and down in the harsh cell, where the untruncated
-  # weights are unstable. In s1 it changes no estimate." (Figure 4)
-  grid_truncation_direction = function(ev) {
-    p <- .vc_pp_cells(ev)
-    r <- as.data.frame(ev$triangle_reps)
-    r <- r[r$scenario == "s1" & r$estimand == "pp", , drop = FALSE]
-    all(p[c("mild", "base", "reversed", "harmful"), "t"] >
-      p[c("mild", "base", "reversed", "harmful"), "u"]) &&
-      p["harsh", "t"] < p["harsh", "u"] &&
-      max(abs(r$sw_est - r$sw_est_untrunc)) < 0.0005
-  },
-
-  # "The truncated fit never has a larger spread than the untruncated fit,
-  # to 0.001, and its largest advantage is in the harsh cell." (Figure 5, and
-  # 1.8.3)
-  pp_spread = function(ev) {
-    p <- .vc_pp_cells(ev)
-    nrow(p) == 10L &&
-      all(p$t_sd <= p$u_sd + 0.001) &&
-      rownames(p)[which.max(p$u_sd / p$t_sd)] == "harsh"
-  },
-
-  # "The truncated fit has the lower root-mean-squared error in most cells.
-  # Its two largest advantages are in the harsh and harmful-effect cells.
-  # The untruncated fit has the lower error in the remaining cells, where it
-  # is less biased. No
-  # estimation route has the lowest error in every cell. The largest error of
-  # the truncated fit is below that of the untruncated fit." (Figure 6, the
-  # recommendation, and 1.8.3)
-  pp_rmse = function(ev) {
-    p <- .vc_pp_cells(ev)
-    tl <- p$t_rmse < p$u_rmse
-    ratio <- p$u_rmse / p$t_rmse
-    top2 <- rownames(p)[order(ratio, decreasing = TRUE)][1:2]
-    ul <- !tl & p$u_rmse < p$t_rmse
-    winners <- unique(apply(p[, c("t_rmse", "u_rmse", "te_rmse")], 1, which.min))
-    nrow(p) == 10L &&
-      sum(tl) + sum(ul) == nrow(p) &&
-      sum(tl) > nrow(p) / 2 &&
-      sum(ul) >= 1L &&
-      setequal(top2, c("harsh", "harmful")) &&
-      all(abs(p$u[ul]) < abs(p$t[ul])) &&
-      length(winners) > 1L &&
-      max(p$t_rmse) < max(p$u_rmse)
-  },
-
-  # 3.9 -- exact truths -------------------------------------------------------
-
-  # "In s1 the hazard ratio is constant, and the stabilised and uncensored
-  # log-IRR truths are equal."
-  exact_s1_truths_equal = function(ev) {
-    vt <- as.data.frame(ev$validation_truth)
-    vt <- vt[vt$quantity == "log_irr" & vt$scenario == "s1", , drop = FALSE]
-    nrow(vt) == 2L && all(abs(vt$truth - vt$truth_uncensored) < 1e-8)
-  },
-
-  # "In s1, every estimate is within 3.5 Monte Carlo standard errors of the
-  # exact truth: both estimands, both weights, the log-IRR and the risk
-  # difference at every horizon."
-  exact_s1_unbiased = function(ev) {
-    .vc_unbiased(.vc_exact(ev, "s1"), 16L)
-  },
-
-  # "With untruncated weights, the per-protocol estimates are within 3.5 Monte
-  # Carlo standard errors of the exact truth in all four scenarios."
-  exact_pp_untruncated_unbiased = function(ev) {
-    .vc_unbiased(
-      .vc_exact(ev, c("s1", "s2", "s3", "s4"), "pp", "untruncated"),
-      16L
+  )
+  if (h == 20) {
+    out <- rbind(
+      out,
+      .vc_claim(
+        "exact_pp_truncated_biased_s3_s4",
+        "0",
+        h,
+        "s3 and s4 truncated PP above 3.5 SE",
+        t$z[3:4],
+        t$z[3:4] > 3.5
+      )
     )
-  },
-
-  # "The ITT estimates in s2 are within 3.5 Monte Carlo standard errors of the
-  # exact truth with both weights."
-  exact_itt_s2_unbiased = function(ev) {
-    .vc_unbiased(.vc_exact(ev, "s2", "itt"), 8L)
-  },
-
-  # "Truncation moves the per-protocol risk difference at h = 20 up, away
-  # from the truth, in s2, s3 and s4. In s1 it moves no estimate by more than
-  # 0.0005."
-  exact_pp_truncation_shift = function(ev) {
-    tb <- vapply(
-      c("s2", "s3", "s4"),
-      function(s) .vc_exact1(ev, s, "pp", "truncated", "rd_h20"),
-      numeric(1)
-    )
-    ub <- vapply(
-      c("s2", "s3", "s4"),
-      function(s) .vc_exact1(ev, s, "pp", "untruncated", "rd_h20"),
-      numeric(1)
-    )
-    d <- tb - ub
-    t1 <- .vc_exact(ev, "s1", "pp", "truncated")
-    u1 <- .vc_exact(ev, "s1", "pp", "untruncated")
-    u1 <- u1[match(t1$quantity, u1$quantity), , drop = FALSE]
-    all(d > 0) &&
-      all(abs(tb) > abs(ub)) &&
-      nrow(t1) == 4L &&
-      all(abs(t1$mean_estimate - u1$mean_estimate) < 0.0005)
-  },
-
-  # "With truncated weights, the per-protocol risk difference at h = 20 is
-  # more than 3.5 Monte Carlo standard errors above the truth in s3 and s4."
-  exact_pp_truncated_biased_s3_s4 = function(ev) {
-    s <- .vc_exact(ev, c("s3", "s4"), "pp", "truncated", "rd_h20")
-    nrow(s) == 2L && all(s$z > .vc_k)
-  },
-
-  # "The ITT log-IRR in s3 and s4 is below the truth with both weights. With
-  # untruncated weights it is within 3.5 Monte Carlo standard errors of the
-  # exact limit of an ITT fit without loss weights."
-  exact_itt_design_bias = function(ev) {
-    s <- .vc_exact(ev, c("s3", "s4"), "itt", NULL, "log_irr")
-    u <- s[s$weight == "untruncated", , drop = FALSE]
-    lim <- .vc_itt_design_limit(ev)[u$scenario]
-    nrow(s) == 4L &&
-      all(s$bias < 0) &&
-      all(abs(u$bias - lim) <= .vc_k * u$mc_se)
-  },
-
-  # "The 95% bootstrap interval of the per-protocol risk difference covers the
-  # exact truth in 90% to 99% of 200 replicates at every horizon, in s1, s2
-  # and s4."
-  rd_coverage_nominal = function(ev) {
-    cv <- as.data.frame(ev$rd_coverage)
-    nrow(cv) == 9L &&
-      setequal(cv$scenario, c("s1", "s2", "s4")) &&
-      all(cv$R == 200L) &&
-      all(cv$coverage >= 0.90 & cv$coverage <= 0.99)
   }
-)
+  return(out)
+}
+
+.vc_plan <- function(ev) {
+  x <- as.data.frame(ev$plan)
+  b <- x[x$cell == "B_none", ]
+  d <- x[x$cell == "DISC", ]
+  err <- abs(b$itt_rd - b$truth_itt) / abs(b$crude_rd - b$truth_itt)
+  draws <- split(as.data.frame(ev$plan_mc), ev$plan_mc$scenario)
+  mc <- do.call(
+    rbind,
+    lapply(draws, function(r) {
+      stopifnot(nrow(r) == 8)
+      error <- cbind(r$pp_rd, r$itt_rd) - r$truth
+      covered <- .vc_covers(
+        cbind(r$pp_lo, r$itt_lo),
+        r$truth,
+        cbind(r$pp_hi, r$itt_hi)
+      )
+      return(cbind(
+        z = colMeans(error) / (apply(error, 2, stats::sd) / sqrt(8)),
+        n = colSums(covered)
+      ))
+    })
+  )
+  missed <- vapply(
+    draws,
+    function(r) {
+      pp <- r$seed[!.vc_covers(r$pp_lo, r$truth, r$pp_hi)]
+      itt <- r$seed[!.vc_covers(r$itt_lo, r$truth, r$itt_hi)]
+      return(identical(pp, 5004L) && identical(itt, 5004L))
+    },
+    logical(1)
+  )
+  return(rbind(
+    .vc_claim(
+      "plan_ipw_error",
+      "3",
+      52,
+      "B without loss, weighted ITT error below 10% of crude error",
+      err,
+      nrow(b) == 1 && err < 0.1,
+      old_id = "plan_ipw_removes_confounding",
+      unit = "weeks"
+    ),
+    .vc_claim(
+      "plan_disc",
+      "3",
+      52,
+      "Discontinuation, PP exceeds ITT and covers its target",
+      c(d$pp_rd - d$itt_rd, d$truth_pp - d$truth_itt, d$pp_lo, d$pp_hi),
+      nrow(d) == 1 &&
+        d$truth_pp > d$truth_itt &&
+        d$pp_rd - d$itt_rd > 0.03 &&
+        .vc_covers(d$pp_lo, d$truth_pp, d$pp_hi) &&
+        !.vc_covers(d$itt_lo, d$truth_itt, d$itt_hi),
+      unit = "weeks"
+    ),
+    .vc_claim(
+      "plan_mc",
+      "3",
+      52,
+      "A and B within 3.5 SE and at least six of eight intervals cover",
+      mc,
+      nrow(mc) == 4 &&
+        all(missed) &&
+        all(abs(mc[, "z"]) <= 3.5 & mc[, "n"] >= 6),
+      unit = "weeks"
+    )
+  ))
+}
+
+.vc_coverage <- function(ev, h) {
+  x <- as.data.frame(ev$coverage)
+  x <- x[x$h == h, ]
+  x <- x[order(x$scenario, x$estimand), ]
+  pp <- x[x$estimand == "pp", ]
+  ratio <- pp$mc_mean_bias / pp$mc_sd
+  s3 <- x$scenario == "s3" & x$estimand == "itt"
+  other <- x$coverage[!s3]
+  i <- x[s3, ]
+  lim <- as.data.frame(ev$itt_design_limit)
+  delta <- lim$bias[lim$scenario == "s3" & lim$h == h]
+  z <- (i$mc_mean_bias - delta) / (i$mc_sd / sqrt(i$n_fit))
+  return(rbind(
+    .vc_claim(
+      "coverage_nominal",
+      "4",
+      h,
+      "PP and s1 to s2 ITT coverage in [0.90, 0.99]",
+      other,
+      length(other) == 5 &&
+        all(x$M == 200) &&
+        all(other >= 0.90 & other <= 0.99)
+    ),
+    .vc_claim(
+      "coverage_pp_bias_sd",
+      "4",
+      h,
+      if (h == 5) "All PP below 0.25 SD" else "Only s3 PP exceeds 0.25 SD",
+      ratio,
+      identical(abs(ratio) < 0.25, c(TRUE, TRUE, h == 5)) &&
+        (h == 5 || ratio[3] > 0.25),
+      old_id = "coverage_pp_bias_small"
+    ),
+    .vc_claim(
+      "coverage_itt_s3_design",
+      "4+0",
+      h,
+      "s3 ITT above truth, below one third SD and within 3.5 SE of limit",
+      c(i$mc_mean_bias, i$mc_sd, z),
+      nrow(i) == 1 &&
+        i$mc_mean_bias > 0 &&
+        i$mc_mean_bias < i$mc_sd / 3 &&
+        abs(z) <= 3.5
+    )
+  ))
+}
+
+.vc_keogh <- function(ev) {
+  x <- as.data.frame(ev$packages$cells)
+  x <- x[x$scenario == "Keogh 2023, scenario 1" & x$quantity == "rd_h5", ]
+  stopifnot(nrow(x) == 4)
+  x <- x[match(c("swereg", "TrialEmulation", "SEQTaRget", "TTE"), x$package), ]
+  z <- (x$package_estimate - x$truth) / sqrt(x$package_se^2 + x$truth_se^2)
+  r <- as.data.frame(ev$packages$reps)
+  a <- r$estimate[
+    r$scenario == "Keogh 2023, scenario 1" &
+      r$quantity == "rd_h5" &
+      r$package == "swereg" &
+      r$weight == "truncated"
+  ]
+  cut <- (mean(a) - x$truth[1]) /
+    sqrt(stats::var(a) / length(a) + x$truth_se[1]^2)
+  return(.vc_claim(
+    "feedback_weights_keogh",
+    "6",
+    5,
+    "All four untruncated fits within 3 SE, truncated swereg above 3 SE",
+    c(z, cut),
+    length(a) == 1000 && all(x$R == 1000) && all(abs(z) <= 3) && cut > 3,
+    unit = "visits"
+  ))
+}
+.vc_triangle <- function(ev, h) {
+  a <- as.data.frame(ev$triangle)
+  a <- a[a$h == h, ]
+  a <- a[order(a$scenario, a$estimand == "itt"), ]
+  sw <- .vc_covers(a$sw_lo, a$truth, a$sw_hi)
+  te <- .vc_covers(a$te_lo, a$truth, a$te_hi)
+  gap <- abs(a$sw_est - a$te_est)
+  errors <- c(a$sw_est[6], a$te_est[6]) - a$truth[6]
+  r <- as.data.frame(ev$triangle_reps)
+  r <- r[r$h == h, ]
+  group <- paste(r$scenario, r$estimand)
+  stopifnot(length(unique(group)) == 6, all(table(group) == 20))
+  e <- as.matrix(r[c("sw_est", "sw_est_untrunc", "te_est")]) - r$truth
+  b <- rowsum(e, group) / 20
+  se <- sqrt(rowsum((e - b[group, ])^2, group) / (19 * 20))
+  z <- b / se
+  first <- z[c("s1 itt", "s1 pp", "s2 itt", "s2 pp"), ]
+  pp <- z["s3 pp", ]
+  itt <- b["s3 itt", ]
+  lim <- as.data.frame(ev$itt_design_limit)
+  delta <- lim$bias[lim$scenario == "s3" & lim$h == h]
+  design <- (itt - delta) / se["s3 itt", ]
+  return(rbind(
+    .vc_claim(
+      "tri_single_covers",
+      "1",
+      h,
+      if (h == 20) "Only swereg PP in s3 misses" else "All intervals cover",
+      c(sw, te),
+      identical(sw, c(rep(TRUE, 4), h != 20, TRUE)) && all(te)
+    ),
+    .vc_claim(
+      "tri_single_s3_itt_sign",
+      "1",
+      h,
+      switch(
+        as.character(h),
+        "5" = "Both above",
+        "10" = "Both below",
+        "20" = "Only swereg above"
+      ),
+      errors,
+      all(sign(errors) == c(if (h == 10) -1 else 1, if (h == 5) 1 else -1)),
+      old_id = "tri_single_s3_itt_below"
+    ),
+    .vc_claim(
+      "tri_gap_pattern",
+      "1",
+      h,
+      if (h == 20) {
+        "Both s1 gaps below 0.001, largest ITT exceeds smallest PP in s2 and s3"
+      } else {
+        "Largest s1 gap exceeds 0.001, largest ITT exceeds smallest PP in s2 and s3"
+      },
+      gap,
+      max(gap[c(4, 6)]) > min(gap[c(3, 5)]) &&
+        (if (h == 20) max(gap[1:2]) < 0.001 else max(gap[1:2]) > 0.001)
+    ),
+    .vc_claim(
+      "tri_s1_s2_bias",
+      "1",
+      h,
+      if (h == 20) {
+        "Only truncated s2 PP exceeds 3.5 SE"
+      } else {
+        "All within 3.5 SE"
+      },
+      first,
+      all(abs(first[-4]) <= 3.5) &&
+        (if (h == 20) first[4] > 3.5 else abs(first[4]) <= 3.5),
+      old_id = "tri_s1_s2_unbiased"
+    ),
+    .vc_claim(
+      "tri_s3_pp",
+      "1",
+      h,
+      if (h == 5) "All within 3.5 SE" else "Only truncated PP exceeds 3.5 SE",
+      pp,
+      all(abs(pp[-1]) <= 3.5) &&
+        (if (h == 5) abs(pp[1]) <= 3.5 else pp[1] > 3.5)
+    ),
+    .vc_claim(
+      "tri_s3_itt_design",
+      "1+0",
+      h,
+      "Both swereg means above truth, all within 3.5 SE of the limit",
+      c(itt, design),
+      all(itt[1:2] > 0) &&
+        (if (h == 5) itt[3] > 0 else itt[3] < 0) &&
+        all(abs(design) <= 3.5)
+    )
+  ))
+}
+
+.vc_stress <- function(ev) {
+  s <- as.data.frame(ev$stress)
+  s <- s[s$h == 20, ]
+  rare <- s[s$cell == "rare_outcome", ]
+  null <- s[s$cell == "null_effect", ]
+  loss <- s[s$cell == "informative_attrition", ]
+  same <- ev$stress_determinism
+  x <- ev$stress_harmful
+  err <- x$sw_est - x$truth
+  gap <- x$sw_est - x$te_est
+  trunc <- ev$stress_trunc
+  return(rbind(
+    .vc_claim(
+      "stress_rare_covers",
+      "2",
+      20,
+      "Both cover, absolute errors below 0.005",
+      c(rare$est - rare$truth, rare$lo, rare$hi),
+      nrow(rare) == 2 &&
+        all(
+          abs(rare$est - rare$truth) < 0.005 &
+            .vc_covers(rare$lo, rare$truth, rare$hi)
+        )
+    ),
+    .vc_claim(
+      "stress_null_covers",
+      "2",
+      20,
+      "ITT covers zero, absolute error below 0.03",
+      c(null$truth, null$est, null$lo, null$hi),
+      nrow(null) == 1 &&
+        abs(null$truth) <= 1e-12 &&
+        .vc_covers(null$lo, 0, null$hi) &&
+        abs(null$est - null$truth) < 0.03
+    ),
+    .vc_claim(
+      "stress_attrition",
+      "2",
+      20,
+      "Both intervals cover, ITT estimate above target",
+      c(loss$est - loss$truth, loss$lo, loss$hi),
+      nrow(loss) == 2 &&
+        all(.vc_covers(loss$lo, loss$truth, loss$hi)) &&
+        abs(loss$est[1] - loss$truth[1]) < 0.04 &&
+        loss$est[2] > loss$truth[2]
+    ),
+    .vc_claim(
+      "stress_determinism",
+      "2",
+      20,
+      "Repeated PP fits agree exactly",
+      c(same$identical, same$max_abs_delta),
+      same$identical && same$max_abs_delta == 0
+    ),
+    .vc_claim(
+      "stress_harmful",
+      "2",
+      20,
+      "Positive ITT errors, absolute bias and gap below 0.02",
+      c(err, gap),
+      length(err) == 3 &&
+        all(err > 0) &&
+        max(abs(gap)) < min(err) &&
+        abs(mean(err)) < 0.02 &&
+        max(abs(gap)) < 0.02
+    ),
+    .vc_claim(
+      "stress_trunc_monotone",
+      "2",
+      20,
+      "Larger ITT errors toward zero at tighter percentiles",
+      c(trunc$est - trunc$truth, trunc$wmax_raw),
+      identical(
+        trunc$trunc_percentiles,
+        c("0.5 / 99.5", "1.0 / 99.0", "5.0 / 95.0")
+      ) &&
+        all(trunc$wmax_raw > 100 & trunc$est < 0 & trunc$est > trunc$truth) &&
+        all(diff(trunc$est) > 0)
+    )
+  ))
+}
+
+.vc_tv <- function(ev, h) {
+  x <- as.data.frame(ev$stress_tv)
+  x <- x[x$h == h, ]
+  x <- x[
+    match(
+      c("pp updated", "pp frozen", "itt updated"),
+      paste(x$estimand, x$confounder)
+    ),
+  ]
+  err <- x$est - x$truth
+  covered <- .vc_covers(x$lo, x$truth, x$hi)
+  return(.vc_claim(
+    "stress_tv",
+    "2",
+    h,
+    if (h == 5) {
+      "All cover, frozen PP closer"
+    } else {
+      "All cover, updated PP closer"
+    },
+    c(err, x$truth_se, covered),
+    all(covered) &&
+      (if (h == 5) abs(err[2]) < abs(err[1]) else abs(err[1]) < abs(err[2])) &&
+      (h != 20 ||
+        (abs(err[1]) + 6 * x$truth_se[1] < abs(err[2]) &&
+          abs(err[3]) + 3 * x$truth_se[3] < 0.02))
+  ))
+}
+
+# The order in each matrix is truncated swereg, untruncated swereg and
+# TrialEmulation. Keep the two horizons separate throughout.
+.vc_grid <- function(ev, h) {
+  g <- as.data.frame(ev$trunc_grid)
+  g <- g[g$h == h, ]
+  tri <- as.data.frame(ev$triangle_reps)
+  tri <- tri[tri$h == h & tri$estimand == "pp", ]
+  cells <- c(
+    "s1",
+    "s2",
+    "s3",
+    "mild",
+    "base",
+    "harsh",
+    "reversed",
+    "harmful",
+    "unmeasured_loss",
+    "unmeasured_adherence"
+  )
+  errors <- rbind(
+    as.matrix(tri[c("sw_est", "sw_est_untrunc", "te_est")]) - tri$truth,
+    as.matrix(g[c("b_sw_trunc", "b_sw_untrunc", "b_te")])
+  )
+  group <- factor(c(tri$scenario, g$cell), levels = cells)
+  n <- as.numeric(table(group))
+  stopifnot(identical(n, c(rep(20, 3), rep(10, 7))))
+  b <- rowsum(errors, group) / n
+  rmse <- sqrt(rowsum(errors^2, group) / n)
+  spread <- sqrt(rowsum((errors - b[group, ])^2, group) / (n - 1))
+  se <- spread / sqrt(n)
+  dose <- c("mild", "base", "harsh")
+  rev_harm <- c("reversed", "harmful")
+  unmeasured <- c("unmeasured_loss", "unmeasured_adherence")
+  d <- b[c(dose, rev_harm), 1] - b[c(dose, rev_harm), 2]
+  largest <- max(abs(
+    tri$sw_est[tri$scenario == "s1"] - tri$sw_est_untrunc[tri$scenario == "s1"]
+  ))
+  winners <- apply(abs(b[3:10, ]), 1, which.min)
+  best <- apply(rmse, 1, which.min)
+  cuts <- rmse[, 1] < rmse[, 2]
+  other <- rmse[, 1] > rmse[, 2]
+  ratio <- rmse[, 2] / rmse[, 1]
+  top <- names(sort(ratio, decreasing = TRUE))[1:2]
+  rv <- b[rev_harm, ]
+  rv_se <- se[rev_harm, ]
+  um <- b[unmeasured, ]
+  um_se <- se[unmeasured, ]
+  shift <- max(abs(um[, 1] - um[, 2]))
+  fb <- as.data.frame(ev$feedback_summary)
+  fb <- fb[fb$h == h, ]
+  bias <- c(fb$updated, fb$frozen, fb$te_baseline)
+  combined <- c(fb$se_updated, fb$se_frozen, fb$se_te)
+  maximum <- max(abs(b[4:10, c(1, 3)]))
+  inside <- .vc_interval(um, um_se)
+  return(rbind(
+    .vc_claim(
+      "grid_dose_truncated",
+      "2",
+      h,
+      "Positive and increasing, all exclude zero",
+      c(b[dose, 1], se[dose, 1]),
+      all(b[dose, 1] > 0) &&
+        all(diff(b[dose, 1]) > 0) &&
+        !any(.vc_interval(b[dose, 1], se[dose, 1]))
+    ),
+    .vc_claim(
+      "grid_harsh_unstable",
+      "2",
+      h,
+      "Harsh untruncated SD exceeds twice the truncated SD",
+      spread["harsh", 2] / spread["harsh", 1],
+      spread["harsh", 2] > 2 * spread["harsh", 1]
+    ),
+    .vc_claim(
+      "grid_te_measured",
+      "2",
+      h,
+      "Only harsh excludes zero, above",
+      b[dose, 3] / se[dose, 3],
+      all(.vc_interval(b[dose, 3], se[dose, 3]) == c(TRUE, TRUE, FALSE)) &&
+        b["harsh", 3] > 0
+    ),
+    .vc_claim(
+      "grid_unmeasured_shift",
+      "2",
+      h,
+      if (h == 10) {
+        "Largest unmeasured shift exceeds smallest measured"
+      } else {
+        "Unmeasured shifts smaller"
+      },
+      c(shift, min(abs(d))),
+      if (h == 10) shift > min(abs(d)) else shift < min(abs(d)),
+      old_id = "grid_unmeasured_silent"
+    ),
+    .vc_claim(
+      "feedback_boundary",
+      "2",
+      h,
+      if (h == 10) {
+        "All above 3.5 SE, updated PP closest, none above twice the grid maximum"
+      } else {
+        "Only frozen above 3.5 SE, TrialEmulation closest, none above twice the grid maximum"
+      },
+      c(bias, combined, maximum),
+      length(bias) == 3 &&
+        all(bias > 0) &&
+        all((abs(bias) > 3.5 * combined) == c(h == 10, TRUE, h == 10)) &&
+        all(abs(bias) <= 2 * maximum) &&
+        which.min(abs(bias)) == (if (h == 10) 1 else 3)
+    ),
+    .vc_claim(
+      "grid_reversed_harmful",
+      "2",
+      h,
+      "All reversed intervals contain zero, only truncated harm excludes zero",
+      c(rv, rv_se),
+      all(.vc_interval(rv, rv_se) == matrix(c(TRUE, FALSE, rep(TRUE, 4)), 2)) &&
+        all(rv[, 1] > 0) &&
+        all(rv[, 2] < 0) &&
+        all(sign(rv[, 3]) == if (h == 10) c(-1, 1) else c(1, -1))
+    ),
+    .vc_claim(
+      "grid_no_dominance",
+      "1+2",
+      h,
+      "Different absolute bias winners with base or s3",
+      winners,
+      length(unique(winners[-1])) > 1 &&
+        length(unique(winners[names(winners) != "base"])) > 1
+    ),
+    .vc_claim(
+      "grid_unmeasured",
+      "2",
+      h,
+      "Loss biases positive, truncation has smallest absolute bias for adherence",
+      c(um, um_se),
+      all(um[1, ] > 0) &&
+        all(diff(um[1, ]) < 0) &&
+        !any(inside[1, ]) &&
+        all(um[2, 2:3] < 0) &&
+        (if (h == 10) um[2, 1] > 0 else um[2, 1] < 0) &&
+        all(order(abs(um[2, ])) == if (h == 10) c(1, 2, 3) else c(1, 3, 2)) &&
+        all(inside[2, ] == c(TRUE, h == 10, h == 10))
+    ),
+    .vc_claim(
+      "grid_truncation_direction",
+      "1+2",
+      h,
+      "Up except in harsh, below 0.0005 in s1",
+      c(d, largest),
+      all(d[-3] > 0) && d[3] < 0 && largest < 0.0005
+    ),
+    .vc_claim(
+      "pp_spread",
+      "1+2",
+      h,
+      "At most 0.001 excess SD, largest reduction ratio in harsh",
+      spread[, 1:2],
+      all(spread[, 1] <= spread[, 2] + 0.001) &&
+        which.max(spread[, 2] / spread[, 1]) == 6
+    ),
+    .vc_claim(
+      "pp_rmse",
+      "1+2",
+      h,
+      "Lower truncated RMSE in a majority, largest ratios in harsh and harmful",
+      rmse,
+      sum(cuts) > 5 &&
+        any(other) &&
+        all(cuts | other) &&
+        setequal(top, c("harmful", "harsh")) &&
+        all(abs(b[other, 2]) < abs(b[other, 1])) &&
+        length(unique(best)) > 1 &&
+        max(rmse[, 1]) < max(rmse[, 2])
+    )
+  ))
+}
+# Each result says whether the article describes the observations correctly.
+# The direction records exceptions to predictions in dev/validation_evidence.md.
+validation_claims <- function(ev) {
+  h <- c(5, 10, 20)
+  gone <- data.frame(
+    old_id = "exact_s1_truths_equal",
+    id = NA_character_,
+    quantity = NA_character_,
+    part = "0",
+    horizon = NA_character_,
+    direction = "Only the incidence rate ratio had these two truths.",
+    result = NA
+  )
+  gone$value <- list(numeric())
+  return(rbind(
+    gone,
+    do.call(rbind, lapply(h, function(k) return(.vc_exact(ev, k)))),
+    do.call(rbind, lapply(h, function(k) return(.vc_triangle(ev, k)))),
+    do.call(rbind, lapply(h, function(k) return(.vc_tv(ev, k)))),
+    .vc_stress(ev),
+    do.call(rbind, lapply(c(10, 20), function(k) return(.vc_grid(ev, k)))),
+    .vc_plan(ev),
+    do.call(rbind, lapply(h, function(k) return(.vc_coverage(ev, k)))),
+    .vc_keogh(ev)
+  ))
+}
