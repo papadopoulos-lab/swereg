@@ -234,7 +234,9 @@
     paste0(
       "Each estimate is reported with a two-sided ",
       100 * .s3_conf_level(plan$spec),
-      "% confidence interval. No correction is made for multiple comparisons, outcomes or horizons. Rates are given per 10,000 person-years and risk differences per 10,000 persons."
+      "% confidence interval. ",
+      .doc_paragraph("multiplicity"),
+      " Rates are given per 10,000 person-years and risk differences per 10,000 persons."
     ),
     fields[["Inference criteria"]],
     .osf_doc_withheld(plan, run),
@@ -269,19 +271,20 @@
     if (is.null(x)) {
       paste0(
         applied,
-        "No estimates are withheld."
+        .doc_paragraph("none_withheld"),
+        "."
       )
     } else {
       c(
         paste0(
           applied,
-          "The estimates below are withheld. The longest reportable horizon is the longest horizon at which the estimate passes the rule for that comparison and outcome."
+          .doc_paragraph("osf_withheld")
         ),
         .osf_doc_withheld_lines(ctx, x)
       )
     },
     if (length(plan$spec$subgroups) > 0L) {
-      "This refers to the estimates in all persons of a comparison. Estimates in subgroups are not covered."
+      paste(.doc_paragraph("overall"), .doc_paragraph("not_covered"))
     }
   ))
 }

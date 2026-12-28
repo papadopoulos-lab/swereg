@@ -3430,8 +3430,7 @@ test_that("a plan models each decision with the diagnosis of the week before", {
 # ---------------------------------------------------------------------------
 
 cwk_template <- function(file) {
-  path <- system.file("templates", file, package = "swereg")
-  return(paste(readLines(path, encoding = "UTF-8"), collapse = "\n"))
+  return(swereg:::.doc_template(tools::file_path_sans_ext(file))$text)
 }
 
 test_that("the SAP template states the rule and the order within a week", {

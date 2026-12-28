@@ -1219,8 +1219,7 @@ test_that("a stored panel of schema 8 is refused", {
 
 test_that("the SAP and the methods text name the trial index in both models", {
   read <- function(name) {
-    path <- system.file("templates", name, package = "swereg")
-    return(paste(readLines(path, encoding = "UTF-8"), collapse = "\n"))
+    return(swereg:::.doc_template(tools::file_path_sans_ext(name))$text)
   }
   both <- paste(
     "included as the trial index in the treatment model and the",

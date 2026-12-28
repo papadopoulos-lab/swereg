@@ -47,7 +47,7 @@
 #' `any()` reads every week it keeps, so the caller does not sort the rows
 #' first. Initiation in any week of the enrollment period enrolls the person in
 #' that period's trial. Follow-up then starts at time zero.
-#' Time zero is a landmark: the first week after the enrollment period closes.
+#' `r .doc_paragraph("landmark_week")`
 #' The enrollment period therefore carries no immortal time (Caniglia et al.
 #' 2023).
 #'

@@ -16,10 +16,9 @@
 #' @section Discordance and the arm tolerance:
 #'
 #' An assessment is discordant when `design$time_treatment_var` does not hold
-#' the assigned arm of that person-trial. `NA` is discordant in both arms.
+#' the assigned arm of that person-trial. `r .doc_paragraph("missing_discordant")`
 #'
-#' A tolerance is the number of CONSECUTIVE discordant assessments an arm
-#' allows. A concordant assessment resets the run. Each arm reads its own
+#' `r .doc_paragraph("allowed_weeks")` Each arm reads its own
 #' tolerance: `design$intervention_tolerance_weeks` and
 #' `design$comparator_tolerance_weeks`.
 #'
@@ -40,8 +39,7 @@
 #' `.tte_observation_gap_boundary()` places the first absent week, and
 #' `s5_prepare_outcome()` stops follow-up there under both estimands. When a
 #' gap and a deviation give the same boundary, `s5_prepare_outcome()` labels
-#' the stop as loss, because a person who is not observed cannot be seen to
-#' deviate.
+#' the stop as loss, `r .doc_paragraph("loss_tie")`
 #'
 #' @section Runs are read over the observed weeks only:
 #'
@@ -87,7 +85,7 @@
   )
 
   # --- the person-trials ---------------------------------------------------
-  # Time zero of a person-trial is the first week after its enrollment period.
+  # See the time_zero_week paragraph.
   lm_week <- (as.integer(entry_dt[["enrollment_period_id"]]) + 1L) *
     period_width
   arm <- .tte_is_true(entry_dt[["baseline_tx"]])

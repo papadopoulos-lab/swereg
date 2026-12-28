@@ -40,8 +40,8 @@ Every copy of a person holds the same registry history, because each one is writ
 
 The TTE is a sequence of trials, one per enrollment period of `period_width` weeks. In each period:
 
-1. Every eligible person who starts the intervention is enrolled.
-2. Comparators are sampled from the eligible comparators of that period, `comparator_to_intervention_ratio` times the number of interventions, with the spec's `seed`.
+1. `r swereg:::.doc_paragraph("matched_intervention")`
+2. `r swereg:::.doc_paragraph("matched_comparator")`
 
 A comparator who stays eligible can be sampled again in a later period. So one person can be enrolled in several periods. Each enrollment is a **person-trial**, with its own time zero. The analysis clusters on the person: `survey::svydesign(ids = ~id)` puts all the person-trials of one ID in one cluster.
 

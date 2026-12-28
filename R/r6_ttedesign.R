@@ -70,11 +70,7 @@
 #'
 #' @section The interval convention:
 #'
-#' Time zero is a landmark: the first week after the enrollment period closes.
-#' A person enters the trial only if they reach that week under observation
-#' and have no enrollment outcome inside the enrollment period. An outcome
-#' before the enrollment period excludes the person only where an eligibility
-#' criterion says so. Follow-up starts there.
+#' `r .doc_paragraph("landmark")` Follow-up starts there.
 #'
 #' Every interval is `[tstart, tstop)`. The stop is exclusive. The person
 #' leaves the risk set at `tstop`, and the row holds no part of that week.
@@ -277,7 +273,7 @@ TTEDesign <- R6::R6Class(
 
     #' @description Check this object's schema version against the current
     #' class version. It stops when the object carries an older schema.
-    #' @details Time zero is the first week after the enrollment period. A
+    #' @details Time zero is `r .doc_paragraph("time_zero_week")`. A
     #' `tstart == 0` row of a schema-2 object is a row of the enrollment
     #' period. A schema-3 reader takes it for a time-zero row. The check
     #' refuses the object, so that reinterpretation cannot happen in silence.

@@ -205,6 +205,7 @@ Collate:
     'tteplan_operators.R'
     'tteplan_osf_text.R'
     'tteplan_overview_sheets.R'
+    'tteplan_paragraphs.R'
     'tteplan_read_spec.R'
     'tteplan_reporting.R'
     'tteplan_reporting_helpers.R'

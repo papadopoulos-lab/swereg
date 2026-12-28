@@ -183,8 +183,7 @@
 #'   - `selection` : the comparator draw (a sampling step; a comparator the
 #'                   draw did not take is NOT "excluded", and persons are not
 #'                   cleanly removed). The draw is incidence density sampling
-#'                   inside one enrollment period, and it reads no other
-#'                   variable.
+#'                   inside one enrollment period, and it `r .doc_paragraph("draw_variables")`.
 #'   - `itt_analysis`: the intention-to-treat analysis set. The row is
 #'                   present only when its count differs from the row above.
 #'                   The reduction is the trials that enter at or after the
@@ -798,7 +797,10 @@
 
   ana <- flow[kind == "analysis"]
   if (nrow(ana) > 0L) {
-    lines <- c(lines, .consort_dot_analysis(ana[1L], arms, box_width, prev_node))
+    lines <- c(
+      lines,
+      .consort_dot_analysis(ana[1L], arms, box_width, prev_node)
+    )
   }
 
   lines <- c(lines, "}")
@@ -968,7 +970,14 @@
 # point on that edge holds the box, so the box sits between the box above
 # and the box below. Neither side box is part of the red "Excluded" box. The
 # caller continues the graph from `split`.
-.consort_dot_side_box <- function(row, node, split, prev_node, arms, box_width) {
+.consort_dot_side_box <- function(
+  row,
+  node,
+  split,
+  prev_node,
+  arms,
+  box_width
+) {
   counts <- if (
     !is.na(row$change_intervention) && !is.na(row$change_comparator)
   ) {
@@ -1281,7 +1290,7 @@
 #'   * `landmark_event_free` drops a candidate with an outcome in a week of
 #'     its enrollment period. An outcome before the enrollment period drops
 #'     it only through an eligibility criterion, which carries its own label.
-#'     An outcome in the time-zero week is a follow-up event.
+#'     `r .doc_paragraph("time_zero_event")`
 #' The last three steps are counts, not exclusions. Their labels exist so
 #' that `step_label` never repeats a raw step name.
 #'

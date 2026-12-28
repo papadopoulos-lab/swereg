@@ -691,7 +691,7 @@
 #'
 #' Reads the s1a pre files of the driving enrollments. A person holds a
 #' condition in an arm when its column is `FALSE` on any of her tuples in that
-#' arm. The same person can count in both arms. The worker reads no outcome.
+#' arm. `r .doc_paragraph("both_arms")` The worker reads no outcome.
 #'
 #' Dispatched by `$s1_generate_enrollments_and_ipw()` through
 #' `.batch_run_and_write(style = "return")`, one item, one subworker.

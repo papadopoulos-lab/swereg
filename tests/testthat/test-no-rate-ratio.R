@@ -289,7 +289,10 @@ test_that("the templates and generated documents contain no rate ratio", {
     "[.]md$",
     full.names = TRUE
   )
-  expect_setequal(basename(templates), c("sap.md", "methods.md", "results.md"))
+  expect_setequal(
+    basename(templates),
+    c("sap.md", "methods.md", "results.md", "paragraphs.md")
+  )
   text <- unlist(lapply(templates, readLines, warn = FALSE))
   expect_identical(retired_hits(text), character(0))
   for (nm in IRI_DOCUMENTS) {

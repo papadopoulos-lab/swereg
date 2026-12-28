@@ -177,8 +177,7 @@ recruiting week. A condition whose smallest count is below \code{min_n} is
 excluded in every enrollment, and leaves every confounder set. Exclusion is
 per person-trial: s1 drops a person-trial when the condition holds at that
 trial's own recruiting week. Every other candidate stays a confounder. The
-rule is decided from baseline counts in the eligible population, before the
-comparator draw and without follow-up outcomes. \link{TTEPlan} stores the
+rule is decided from baseline counts in the eligible population, before the comparator draw and without follow-up outcomes. \link{TTEPlan} stores the
 decision in its \code{sparse_decision} field.
 }
 

@@ -329,12 +329,11 @@ test_that("the methods article shows the text of the template, and its table has
   shown <- paste(readLines(out, encoding = "UTF-8"), collapse = "\n")
   expect_false(grepl("<!--", shown, fixed = TRUE))
 
+  template <- swereg:::.doc_template("methods")
   template <- paste(
-    readLines(
-      system.file("templates", "methods.md", package = "swereg"),
-      encoding = "UTF-8"
-    ),
-    collapse = "\n"
+    template$text,
+    paste(template$references, collapse = "\n"),
+    sep = "\n\n"
   )
   text <- gsub("(?s)<!--.*?-->", "", template, perl = TRUE)
   blocks <- strsplit(text, "\n{2,}", perl = TRUE)[[1L]]

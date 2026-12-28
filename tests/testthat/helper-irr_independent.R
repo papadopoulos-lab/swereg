@@ -513,6 +513,18 @@ iri_summary_columns <- function(lines, drop) {
 }
 
 
+# In the frozen outputs only, change the one sentence that now uses the
+# OSF definition. Each specified cell or paragraph MUST contain it once.
+iri_landmark <- function(x, where) {
+  old <- "Time zero is a landmark: the first week after the enrollment period closes."
+  new <- "Time zero is a landmark: the first week after the end of the enrollment period."
+  n <- lengths(regmatches(x, gregexpr(old, x, fixed = TRUE)))
+  testthat::expect_identical(which(n > 0L), where)
+  testthat::expect_true(all(n[where] == 1L))
+  x[where] <- sub(old, new, x[where], fixed = TRUE)
+  return(x)
+}
+
 # The old protocol and workbook name the former model and threshold rule.
 iri_protocol <- function(x) {
   x <- sub(
@@ -582,6 +594,7 @@ iri_methods <- function(d, old) {
 iri_printed <- function(p, old) {
   x <- p$print_target_checklist
   if (old) {
+    x <- iri_landmark(x, c(110L, 168L))
     x[155] <- sub(
       "The primary outcome model .*clustered standard errors[.]",
       "",
@@ -655,7 +668,9 @@ iri_retained <- function(x, old) {
     return(as.list(s[.tte_rows])[setdiff(names(s), IRI_SUBGROUP_COLS)])
   }
   protocol <- function(p) {
-    p[["Target trial emulation"]] <- iri_protocol(p[["Target trial emulation"]])
+    testthat::expect_identical(p[["Protocol component"]][5L], "Follow-up period")
+    emulation <- iri_landmark(p[["Target trial emulation"]], 5L)
+    p[["Target trial emulation"]] <- iri_protocol(emulation)
     return(p)
   }
   x$accessors$get_estimates <- est(x$accessors$get_estimates)
@@ -675,6 +690,9 @@ iri_retained <- function(x, old) {
     b[[s]][] <- sub(" The outcome model holds no confounder:.*$", "", b[[s]])
     s <- "Target trial protocol"
     if (s %in% names(b)) {
+      testthat::expect_identical(b[[s]][8L, 1L], "Follow-up period")
+      testthat::expect_identical(b[[s]][3L, 3L], "Target trial emulation")
+      b[[s]][, 3L] <- iri_landmark(b[[s]][, 3L], 8L)
       b[[s]][] <- iri_protocol(b[[s]])
     }
     return(b)

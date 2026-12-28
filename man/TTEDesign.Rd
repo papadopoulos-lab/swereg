@@ -8,7 +8,7 @@ Holds column name mappings that define the schema for trial data. This
 allows specifying variable names once and reusing them across all TTE
 workflow functions.
 
-Time zero is the first week after the enrollment period. A
+Time zero is the first week after the end of the enrollment period. A
 \code{tstart == 0} row of a schema-2 object is a row of the enrollment
 period. A schema-3 reader takes it for a time-zero row. The check
 refuses the object, so that reinterpretation cannot happen in silence.
@@ -16,11 +16,7 @@ refuses the object, so that reinterpretation cannot happen in silence.
 \section{The interval convention}{
 
 
-Time zero is a landmark: the first week after the enrollment period closes.
-A person enters the trial only if they reach that week under observation
-and have no enrollment outcome inside the enrollment period. An outcome
-before the enrollment period excludes the person only where an eligibility
-criterion says so. Follow-up starts there.
+Time zero is a landmark: the first week after the end of the enrollment period. A person enters the trial only if they reach that week under observation and have no enrollment outcome inside the enrollment period. An outcome before the enrollment period excludes the person only where an eligibility criterion says so. Follow-up starts there.
 
 Every interval is \verb{[tstart, tstop)}. The stop is exclusive. The person
 leaves the risk set at \code{tstop}, and the row holds no part of that week.

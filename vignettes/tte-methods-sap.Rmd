@@ -73,16 +73,11 @@ The `pandoc` program makes the Word files. Without it on the `PATH`, swereg give
 | `[nce]` | the negative control exposure |
 
 ```{r, echo = FALSE, results = "asis"}
-# The text is in inst/templates/methods.md, which swereg also fills for a
-# study. A comment there marks a part that only a generated document shows.
-methods <- paste(
-  readLines(
-    system.file("templates", "methods.md", package = "swereg"),
-    encoding = "UTF-8"
-  ),
-  collapse = "\n"
+template <- swereg:::.doc_template("methods")
+methods <- c(
+  template$text,
+  paste(template$references, collapse = "\n")
 )
-methods <- strsplit(methods, "<!-- references -->", fixed = TRUE)[[1]]
 methods <- gsub("(?s)<!--.*?-->", "", methods, perl = TRUE)
 cat(methods[1])
 ```
@@ -108,13 +103,13 @@ that swereg uses when the specification is silent, or says that there is none.
 - The confounders in the treatment weight model and in the censoring weight
   model. No default. One list of confounders serves both models ([1.8.1](tte-methodology.html#treatment-weights),
   [1.8.2](tte-methodology.html#censoring-weights)).
-- The truncation percentiles. Default: the 1st and 99th percentiles, which
+- The truncation percentiles. Default: the `r swereg:::.doc_paragraph("truncation_limits")`, which
   the pipeline holds fixed ([1.8.3](tte-methodology.html#truncation)).
 - Subgroups, and how heterogeneity is tested. Default: no subgroups. Each
   subgroup gets rate ratios within its levels and a Wald test of its
   interaction with treatment ([1.8.8](tte-methodology.html#heterogeneity-and-subgroups)).
 - Missing data, and how it is handled. Default: the rules of [1.8.7](tte-methodology.html#missing-data). They
-  include a single hot-deck imputation of a missing confounder value at entry.
+  `r swereg:::.doc_paragraph("registration_missing")`
 - The threshold of the minimum-events rule: the minimum expected events per
   arm in each year of follow-up, computed under the null. No default: the
   specification states it, for example 5, or swereg stops ([1.8.6](tte-methodology.html#inference)).

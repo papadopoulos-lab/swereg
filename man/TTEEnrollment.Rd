@@ -128,11 +128,7 @@ names: \code{isoyearweek} (apart from the ISO week itself), \code{period_id},
 \section{The interval convention}{
 
 
-Time zero is a landmark: the first week after the enrollment period closes.
-A person enters the trial only if they reach that week under observation
-and have no enrollment outcome inside the enrollment period. An outcome
-before the enrollment period excludes the person only where an eligibility
-criterion says so. Follow-up starts there.
+Time zero is a landmark: the first week after the end of the enrollment period. A person enters the trial only if they reach that week under observation and have no enrollment outcome inside the enrollment period. An outcome before the enrollment period excludes the person only where an eligibility criterion says so. Follow-up starts there.
 
 Every interval is \verb{[tstart, tstop)}. The stop is exclusive. The person
 leaves the risk set at \code{tstop}, and the row holds no part of that week.

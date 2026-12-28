@@ -11,6 +11,7 @@
 
 ## Changes
 
+* Moved the shared methods text of study documents, worksheets and articles to `inst/templates/paragraphs.md`.
 * Added `tteplan_forest_plot()` to draw a forest plot from a table.
 * Added risk ratios and their intervals to the PP and ITT results sheets.
 * The validation tests now compare risk differences with independent simulations. They check the effect of calendar time in the weights.

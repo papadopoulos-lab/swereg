@@ -642,8 +642,8 @@ TTEEnrollment$set(
   # interval, numbered by its calendar period `period_id`, then join
   # against interval_data on that period.
 
-  # Follow-up starts at TIME ZERO, which is the first week after the
-  # enrollment period closes. `.tte_qualify_candidates()` has already
+  # Follow-up starts at time zero. See the time_zero_week paragraph.
+  # `.tte_qualify_candidates()` has already
   # dropped every candidate person-trial that is not observed there, or
   # that has an outcome inside its enrollment period. Follow-up therefore
   # starts at the instant qualification is established. Expanding from `enrollment_period_id` instead would give

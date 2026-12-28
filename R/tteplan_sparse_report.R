@@ -9,34 +9,6 @@
 # checklist (items 6a, 6g and 7) and the target trial protocol table.
 # =============================================================================
 
-#' The basis of the rule, as every output states it
-#'
-#' The decision reads no follow-up outcome. Qualification already removes a
-#' person-trial with an outcome inside its enrollment period, and an
-#' eligibility criterion MAY remove one for an earlier outcome. So the text
-#' MUST NOT claim that no outcome was examined.
-#' @noRd
-.TTE_SPARSE_BASIS <- paste(
-  "decided from baseline counts in the eligible population, before the",
-  "comparator draw and without follow-up outcomes"
-)
-
-#' The models the adjustment set enters, as every output states it
-#'
-#' `$s2_ipw()` fits the treatment model on the adjustment set and
-#' `flex(enrollment_period_id)`, and the time-zero model of `s6_ipcw_pp()`
-#' holds the same terms. The loss and deviation censoring models add
-#' `flex(tstart)` and `flex(period_id)` to the adjustment set.
-#' @noRd
-.TTE_ADJUSTMENT_SET_MODELS <- paste(
-  "The adjustment set enters the treatment model and the per-protocol",
-  "censoring models. The treatment model and the time-zero censoring model",
-  "add the trial index.",
-  "The loss and",
-  "deviation censoring models add the time since time zero and the calendar",
-  "period of follow-up."
-)
-
 #' The reporting view of the frozen rare_condition_rule decision
 #'
 #' Reads `plan$get_sparse_decision()`, and the spec only for the names of the
@@ -198,11 +170,14 @@
 #' @noRd
 .tte_sparse_rule_sentence <- function(min_n, plan, ids) {
   return(paste0(
-    "A candidate condition held by fewer than ",
-    min_n,
-    " persons in the smallest arm of ",
-    .tte_sparse_driving(ids),
-    " becomes an exclusion criterion of every comparison. ",
+    paste0(
+      .doc_paragraph(
+        "rare_threshold",
+        min_n = min_n,
+        driving = .tte_sparse_driving(ids)
+      ),
+      " "
+    ),
     if (length(ids) == 1L) {
       "The driving comparison is "
     } else {
@@ -224,13 +199,6 @@
   ))
 }
 
-#' How a person counts, from R15 of the plan, in the present tense
-#' @noRd
-.TTE_SPARSE_COUNT_DEFINITION <- paste(
-  "A person counts once in an arm when any of her eligible person-trials in",
-  "that arm holds the condition at its recruiting-week covariate snapshot.",
-  "The same person can count in both arms."
-)
 
 #' The count shown for a smallest-arm count
 #'
@@ -289,7 +257,7 @@
       "Rare conditions: the rare-condition rule of ",
       .tte_sparse_drivers(plan, rpt$decided_by),
       ", ",
-      .TTE_SPARSE_BASIS
+      .doc_paragraph("rare_basis")
     ),
     startRow = 1L
   )
@@ -306,7 +274,7 @@
     paste(
       "Baseline counts of eligible persons per arm before the comparator",
       "draw, without follow-up outcomes.",
-      .TTE_SPARSE_COUNT_DEFINITION,
+      .doc_paragraph("rare_count"),
       paste0(
         "A count below the threshold shows as <",
         rpt$min_n,
@@ -359,7 +327,7 @@
       paste0(
         .tte_sparse_rule_sentence(rule$min_n, plan, rule$decided_by),
         ". Every other candidate stays a confounder. The rule is ",
-        .TTE_SPARSE_BASIS,
+        .doc_paragraph("rare_basis"),
         ".",
         if (.tte_sparse_any_inherits(plan, rule$decided_by)) {
           " The other comparisons inherit the decision."
@@ -377,7 +345,7 @@
       list(
         row("Excluded conditions:", .tte_sparse_join(rpt$excluded)),
         row("Final adjustment set:", .tte_sparse_join(rpt$adjustment_set)),
-        row("Models:", .TTE_ADJUSTMENT_SET_MODELS)
+        row("Models:", .doc_paragraph("adjustment_models"))
       )
     )
   }
@@ -502,7 +470,7 @@
       "- Rare-condition rule: ",
       .tte_sparse_rule_sentence(rule$min_n, plan, rule$decided_by),
       ". The rule is ",
-      .TTE_SPARSE_BASIS,
+      .doc_paragraph("rare_basis"),
       ". Candidates: ",
       .tte_sparse_join(.tte_sparse_candidate_names(plan)),
       "."
@@ -567,30 +535,29 @@
     ". "
   )
   return(paste0(
-    "A pre-specified rare-condition rule was applied, with a threshold of ",
-    rule$min_n,
-    " persons. ",
-    "The rule was ",
-    .TTE_SPARSE_BASIS,
-    ". ",
-    "The counts were of eligible persons per arm in ",
-    .tte_sparse_driving(rule$decided_by),
-    ": ",
-    .tte_sparse_drivers(plan, rule$decided_by),
-    ". ",
-    "A person counted once in an arm when any of her eligible person-trials ",
-    "in that arm held the condition at its recruiting-week covariate snapshot. ",
-    "The same person could count in both arms. ",
-    "A candidate condition held by fewer than ",
-    rule$min_n,
-    " persons in the smallest arm became an exclusion criterion of every ",
-    "comparison. Every other candidate stayed a confounder. ",
+    paste0(
+      .doc_paragraph(
+        "rare_design",
+        "past",
+        min_n = rule$min_n,
+        driving = .tte_sparse_driving(rule$decided_by),
+        drivers = .tte_sparse_drivers(plan, rule$decided_by)
+      ),
+      " "
+    ),
+    .doc_paragraph("rare_count", "past"),
+    " ",
+    paste0(.doc_paragraph("rare_decision", "past", min_n = rule$min_n), " "),
     if (.tte_sparse_any_inherits(plan, rule$decided_by)) {
       paste0(
-        "The comparisons that did not drive the rule inherited its decision ",
-        "and the adjustment set of ",
-        .tte_sparse_driving(rule$decided_by),
-        ". "
+        paste0(
+          .doc_paragraph(
+            "rare_inherit",
+            "past",
+            driving = .tte_sparse_driving(rule$decided_by)
+          ),
+          " "
+        )
       )
     },
     outcome
@@ -608,28 +575,26 @@
 #' @noRd
 .tte_sparse_methods_text_pending <- function(plan, rule) {
   return(paste0(
-    "A pre-specified rare-condition rule is declared, with a threshold of ",
-    rule$min_n,
-    " persons. ",
-    "The rule will be ",
-    .TTE_SPARSE_BASIS,
-    ". ",
-    "The counts will be of eligible persons per arm in ",
-    .tte_sparse_driving(rule$decided_by),
-    ": ",
-    .tte_sparse_drivers(plan, rule$decided_by),
-    ". ",
-    .TTE_SPARSE_COUNT_DEFINITION,
-    " A candidate condition held by fewer than ",
-    rule$min_n,
-    " persons in the smallest arm will become an exclusion criterion of ",
-    "every comparison. Every other candidate will stay a confounder. ",
+    paste0(
+      .doc_paragraph(
+        "rare_design",
+        min_n = rule$min_n,
+        driving = .tte_sparse_driving(rule$decided_by),
+        drivers = .tte_sparse_drivers(plan, rule$decided_by)
+      ),
+      " "
+    ),
+    .doc_paragraph("rare_count"),
+    paste0(" ", .doc_paragraph("rare_decision", min_n = rule$min_n), " "),
     if (.tte_sparse_any_inherits(plan, rule$decided_by)) {
       paste0(
-        "The comparisons that do not drive the rule will inherit its ",
-        "decision and the adjustment set of ",
-        .tte_sparse_driving(rule$decided_by),
-        ". "
+        paste0(
+          .doc_paragraph(
+            "rare_inherit",
+            driving = .tte_sparse_driving(rule$decided_by)
+          ),
+          " "
+        )
       )
     },
     "The rule is ",
@@ -704,21 +669,21 @@
   return(paste0(
     if (excluded) {
       paste0(
-        "These exclusions come from the pre-specified rare-condition rule. ",
-        "A condition held by fewer than ",
-        rule$min_n,
-        " persons at baseline in the smallest arm of ",
-        .tte_sparse_driving(ids),
-        " becomes an exclusion criterion of every comparison. "
+        .doc_paragraph(
+          "rare_protocol_excluded",
+          min_n = rule$min_n,
+          driving = .tte_sparse_driving(ids)
+        ),
+        " "
       )
     } else {
       paste0(
-        "The pre-specified rare-condition rule excluded no condition. ",
-        "Each candidate was held by at least ",
-        rule$min_n,
-        " persons at baseline in the smallest arm of ",
-        .tte_sparse_driving(ids),
-        ", so every candidate stayed a confounder. "
+        .doc_paragraph(
+          "rare_protocol_kept",
+          min_n = rule$min_n,
+          driving = .tte_sparse_driving(ids)
+        ),
+        " "
       )
     },
     if (length(ids) == 1L) {
@@ -728,13 +693,10 @@
     },
     .tte_sparse_drivers(plan, ids),
     ". The rule was ",
-    .TTE_SPARSE_BASIS,
+    .doc_paragraph("rare_basis"),
     ".",
     if (excluded) {
-      paste0(
-        " A randomised trial would fix these criteria in advance; the ",
-        "emulation sets them for feasibility."
-      )
+      paste0(" ", .doc_paragraph("rare_protocol_design"))
     }
   ))
 }

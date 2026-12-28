@@ -785,24 +785,23 @@
       paste0("Comparator value: ", comparator)
     ),
     assignment_procedure = c(
-      "Comparator draw: incidence density sampling within each sequential trial",
+      .doc_paragraph("protocol_draw"),
       paste0(
         "Comparator-to-intervention ratio: ",
         .protocol_value(tx_impl[["comparator_to_intervention_ratio"]]),
         ":1"
       ),
-      paste0(
-        "Comparator draw size: ",
-        .protocol_value(tx_impl[["comparator_to_intervention_ratio"]]),
-        " times that trial's count of intervention individuals, capped at the comparators that trial holds"
+      .doc_paragraph(
+        "protocol_draw_size",
+        ratio = .protocol_value(tx_impl[["comparator_to_intervention_ratio"]])
       ),
       paste0(
         "Comparator draw seed: ",
         .protocol_value(tx_impl[["seed"]])
       ),
       .protocol_draw_stratum(ctx[["period_width"]]),
-      "Comparator pairing: none, so no matched set exists and no later step conditions on one",
-      "Confounding adjustment: inverse probability weighting on the covariates taken at the recruiting week and on the enrollment period",
+      .doc_paragraph("protocol_pairing"),
+      .doc_paragraph("protocol_adjustment"),
       paste0("Treatment variable: ", tx_label),
       paste0("Arm values: ", intervention, " versus ", comparator)
     ),
@@ -828,12 +827,8 @@
         )
       }
       c(
-        .TTE_TIME_ZERO_DEFINITION,
-        paste0(
-          "Follow-up stops at the earliest of the outcome event, death, loss to ",
-          "follow-up, the administrative end of the data and the horizon. ",
-          "Per-protocol follow-up also stops at protocol deviation"
-        ),
+        .doc_paragraph("landmark"),
+        .doc_paragraph("protocol_follow_up"),
         # "Horizon: N weeks" is the causal contrast line below. The two cells
         # sit in one table, so this line names follow-up to stay distinct.
         paste0("Follow-up horizon: ", ctx$follow_up_weeks, " weeks"),
@@ -883,33 +878,13 @@
         )
       }
       c(
-        paste0(
-          "Treatment weights: stabilized inverse probability weights from a ",
-          "logistic model with a term for the enrollment period, fitted on ",
-          "the baseline rows"
-        ),
-        paste0(
-          "Censoring weights (per-protocol): inverse probability of ",
-          "censoring weights from three models in each arm, one each for ",
-          "loss to follow-up, protocol deviation and protocol deviation at ",
-          "time zero. The time-zero model also holds a term for the ",
-          "enrollment period"
-        ),
+        .doc_paragraph("protocol_treatment"),
+        .doc_paragraph("protocol_censoring"),
         adjust,
         ctx$sparse_analysis,
-        paste0(
-          "Truncation: the intention-to-treat weight, and the per-protocol ",
-          "product of the treatment and censoring weights, at the 1st and ",
-          "99th percentiles"
-        ),
-        "Relative effect: risk ratio at the end of follow-up",
-        paste0(
-          "Absolute scale: risk difference, with death without the outcome ",
-          "as a competing event, and a percentile interval from ",
-          .S3_RD_N_BOOT,
-          " bootstrap replicates that resample persons. It is a total ",
-          "effect, which includes an effect through death"
-        ),
+        .doc_paragraph("protocol_truncation"),
+        .doc_paragraph("protocol_ratio"),
+        .doc_paragraph("protocol_effect", n_boot = .S3_RD_N_BOOT),
         .protocol_horizon_rule_line(spec)
       )
     },
@@ -940,23 +915,12 @@
   .tte_assert_horizon_rule_present(spec, "the target trial protocol")
   value <- as.numeric(spec[["min_expected_events_per_arm_per_year"]])
   k <- format(value, trim = TRUE, scientific = FALSE)
-  first <- paste0(
-    "Minimum-events rule: at least ",
-    k,
-    " expected events per arm in each year of follow-up, computed under ",
-    "the null as the pooled weighted event rate of both arms times the ",
-    "weighted person-years of the arm"
-  )
+  first <- .doc_paragraph("protocol_minimum", m = k)
   exempt <- .tte_exempt_rule_sentence(spec)
   if (value == 0) {
     # Two sentences, each of at most 25 words.
     return(paste0(
-      "Minimum-events rule: at least ",
-      k,
-      " expected events per arm in each year of follow-up, so no estimate ",
-      "is withheld. The expected events are computed under the null as the ",
-      "pooled weighted event rate of both arms times the weighted ",
-      "person-years of the arm",
+      .doc_paragraph("protocol_rule_off", m = k),
       if (!is.null(exempt)) paste0(". ", exempt)
     ))
   }
@@ -965,22 +929,15 @@
   subgroup <- NULL
   if (length(spec$subgroups %||% list()) > 0L) {
     ex <- if (!is.null(exempt)) ", except in an exempt comparison"
-    subgroup <- paste0(
-      ". Its subgroup estimates and joint tests read NE too",
-      ex,
-      ". The estimates for a subgroup level also read NE when that level fails the rule",
-      ex,
-      ". The joint test of equal risk differences reads NE when any level fails",
-      ex
-    )
+    subgroup <- .doc_paragraph("protocol_subgroup_rule", exception = ex)
   }
   return(paste0(
     first,
-    ". Follow-up years are ",
-    .HORIZON_WINDOW_WEEKS,
-    " weeks from time zero. When any year up to the horizon fails, ",
-    if (!is.null(exempt)) "except in an exempt comparison, ",
-    "the risk difference, risk ratio and number needed to treat read NE",
+    .doc_paragraph(
+      "protocol_withheld",
+      weeks = .HORIZON_WINDOW_WEEKS,
+      exception = if (!is.null(exempt)) "except in an exempt comparison, "
+    ),
     subgroup,
     if (!is.null(exempt)) paste0(". ", exempt)
   ))

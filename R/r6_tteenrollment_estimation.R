@@ -219,7 +219,7 @@ TTEEnrollment$set(
 #' subgroup, and a test whether the risk difference differs between the levels.
 #'
 #' Each estimate is that of `$risk_difference()` on the rows of the level, at the
-#' end of follow-up. The level is the one at the recruiting week. A
+#' end of follow-up. `r .doc_paragraph("level_week")` A
 #' person-trial with a missing level is left out, and
 #' `person_trials_missing` counts it.
 #'

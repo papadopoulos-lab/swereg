@@ -371,8 +371,7 @@ TTEEnrollment$set("public", "weight_summary", function() {
 # 1. Loss. Loss is observed at the end of a row, after its outcome and its
 #    death, and a row that ends in either cannot be lost. The model fits on
 #    the rows without an outcome and without a competing death.
-# 2. Deviation. A deviation is observed at the start of the next row, and a
-#    person who is lost cannot be seen to deviate. The model fits on the
+# 2. Deviation. See the article_protocol_deviation paragraph. The model fits on the
 #    rows of the loss model that were not lost.
 # 3. Time zero. A person-trial that is discordant in its first follow-up week
 #    stops at time zero and keeps no row. A logistic model of that deviation

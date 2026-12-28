@@ -177,8 +177,7 @@ TTEPlan <- R6::R6Class(
     #'     \item{`n_<enrollment>_intervention`, `n_<enrollment>_comparator`}{The
     #'       count of persons who hold the condition at baseline, per driving
     #'       enrollment and arm. A person holds it when one of her eligible
-    #'       person-trials in that arm holds it at the recruiting week. The
-    #'       same person can count in both arms.}
+    #'       person-trials in that arm holds it at the recruiting week. `r .doc_paragraph("both_arms")`}
     #'     \item{smallest, smallest_enrollment, smallest_arm}{The smallest of
     #'       those counts, and the enrollment and arm that hold it.}
     #'     \item{threshold, decided_by}{`min_n`, and the driving enrollments.}

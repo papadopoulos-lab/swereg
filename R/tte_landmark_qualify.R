@@ -2,17 +2,6 @@
 # Landmark qualification
 # =============================================================================
 
-# The one wording of the time-zero definition. Every generated text that
-# defines follow-up prints it verbatim: the TARGET checklist items 6d and 7d,
-# and the follow-up cell of the protocol table.
-.TTE_TIME_ZERO_DEFINITION <- paste(
-  "Time zero is a landmark: the first week after the enrollment period closes.",
-  "A person enters the trial only if they reach that week under observation",
-  "and have no enrollment outcome inside the enrollment period.",
-  "An outcome before the enrollment period excludes the person only where an",
-  "eligibility criterion says so."
-)
-
 #' Read the 0-indexed week index of each row.
 #'
 #' The index is the position of `isoyearweek` in
@@ -38,11 +27,7 @@
 
 #' Keep the candidate person-trials that qualify at time zero.
 #'
-#' Time zero is a landmark: the first week after the enrollment period closes.
-#' A person enters the trial only if they reach that week under observation
-#' and have no enrollment outcome inside the enrollment period. An outcome
-#' before the enrollment period excludes the person only where an eligibility
-#' criterion says so. Enrollment period `b` covers week indices
+#' `r .doc_paragraph("landmark")` Enrollment period `b` covers week indices
 #' `b * period_width` to `(b + 1) * period_width - 1`. Its time zero sits at
 #' week index `(b + 1) * period_width`. That week is the first week of
 #' enrollment period `b + 1`. `.tte_week_index0()` defines the scale.
@@ -68,7 +53,7 @@
 #' occurrence of the person, and not only the first one. An occurrence before
 #' the enrollment period never excludes the candidate here. A spec excludes
 #' for an earlier outcome through an eligibility criterion on the outcome
-#' column. The window of that criterion sets how far back it reads. An
+#' column. `r .doc_paragraph("earlier_outcome")` An
 #' occurrence at or after time zero is a follow-up event.
 #'
 #' A woman may have the event in her enrollment period and start treatment later
@@ -198,7 +183,7 @@
   # occurrence in week index `w` lies in enrollment period `w %/% period_width`,
   # and it excludes the candidate of that enrollment period alone. An
   # eligibility criterion of the spec on the outcome column handles an earlier
-  # occurrence. The window of that criterion sets how far back it reads.
+  # occurrence. See the earlier_outcome paragraph.
   has_event <- rep(FALSE, nrow(data))
   for (oc in outcome_cols) {
     has_event <- has_event | .tte_is_true(data[[oc]])

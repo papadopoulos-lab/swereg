@@ -480,6 +480,8 @@
   return(c(
     list(
       article = FALSE,
+      sap = FALSE,
+      plural = TRUE,
       always = TRUE,
       one_comparison = !several,
       several_comparisons = several,

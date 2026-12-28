@@ -499,60 +499,40 @@ tteplan_osf_text <- function(
       if (i == 0 && c == 0) {
         return(NA_character_)
       }
-      return(paste0(
-        "In ",
-        .osf_comparison_label(ctx, e$id),
-        ", the tolerance is ",
-        i,
-        " weeks in the intervention arm and ",
-        c,
-        " weeks in the comparator arm."
+      return(.doc_paragraph(
+        "osf_tolerance",
+        comparison = .osf_comparison_label(ctx, e$id),
+        intervention_tolerance = i,
+        comparator_tolerance = c
       ))
     },
     character(1)
   )
   tol <- tol[!is.na(tol)]
   return(.osf_paragraphs(
-    paste0(
-      "The study emulates a sequence of target trials in register data. Calendar time from ISO year ",
-      yrs[[1L]],
-      " to ISO year ",
-      yrs[[2L]],
-      " is divided into consecutive enrollment periods of ",
-      ctx$width,
-      " weeks, and one trial starts in each enrollment period",
-      if (length(ctx$spec$enrollments) > 1L) " of each comparison",
-      ". Eligibility is assessed in every week, and a ",
-      ctx$one,
-      " can enter more than one trial."
+    .doc_paragraph(
+      "osf_design",
+      first = yrs[[1L]],
+      last = yrs[[2L]],
+      width = ctx$width,
+      comparisons = if (length(ctx$spec$enrollments) > 1L) {
+        " of each comparison"
+      },
+      person = ctx$one
     ),
-    paste0(
-      "Each ",
-      ctx$one,
-      " is assigned to a treatment strategy based on treatment during the enrollment period, as described under 'Measured variables/Exposures'."
+    .doc_paragraph("osf_treatment", person = ctx$one),
+    .doc_paragraph("osf_time_zero", persons = ctx$many, person = ctx$one),
+    .doc_paragraph(
+      "osf_follow_up",
+      admin = admin,
+      horizons = .osf_and(horizons),
+      scope = .osf_horizon_scope(ctx)
     ),
-    paste0(
-      "Time zero is the first week after the end of the enrollment period in both arms. Only ",
-      ctx$many,
-      " who are still under observation at time zero, and who have none of the outcomes listed under 'Measured variables/Outcomes' during the enrollment period, enter the trial. A ",
-      ctx$one,
-      " with an outcome before the enrollment period is excluded only if this is an eligibility criterion."
-    ),
-    paste0(
-      "Follow-up starts at time zero and ends at the first of the following: the outcome; death; loss of observation, defined as the first week after time zero without observation; ",
-      admin,
-      "; and the end of the analysis horizon. Death without the outcome is a competing event, and not censoring. The horizons are ",
-      .osf_and(horizons),
-      ".",
-      .osf_horizon_scope(ctx)
-    ),
-    paste0(
-      "Under the per-protocol estimand, follow-up also ends at deviation, defined as the first week off the assigned strategy beyond the tolerance of the arm. Weeks with a missing treatment value are counted as weeks off the assigned strategy. Under the intention-to-treat estimand, deviation does not end follow-up."
-    ),
+    .doc_paragraph("osf_deviation"),
     if (length(tol) > 0L) {
       paste(tol, collapse = " ")
     } else {
-      "The tolerance is 0 weeks in all arms, so any week off the assigned strategy is a deviation."
+      .doc_paragraph("osf_zero_tolerance")
     },
     "The statistical analysis is described under 'Statistical models'."
   ))
@@ -587,22 +567,13 @@ tteplan_osf_text <- function(
     )
   }
   return(.osf_paragraphs(
-    paste0(
-      "In each comparison and each trial, every eligible ",
-      ctx$one,
-      " in the intervention arm is enrolled. Comparators are sampled at random within each trial from the eligible ",
-      ctx$many,
-      " in the comparator arm: ",
-      ratio_text,
-      ", or all of them if there are fewer. No matched sets are formed, and none are used in the analysis."
+    .doc_paragraph(
+      "osf_draw",
+      person = ctx$one,
+      persons = ctx$many,
+      ratio = ratio_text
     ),
-    paste0(
-      "A ",
-      ctx$one,
-      " can enter several trials, so the number of person-trials can exceed the number of ",
-      ctx$many,
-      ". The number of person-trials in each comparison depends on the data and on this sampling."
-    )
+    .doc_paragraph("osf_size", person = ctx$one, persons = ctx$many)
   ))
 }
 
@@ -629,14 +600,14 @@ tteplan_osf_text <- function(
       ". Each compares an intervention strategy, named first, with a comparator strategy."
     ),
     .osf_bullets(paste0("Comparison ", seq_along(items), ": ", items)),
-    paste0(
-      "Assignment is based on the weeks of the enrollment period in which the ",
-      ctx$one,
-      " is eligible and on one of the two compared strategies. A ",
-      ctx$one,
-      " is assigned to the intervention arm if on the intervention strategy in at least one of these weeks, and to the comparator arm if on the comparator strategy in all of them. A ",
-      ctx$one,
-      " without any such week does not enter that trial. Because eligibility is assessed week by week, a treatment started earlier in the enrollment period can make a later week ineligible."
+    .doc_fill(
+      .doc_paragraph("osf_assignment"),
+      parts = list(plural = FALSE),
+      values = c(
+        person = ctx$one,
+        intervention = "the intervention strategy",
+        comparator = "the comparator strategy"
+      )
     )
   ))
 }
@@ -674,18 +645,14 @@ tteplan_osf_text <- function(
   )
   sparse <- if (!is.null(ctx$spec$rare_condition_rule)) {
     if (isTRUE(ctx$spec$document)) {
-      "A rare covariate can become an exclusion criterion instead, by the rule under 'Data inclusion and exclusion'."
+      .doc_paragraph("osf_rare_covariate")
     } else {
-      "A rare condition can become an exclusion criterion instead of a covariate, by the rule under 'Data inclusion and exclusion'."
+      .doc_paragraph("osf_rare_condition")
     }
   }
   return(.osf_paragraphs(
     .osf_bullets(items),
-    paste0(
-      "Each covariate is measured at the recruiting week, defined as the first week of the enrollment period in which the ",
-      ctx$one,
-      " is eligible and on one of the two compared strategies."
-    ),
+    .doc_paragraph("osf_recruiting", person = ctx$one),
     sparse
   ))
 }
@@ -706,26 +673,18 @@ tteplan_osf_text <- function(
       .OSF_METHODS_URL,
       ")."
     ),
-    paste0(
-      "The ",
-      .osf_and(unname(.TTE_ESTIMANDS)),
-      " effects are estimated. Stabilized inverse probability of treatment weights are estimated with a logistic regression of the assigned arm on the covariate values at the recruiting week and the trial. The per-protocol analysis also uses stabilized inverse probability of censoring weights, estimated with three models in each arm, for loss of observation, deviation during follow-up and deviation at time zero. Follow-up is divided into intervals. An interval ends early when the value of a covariate differs from the week before. The first two models use the covariate values in each interval, together with the time since time zero and calendar time. A deviation at the start of a week is therefore modelled with the values up to the week before, and not with values recorded in the same week. The model for deviation at time zero uses the covariate values in the last week before time zero and the trial. The intention-to-treat weight, and the per-protocol product of the treatment and censoring weights, are truncated at the 1st and 99th percentiles."
+    .doc_paragraph(
+      "osf_weights",
+      covariate = "covariate",
+      estimands = .osf_and(unname(.TTE_ESTIMANDS))
     ),
-    paste0(
-      "The effects are the risk difference and risk ratio at the end of each horizon. ",
-      "The weighted Aalen-Johansen estimator treats death without the outcome as a competing event. ",
-      "The risk difference is therefore a total effect, which includes an effect through death. ",
-      "Percentile intervals use ",
-      .S3_RD_N_BOOT,
-      " bootstrap replicates that resample ",
-      ctx$many,
-      ". Each effect is reported with its ",
-      100 * .s3_conf_level(ctx$spec),
-      "% confidence interval."
+    .doc_paragraph(
+      "osf_effects",
+      n_boot = .S3_RD_N_BOOT,
+      persons = ctx$many,
+      conf_level = 100 * .s3_conf_level(ctx$spec)
     ),
-    paste0(
-      "Covariate balance is reported as standardized mean differences before and after weighting, together with the distribution of the weights."
-    ),
+    .doc_paragraph("osf_balance"),
     "The enrollment period and follow-up are described under 'Study design', the sampling under 'Sample size', the treatment strategies under 'Measured variables/Exposures' and the covariates under 'Measured variables/Baseline covariates'."
   ))
 }
@@ -735,13 +694,9 @@ tteplan_osf_text <- function(
 .osf_transformations <- function(ctx) {
   return(.osf_paragraphs(
     "In each comparison, the treatment is coded 1 for the intervention strategy and 0 for the comparator strategy. Each outcome is a binary indicator.",
-    paste0(
-      "Follow-up is split into intervals of ",
-      ctx$width,
-      " weeks from time zero. An interval ends early where a covariate changes. The models for loss of observation and deviation during follow-up include the person-time of each interval as an offset. The treatment model and the model for deviation at time zero are logistic regressions with one observation per person-trial."
-    ),
-    "Covariates are included in the weight models as main effects, without interactions or splines. Numeric covariates are included as one linear term, binary covariates as one term, and categorical covariates as indicator variables with the first level as the reference. The choice of reference does not change the fitted weights. The categories are listed under 'Code list'.",
-    "The time since time zero, the trial and calendar time are each included as a spline, as a factor, or not at all, depending on the number of distinct values, as described in section 1.8.9 of the methods article. Only the treatment model and the model for deviation at time zero have one more rule: if the spline of the trial cannot be fitted, a factor or a linear term replaces it."
+    .doc_paragraph("osf_intervals", width = ctx$width),
+    .doc_paragraph("osf_covariates"),
+    .doc_paragraph("osf_time_terms")
   ))
 }
 
@@ -984,7 +939,7 @@ tteplan_osf_text <- function(
 .osf_eligibility <- function(ctx) {
   criteria <- .osf_criteria(ctx)
   return(.osf_paragraphs(
-    "Each criterion is assessed in each week of the enrollment period. Look-back windows are counted in calendar weeks before the week assessed, and do not include that week. 'At any time before baseline' means from the start of the data.",
+    .doc_paragraph("osf_criteria"),
     "Inclusion criteria:",
     .osf_bullets(criteria$inclusion),
     if (length(criteria$exclusion) > 0L) {
@@ -1021,13 +976,8 @@ tteplan_osf_text <- function(
 .osf_inference <- function(ctx) {
   value <- ctx$spec[["min_expected_events_per_arm_per_year"]]
   k <- format(value, trim = TRUE, scientific = FALSE)
-  first <- paste0(
-    ctx$rule_intro,
-    " requires at least ",
-    k,
-    " expected events per arm in each year of follow-up"
-  )
-  null_def <- "The expected events of an arm in a year are calculated under the null hypothesis, as its weighted person-time multiplied by the pooled weighted event rate of both arms."
+  first <- .doc_paragraph("osf_minimum", intro = ctx$rule_intro, m = k)
+  null_def <- .doc_paragraph("osf_null")
   exempt <- .osf_exempt_sentence(ctx)
   if (value == 0) {
     return(paste0(
@@ -1040,29 +990,24 @@ tteplan_osf_text <- function(
   return(.osf_paragraphs(
     paste0(
       first,
-      ". Follow-up is divided into years of ",
-      .HORIZON_WINDOW_WEEKS,
-      " weeks from time zero. If a horizon is not a whole number of years, its estimate is reported when the estimate at the next whole year passes the rule. ",
+      paste0(.doc_paragraph("osf_year", weeks = .HORIZON_WINDOW_WEEKS), " "),
       .osf_part_year_sentences(ctx$spec),
       null_def,
-      " The reportable horizon is the end of the last year before the first year that fails."
+      paste0(" ", .doc_paragraph("osf_reportable"))
     ),
     paste0(
-      "When any year up to the horizon fails the rule,",
-      if (!is.null(exempt)) " except in an exempt comparison,",
-      " the risk difference, risk ratio and number needed to treat are withheld and marked NE.",
+      .doc_paragraph(
+        "osf_withheld_estimates",
+        exception = if (!is.null(exempt)) " except in an exempt comparison,"
+      ),
       if (length(ctx$spec$subgroups %||% list()) > 0L) {
-        paste0(
-          " Its subgroup estimates and joint tests are withheld too.",
-          " A level that fails the rule has no risk, risk difference or risk ratio.",
-          " The joint test of equal risk differences is then withheld."
-        )
+        paste0(" ", .doc_paragraph("osf_subgroup_rule"))
       },
       if (!is.null(exempt)) paste0(" ", exempt),
-      " Events, person-time, rates and the risk curve are still reported."
+      paste0(" ", .doc_paragraph("osf_reporting"))
     ),
-    "The rule is applied to the per-protocol estimate. The intention-to-treat estimate is reported if, and only if, the per-protocol estimate is reported, and to the same horizon.",
-    "Whether a year passes the rule depends on the observed events, because they determine the pooled event rate."
+    .doc_paragraph("osf_estimands"),
+    .doc_paragraph("osf_observed")
   ))
 }
 
@@ -1163,36 +1108,21 @@ tteplan_osf_text <- function(
   if (isTRUE(ctx$spec$document)) {
     # A candidate can be a medication, so the text calls none a condition.
     one <- length(candidates) == 1L
-    return(paste0(
-      "Rare covariates: ",
-      if (one) "the" else "each",
-      " covariate below is adjusted for only if at least ",
-      rule$min_n,
-      " ",
-      ctx$many,
-      " in the smaller arm of ",
-      .osf_and(drivers),
-      " have it at baseline. Otherwise ",
-      ctx$many,
-      " who have it are excluded from every comparison. This is ",
-      .TTE_SPARSE_BASIS,
-      ".\n\n",
-      .osf_bullets(candidates)
+    return(.doc_paragraph(
+      "osf_rare_covariates",
+      which = if (one) "the" else "each",
+      min_n = rule$min_n,
+      persons = ctx$many,
+      drivers = .osf_and(drivers),
+      candidates = .osf_bullets(candidates)
     ))
   }
-  return(paste0(
-    "Rare conditions: each covariate below is adjusted for only if at least ",
-    rule$min_n,
-    " ",
-    ctx$many,
-    " have the condition at baseline in the smaller arm of ",
-    .osf_and(drivers),
-    ". Otherwise ",
-    ctx$many,
-    " with the condition are excluded from every comparison. This is ",
-    .TTE_SPARSE_BASIS,
-    ".\n\n",
-    .osf_bullets(candidates)
+  return(.doc_paragraph(
+    "osf_rare_conditions",
+    min_n = rule$min_n,
+    persons = ctx$many,
+    drivers = .osf_and(drivers),
+    candidates = .osf_bullets(candidates)
   ))
 }
 
@@ -1205,16 +1135,12 @@ tteplan_osf_text <- function(
     character(1)
   )
   return(.osf_paragraphs(
-    "The per-protocol and the intention-to-treat analyses are each repeated with untruncated weights, and the results are reported together with those for truncated weights.",
+    .doc_paragraph("osf_sensitivity"),
     if (length(subs) > 0L) {
-      paste0(
-        "Subgroup analyses estimate the risks and contrasts within each level of ",
-        .osf_and(subs),
-        "."
-      )
+      .doc_paragraph("osf_subgroups", subgroups = .osf_and(subs))
     },
     if (length(subs) > 0L) {
-      "Within each level, the subgroup analyses estimate the risk in each arm, the risk difference and the risk ratio at each horizon. One joint Wald test assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale. It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates. The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale. It is reported with a confidence interval and without a test."
+      .doc_paragraph("osf_subgroup_risk")
     }
   ))
 }
@@ -1223,17 +1149,11 @@ tteplan_osf_text <- function(
 #' @noRd
 .osf_missing <- function(ctx) {
   return(.osf_paragraphs(
-    paste0(
-      "A missing covariate value at the recruiting week is replaced by one value drawn at random from the observed values of that covariate (single hot-deck imputation). A later missing weekly value takes the last observed value of the same ",
-      ctx$one,
-      " from the recruiting week on. Weeks with a missing treatment value are not used for assignment in the enrollment period, and during follow-up they are handled as described under 'Study design'. The rules are given in section 1.8.7 of the methods article (",
-      .OSF_METHODS_URL,
-      ")."
-    ),
+    .doc_paragraph("osf_imputation", person = ctx$one, url = .OSF_METHODS_URL),
     if (length(ctx$spec$subgroups %||% list()) > 0L) {
-      "Observations with a missing subgroup value are not included in the analyses of that subgroup."
+      .doc_paragraph("missing_subgroup")
     },
-    "The number of missing values of each baseline covariate will be reported before imputation."
+    .doc_paragraph("osf_imputation_counts")
   ))
 }
 

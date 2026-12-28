@@ -121,8 +121,8 @@
   assign_ctx <- .target_assign_context(plan, spec)
   assign_text <- .target_assign_paragraph(
     assign_ctx,
-    intervention_line = "Every intervention individual entered its trial. ",
-    ipw_line = "Inverse probability weighting then adjusted for confounding by the remaining measured covariates, taken at the recruiting week, and by the enrollment period."
+    intervention_line = paste0(.doc_paragraph("target_enrolled"), " "),
+    ipw_line = .doc_paragraph("target_adjustment")
   )
   .target_item(
     "6",
@@ -241,14 +241,7 @@
     NULL,
     "Missing data.",
     "Report the amount of missing data and methods used to handle it.",
-    paste0(
-      "Missing entry value: single imputation by the plan's impute_fn; ",
-      "the default performs one hot-deck draw via $s1_impute_confounders().\n",
-      "Missing follow-up value: carried forward from the last observed value ",
-      "via $s1b_fill_followup_confounders().\n",
-      "Counts of filled rows and person-trials per enrollment: ",
-      "tteenrollment_fill_summary()."
-    )
+    .doc_paragraph("target_missing")
   )
 
   .target_item(
@@ -583,7 +576,7 @@
     assign_parts <- c(
       assign_parts,
       sprintf(
-        "In enrollment %s, the draw took %s times that trial's count of intervention individuals.",
+        .doc_paragraph("target_draw_size"),
         enr$id,
         format(ratio, trim = TRUE)
       )
@@ -603,35 +596,23 @@
   pw_weeks <- paste0(pw, if (pw == 1L) " week" else " weeks")
   stratum_text <- if (pw > 1L) {
     paste0(
-      "Each sequential trial was one enrollment period of ",
-      pw_weeks,
-      ". ",
-      "The sampling was stratified by trial, and not by week. ",
-      "The entry weeks of two individuals in one trial therefore differed by up to ",
-      pw - 1L,
-      if (pw == 2L) " week. " else " weeks. ",
-      "The draw read no other variable. "
+      .doc_paragraph(
+        "target_period",
+        width = pw_weeks,
+        wait = pw - 1L,
+        unit = if (pw == 2L) " week. " else " weeks. "
+      ),
+      " "
     )
   } else {
-    paste0(
-      "Each sequential trial was one entry week, so the sampling was ",
-      "stratified by week. ",
-      "The draw read no other variable. "
-    )
+    paste0(.doc_paragraph("target_week"), " ")
   }
   # The draw is one sample per trial, sized from that trial's intervention
   # count. It pairs nothing, so no matched set exists to condition on.
-  no_pairing_text <- paste0(
-    "The draw took one sample per trial. ",
-    "It attached no comparator individual to an intervention individual, ",
-    "so it formed no matched set. ",
-    "No later step conditions on one. ",
-    "A person can be an intervention individual in one trial and a ",
-    "comparator individual in another. "
-  )
+  no_pairing_text <- paste0(.doc_paragraph("target_pairing"), " ")
   # `tteplan_read_spec()` refuses an enrollment without a seed, so every
   # enrollment states one.
-  seed_text <- "The draw ran from a stated seed. "
+  seed_text <- paste0(.doc_paragraph("target_seed"), " ")
   return(list(
     assign_parts = assign_parts,
     pw_weeks = pw_weeks,
@@ -657,13 +638,13 @@
 ) {
   return(paste0(
     lead,
-    "Comparator individuals entered by incidence density sampling within each sequential trial. ",
+    paste0(.doc_paragraph("target_draw"), " "),
     alternative,
     ctx$seed_text,
     ctx$stratum_text,
     intervention_line,
     paste(ctx$assign_parts, collapse = " "),
-    " Where a trial held fewer comparator individuals than that, the draw took all of them. ",
+    paste0(" ", .doc_paragraph("target_cap"), " "),
     ctx$no_pairing_text,
     computation_line,
     ipw_line
@@ -694,16 +675,7 @@
     )
     fu_text <- paste(
       c(
-        paste0(
-          "Follow-up started at time zero. ",
-          .TTE_TIME_ZERO_DEFINITION,
-          " Follow-up ended at the earliest of the outcome ",
-          "event, death, loss to follow-up, the administrative end of the data, and ",
-          "the end of the follow-up horizon. Per-protocol follow-up also ended ",
-          "at protocol deviation, at the start of the first week beyond the ",
-          "arm's tolerance. A person-trial whose deviation fell at time zero ",
-          "contributed no per-protocol follow-up."
-        ),
+        .doc_paragraph("target_follow_up", "past"),
         paste0("Horizon: ", parts)
       ),
       collapse = "\n"
@@ -767,19 +739,8 @@
     at = "needs time-varying IPW"
   )
   est_how <- c(
-    pp = paste0(
-      "The per-protocol estimand censors an individual when the run of ",
-      "consecutive weeks off the assigned strategy exceeds the arm's ",
-      "tolerance. A missing treatment status counts as off the strategy. ",
-      "It weights by the inverse probability of ",
-      "censoring, which adjusts for the potential informativeness of that ",
-      "censoring (Hern\u00e1n and Robins, 2016; Danaei et al., 2013). "
-    ),
-    itt = paste0(
-      "The intention-to-treat estimand keeps an individual in the assigned ",
-      "arm for the whole of follow-up. It weights by the baseline inverse ",
-      "probability of treatment alone. "
-    ),
+    pp = paste0(.doc_paragraph("target_pp"), " "),
+    itt = paste0(.doc_paragraph("target_itt"), " "),
     at = ""
   )
   est_planned <- names(est_6f) %in% names(.TTE_ESTIMANDS)
@@ -839,7 +800,7 @@
     )
     # The last line says which models the listed set enters.
     conf_text <- paste(
-      c(parts, .tte_sparse_6g_lines(plan), .TTE_ADJUSTMENT_SET_MODELS),
+      c(parts, .tte_sparse_6g_lines(plan), .doc_paragraph("adjustment_models")),
       collapse = "\n"
     )
   }
@@ -870,50 +831,32 @@
 #' @noRd
 .target_6h_text <- function(spec, ipcw_settings) {
   return(paste0(
-    "Treatment weights were estimated using stabilized inverse probability weights derived from a logistic regression model ",
-    "for the probability of treatment assignment conditional on measured baseline covariates and the enrollment period, fitted on baseline rows only. ",
-    "Per-protocol follow-up was censored at protocol deviation, a run of discordant weeks longer than the arm's tolerance, and at loss to follow-up. ",
-    "Inverse probability of censoring weights adjusted for informative censoring. ",
-    "The estimator follows Hern\u00e1n and Robins (2016) and Danaei et al. (2013). ",
-    "The censoring weight was the product of three factors. ",
+    paste0(.doc_paragraph("target_treatment"), " "),
+    paste0(.doc_paragraph("target_censoring"), " "),
     # The two s2 settings, as s2 recorded them on each per-protocol
     # analysis file and s3 carried them into `results_ett`.
     ipcw_settings[["by_arm"]],
     # `s6_ipcw_pp()`: loss on the rows without an event or a competing death,
     # deviation on those rows that were not lost, and the time-zero model on
     # `$time_zero_deviation`.
-    "The first factor came from a model for loss to follow-up, fitted on the follow-up intervals without an outcome event or a death. ",
-    "The second factor came from a model for protocol deviation, fitted on the intervals without an outcome event or a death that were not lost to follow-up. ",
-    "Both were complementary log-log models with a person-time offset. ",
+    paste0(.doc_paragraph("target_loss"), " "),
     ipcw_settings[["gam"]],
     # The censoring time terms come from `.tte_time_term()`.
     # The thresholds below are its thresholds.
-    "Each included the most recently updated confounder values and two time terms: the time since time zero, and the calendar period of follow-up. ",
-    "A follow-up interval ended early when a confounder value differed from the week before, and a new one started in that week. ",
-    "A deviation at the start of a week was therefore modelled with the confounder values up to the week before. ",
-    "Values recorded in the week of the deviation were not used, because weekly data do not show which came first. ",
-    "In a generalized additive model, a time term was a smooth function when it had 10 or more distinct values in the model's data. ",
-    "Otherwise, with 4 or more distinct values it was a natural cubic spline with 3 degrees of freedom. ",
-    "With 2 or 3 it was a categorical term, and with one value it was omitted. ",
-    "The numerator of each of these two factors came from a second model that included only the time since time zero. ",
-    "The third factor came from a logistic model for a deviation at time zero, conditional on the confounders in the last week before time zero and the enrollment period. ",
-    "It was fitted on every person-trial of the arm, or of both arms pooled, including those whose deviation at time zero left them no follow-up. ",
-    "Its numerator was the proportion of those person-trials that deviated at time zero. ",
-    "The deviation model was fitted only on intervals not lost to follow-up. ",
-    "The product of the three modelled uncensoring probabilities was therefore the joint probability of remaining uncensored. ",
-    "To reduce the influence of near-violations of the positivity assumption, the treatment weight was truncated at the 1st and 99th percentiles for the intention-to-treat analysis. ",
-    "For the per-protocol analysis, the product of the untruncated treatment weight and the censoring weight was truncated at the same percentiles. ",
-    "The absolute effect was the risk in the intervention arm minus the risk in the comparator arm. ",
-    "The relative effect was the ratio of those risks. ",
-    "The risk was the weighted cumulative incidence of the outcome, from the Aalen-Johansen estimator. ",
-    "Death without the outcome was a competing event, and end of observation censored follow-up. ",
-    "The risk difference was therefore a total effect, which includes an effect of the treatment through death. ",
-    "The ",
-    format(100 * .s3_conf_level(spec)),
-    "% confidence interval of the risk difference was the percentile interval of ",
-    .S3_RD_N_BOOT,
-    " bootstrap replicates that resampled persons, not person-trials. ",
-    "The number needed to treat was the negative reciprocal of the risk difference, reported as the number needed to treat for benefit or for harm according to its sign. ",
+    paste0(.doc_paragraph("target_change", "past"), " "),
+    paste0(.doc_paragraph("target_time_terms"), " "),
+    paste0(.doc_paragraph("target_time_zero_model"), " "),
+    paste0(.doc_paragraph("target_truncation"), " "),
+    paste0(.doc_paragraph("target_effects", "past"), " "),
+    paste0(
+      .doc_paragraph(
+        "target_bootstrap",
+        "past",
+        conf_level = format(100 * .s3_conf_level(spec)),
+        n_boot = .S3_RD_N_BOOT
+      ),
+      " "
+    ),
     .plan_horizon_rule_text(spec)
   ))
 }
@@ -997,33 +940,19 @@
     # 7b: Treatment strategies
     "Treatment strategies (6b): Treatment status was determined from registry data in every week of the person-week skeleton. ",
     "The treatment variable and its values came from the study configuration. ",
-    "Arm assignment within a period used only the weeks in which the person was eligible and on one of the two protocol arms. ",
-    "A person entered the intervention arm if at least one of those weeks was on the intervention treatment. ",
-    "A person entered the comparator arm if all of those weeks were on the comparator treatment. ",
-    "A person with no such week was ineligible for that period's trial and entered neither arm. ",
-    "Initiation anywhere within the period enrolled the person in that period's trial, and follow-up started at time zero. ",
-    "The enrollment period width, ",
-    ctx$pw_weeks,
-    ", determines the granularity of sequential trial entry. ",
-    "A narrower period shortens the wait between the recruiting week and time zero, at the cost of fewer eligible individuals per trial. ",
-    "No grace period was implemented. ",
-    "The period provides slack for the timing of initiation at enrollment only. ",
-    "Per-protocol follow-up stopped at the week in which the run of consecutive weeks off the assigned strategy exceeded the arm's tolerance. A missing treatment status counted as off the strategy. ",
+    paste0(.doc_paragraph("target_assignment"), " "),
+    paste0(.doc_paragraph("target_width", width = ctx$pw_weeks), " "),
+    paste0(.doc_paragraph("target_deviation"), " "),
     # 7c: Assignment
     .target_assign_paragraph(
       ctx,
       lead = "Assignment (6c): ",
-      alternative = "The alternative keeps every eligible non-initiator and adjusts with inverse probability weighting alone (Danaei et al., 2013). ",
-      computation_line = "The draw bounds the computation for a large registry dataset. ",
-      ipw_line = "Inverse probability weighting on the covariates taken at the recruiting week and on the enrollment period then adjusted for confounding. "
+      alternative = paste0(.doc_paragraph("target_alternative"), " "),
+      computation_line = paste0(.doc_paragraph("target_computation"), " "),
+      ipw_line = paste0(.doc_paragraph("target_weighting"), " ")
     ),
     # 7d: Follow-up
-    "Follow-up (6d): Follow-up started at time zero. ",
-    .TTE_TIME_ZERO_DEFINITION,
-    " ",
-    "Follow-up ended at the earliest of the outcome event, death, loss to follow-up, administrative censoring, or the pre-specified maximum follow-up duration. ",
-    "Per-protocol follow-up also ended at protocol deviation, at the start of the week in which the run of consecutive weeks off the assigned strategy exceeded the arm's tolerance. ",
-    "A person-trial whose deviation fell at time zero contributed no per-protocol follow-up, and the censoring weights included it (6h). ",
+    paste0(.doc_paragraph("target_stops", "past"), " "),
     # 7e: Outcomes
     "Outcomes (6e): Outcome events were identified from registry data using the variables specified in the study configuration. ",
     "An event was recorded at the first time period in which the outcome indicator was observed. ",
@@ -1038,15 +967,9 @@
     # 7g: Confounders
     "Confounders (6g): Baseline confounders were read at the recruiting week, the earliest week of the enrollment period in which the person was eligible and on one of the two protocol arms. ",
     "For computed confounders (e.g., rolling-window indicators), values were derived from the specified source variable over the lookback window preceding trial entry. ",
-    "Missing baseline confounder values were singly imputed at trial entry by the plan's impute_fn; the default is a single hot-deck draw from the observed distribution of that confounder. ",
-    "A later missing weekly value was carried forward from the last observed value of the same person, from the recruiting week on. ",
-    "A person-trial kept its imputed entry value until the first week with an observed value. ",
-    "The count of filled rows and person-trials was reported per enrollment by tteenrollment_fill_summary(). ",
+    paste0(.doc_paragraph("target_imputation"), " "),
     # 7h: Analysis
-    "Analysis (6h): The analysis followed the two-stage weighting approach described in items 6c and 6f. ",
-    "It combined baseline inverse probability of treatment weights with censoring weights for the per-protocol estimand ",
-    "(Hern\u00e1n and Robins, 2016; Danaei et al., 2013). ",
-    "The censoring weight had one factor each for loss to follow-up, protocol deviation and deviation at time zero."
+    .doc_paragraph("target_analysis")
   ))
 }
 

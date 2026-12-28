@@ -173,10 +173,7 @@ comparisons. State your own rule in the form.
 
 # The rare-condition rule
 
-A `rare_condition_rule` block in the specification is a pre-specified rule. Each
-candidate confounder held by fewer than `min_n` persons in the smallest arm of
-the driving comparisons becomes an exclusion criterion of every comparison.
-The other candidates stay confounders. Each candidate is the derived variable `rd_no_<source_variable>_<window>` of a computed confounder: `lifetime_before_baseline` gives `everbefore`, and N weeks give `<N>wk`. A window of N years gives the weeks, so `2 years` gives `104wk`. Two or more source variables are joined with `__`. `tteplan_read_spec()` stops on a candidate that is not the variable of a computed confounder.
+A `rare_condition_rule` block in the specification is a pre-specified rule. `r swereg:::.doc_paragraph("registration_rare")` Each candidate is the derived variable `rd_no_<source_variable>_<window>` of a computed confounder: `lifetime_before_baseline` gives `everbefore`, and N weeks give `<N>wk`. A window of N years gives the weeks, so `2 years` gives `104wk`. Two or more source variables are joined with `__`. `tteplan_read_spec()` stops on a candidate that is not the variable of a computed confounder.
 
 ```yaml
 confounders:
@@ -192,9 +189,7 @@ rare_condition_rule:
   candidates: [rd_no_osd_i63_everbefore]
 ```
 
-`decided_by` names the driving comparisons. The rule is decided from baseline
-counts in the eligible population, before the comparator draw and without
-follow-up outcomes. s1 makes that decision.
+`decided_by` names the driving comparisons. The rule is `r swereg:::.doc_paragraph("rare_basis")`. s1 makes that decision.
 
 At registration, nobody knows which conditions the rule excludes. Register the
 threshold, the driving comparisons and the candidates. The Excel specification
@@ -243,9 +238,7 @@ early. The formula ignores the repeated contributions of one person to many
 trials. So it can differ from the detectable effect of the weighted estimator
 with person-clustered standard errors.
 
-The minimum-events rule computes the same expected events under the null for
-each follow-up year of 52 weeks. The expected events of an arm are the pooled
-weighted rate of both arms times the weighted person-years of the arm. When an
+`r swereg:::.doc_paragraph("registration_null")` When an
 arm falls below `min_expected_events_per_arm_per_year` in one year, s3
 withholds the rate ratio, the risk difference and the number needed to treat
 of that estimand. Check each arm and year against the threshold, which is 5
@@ -259,13 +252,7 @@ expected_per_year
 expected_per_year >= 5
 ```
 
-At s3, the pooled rate holds the observed events of both arms. So the years
-that pass depend on the outcome data. The rule is a prespecified reporting
-rule. The rule decides the per-protocol estimand, and the intention-to-treat
-estimand follows that decision. The `Minimum events` sheet of the workbook
-shows the largest cut at which each estimate still passes the rule. The
-`Longest reportable` sheet shows the longest horizon that each threshold, the
-spec's own included, would report.
+`r swereg:::.doc_paragraph("registration_rule")` The `Minimum events` sheet of the workbook shows the largest cut at which each estimate still passes the rule. The `Longest reportable` sheet shows the longest horizon that each threshold, the spec's own included, would report.
 
 # Foreknowledge
 

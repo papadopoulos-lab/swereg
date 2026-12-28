@@ -115,17 +115,8 @@
   .tte_assert_horizon_rule_present(spec, "print_target_checklist()")
   value <- as.numeric(spec[["min_expected_events_per_arm_per_year"]])
   k <- format(value, trim = TRUE, scientific = FALSE)
-  first <- paste0(
-    "A prespecified reporting rule, the minimum-events rule, required at ",
-    "least ",
-    k,
-    " expected events per arm in each year of follow-up"
-  )
-  null_def <- paste0(
-    "The expected events of an arm in a year were computed under the null: ",
-    "its weighted person-time multiplied by the pooled weighted event rate ",
-    "of both arms."
-  )
+  first <- .doc_paragraph("target_minimum", m = k)
+  null_def <- .doc_paragraph("target_null")
   exempt <- .tte_exempt_rule_sentence(spec)
   if (value == 0) {
     return(paste0(
@@ -138,29 +129,24 @@
   return(paste0(
     first,
     ". ",
-    "Follow-up was cut into years of ",
-    .HORIZON_WINDOW_WEEKS,
-    " weeks from time zero. If a horizon was not a whole number of years, ",
-    "its estimate was reported when the estimate at the next whole year ",
-    "passed the rule. ",
+    paste0(
+      .doc_paragraph("target_year", "past", weeks = .HORIZON_WINDOW_WEEKS),
+      " "
+    ),
     null_def,
     " ",
-    "When any year failed the rule, ",
-    if (!is.null(exempt)) "except in an exempt comparison, ",
-    "the risk difference, risk ratio and number needed to treat were withheld. ",
+    paste0(
+      .doc_paragraph(
+        "target_withheld",
+        exception = if (!is.null(exempt)) "except in an exempt comparison, "
+      ),
+      " "
+    ),
     if (length(spec$subgroups %||% list()) > 0L) {
-      paste0(
-        "The subgroup estimates and joint tests were withheld too. ",
-        "A subgroup level that failed the rule lost its estimates. ",
-        "The joint test was withheld when any level failed. "
-      )
+      paste0(.doc_paragraph("target_subgroup_rule"), " ")
     },
     if (!is.null(exempt)) paste0(exempt, " "),
-    "Events, person-time and rates were still reported. ",
-    "Which years passed depended on the observed events, through the pooled ",
-    "rate. ",
-    "The rule was a reporting rule and did not guarantee precision or ",
-    "coverage."
+    .doc_paragraph("target_reporting")
   ))
 }
 

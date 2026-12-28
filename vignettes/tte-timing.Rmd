@@ -197,11 +197,7 @@ The table shows the first two enrollment periods of the worked skeleton.
    contributes no follow-up.
 3. **Time zero** opens follow-up, at `tstart == 0`.
 
-Time zero is a landmark: the first week after the enrollment period closes. A
-person enters the trial only if they reach that week under observation and
-have no enrollment outcome inside the enrollment period. An outcome before the
-enrollment period excludes the person only where an eligibility criterion says
-so.
+`r swereg:::.doc_paragraph("landmark")`
 
 Enrollment period `b` covers week indices `b * period_width` to
 `(b + 1) * period_width - 1`. Its time zero sits at week index
@@ -365,18 +361,9 @@ labels the last one "Event in the enrollment period".
 
 ## The comparator draw happens after qualification
 
-The draw is seeded incidence density sampling of qualified comparators, taken
-inside one enrollment period. Every qualified intervention person-trial
-enrolls. The draw then takes `comparator_to_intervention_ratio` times that
-period's count of qualified intervention person-trials, or every remaining
-qualified comparator when the enrollment period holds fewer.
+`r swereg:::.doc_paragraph("timing_draw")`
 
-The sampling is stratified by the `period_width`-week enrollment period, and
-not by the week. Two individuals in one enrollment period are recruited up to
-`period_width - 1` weeks apart. The draw reads no other variable. It attaches no comparator to an
-intervention individual, so it forms no matched set. swereg adjusts for the
-remaining measured covariates afterwards, with inverse probability of treatment
-weights fitted on the confounders read at the recruiting week.
+`r swereg:::.doc_paragraph("timing_weight")`
 `vignette("tte-methodology")` states that weight model in section 1.8.1
 (Treatment weights).
 
@@ -410,16 +397,9 @@ boundary into `weeks_to_protocol_deviation`. The decision is per week, not per
 follow-up interval. The boundary depends on the weeks in which she was
 discordant, and not on where those weeks fall against the calendar grid.
 
-An assessment is discordant when `time_treatment_var` does not hold the
-assigned arm of that person-trial. `NA` is discordant in both arms.
+`r swereg:::.doc_paragraph("timing_discordance")`
 
-A tolerance is the number of CONSECUTIVE discordant assessments an arm allows.
-A concordant assessment resets the run. For tolerance `k`, follow-up stops at
-the left edge of the `(k + 1)`th consecutive discordant week. That week is not
-per-protocol follow-up, so an outcome in it does not count. An observation gap
-stops follow-up the same way. This is the standard rule. Danaei et al. (2013,
-p. 77) stop following a person-trial when it deviates. The TrialEmulation
-function `expand_until_switch()` keeps only the rows before the first switch.
+`r swereg:::.doc_paragraph("timing_tolerance")` This is the standard rule. Danaei et al. (2013, p. 77) stop following a person-trial when it deviates. The TrialEmulation function `expand_until_switch()` keeps only the rows before the first switch.
 
 ## Switch and return
 
@@ -480,10 +460,7 @@ unique(tte_enroll(asym, tte_design(ik = 0L, ck = 3L))$data[
 
 ## Loss of observation is never tolerated
 
-An internal gap in the weekly sequence stops follow-up at the first absent
-week, under both estimands. No tolerance applies, because loss of observation
-is not discordance. The person may return in a later week. She is still
-censored at the gap, and an outcome at or after the gap week never counts.
+`r swereg:::.doc_paragraph("timing_gap")`
 
 ```{r gap}
 gap <- rbindlist(list(
@@ -517,10 +494,7 @@ warns that an outcome after a gap may count. Re-run s1
 
 # The last follow-up interval ends at the boundary, and it is kept
 
-The panel is one row per person-trial interval, and one more for each week in
-which a confounder changes inside it. Nothing is expanded weekly.
-Every row before the boundary is complete follow-up. The row that
-contains the boundary carries the event or the censoring.
+`r swereg:::.doc_paragraph("timing_change")` Every row before the boundary is complete follow-up. The row that contains the boundary carries the event or the censoring.
 
 That row is kept in the analysis data. `s5_prepare_outcome()` sets its
 `tstop` to the exact boundary, and sets `person_weeks` to `tstop - tstart`. The
@@ -552,14 +526,11 @@ interval would credit her with twelve.
 
 ## The tie, and the priority order
 
-Follow-up stops at the earliest boundary. Every boundary is a week on one
-scale, so two of them can fall on the same week. One rule then labels the row.
+`r swereg:::.doc_paragraph("timing_boundary")`
 
-1. An outcome event counts, and the row is not censored.
-2. An administrative end or a requested follow-up end is complete follow-up.
-   A loss or a deviation on the same week does not censor.
-3. A loss of observation beats a protocol deviation, because a person who is
-   not observed cannot be seen to deviate.
+1. `r swereg:::.doc_paragraph("timing_tie_outcome")`
+2. `r swereg:::.doc_paragraph("timing_tie_horizon")`
+3. `r swereg:::.doc_paragraph("timing_tie_loss")`
 
 ```{r tie}
 tie <- rbindlist(list(
@@ -642,11 +613,7 @@ SWITCH is discordant from follow-up week 5 onward. Per-protocol bills 4 weeks,
 because the discordant week 5 is not per-protocol follow-up.
 Intention-to-treat bills the whole 12.
 
-The censoring weight has one model for each way that per-protocol follow-up
-stops. `censor_loss` marks the row that a loss stops, and `censor_deviation`
-marks the row that a deviation stops. A woman who is discordant in follow-up
-week 1 stops at time zero, so she keeps no row. `$time_zero_deviation` keeps
-her, and the time-zero model of the censoring weight fits on that record.
+`r swereg:::.doc_paragraph("timing_censoring")`
 
 ```{r pp-causes}
 zs <- rbindlist(list(

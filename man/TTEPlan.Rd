@@ -40,11 +40,7 @@ Returns \code{NA} when no ETTs have been added.}
 \section{The interval convention}{
 
 
-Time zero is a landmark: the first week after the enrollment period closes.
-A person enters the trial only if they reach that week under observation
-and have no enrollment outcome inside the enrollment period. An outcome
-before the enrollment period excludes the person only where an eligibility
-criterion says so. Follow-up starts there.
+Time zero is a landmark: the first week after the end of the enrollment period. A person enters the trial only if they reach that week under observation and have no enrollment outcome inside the enrollment period. An outcome before the enrollment period excludes the person only where an eligibility criterion says so. Follow-up starts there.
 
 Every interval is \verb{[tstart, tstop)}. The stop is exclusive. The person
 leaves the risk set at \code{tstop}, and the row holds no part of that week.
@@ -193,8 +189,7 @@ data.table with one row per candidate, in the order of
 \item{\verb{n_<enrollment>_intervention}, \verb{n_<enrollment>_comparator}}{The
 count of persons who hold the condition at baseline, per driving
 enrollment and arm. A person holds it when one of her eligible
-person-trials in that arm holds it at the recruiting week. The
-same person can count in both arms.}
+person-trials in that arm holds it at the recruiting week. The same person can count in both arms.}
 \item{smallest, smallest_enrollment, smallest_arm}{The smallest of
 those counts, and the enrollment and arm that hold it.}
 \item{threshold, decided_by}{\code{min_n}, and the driving enrollments.}

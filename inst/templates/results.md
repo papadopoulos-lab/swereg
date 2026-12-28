@@ -24,7 +24,7 @@ The flow diagrams show the number of persons and person-trials that remained aft
 
 The primary result was `[primary]`.
 
-Numbers of events and person-years were weighted with the truncated inverse probability weights, and numbers of events are therefore given to one decimal. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as the risk in the intervention arm minus the risk in the comparator arm. Death without the outcome was a competing event, so a risk difference is a total effect, which includes an effect through death. All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
+Numbers of events and person-years were weighted with the truncated inverse probability weights, and numbers of events are therefore given to one decimal. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --> <!-- use death_event -->, so a risk difference is a <!-- use through_death -->. All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
 
 The text gives per-protocol event counts and rates by outcome. The table gives risk differences, risk ratios and numbers needed to treat (NNTs) for both analyses. An NNT was reported only if the CI of the risk difference excluded zero. NNTB and NNTH are defined in the Methods.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
 
@@ -51,7 +51,7 @@ The table gives risk differences per `[denominator]` persons and risk ratios wit
 -->
 
 <!-- document withheld:
-The estimates below did not meet the minimum-events rule and were withheld. For each of them, this applies to the risk difference, the risk ratio and the NNT, with truncated and with untruncated weights. The longest reportable horizon is the longest horizon at which the estimate met the rule for that comparison and outcome.
+The estimates below did not meet the minimum-events rule and were withheld. For each of them, this applies to the risk difference, the risk ratio and the NNT, with truncated and with untruncated weights. <!-- use longest_horizon -->
 
 `[withheld_list]`
 -->
@@ -67,11 +67,11 @@ The minimum-events rule was also applied to each level of a subgroup, and the su
 -->
 
 <!-- document none_withheld:
-No estimates were withheld because of the minimum-events rule.
+<!-- use none_withheld --> because of the minimum-events rule.
 -->
 
 <!-- document rule_off:
-The minimum number of expected events per arm in each year of follow-up was set to 0, so no estimates were withheld.
+<!-- use rule_off -->
 -->
 
 <!-- document not_computed:

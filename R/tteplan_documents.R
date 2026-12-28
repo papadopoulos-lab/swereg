@@ -736,6 +736,18 @@
     mustWork = TRUE
   )
   x <- enc2utf8(readLines(path, encoding = "UTF-8", warn = FALSE))
+  if (name %in% c("methods", "sap", "results")) {
+    tense <- if (name == "sap") "present" else "past"
+    text <- .doc_expand(
+      paste(x, collapse = "\n"),
+      tense,
+      n_boot = .S3_RD_N_BOOT,
+      person = "person",
+      covariate = "confounder",
+      confounders = if (name == "sap") "the confounders" else "`[confounders]`"
+    )
+    x <- strsplit(text, "\n", fixed = TRUE)[[1L]]
+  }
   at <- which(x == "<!-- references -->")
   if (length(at) == 0L) {
     return(list(text = paste(x, collapse = "\n"), references = character(0)))
@@ -821,7 +833,10 @@
   ref <- sub("^- ", "", ref)
   authors <- trimws(strsplit(sub("\\. .*$", "", ref), ",", fixed = TRUE)[[1L]])
   first <- sub(" .*$", "", authors)
-  year <- regmatches(ref, regexpr("\\b(19|20)[0-9]{2}(?=[;.,])", ref, perl = TRUE))
+  year <- regmatches(
+    ref,
+    regexpr("\\b(19|20)[0-9]{2}(?=[;.,])", ref, perl = TRUE)
+  )
   who <- if (length(authors) >= 3L || "et al" %in% authors) {
     paste(first[1L], "et al.")
   } else if (length(authors) == 2L) {
@@ -846,7 +861,12 @@
 #'   as "\[n\] reference".
 #' @noRd
 .doc_number_citations <- function(text, references) {
-  keys <- vapply(references, .doc_reference_key, character(1), USE.NAMES = FALSE)
+  keys <- vapply(
+    references,
+    .doc_reference_key,
+    character(1),
+    USE.NAMES = FALSE
+  )
   m <- gregexpr("\\(([^()]*\\b(19|20)[0-9]{2}[^()]*)\\)", text, perl = TRUE)
   hits <- regmatches(text, m)[[1L]]
   cited <- character(0)

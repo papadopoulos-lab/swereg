@@ -1799,7 +1799,17 @@ sg_section <- function() {
   from <- grep("^### 1.8.8 ", lines)
   to <- grep("^### 1.8.9 ", lines)
   return(list(
-    section = paste(lines[from:(to - 1L)], collapse = " "),
+    section = gsub(
+      "\n",
+      " ",
+      paste(
+        knitr::knit(
+          text = lines[from:(to - 1L)],
+          quiet = TRUE
+        ),
+        collapse = " "
+      )
+    ),
     references = paste(
       lines[grep("^## References", lines):length(lines)],
       collapse = " "

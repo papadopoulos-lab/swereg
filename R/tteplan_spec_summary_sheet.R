@@ -732,15 +732,7 @@
   .spec_sheet_add_kv(
     acc,
     "Per-protocol censoring weights:",
-    paste(
-      "Three models in each arm.",
-      "An interval ends early where a confounder changes, so a deviation is",
-      "modelled with the confounders up to the week before it.",
-      "Loss: fitted on the intervals without an outcome or a competing death.",
-      "Deviation: fitted on those intervals that were not lost.",
-      "Deviation at time zero: a logistic model fitted on every person-trial,",
-      "including those that deviate at time zero and have no follow-up."
-    )
+    .doc_paragraph("spec_censoring")
   )
   .spec_sheet_add_blank(acc)
   return(invisible(NULL))
@@ -821,16 +813,7 @@
       acc,
       "Handling:",
       sm_ct$note %||%
-        paste(
-          "Adjusted for in the treatment model and the",
-          "time-zero censoring model through a term in the trial: a natural",
-          "spline for 4 or more trials, a factor for 2 or 3 trials,",
-          "and no term for 1 trial. Also adjusted for in the denominators of",
-          "the loss and deviation censoring models, through a term in the",
-          "calendar period of follow-up. In the treatment model and the",
-          "time-zero censoring model, a factor or a linear term replaces a spline",
-          "that cannot be fitted."
-        )
+        .doc_paragraph("spec_calendar")
     )
   }
   # The frozen rare-condition decision marks each confounder it excluded.

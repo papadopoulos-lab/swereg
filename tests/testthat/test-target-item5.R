@@ -47,7 +47,7 @@ skip_if_not_installed("withr")
 .ti5_template <- function(name) {
   path <- system.file("templates", name, package = "swereg")
   expect_true(nzchar(path) && file.exists(path))
-  return(paste(readLines(path, warn = FALSE), collapse = "\n"))
+  return(swereg:::.doc_template(tools::file_path_sans_ext(name))$text)
 }
 
 test_that("the checklist prints item 5, Data sources, between item 4 and item 6a", {

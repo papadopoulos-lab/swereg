@@ -67,7 +67,10 @@ test_that("sheet cell content is unchanged", {
     # Compare the retained cells of the original workbook in their new positions.
     want$sheets$Provenance$C6 <- iri_provenance(want$sheets$Provenance$C6)
     target <- "Target trial protocol"
-    want$sheets[[target]]$C3 <- iri_protocol(want$sheets[[target]]$C3)
+    expect_identical(want$sheets[[target]]$C1[8L], "Follow-up period")
+    expect_identical(want$sheets[[target]]$C3[3L], "Target trial emulation")
+    emulation <- iri_landmark(want$sheets[[target]]$C3, 8L)
+    want$sheets[[target]]$C3 <- iri_protocol(emulation)
     remove <- list(
       "Summary" = c(6, 8),
       "PP results" = 12:17, "ITT results" = 12:17,

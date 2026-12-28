@@ -342,8 +342,16 @@ test_that("checklist items 6h and 13 name the absolute scale", {
   lines <- .tcp_lines()
   it <- .tcp_item(lines, "6h", "7a-h")
   expect_false(is.na(it))
-  expect_match(it, "The absolute effect was the risk in the intervention arm minus the risk in the comparator arm", fixed = TRUE)
-  expect_match(it, "The relative effect was the ratio of those risks", fixed = TRUE)
+  expect_match(
+    it,
+    "The absolute effect was the risk in the intervention arm minus the risk in the comparator arm",
+    fixed = TRUE
+  )
+  expect_match(
+    it,
+    "The relative effect was the ratio of those risks",
+    fixed = TRUE
+  )
   expect_match(
     it,
     "Death without the outcome was a competing event",
@@ -480,10 +488,10 @@ test_that("the estimand set drives the s3 item list", {
 # The contract wording is printed verbatim wherever the generated text defines
 # follow-up: item 6d, the item 7d segment, and the protocol table's follow-up
 # emulation cell. The expected string is written out here and not read off
-# `.TTE_TIME_ZERO_DEFINITION`, so a change to the constant fails this test.
+# the landmark paragraph, so a change to that paragraph fails this test.
 
 .tcp_time_zero <- paste(
-  "Time zero is a landmark: the first week after the enrollment period closes.",
+  "Time zero is a landmark: the first week after the end of the enrollment period.",
   "A person enters the trial only if they reach that week under observation",
   "and have no enrollment outcome inside the enrollment period.",
   "An outcome before the enrollment period excludes the person only where an",
