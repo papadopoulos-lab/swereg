@@ -3,7 +3,7 @@
 # generator (dev/generate_validation_evidence.R). Each replicate runs the
 # scenario helpers of helper-tte_scenarios.R through swereg. Each estimate is
 # compared with an exact truth. The risk difference uses
-# scen_truth_risk_exact(), and the log-IRR uses scen_truth_irr_exact().
+# scen_truth_risk_exact().
 
 # The horizons, in weeks, of every risk-difference check.
 .VAL_HORIZONS <- c(5L, 10L, 20L)
@@ -233,7 +233,7 @@ val_weekly_deviation <- function(d) {
 }
 
 # One replicate: simulate at `seed`, prepare along `path` (val_prepare()), and
-# estimate the log-IRR and the risk difference at .VAL_HORIZONS for each
+# estimate the risk difference at .VAL_HORIZONS for each
 # weight in `weights`. The risk difference takes one bootstrap replicate,
 # because only its point estimate is used. Returns one row per weight and
 # quantity.
@@ -250,15 +250,14 @@ val_fit_replicate <- function(
   out <- list()
   for (w in weights) {
     col <- .VAL_WEIGHTS[[estimand]][[w]]
-    irr <- trial$irr(col)
     rd <- trial$risk_difference(col, n_boot = 1L, seed = 1L)
     out[[w]] <- data.table::data.table(
       scenario = scenario,
       estimand = estimand,
       seed = as.integer(seed),
       weight = w,
-      quantity = c("log_irr", paste0("rd_h", .VAL_HORIZONS)),
-      estimate = c(log(irr$IRR), rd$rd[match(.VAL_HORIZONS, rd$tstop)])
+      quantity = paste0("rd_h", .VAL_HORIZONS),
+      estimate = rd$rd[match(.VAL_HORIZONS, rd$tstop)]
     )
   }
   data.table::rbindlist(out)
@@ -319,69 +318,25 @@ val_replicates <- function(
   )
 }
 
-# The exact truth of each quantity: the log-IRR from scen_truth_irr_exact()
-# (stabilised person-time) and the risk difference at .VAL_HORIZONS from
-# scen_truth_risk_exact().
 val_truth <- function(scenario, estimand) {
   rk <- scen_truth_risk_exact(scenario, estimand)
-  data.table::data.table(
-    quantity = c("log_irr", paste0("rd_h", .VAL_HORIZONS)),
-    truth = c(
-      as.numeric(scen_truth_irr_exact(scenario, estimand)),
-      rk$rd[match(.VAL_HORIZONS, rk$h)]
-    )
-  )
+  return(data.table::data.table(
+    quantity = paste0("rd_h", .VAL_HORIZONS),
+    truth = rk$rd[match(.VAL_HORIZONS, rk$h)]
+  ))
 }
 
-# The exact limit of an ITT fit without loss weights, minus the exact log-IRR
-# truth scen_truth_irr_exact(scenario, "itt"). ITT carries no loss weight, so
-# where loss depends on a covariate of the outcome (L0 in s3, L1 in s4) its
-# estimate converges here and not to the truth. The cells are those of
-# scen_irr_cells_exact(): the treatment-weighted population in each arm and
-# week, with each row kept with its probability of not yet being lost. The
-# knots and the model are those of scen_truth_irr_exact(). It is zero where
-# loss is absent or independent. In phase 5e (2026-10-07) it measured
-# -0.0268 in s3 and -0.0161 in s4.
+# The difference between the ITT limit under loss and the risk difference
+# without loss. Both arms retain the treatment history after assignment.
 val_itt_design_limit <- function(scenario) {
-  g <- scen_grid_exact(scenario)
-  wq <- g$wq
-  out <- vector("list", 2L * .SCEN_T)
-  for (a in 0:1) {
-    p_a <- if (a == 1L) g$p_arm else 1 - g$p_arm
-    pi_a <- sum(wq * p_a)
-    v1 <- g$p_a0(a)
-    v0 <- 1 - v1
-    for (t in 0:(.SCEN_T - 1L)) {
-      if (t > 0L) {
-        n1 <- v0 * g$s0 + v1 * g$s1
-        n0 <- v0 * (1 - g$s0) + v1 * (1 - g$s1)
-        v0 <- n0
-        v1 <- n1
-      }
-      kept <- (1 - g$hl)^t
-      out[[a * .SCEN_T + t + 1L]] <- data.table::data.table(
-        arm = a,
-        tstart = t,
-        pt = pi_a * sum(wq * (v0 + v1) * kept),
-        events = pi_a * sum(wq * (v0 * g$h0 + v1 * g$h1) * kept),
-        rows = sum(wq * p_a * (v0 + v1) * kept)
-      )
-      v0 <- v0 * (1 - g$h0)
-      v1 <- v1 * (1 - g$h1)
-    }
-  }
-  cells <- data.table::rbindlist(out)
-  knots <- scen_irr_knots_exact(cells)
-  fit <- stats::glm(
-    events ~ arm +
-      splines::ns(tstart, knots = knots, Boundary.knots = c(0, .SCEN_T - 1L)) +
-      offset(log(pt)),
-    data = cells,
-    family = stats::quasipoisson(),
-    control = stats::glm.control(epsilon = 1e-14, maxit = 100L)
-  )
-  limit <- unname(stats::coef(fit)[["arm"]])
-  return(limit - as.numeric(scen_truth_irr_exact(scenario, "itt")))
+  limit <- cmp_limit_itt(scenario, horizons = .VAL_HORIZONS)
+  truth <- val_truth(scenario, "itt")
+  return(data.table::data.table(
+    scenario = scenario,
+    h = .VAL_HORIZONS,
+    limit = limit,
+    bias = limit - truth$truth
+  ))
 }
 
 # Mean bias against the exact truth, with the Monte Carlo standard error

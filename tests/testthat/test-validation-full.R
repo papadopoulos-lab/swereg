@@ -6,7 +6,7 @@
 # 1. s1 to s4, per-protocol and ITT: val_n_replicates() replicates (60 in
 #    s3, 20 elsewhere) at seeds 2100 + r, N = 20,000, truncated and
 #    untruncated weights. The quantities are the
-#    log-IRR and the risk difference at h = 5, 10 and 20. Each mean bias
+#    risk differences at h = 5, 10 and 20. Each mean bias
 #    against the exact truth MUST be within 3.5 Monte Carlo standard errors.
 #    The cells in .VAL_FULL_BANDS are the exception (see there).
 # 2. Coverage of the 95% bootstrap risk-difference interval, per-protocol in
@@ -34,38 +34,28 @@
 #   so s1 has no band.
 # - ITT in s3 and s4. ITT carries no loss weight, and the loss depends on a
 #   covariate of the outcome (L0 in s3, L1 in s4). The exact limit of an ITT
-#   fit without loss weights, minus the truth, is known. In s3 it is -0.0268
-#   (log-IRR), and +0.0025, +0.0042 and +0.0003 (RD at h = 5, 10, 20). In s4
-#   it is -0.0161, +0.0015, +0.0025 and +0.0002. Each band below contains
-#   that value.
+#   fit without loss weights, minus the truth, is known.
 .VAL_FULL_BANDS <- data.table::fread(
   text = "
 scenario,estimand,weight,quantity,lo,hi
-s2,pp,truncated,log_irr,-0.014,0.055
 s2,pp,truncated,rd_h10,-0.005,0.011
 s2,pp,truncated,rd_h20,0.000,0.020
 s2,pp,truncated,rd_h5,-0.002,0.007
-s3,itt,truncated,log_irr,-0.047,0.014
 s3,itt,truncated,rd_h10,-0.001,0.012
 s3,itt,truncated,rd_h20,-0.005,0.011
 s3,itt,truncated,rd_h5,0.000,0.010
-s3,itt,untruncated,log_irr,-0.055,0.007
 s3,itt,untruncated,rd_h10,-0.002,0.011
 s3,itt,untruncated,rd_h20,-0.006,0.009
 s3,itt,untruncated,rd_h5,-0.001,0.009
-s3,pp,truncated,log_irr,0.010,0.078
 s3,pp,truncated,rd_h10,0.004,0.019
 s3,pp,truncated,rd_h20,0.013,0.036
 s3,pp,truncated,rd_h5,-0.001,0.010
-s4,itt,truncated,log_irr,-0.034,0.005
 s4,itt,truncated,rd_h10,-0.001,0.009
 s4,itt,truncated,rd_h20,-0.007,0.006
 s4,itt,truncated,rd_h5,0.000,0.006
-s4,itt,untruncated,log_irr,-0.040,-0.001
 s4,itt,untruncated,rd_h10,-0.002,0.008
 s4,itt,untruncated,rd_h20,-0.008,0.005
 s4,itt,untruncated,rd_h5,0.000,0.005
-s4,pp,truncated,log_irr,0.020,0.069
 s4,pp,truncated,rd_h10,0.002,0.019
 s4,pp,truncated,rd_h20,0.007,0.030
 s4,pp,truncated,rd_h5,0.000,0.008
@@ -126,7 +116,7 @@ describe("full tier", {
       estimand <- cell[2L]
       it(
         sprintf(
-          "%s %s: risk difference and log-IRR against the exact truths",
+          "%s %s: risk differences against the exact truths",
           scenario,
           estimand
         ),

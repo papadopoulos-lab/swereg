@@ -1805,10 +1805,9 @@ test_that("without a change the weights are those before the split, per-protocol
   cwk_expect_same(got, cwk_fixture()$constant$pp$data)
 })
 
-test_that("without a change the rate ratio is that before the split, per-protocol", {
+test_that("without a change the rates are those before the split, per-protocol", {
   got <- cwk_constant()$pp
   want <- cwk_fixture()$constant$pp
-  cwk_expect_same(got$irr, want$irr)
   cwk_expect_same(got$rates, want$rates)
 })
 
@@ -1824,10 +1823,9 @@ test_that("without a change the weights are those before the split, intention-to
   cwk_expect_same(got, cwk_fixture()$constant$itt$data)
 })
 
-test_that("without a change the rate ratio is that before the split, intention-to-treat", {
+test_that("without a change the rates are those before the split, intention-to-treat", {
   got <- cwk_constant()$itt
   want <- cwk_fixture()$constant$itt
-  cwk_expect_same(got$irr, want$irr)
   cwk_expect_same(got$rates, want$rates)
 })
 

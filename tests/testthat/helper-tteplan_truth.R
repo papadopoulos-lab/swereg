@@ -4,19 +4,14 @@
 # Everything here drives the full TTEPlan sequential-trials pipeline -- spec
 # YAML -> skeleton .qs2 -> $s1_generate_enrollments_and_ipw() (eligibility, the
 # per-period comparator draw, IPW) -> $s2_generate_analysis_files_and_ipcw_pp()
-# (PP + ITT files, IPCW) -> $s3_analyze() (svyglm IRR) -- against a synthetic
+# (PP + ITT files, IPCW) -> $s3_analyze() (risk difference) -- against a synthetic
 # skeleton with KNOWN planted truth. The TTEEnrollment layer is already
 # truth-validated (helper-tte_itt.R / helper-tte_scenarios.R); these helpers
 # validate the *plan* layer on top: trial-enrollment period assignment,
 # sequential enrollment, the comparator draw, pooling across enrollment periods,
 # and the worker chain.
 #
-# Planted truth: constant per-week outcome hazard, TTM_H0 untreated and
-# TTM_H0 * TTM_IRR_TRUE while treated => the marginal per-week rate ratio
-# among enrolled trials equals TTM_IRR_TRUE (exactly, when hazards do not vary
-# by any other factor; see the frailty note on scenario "B" below).
-
-TTM_IRR_TRUE <- 2.0
+TTM_EFFECT <- 2.0
 TTM_H0 <- 0.0025 # untreated per-week hazard
 TTM_RR_HR <- 2.0 # highrisk hazard multiplier (scenario "B")
 
@@ -33,22 +28,12 @@ TTM_RR_HR <- 2.0 # highrisk hazard multiplier (scenario "B")
 #                      blocks re-enrollment, so each initiator enrolls exactly
 #                      once, as intervention, at their initiation enrollment
 #                      period. disc_hazard = 0 -> full persistence -> PP truth
-#                      == ITT truth == TTM_IRR_TRUE.
+#                      == ITT truth.
 #
-# scenario "B" adds a baseline confounder ri_highrisk (30% prevalence) that
-# doubles BOTH the initiation probability and the outcome hazard. The
-# conditional IRR stays TTM_IRR_TRUE; the *marginal* first-event rate ratio is
-# frailty-attenuated to 1.9818 (analytic: rate = h exactly for a constant
-# discrete hazard, mixture-weighted over highrisk/lowrisk person-time with
-# first-event depletion), i.e. -0.009 on the log scale -- absorbed in the
-# test tolerances.
-#
+# Scenario B doubles initiation and event hazards for the high-risk group.
 # loss: persons stop contributing skeleton rows after drop ~ 1 + Geom(h_loss).
 #   "independent" : h_loss = 0.02 for everyone
 #   "informative" : h_loss = 0.01 lowrisk / 0.03 highrisk (3x)
-# Loss multiplies person-time by the same factor in both arms, so the marginal
-# IRR truth is unchanged -- it is a nuisance the machinery must tolerate, not
-# part of the estimand.
 ttm_skeleton <- function(
   scenario = c("A", "B"),
   n_persons,
@@ -141,7 +126,7 @@ ttm_skeleton <- function(
   # outcome hazard depends on CURRENT treatment (+ frailty in scenario B)
   hz <- data.table::fifelse(
     sk$rd_tx == "treated",
-    TTM_H0 * TTM_IRR_TRUE,
+    TTM_H0 * TTM_EFFECT,
     TTM_H0
   )
   if (scenario == "B") {
@@ -167,39 +152,22 @@ ttm_skeleton <- function(
   sk[]
 }
 
-# ---- ITT truth under discontinuation -----------------------------------------
-# Marginal do(initiate at week 0, then natural discontinuation) vs do(control)
-# first-event rate ratio over `weeks`, person-time-at-risk denominator --
-# the estimand the plan's ITT arm targets in the discontinuation cell.
-ttm_disc_itt_truth <- function(
-  disc_hazard,
-  weeks = 52L,
-  n_truth = 2e5,
-  seed = 999
-) {
-  set.seed(seed)
-  dur <- 1L + stats::rgeom(n_truth, disc_hazard)
-  rate <- numeric(2)
-  for (i in 1:2) {
-    treated_arm <- (i == 2L)
-    at_risk <- rep(TRUE, n_truth)
-    ev <- 0
-    pt <- 0
-    for (t in seq_len(weeks)) {
-      h <- if (treated_arm) {
-        data.table::fifelse(t <= dur, TTM_H0 * TTM_IRR_TRUE, TTM_H0)
-      } else {
-        rep(TTM_H0, n_truth)
-      }
-      y <- stats::rbinom(n_truth, 1L, h)
-      pt <- pt + sum(at_risk)
-      new_ev <- at_risk & (y == 1L)
-      ev <- ev + sum(new_ev)
-      at_risk <- at_risk & !new_ev
-    }
-    rate[i] <- ev / pt
+# Standardise to the high-risk fraction in the target population.
+# A stop happens after the event draw of the current week.
+ttm_truth <- function(scenario, disc_hazard = 0, weeks = 52L, highrisk = 0.30) {
+  h <- TTM_H0 * c(1, TTM_RR_HR)
+  w <- if (scenario == "A") c(1, 0) else c(1 - highrisk, highrisk)
+  untreated <- (1 - h)^weeks
+  treated <- (1 - TTM_EFFECT * h)^weeks
+  pp <- sum(w * (untreated - treated))
+  on <- c(1, 1)
+  off <- c(0, 0)
+  for (week in seq_len(weeks)) {
+    survivors <- on * (1 - TTM_EFFECT * h)
+    off <- off * (1 - h) + survivors * disc_hazard
+    on <- survivors * (1 - disc_hazard)
   }
-  rate[2] / rate[1]
+  return(c(pp = pp, itt = sum(w * (untreated - on - off))))
 }
 
 # ---- spec YAML ---------------------------------------------------------------
@@ -231,11 +199,7 @@ ttm_write_spec <- function(
           computed = TRUE
         )
       ),
-      # The planted truths describe a first-event estimand in a population
-      # that is event-free at entry. Since 27.3.26, swereg excludes only an
-      # outcome inside the enrollment period, so the fixture declares its own
-      # event-free-at-entry rule here. Without it, scenario B loses the
-      # first-event depletion that its truth of 1.9818 assumes.
+      # The population is event-free at entry.
       list(
         name = "No earlier outcome A",
         implementation = list(
@@ -313,8 +277,7 @@ ttm_dev_path <- function() {
 
 # ---- drive the full plan pipeline for one cell --------------------------------
 # Builds the spec/tteplan/results/meta directory layout under a tempdir, runs
-# s1 -> s2 -> s3 with 1 worker, and returns the recovered IRRs plus the crude
-# and IPW-weighted marginal rate ratios off the ITT analysis file.
+# s1 -> s2 -> s3 with 1 worker.
 ttm_run_cell <- function(sk, cell_name, confounder_vars) {
   root <- tempfile(paste0("ttm_", cell_name, "_"))
   dir_spec <- file.path(root, "spec")
@@ -366,33 +329,27 @@ ttm_run_cell <- function(sk, cell_name, confounder_vars) {
   res <- plan$results_ett[[ett_id]]
 
   itt_file <- file.path(plan$dir_tteplan, plan$ett$file_analysis_itt[1])
-  crude <- NA_real_
-  ipw <- NA_real_
-  if (file.exists(itt_file)) {
-    en <- swereg::qs2_read(itt_file, nthreads = 1L)
-    d <- en$data
-    tv <- en$design$treatment_var
-    rr <- d[,
-      .(
-        ev = sum(event),
-        pw = sum(person_weeks),
-        ev_w = sum(event * ipw_trunc),
-        pw_w = sum(person_weeks * ipw_trunc)
-      ),
-      by = tv
-    ]
-    data.table::setnames(rr, tv, "arm")
-    r_int <- rr[arm == TRUE]
-    r_cmp <- rr[arm == FALSE]
-    crude <- (r_int$ev / r_int$pw) / (r_cmp$ev / r_cmp$pw)
-    ipw <- (r_int$ev_w / r_int$pw_w) / (r_cmp$ev_w / r_cmp$pw_w)
+  en <- swereg::qs2_read(itt_file, nthreads = 1L)
+  # Standardise over enrolled person-trials. A comparator can enter more
+  # than once. Link the entry identifiers to the planted baseline covariate.
+  highrisk <- 0
+  if ("ri_highrisk" %in% confounder_vars) {
+    raw <- swereg::qs2_read(
+      file.path(plan$dir_tteplan, plan$ett$file_raw[1L]),
+      nthreads = 1L
+    )
+    baseline <- raw$data[[raw$design$tstart_var]] == 0
+    ids <- raw$data[[raw$design$person_id_var]][baseline]
+    highrisk <- mean(sk$ri_highrisk[match(ids, sk$id)])
+    stopifnot(is.finite(highrisk))
   }
-
-  list(
+  data.table::set(en$data, j = "unit", value = 1)
+  crude <- en$risk_difference("unit", n_boot = 1L, seed = 1L)
+  return(list(
     cell = cell_name,
-    irr_pp = res$irr_pp_trunc,
-    irr_itt = res$irr_itt,
-    crude_rr = crude,
-    ipw_rr = ipw
-  )
+    highrisk = highrisk,
+    pp = res$rd_pp_trunc,
+    itt = res$rd_itt,
+    crude = crude$rd[match(52L, crude$tstop)]
+  ))
 }

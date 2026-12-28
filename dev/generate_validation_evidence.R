@@ -125,26 +125,17 @@ if (!is.null(PARTS)) {
 # The cells of test-validation-fast.R and test-validation-full.R: s1 to s4,
 # both estimands, val_n_replicates() replicates (60 in s3, 20 elsewhere, from
 # helper-tte_validation.R) at seeds 2100 + r, N = 20,000, truncated and
-# untruncated weights. Each replicate holds the log-IRR and the risk
+# untruncated weights. Each replicate holds the risk
 # difference at h = 5, 10 and 20; the truths are exact (val_truth()).
 val_cells <- CJ(scenario = c("s1", "s2", "s3", "s4"), estimand = c("pp", "itt"))
 ev$validation_truth <- rbindlist(lapply(seq_len(nrow(val_cells)), function(i) {
   g <- val_cells[i]
   tr <- val_truth(g$scenario, g$estimand)
-  tr[, `:=`(
-    scenario = g$scenario,
-    estimand = g$estimand,
-    truth_uncensored = c(
-      as.numeric(scen_truth_irr_exact(g$scenario, g$estimand, "uncensored")),
-      rep(NA_real_, length(.VAL_HORIZONS))
-    )
-  )]
-  tr[]
+  data.table::set(tr, j = "scenario", value = g$scenario)
+  data.table::set(tr, j = "estimand", value = g$estimand)
+  return(tr)
 }))
-# The exact limit of an ITT fit without loss weights, minus the exact log-IRR
-# truth, in s3 and s4: val_itt_design_limit() in helper-tte_validation.R.
-# vignettes/validation-claims.R reads it from here, and stops without it.
-ev$itt_design_limit <- vapply(c("s3", "s4"), val_itt_design_limit, numeric(1))
+ev$itt_design_limit <- rbindlist(lapply(c("s3", "s4"), val_itt_design_limit))
 ev$itt_design_limit
 ev$validation_reps <- rbindlist(lapply(seq_len(nrow(val_cells)), function(i) {
   g <- val_cells[i]
@@ -204,16 +195,16 @@ tri <- parallel::mclapply(
     d <- scen_simulate(s, N = 20000L)
     rows <- list()
     for (est in c("pp", "itt")) {
-      tr <- scen_truth(s, est)
-      sw <- scen_fit_swereg(d, est)
-      te <- scen_fit_te(d, est, attr(tr, "p0"))
+      tr <- val_truth(s, est)$truth
+      sw <- scen_fit_swereg(d, est, .VAL_HORIZONS)
+      te <- scen_fit_te(d, est, .VAL_HORIZONS)
       rows[[est]] <- data.table(
         scenario = s,
         estimand = est,
         n = 20000L,
         seed = 2026L,
         truth = as.numeric(tr),
-        truth_exact = as.numeric(scen_truth_irr_exact(s, est)),
+        h = .VAL_HORIZONS,
         sw_est = sw[["est"]],
         sw_lo = sw[["lo"]],
         sw_hi = sw[["hi"]],
@@ -247,17 +238,6 @@ ev$triangle_desc <- rbindlist(rows)
 ev$triangle_desc
 
 ## replicated triangle: 20 independent datasets per scenario ====
-# Single-dataset cells carry ~0.03-0.05 MC noise on the log-IRR scale; the
-# replicated matrix shows the MEAN bias converging to zero (or, for the s3
-# ITT cell, to its systematic displacement) with MC error ~ sd/sqrt(20).
-tru <- list()
-tru_exact <- list()
-for (s in c("s1", "s2", "s3")) {
-  for (est in c("pp", "itt")) {
-    tru[[paste0(s, "_", est)]] <- scen_truth(s, est)
-    tru_exact[[paste0(s, "_", est)]] <- as.numeric(scen_truth_irr_exact(s, est))
-  }
-}
 R_TRI <- 20L
 grid <- CJ(scenario = c("s1", "s2", "s3"), rep = 1:R_TRI)
 reps <- parallel::mclapply(
@@ -267,16 +247,16 @@ reps <- parallel::mclapply(
     d <- scen_simulate(g$scenario, N = 20000L, seed = 2100L + g$rep)
     rows <- list()
     for (est in c("pp", "itt")) {
-      tr <- tru[[paste0(g$scenario, "_", est)]]
-      sw <- scen_fit_swereg(d, est)
-      te <- scen_fit_te(d, est, attr(tr, "p0"))
+      tr <- val_truth(g$scenario, est)$truth
+      sw <- scen_fit_swereg(d, est, .VAL_HORIZONS, n_boot = 1L)
+      te <- scen_fit_te(d, est, .VAL_HORIZONS, intervals = FALSE)
       rows[[est]] <- data.table(
         scenario = g$scenario,
         rep = g$rep,
         seed = 2100L + g$rep,
         estimand = est,
         truth = as.numeric(tr),
-        truth_exact = tru_exact[[paste0(g$scenario, "_", est)]],
+        h = .VAL_HORIZONS,
         sw_est = sw[["est"]],
         sw_est_untrunc = sw[["est_untrunc"]],
         te_est = te[["est"]]
@@ -289,7 +269,7 @@ reps <- parallel::mclapply(
 ev$triangle_reps <- rbindlist(reps)
 ev$triangle_reps[,
   .(mean_bias_sw = mean(sw_est - truth), mean_bias_te = mean(te_est - truth)),
-  by = .(scenario, estimand)
+  by = .(scenario, estimand, h)
 ]
 saveRDS(ev, EVIDENCE_PATH, version = 2)
 
@@ -300,6 +280,7 @@ saveRDS(ev, EVIDENCE_PATH, version = 2)
 cell <- function(name, estimand, tr, fit, note = "") {
   data.table(
     cell = name,
+    h = fit$h,
     estimand = estimand,
     truth = as.numeric(tr),
     est = fit[["est"]],
@@ -349,7 +330,7 @@ ev$stress <- rbind(
     "itt",
     stress_truth("itt", 20L, lor = 0),
     scen_fit_swereg(d_null, "itt"),
-    "true log-IRR = 0"
+    "true RD = 0"
   ),
   cell(
     "informative_attrition",
@@ -374,7 +355,7 @@ f1 <- scen_fit_swereg(d8, "pp")
 f2 <- scen_fit_swereg(d8, "pp")
 ev$stress_determinism <- data.table(
   identical = identical(f1, f2),
-  max_abs_delta = max(abs(f1 - f2))
+  max_abs_delta = max(abs(as.matrix(f1) - as.matrix(f2)))
 )
 
 ## harmful effect under depletion of susceptibles, 3 seeds ====
@@ -389,7 +370,7 @@ for (s in 1:3) {
     seed = 3000L + s
   )
   fit <- scen_fit_swereg(d, "itt")
-  te <- scen_fit_te(d, "itt", attr(tr_h, "p0"))
+  te <- scen_fit_te(d, "itt", intervals = FALSE)
   rows[[s]] <- data.table(
     seed = 3000L + s,
     truth = as.numeric(tr_h),
@@ -424,21 +405,25 @@ ev$stress_trunc
 
 ## treatment-confounder feedback: time-updated vs frozen IPCW covariates ====
 d_tv <- tv_sim(N = 25000L, T_periods = 20L)
-tr_pp <- as.numeric(tv_truth("pp", 20L))
-tr_itt <- as.numeric(tv_truth("itt", 20L))
-f_up <- tv_fit(tv_build_long(d_tv, "updated"), "pp")
-f_fr <- tv_fit(tv_build_long(d_tv, "frozen"), "pp")
-f_it <- tv_fit(tv_build_long(d_tv, "updated"), "itt")
-ev$stress_tv <- data.table(
-  fit = c(
-    "pp, time-updated censoring covariate",
-    "pp, covariate frozen at baseline",
-    "itt"
-  ),
-  truth = c(tr_pp, tr_pp, tr_itt),
-  est = c(f_up[["est"]], f_fr[["est"]], f_it[["est"]]),
-  lo = c(f_up[["lo"]], f_fr[["lo"]], f_it[["lo"]]),
-  hi = c(f_up[["hi"]], f_fr[["hi"]], f_it[["hi"]])
+tr_pp <- tv_truth("pp", .VAL_HORIZONS)
+tr_itt <- tv_truth("itt", .VAL_HORIZONS)
+tv_cell <- function(estimand, confounder, tr) {
+  fit <- tv_fit(tv_build_long(d_tv, confounder), estimand, .VAL_HORIZONS)
+  return(data.table(
+    estimand = estimand,
+    confounder = confounder,
+    h = tr$h,
+    truth = tr$rd,
+    truth_se = tr$se,
+    est = fit$est,
+    lo = fit$lo,
+    hi = fit$hi
+  ))
+}
+ev$stress_tv <- rbind(
+  tv_cell("pp", "updated", tr_pp),
+  tv_cell("pp", "frozen", tr_pp),
+  tv_cell("itt", "updated", tr_itt)
 )
 ev$stress_tv
 saveRDS(ev, EVIDENCE_PATH, version = 2)
@@ -455,9 +440,10 @@ tg_cells <- list(
   list(name = "reversed", lor = -0.7, loss_L0 = -0.9),
   list(name = "harmful", lor = 0.7, loss_L0 = 0.9)
 )
+grid_h <- c(10L, 20L)
 tg_tr <- list(
-  protective = stress_truth("pp", 20L, lor = -0.7),
-  harmful = stress_truth("pp", 20L, lor = 0.7)
+  protective = stress_truth("pp", grid_h, lor = -0.7),
+  harmful = stress_truth("pp", grid_h, lor = 0.7)
 )
 tg_grid <- CJ(cell = seq_along(tg_cells), rep = 1:10)
 tg <- parallel::mclapply(
@@ -475,10 +461,11 @@ tg <- parallel::mclapply(
       loss_L0 = cl$loss_L0,
       seed = g$cell * 1000L + g$rep
     )
-    sw <- scen_fit_swereg(d, "pp")
-    te <- scen_fit_te(d, "pp", attr(tr, "p0"))
+    sw <- scen_fit_swereg(d, "pp", grid_h, n_boot = 1L)
+    te <- scen_fit_te(d, "pp", grid_h, intervals = FALSE)
     data.table(
       cell = cl$name,
+      h = grid_h,
       lor = cl$lor,
       loss_L0 = cl$loss_L0,
       rep = g$rep,
@@ -499,7 +486,7 @@ ev$trunc_grid[,
     sw_untrunc = mean(b_sw_untrunc),
     te = mean(b_te)
   ),
-  by = cell
+  by = .(cell, h)
 ]
 
 ## unmeasured-driver cells: selection on a U no estimator can see ====
@@ -552,45 +539,11 @@ um_sim <- function(
   }
   d[]
 }
-um_truth <- function(
-  T_periods = 20L,
-  lor = -0.7,
-  N_truth = 200000L,
-  seed = 999
-) {
-  # sustained-treatment (PP) first-event truth, standardised over L0 and U
-  rate <- numeric(2)
-  for (i in 1:2) {
-    a <- c(0L, 1L)[i]
-    set.seed(seed)
-    L0 <- stats::rnorm(N_truth)
-    U <- stats::rnorm(N_truth)
-    at_risk <- rep(TRUE, N_truth)
-    ev <- 0L
-    pt <- 0
-    for (t in 0:(T_periods - 1L)) {
-      Y <- stats::rbinom(
-        N_truth,
-        1,
-        stats::plogis(-3.5 + lor * a + 0.4 * L0 + 0.4 * U)
-      )
-      pt <- pt + sum(at_risk)
-      new_ev <- at_risk & (Y == 1L)
-      ev <- ev + sum(new_ev)
-      at_risk <- at_risk & !new_ev
-    }
-    rate[i] <- ev / pt
-  }
-  out <- log(rate[2] / rate[1])
-  attr(out, "p0") <- rate[1]
-  out
-}
-
 um_cells <- list(
   list(name = "unmeasured_loss", u_adh = 0, loss = "informative"),
   list(name = "unmeasured_adherence", u_adh = -0.8, loss = "none")
 )
-tr_um <- um_truth(20L, lor = -0.7)
+tr_um <- stress_truth("pp", grid_h, lor = -0.7, unmeasured = TRUE)
 um_grid <- CJ(cell = seq_along(um_cells), rep = 1:10)
 um <- parallel::mclapply(
   seq_len(nrow(um_grid)),
@@ -605,10 +558,11 @@ um <- parallel::mclapply(
       loss = cl$loss,
       seed = 8000L + g$cell * 100L + g$rep
     )
-    sw <- scen_fit_swereg(d, "pp")
-    te <- scen_fit_te(d, "pp", attr(tr_um, "p0"))
+    sw <- scen_fit_swereg(d, "pp", grid_h, n_boot = 1L)
+    te <- scen_fit_te(d, "pp", grid_h, intervals = FALSE)
     data.table(
       cell = cl$name,
+      h = grid_h,
       lor = -0.7,
       loss_L0 = NA_real_,
       rep = g$rep,
@@ -629,47 +583,58 @@ ev$trunc_grid[,
     sw_untrunc = mean(b_sw_untrunc),
     te = mean(b_te)
   ),
-  by = cell
+  by = .(cell, h)
 ]
 saveRDS(ev, EVIDENCE_PATH, version = 2)
 
 ## feedback grid: censoring driven by a time-varying, treatment-affected L_t ====
-tr_tvg <- tv_truth("pp", 20L)
+.tte_grid <- match(grid_h, tr_pp$h)
+tr_tvg <- tr_pp[.tte_grid]
 fb <- parallel::mclapply(
   1:10,
   function(rep) {
     d <- tv_sim(N = 20000L, T_periods = 20L, seed = 6000L + rep)
-    f_up <- tv_fit(tv_build_long(d, "updated"), "pp")
-    f_fr <- tv_fit(tv_build_long(d, "frozen"), "pp")
+    f_up <- tv_fit(tv_build_long(d, "updated"), "pp", grid_h, n_boot = 1L)
+    f_fr <- tv_fit(tv_build_long(d, "frozen"), "pp", grid_h, n_boot = 1L)
     d2 <- copy(d)
     d2[, L0 := L_t[period == 0L][1L], by = id] # TE conditions on baseline L only
     te <- scen_fit_te(
       d2[, .(id, period, L0, A_t, Y_t)],
       "pp",
-      attr(tr_tvg, "p0")
+      grid_h,
+      intervals = FALSE
     )
     data.table(
       rep = rep,
       seed = 6000L + rep,
-      truth = as.numeric(tr_tvg),
-      b_sw_updated = f_up[["est"]] - as.numeric(tr_tvg),
-      b_sw_frozen = f_fr[["est"]] - as.numeric(tr_tvg),
-      b_te_baseline = te[["est"]] - as.numeric(tr_tvg)
+      truth = tr_tvg$rd,
+      truth_se = tr_tvg$se,
+      h = grid_h,
+      b_sw_updated = f_up[["est"]] - tr_tvg$rd,
+      b_sw_frozen = f_fr[["est"]] - tr_tvg$rd,
+      b_te_baseline = te[["est"]] - tr_tvg$rd
     )
   },
   mc.cores = min(10L, MAX_WORKERS)
 )
 ev$feedback_grid <- rbindlist(fb)
-ev$feedback_grid[, .(
-  updated = mean(b_sw_updated),
-  frozen = mean(b_sw_frozen),
-  te_baseline = mean(b_te_baseline)
-)]
+ev$feedback_summary <- ev$feedback_grid[,
+  .(
+    updated = mean(b_sw_updated),
+    frozen = mean(b_sw_frozen),
+    te_baseline = mean(b_te_baseline),
+    se_updated = sqrt(var(b_sw_updated) / .N + truth_se[1L]^2),
+    se_frozen = sqrt(var(b_sw_frozen) / .N + truth_se[1L]^2),
+    se_te = sqrt(var(b_te_baseline) / .N + truth_se[1L]^2)
+  ),
+  by = h
+]
+ev$feedback_summary
 saveRDS(ev, EVIDENCE_PATH, version = 2)
 
 # PART 3 -- PLAN-LAYER FULL PIPELINE===========================================
 # The full-N factorial + discontinuation cells of test-tteplan_truth_matrix.R
-# (opt-in tier), through the complete spec -> workers -> svyglm chain.
+# (opt-in tier), through the complete spec -> workers -> risk difference chain.
 plan_cells <- list(
   list(
     name = "A_none",
@@ -745,8 +710,7 @@ run_plan <- function(cl) {
   sk_ev <- sum(sk$osd_a)
   sk_tx_pw <- sum(sk$rd_tx == "treated")
   r <- ttm_run_cell(sk, cl$name, confs)
-  truth_pp <- if (cl$scenario == "B") 1.9818 else 2.0 # B: frailty-attenuated marginal truth
-  truth_itt <- if (cl$disc > 0) ttm_disc_itt_truth(cl$disc) else truth_pp
+  truth <- ttm_truth(cl$scenario, cl$disc, highrisk = r$highrisk)
   data.table(
     cell = cl$name,
     scenario = cl$scenario,
@@ -756,16 +720,16 @@ run_plan <- function(cl) {
     sk_person_weeks = sk_pw,
     sk_events_n = sk_ev,
     sk_treated_person_weeks = sk_tx_pw,
-    truth_pp = truth_pp,
-    truth_itt = truth_itt,
-    pp_irr = r$irr_pp$IRR,
-    pp_lo = r$irr_pp$IRR_lower,
-    pp_hi = r$irr_pp$IRR_upper,
-    itt_irr = r$irr_itt$IRR,
-    itt_lo = r$irr_itt$IRR_lower,
-    itt_hi = r$irr_itt$IRR_upper,
-    crude_rr = r$crude_rr,
-    ipw_rr = r$ipw_rr
+    truth_pp = truth[["pp"]],
+    truth_itt = truth[["itt"]],
+    highrisk = r$highrisk,
+    pp_rd = r$pp$rd,
+    pp_lo = r$pp$rd_lo,
+    pp_hi = r$pp$rd_hi,
+    itt_rd = r$itt$rd,
+    itt_lo = r$itt$rd_lo,
+    itt_hi = r$itt$rd_hi,
+    crude_rd = r$crude
   )
 }
 rows <- list()
@@ -789,18 +753,18 @@ mc <- parallel::mclapply(
     }
     sk <- ttm_skeleton(g$scenario, n_persons = 6000L, seed = g$seed)
     r <- ttm_run_cell(sk, sprintf("mc_%s_%d", g$scenario, g$seed), confs)
-    truth <- if (g$scenario == "B") 1.9818 else 2.0
+    truth <- ttm_truth(g$scenario, highrisk = r$highrisk)[["pp"]]
     data.table(
       scenario = g$scenario,
       seed = g$seed,
       n_persons = 6000L,
       truth = truth,
-      pp_irr = r$irr_pp$IRR,
-      pp_lo = r$irr_pp$IRR_lower,
-      pp_hi = r$irr_pp$IRR_upper,
-      itt_irr = r$irr_itt$IRR,
-      itt_lo = r$irr_itt$IRR_lower,
-      itt_hi = r$irr_itt$IRR_upper
+      pp_rd = r$pp$rd,
+      pp_lo = r$pp$rd_lo,
+      pp_hi = r$pp$rd_hi,
+      itt_rd = r$itt$rd,
+      itt_lo = r$itt$rd_lo,
+      itt_hi = r$itt$rd_hi
     )
   },
   mc.cores = min(4L, MAX_WORKERS)
@@ -810,55 +774,33 @@ ev$plan_mc
 saveRDS(ev, EVIDENCE_PATH, version = 2)
 
 # PART 4 -- MONTE CARLO COVERAGE (PP and ITT, M = 200 per cell)===============
-# The opt-in coverage study of test-tte_coverage.R, extended to both
-# estimands, with per-replicate estimates retained so the vignette can report
-# bias, MC sd, and coverage x/M. Primary truncated weights throughout. The
-# truth is the exact log-IRR, as in scen_coverage(). Keep the s3 ITT cell:
-# Table 15 and the claim coverage_itt_s3_design of the vignette read it.
 M <- 200L
-rows <- list()
-rows_reps <- list()
-for (est_nm in c("pp", "itt")) {
-  for (s in c("s1", "s2", "s3")) {
-    truth <- as.numeric(scen_truth_irr_exact(s, est_nm))
-    fits <- parallel::mclapply(
-      seq_len(M),
-      function(m) {
-        d <- scen_simulate(s, N = 3000L, seed = 1000L + m)
-        tryCatch(scen_fit_swereg(d, est_nm), error = function(e) NULL) # rare non-convergence -> drop replicate
-      },
-      mc.cores = min(10L, MAX_WORKERS)
-    )
-    ok <- !vapply(fits, is.null, logical(1))
-    est <- vapply(fits[ok], `[[`, numeric(1), "est")
-    lo <- vapply(fits[ok], `[[`, numeric(1), "lo")
-    hi <- vapply(fits[ok], `[[`, numeric(1), "hi")
-    rows_reps[[paste(est_nm, s)]] <- data.table(
-      scenario = s,
-      estimand = est_nm,
-      rep = which(ok),
-      truth = truth,
-      est = est,
-      lo = lo,
-      hi = hi,
-      covered = truth >= lo & truth <= hi
-    )
-    rows[[paste(est_nm, s)]] <- data.table(
-      scenario = s,
-      estimand = est_nm,
-      M = M,
-      n = 3000L,
-      n_fit = sum(ok),
-      truth = truth,
-      mc_mean_bias = mean(est) - truth,
-      mc_sd = sd(est),
-      covered_n = sum(truth >= lo & truth <= hi),
-      coverage = mean(truth >= lo & truth <= hi)
-    )
-  }
-}
-ev$coverage_reps <- rbindlist(rows_reps)
-ev$coverage <- rbindlist(rows)
+cells <- CJ(scenario = c("s1", "s2", "s3"), estimand = c("pp", "itt"))
+ev$coverage_reps <- rbindlist(lapply(seq_len(nrow(cells)), function(i) {
+  g <- cells[i]
+  return(val_rd_coverage(
+    g$scenario,
+    g$estimand,
+    R = M,
+    N = 3000L,
+    seed0 = 1000L,
+    n_boot = 200L,
+    cores = val_cores(min(10L, MAX_WORKERS))
+  ))
+}))
+ev$coverage <- ev$coverage_reps[,
+  .(
+    M = .N,
+    n = 3000L,
+    n_fit = .N,
+    truth = truth[1L],
+    mc_mean_bias = mean(rd - truth),
+    mc_sd = sd(rd),
+    covered_n = sum(covered),
+    coverage = mean(covered)
+  ),
+  by = .(scenario, estimand, h)
+]
 ev$coverage
 
 saveRDS(ev, EVIDENCE_PATH, version = 2)
@@ -2111,16 +2053,8 @@ ev$packages$cells[verdict == "disagrees"]
 ev$packages$rejection
 saveRDS(ev, EVIDENCE_PATH, version = 2)
 
-# PART 5 -- THE PERIOD IN THE WEIGHTS, AND THE THREE RATE RATIOS==============
-# The full tier of test-period-irr-comparison.R. helper-tte_period.R states the
-# four situations and their parameters. Each has 200 replicates of about 40,000
-# person-trials at seeds .PER_SEEDS + r, both estimands on the same panel, and
-# truncated and untruncated weights. For `effect`, `period_truth` also holds the
-# value of each fitted ratio in one data set of 2.04 million person-trials. A
-# fitted ratio can differ there from the marginal ratio. Each such fit needs
-# about 27 GB of memory with R_MAX_VSIZE at 20 GB, and more without the limit.
-# The replicates run in at most 16 worker processes of about 1.2 GB each. The
-# truth and the large data sets run in the main process, when no worker runs.
+# PART 5 -- THE PERIOD IN THE WEIGHTS========================================
+# Compare the RD with and without period adjustment in the weight models.
 R_PERIOD <- 200L
 ev$period_truth <- rbindlist(lapply(.PER_SITUATIONS, function(situation) {
   rbindlist(lapply(c("itt", "pp"), function(estimand) {
@@ -2142,18 +2076,7 @@ for (situation in .PER_SITUATIONS) {
   saveRDS(ev, EVIDENCE_PATH, version = 2)
 }
 ev$period_summary
-per_paired(ev$period_reps)
-
-# PART 7 -- THE LARGE DATA SETS OF PART 5======================================
-for (estimand in c("itt", "pp")) {
-  ev$period_truth <- rbind(
-    ev$period_truth,
-    per_large_sample("effect", estimand, ev$period_reps),
-    fill = TRUE
-  )
-  saveRDS(ev, EVIDENCE_PATH, version = 2)
-}
-ev$period_truth
+ev$period_paired <- per_paired(ev$period_reps)
 
 # END===========================================================================
 ev <- end_run(ev, "all")

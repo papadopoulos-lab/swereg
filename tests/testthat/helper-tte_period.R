@@ -1,15 +1,10 @@
-# Simulated studies for the period in the weights, and the three rate ratios.
-# test-period-irr-comparison.R runs a small tier. The last part of
+# Simulated studies for the period in the weights.
+# test-period-rd-comparison.R runs a small tier. The last part of
 # dev/generate_validation_evidence.R runs the full tier.
 #
 # Each estimate comes from the exported methods of TTEEnrollment. "Without the
 # period" is the panel without the column `enrollment_period_id`: swereg then
 # gives the weight models no period term. No old formula is copied here.
-#
-#   old ratio:    weights without the period, outcome model with the period
-#   middle ratio: weights with the period, outcome model with the period
-#   new ratio:    weights with the period, outcome model without the period
-#   RD:           weights without the period, and weights with the period
 #
 # --- The parameters -----------------------------------------------------------
 # These values were fixed on 2026-12-24, before the first run.
@@ -56,11 +51,7 @@
 
 .PER_SITUATIONS <- c("none", "both", "mix", "effect")
 .PER_N <- 40000L
-# The truth and the large data set hold this many copies of the periods and arms
-# of one replicate, so all three have the same population. Each has more than 2
-# million person-trials.
 .PER_COPIES_TRUTH <- 53L
-.PER_COPIES_LARGE <- 51L
 .PER_N_PERIODS <- 130L
 .PER_FIRST_PERIOD <- 1560L
 .PER_WEEKS <- 52L
@@ -307,42 +298,11 @@ per_join_old <- function(trial, old, estimand) {
   return(invisible(trial))
 }
 
-# The outcome model of `$irr()` without its period term. `irr` is a result of
-# `$irr()`, and it holds the formula of the real fit.
-per_formula_without_period <- function(irr) {
-  terms_all <- stats::terms(attr(irr, "model_formula"))
-  labels <- attr(terms_all, "term.labels")
-  period <- grepl("enrollment_period_id", labels, fixed = TRUE)
-  stopifnot(sum(period) == 1L)
-  return(stats::as.formula(paste(
-    "event ~",
-    paste(labels[!period], collapse = " + "),
-    "+ offset(log(person_weeks))"
-  )))
-}
-
-# The log of the new ratio: survey::svyglm() without the period.
-per_log_ratio_without_period <- function(trial, weight_col, irr) {
-  svy <- survey::svydesign(
-    ids = ~sim_person_trial,
-    weights = stats::reformulate(weight_col),
-    data = trial$data
-  )
-  fit <- survey::svyglm(
-    per_formula_without_period(irr),
-    design = svy,
-    family = stats::quasipoisson()
-  )
-  return(unname(stats::coef(fit)[["sim_armTRUE"]]))
-}
-
 .per_rd <- function(trial, weight_col) {
   rd <- trial$risk_difference(weight_col, n_boot = 1L, seed = 1L)
   return(rd$rd[match(.PER_WEEKS, rd$tstop)])
 }
 
-# Leaves only the columns that the estimates read. The outcome model of 2
-# million person-trials needs about 27 GB of memory with these alone.
 .per_slim <- function(trial, weight_cols) {
   keep <- c(
     "sim_person_trial",
@@ -360,14 +320,10 @@ per_log_ratio_without_period <- function(trial, weight_col, irr) {
   return(invisible(trial))
 }
 
-# The estimates of one panel: three log ratios and two RDs for each weight.
-# `ratios = FALSE` leaves the ratios out, and `rd = FALSE` the RDs.
 per_estimates <- function(
   panel,
   estimand,
-  weights = c("truncated", "untruncated"),
-  ratios = TRUE,
-  rd = TRUE
+  weights = c("truncated", "untruncated")
 ) {
   old <- per_prepare(panel, estimand, period = FALSE)
   # Only the weights stay, before the second set of models needs its memory.
@@ -387,22 +343,10 @@ per_estimates <- function(
   out <- lapply(weights, function(w) {
     new_col <- .VAL_WEIGHTS[[estimand]][[w]]
     old_col <- paste0(.PER_OLD, new_col)
-    value <- numeric(0)
-    if (ratios) {
-      middle <- trial$irr(new_col)
-      value <- c(
-        log_irr_old = log(trial$irr(old_col)$IRR),
-        log_irr_middle = log(middle$IRR),
-        log_irr_new = per_log_ratio_without_period(trial, new_col, middle)
-      )
-    }
-    if (rd) {
-      value <- c(
-        value,
-        rd_without = .per_rd(trial, old_col),
-        rd_with = .per_rd(trial, new_col)
-      )
-    }
+    value <- c(
+      rd_without = .per_rd(trial, old_col),
+      rd_with = .per_rd(trial, new_col)
+    )
     stopifnot(all(is.finite(value)))
     return(data.table::data.table(
       estimand = estimand,
@@ -458,7 +402,7 @@ per_replicates <- function(
 }
 
 # The truth in the enrolled person-trials: each of the person-trials gets both
-# arms. The recursion over the 52 weeks gives the exact risk and person-time of
+# arms. The recursion over the 52 weeks gives the exact risk of
 # each one, so no event is drawn. The standard error is that of the drawn
 # covariates (.per_se_of_mean()). Intention-to-treat fixes the arm and leaves
 # discordance and switching as they happen. Per-protocol fixes the treatment of
@@ -478,84 +422,34 @@ per_truth <- function(
   arm_result <- function(a) {
     on <- if (sustained) rep(a, nrow(people)) else abs(a - prob$zero)
     off <- 1 - on
-    risk <- time <- numeric(nrow(people))
+    risk <- numeric(nrow(people))
     for (week in seq_len(.PER_WEEKS) - 1L) {
       if (week > 0L && !sustained) {
         next_on <- on * (1 - prob$stop) + off * prob$begin
         off <- on * prob$stop + off * (1 - prob$begin)
         on <- next_on
       }
-      time <- time + on + off
       risk <- risk + on * prob$event_on + off * prob$event_off
       on <- on * (1 - prob$event_on)
       off <- off * (1 - prob$event_off)
     }
-    return(list(risk = risk, time = time))
+    return(risk)
   }
   r1 <- arm_result(1)
   r0 <- arm_result(0)
-  rd <- r1$risk - r0$risk
-  # The influence of each person-trial on the log ratio.
-  influence <- r1$risk /
-    mean(r1$risk) -
-    r1$time / mean(r1$time) -
-    r0$risk / mean(r0$risk) +
-    r0$time / mean(r0$time)
+  rd <- r1 - r0
   stratum <- 2L * people$enrollment_period_id + people$sim_arm
   return(data.table::data.table(
     situation = situation,
     estimand = estimand,
     kind = "truth",
     weight = NA_character_,
-    quantity = c("log_irr", "rd"),
-    value = c(
-      log(mean(r1$risk) / mean(r1$time)) - log(mean(r0$risk) / mean(r0$time)),
-      mean(rd)
-    ),
-    se = c(.per_se_of_mean(influence, stratum), .per_se_of_mean(rd, stratum)),
+    quantity = "rd",
+    value = mean(rd),
+    se = .per_se_of_mean(rd, stratum),
     n = nrow(people),
-    risk_intervention = mean(r1$risk),
-    risk_comparator = mean(r0$risk)
-  ))
-}
-
-# The value of each fitted ratio in one large data set. `se` is the empirical
-# standard deviation of the replicates `reps`, scaled to the size of the data
-# set. Set R_MAX_VSIZE to about 20 GB: R then frees memory before it asks for
-# more.
-per_large_sample <- function(
-  situation,
-  estimand,
-  reps,
-  n = .PER_N,
-  copies = .PER_COPIES_LARGE,
-  seed = 998L
-) {
-  # The panel has no name here, so per_estimates() can free its memory.
-  out <- per_estimates(
-    per_panel(situation, n = n, seed = seed, copies = copies),
-    estimand,
-    rd = FALSE
-  )
-  # Outside `[`, where the columns of `reps` would hide the two arguments.
-  own <- which(reps$situation == situation & reps$estimand == estimand)
-  one <- reps[own]
-  key <- paste(one$weight, one$quantity)
-  spread <- vapply(
-    paste(out$weight, out$quantity),
-    function(k) stats::sd(one$estimate[key == k]),
-    numeric(1)
-  )
-  counts <- per_counts(per_config(situation), n, copies)
-  return(data.table::data.table(
-    situation = situation,
-    estimand = estimand,
-    kind = "large_sample",
-    weight = out$weight,
-    quantity = out$quantity,
-    value = out$estimate,
-    se = unname(spread) / sqrt(copies),
-    n = sum(counts$initiators, counts$comparators)
+    risk_intervention = mean(r1),
+    risk_comparator = mean(r0)
   ))
 }
 
@@ -564,9 +458,8 @@ per_large_sample <- function(
 per_summary <- function(reps, truth) {
   is_truth <- which(truth$kind == "truth")
   known <- truth[is_truth]
-  target <- ifelse(startsWith(reps$quantity, "rd_"), "rd", "log_irr")
   at <- match(
-    paste(reps$situation, reps$estimand, target),
+    paste(reps$situation, reps$estimand, "rd"),
     paste(known$situation, known$estimand, known$quantity)
   )
   stopifnot(!anyNA(at))
@@ -589,33 +482,20 @@ per_summary <- function(reps, truth) {
   return(out[])
 }
 
-# The paired differences between the three log ratios of each replicate.
 per_paired <- function(reps) {
-  is_ratio <- which(startsWith(reps$quantity, "log_irr_"))
-  ratios <- reps[is_ratio]
   wide <- data.table::dcast(
-    ratios,
+    reps,
     situation + estimand + weight + seed ~ quantity,
     value.var = "estimate"
   )
-  pairs <- list(
-    "middle - old" = wide$log_irr_middle - wide$log_irr_old,
-    "new - middle" = wide$log_irr_new - wide$log_irr_middle,
-    "new - old" = wide$log_irr_new - wide$log_irr_old
-  )
-  out <- data.table::rbindlist(lapply(names(pairs), function(pair) {
-    return(data.table::data.table(
-      wide[, c("situation", "estimand", "weight"), with = FALSE],
-      pair = pair,
-      difference = pairs[[pair]]
-    ))
-  }))
+  out <- data.table::copy(wide)
+  data.table::set(out, j = "difference", value = wide$rd_with - wide$rd_without)
   return(out[,
     list(
       R = .N,
       mean_difference = mean(difference),
       largest_absolute = max(abs(difference))
     ),
-    by = c("situation", "estimand", "weight", "pair")
+    by = c("situation", "estimand", "weight")
   ])
 }

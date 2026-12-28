@@ -6,6 +6,7 @@
 
 ## Changes
 
+* The validation tests now compare risk differences with independent simulations. They check the effect of calendar time in the weights.
 * **A results row keeps its events, person-years and rates when its rate ratio failed.** The results sheets and the weight truncation sheets left out the row, or left its counts empty. The forest plot left out the row.
 * **The minimum-events rule judges the subgroup levels in the `$rd_by_subgroup()` step of `$s3_analyze()`.** The decisions do not change.
 * **`$results_summary()` has the new column `rd`, the status of the stored risk difference.**

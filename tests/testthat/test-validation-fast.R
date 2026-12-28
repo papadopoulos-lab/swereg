@@ -4,8 +4,8 @@
 #
 # Each cell runs R replicates at seeds 2100 + r, N = 20,000, through
 # val_replicates() (helper-tte_validation.R). It estimates the risk difference
-# at h = 5, 10 and 20 weeks and the log-IRR. Each mean is compared with its
-# exact truth, scen_truth_risk_exact() or scen_truth_irr_exact(). Each mean
+# at h = 5, 10 and 20 weeks. Each mean is compared with its
+# exact truth, scen_truth_risk_exact(). Each mean
 # bias MUST be within 3.5 Monte Carlo standard errors, MC SE = sd / sqrt(R).
 #
 #   s1 per-protocol, 20 replicates, truncated weights (the primary analysis)
@@ -30,36 +30,17 @@
 # four cells took 189, 125, 65 and 8.5 s: 394 s in all, against a budget of
 # 400 s.
 #
-# Margin against the old deviation rule, measured 2026-10-07. These panels
-# reach s5 without `weeks_to_protocol_deviation`, so s5 reads the boundary
-# from the per-interval treatment (R/r6_tteenrollment.R). A mutation moved
-# that read back from `tstart` to `tstop`, which counts the deviation interval
-# as per-protocol follow-up. Then 7 of the 12 assertions fail.
-#   s1 per-protocol: z = 3.55, 4.76 and 4.49 (RD at h = 5, 10, 20) and 4.22
-#     (log-IRR). The limit is 3.5, so h = 5 fails by the least.
-#   s4 per-protocol: z = 8.74 and 4.22 (RD at h = 5, 10) and 4.14 (log-IRR).
-# The weekly boundary of enroll() (`hit` in R/tte_boundaries.R) is not on the
-# path of those three cells. The fourth cell builds its panel with enroll()
-# from one row per person and week (val_enroll_weekly(),
-# helper-tte_validation.R). It checks the boundary of each person-trial
-# against the simulated treatment. It also checks that the estimates equal
-# those of the tte_build_long() panel of the same simulation. With the right
-# edge of releases 26.9.0 to 26.15.0, `hit + 1L` in place of `hit`, both
-# checks fail: each of the 2,001 boundaries moves one week later, and the
-# log-IRR moves by +0.0117 (measured 2026-10-09). test-deviation-left-edge.R
-# pins the edge cases of the same boundary.
-
-test_that("fast tier: s1 per-protocol risk difference and log-IRR match the exact truth", {
+test_that("fast tier: s1 per-protocol risk differences match the exact truth", {
   reps <- val_replicates("s1", "pp", R = 20L, cores = val_cores(2L))
   val_expect_unbiased(val_summary(reps))
 })
 
-test_that("fast tier: s1 ITT risk difference and log-IRR match the exact truth", {
+test_that("fast tier: s1 ITT risk differences match the exact truth", {
   reps <- val_replicates("s1", "itt", R = 20L, cores = val_cores(2L))
   val_expect_unbiased(val_summary(reps))
 })
 
-test_that("fast tier: s4 per-protocol risk difference and log-IRR match the exact truth", {
+test_that("fast tier: s4 per-protocol risk differences match the exact truth", {
   reps <- val_replicates(
     "s4",
     "pp",

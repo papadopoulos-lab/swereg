@@ -878,13 +878,14 @@ cmp_equal_replicate <- function(scenario, seed, n_boot = 500L) {
 # depends on a covariate of the outcome: the recursion on hazards that weigh each
 # person by her probability of not being lost. swereg has no weight for loss
 # there.
-cmp_limit_itt <- function(scenario) {
+cmp_limit_itt <- function(scenario, horizons = NULL) {
   g <- .cmp_grid(scenario)
   one_arm <- function(a) {
     v1 <- g$p_a0(a)
     v0 <- 1 - v1
     alive <- 1
     risk <- death <- 0
+    curve <- numeric(.SCEN_T)
     for (week in seq_len(.SCEN_T)) {
       if (week > 1L) {
         on <- v0 * g$s0 + v1 * g$s1
@@ -897,14 +898,21 @@ cmp_limit_itt <- function(scenario) {
       q <- sum(w * (v0 * g$q0 + v1 * g$q1)) / at_risk
       risk <- risk + alive * h
       death <- death + alive * q
+      curve[week] <- risk
       alive <- alive * (1 - h - q)
       v0 <- v0 * (1 - g$h0 - g$q0)
       v1 <- v1 * (1 - g$h1 - g$q1)
+    }
+    if (!is.null(horizons)) {
+      return(curve[horizons])
     }
     return(c(risk, death))
   }
   r0 <- one_arm(0)
   r1 <- one_arm(1)
+  if (!is.null(horizons)) {
+    return(r1 - r0)
+  }
   return(.cmp_quantities(r0[1L], r1[1L], r0[2L], r1[2L]))
 }
 

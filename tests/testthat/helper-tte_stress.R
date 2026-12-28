@@ -1,18 +1,5 @@
 # Adversarial STRESS scenarios for the swereg TTE estimators (test-tte_stress_matrix.R).
 #
-# Where helper-tte_scenarios.R fixes the true effect and varies only the
-# nuisance (confounding, loss) across three canned scenarios, this helper
-# exposes EVERY knob of the same person-period DGP so a single generator can
-# drive the full stress battery -- null / harmful / rare outcomes, near
-# positivity violations, heavy informative attrition, arm imbalance -- plus a
-# separate time-varying-confounding generator with treatment-confounder
-# feedback. The estimand and the truth target are identical to the validation
-# matrix (first-event IRR, standardized over the baseline confounder), so the
-# fit wrappers reuse scen_fit_swereg()/scen_fit_te()/tte_build_long() verbatim.
-#
-# Reference numbers observed for each cell live next to the assertions in
-# test-tte_stress_matrix.R; the tolerances are set from them.
-
 # Generalized person-period DGP (id, period, L0, A_t, Y_t). Superset of
 # scen_simulate(): a0_int/a0_L0 set the baseline treatment logit; sw_int/sw_L0/
 # persist the per-period switching logit; out_int/lor/L0_Y the outcome logit;
@@ -75,62 +62,51 @@ stress_sim <- function(
   d[]
 }
 
-# Matching truth: first-event log-IRR, standardized over L0, with NO loss (loss
-# is a nuisance the estimator must be robust to, not part of the estimand). PP =
-# sustained treatment; ITT = do(A_0) then natural switching. Returns log-IRR
-# with reference-arm per-period hazard as attr "p0" (for the OR->IRR conversion).
+# Quadrature over the baseline normal covariate. The sustained risk has
+# a closed form. ITT retains the treatment state of each survivor.
 stress_truth <- function(
   estimand,
   T_periods,
   lor,
   out_int = -3.5,
   L0_Y = 0.4,
-  sw_int = -3.0,
+  sw_int = -3,
   sw_L0 = 0.4,
   persist = 8,
-  N_truth = 200000L,
-  seed = 999
+  unmeasured = FALSE
 ) {
-  rate <- numeric(2)
-  for (i in 1:2) {
-    a <- c(0L, 1L)[i]
-    set.seed(seed)
-    L0 <- stats::rnorm(N_truth)
-    at_risk <- rep(TRUE, N_truth)
-    prev_A <- rep(a, N_truth)
-    ev <- 0L
-    pt <- 0
-    for (t in 0:(T_periods - 1L)) {
-      At <- if (estimand == "pp" || t == 0) {
-        rep(a, N_truth)
-      } else {
-        stats::rbinom(
-          N_truth,
-          1,
-          stats::plogis(sw_int + sw_L0 * L0 + persist * prev_A)
-        )
-      }
-      Y <- stats::rbinom(
-        N_truth,
-        1,
-        stats::plogis(out_int + lor * At + L0_Y * L0)
-      )
-      pt <- pt + sum(at_risk)
-      new_ev <- at_risk & (Y == 1L)
-      ev <- ev + sum(new_ev)
-      at_risk <- at_risk & !new_ev
-      prev_A <- At
-    }
-    rate[i] <- ev / pt
+  x <- seq(-8, 8, length.out = 4001L)
+  w <- stats::dnorm(x)
+  w <- w / sum(w)
+  lp <- out_int + sqrt(L0_Y^2 + if (unmeasured) 0.4^2 else 0) * x
+  untreated <- stats::plogis(lp)
+  treated <- stats::plogis(lp + lor)
+  if (estimand == "pp") {
+    return(vapply(
+      T_periods,
+      function(h) return(sum(w * ((1 - untreated)^h - (1 - treated)^h))),
+      numeric(1)
+    ))
   }
-  out <- log(rate[2] / rate[1])
-  attr(out, "p0") <- rate[1]
-  out
+  start <- stats::plogis(sw_int + sw_L0 * x)
+  stay <- stats::plogis(sw_int + sw_L0 * x + persist)
+  risk <- function(a) {
+    on <- a
+    off <- 1 - a
+    out <- numeric(max(T_periods))
+    for (j in seq_along(out)) {
+      on <- on * (1 - treated)
+      off <- off * (1 - untreated)
+      out[j] <- 1 - sum(w * (on + off))
+      next_on <- on * stay + off * start
+      off <- off * (1 - start) + on * (1 - stay)
+      on <- next_on
+    }
+    return(out[T_periods])
+  }
+  return(risk(1) - risk(0))
 }
 
-# swereg ITT fit at a chosen weight-truncation window; returns the log-IRR
-# point estimate plus the maximum RAW (untruncated) stabilised weight -- the
-# latter documents how close to a positivity violation the design is.
 stress_fit_itt_trunc <- function(d, lower, upper) {
   long <- tte_build_long(d)
   trial <- TTEEnrollment$new(long, tte_make_design(long))
@@ -141,8 +117,11 @@ stress_fit_itt_trunc <- function(d, lower, upper) {
     follow_up = max(long$tstop),
     estimand = "itt"
   )
-  r <- trial$irr("ipw_trunc")
-  c(est = log(r$IRR), wmax = max(trial$data$ipw, na.rm = TRUE))
+  r <- trial$risk_difference("ipw_trunc", n_boot = 1L, seed = 1L)
+  return(c(
+    est = r$rd[match(20L, r$tstop)],
+    wmax = max(trial$data$ipw, na.rm = TRUE)
+  ))
 }
 
 # TIME-VARYING CONFOUNDING with treatment-confounder feedback. L_t is an AR(1)
@@ -177,43 +156,43 @@ tv_sim <- function(N, T_periods, lor = -0.7, seed = 2026) {
   d[]
 }
 
+# Integrate out the event draws given each simulated treatment history.
+# Independent arms make the variance of the difference additive.
 tv_truth <- function(
   estimand,
   T_periods,
   lor = -0.7,
-  N_truth = 200000L,
-  seed = 999
+  N_truth = 2000000L,
+  seed = 999L
 ) {
-  rate <- numeric(2)
-  for (i in 1:2) {
-    a <- c(0L, 1L)[i]
-    set.seed(seed)
-    L <- stats::rnorm(N_truth)
-    at_risk <- rep(TRUE, N_truth)
-    prev_A <- rep(a, N_truth)
-    ev <- 0L
-    pt <- 0
-    for (t in 0:(T_periods - 1L)) {
-      if (t > 0) {
-        L <- 0.7 * L - 0.4 * prev_A + stats::rnorm(N_truth, 0, 0.5)
+  set.seed(seed)
+  arm <- function(a) {
+    l <- stats::rnorm(N_truth)
+    on <- rep(a, N_truth)
+    survival <- 1
+    risk <- variance <- numeric(max(T_periods))
+    for (j in seq_along(risk)) {
+      if (j > 1L) {
+        l <- 0.7 * l - 0.4 * on + stats::rnorm(N_truth, sd = 0.5)
+        if (estimand == "itt") {
+          on <- stats::rbinom(N_truth, 1, stats::plogis(-3 + 0.8 * l + 6 * on))
+        }
       }
-      At <- if (estimand == "pp" || t == 0) {
-        rep(a, N_truth)
-      } else {
-        stats::rbinom(N_truth, 1, stats::plogis(-3.0 + 0.8 * L + 6 * prev_A))
+      survival <- survival * (1 - stats::plogis(-3.5 + lor * on + 0.5 * l))
+      if (j %in% T_periods) {
+        risk[j] <- 1 - mean(survival)
+        variance[j] <- stats::var(survival) / N_truth
       }
-      Y <- stats::rbinom(N_truth, 1, stats::plogis(-3.5 + lor * At + 0.5 * L))
-      pt <- pt + sum(at_risk)
-      new_ev <- at_risk & (Y == 1L)
-      ev <- ev + sum(new_ev)
-      at_risk <- at_risk & !new_ev
-      prev_A <- At
     }
-    rate[i] <- ev / pt
+    return(list(risk = risk[T_periods], variance = variance[T_periods]))
   }
-  out <- log(rate[2] / rate[1])
-  attr(out, "p0") <- rate[1]
-  out
+  x <- arm(1)
+  y <- arm(0)
+  return(data.table::data.table(
+    h = T_periods,
+    rd = x$risk - y$risk,
+    se = sqrt(x$variance + y$variance)
+  ))
 }
 
 # Long format with the confounder column either time-updated or frozen at
@@ -245,7 +224,7 @@ tv_build_long <- function(dt, confounder = c("updated", "frozen")) {
   )]
 }
 
-tv_fit <- function(long, estimand) {
+tv_fit <- function(long, estimand, h = 20L, n_boot = 200L) {
   design <- TTEDesign$new(
     id_var = "enrollment_person_trial_id",
     person_id_var = "enrollment_person_trial_id",
@@ -265,14 +244,12 @@ tv_fit <- function(long, estimand) {
       estimate_ipcw_pp_with_gam = TRUE,
       estimate_ipcw_pp_separately_by_treatment = TRUE
     )
-    r <- trial$irr("analysis_weight_pp_trunc")
   } else {
     trial$s4_prepare_for_analysis(
       outcome = "event",
       follow_up = max(long$tstop),
       estimand = "itt"
     )
-    r <- trial$irr("ipw_trunc")
   }
-  c(est = log(r$IRR), lo = log(r$IRR_lower), hi = log(r$IRR_upper))
+  return(scen_fit_rd(trial, estimand, h, n_boot))
 }

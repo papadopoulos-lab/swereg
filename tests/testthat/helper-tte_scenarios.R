@@ -3,24 +3,15 @@
 # the full triangle: known truth, swereg, and TrialEmulation, for BOTH
 # per-protocol and intention-to-treat.
 #
-#   s1: no confounding, no loss to follow-up
-#       -> swereg and TE are IDENTICAL (no confounder => no OR non-collapsibility)
-#   s2: confounding, INDEPENDENT loss to follow-up
-#       -> both estimands recover truth; small finite-sample + non-collapsibility
-#   s3: confounding, INFORMATIVE loss to follow-up (loss depends on the confounder)
-#       -> PP (IPCW models loss) stays close; ITT (no loss weight, BY DESIGN) is
-#          biased ~0.09 in BOTH packages, which AGREE with each other -- the
-#          point being that "swereg == TE" does not imply "correct".
+#   s1: no confounding, no loss
+#   s2: confounding, independent loss
+#   s3: confounding, informative loss
 #   s4: two baseline covariates, one per censoring cause (defined further down)
 #       -> L0 drives treatment, time-zero discordance and deviation; L1 drives
 #          loss. Both drive the outcome, so both causes are informative. It is
 #          the scenario of the per-cause censoring weights, with exact truths
 #          and oracle weights. It is not in the TrialEmulation matrix.
 #
-# Reuses tte_build_long() and tte_log_or_to_log_irr() from helper-tte_itt.R.
-
-# Shared data-generating constants (fixed across scenarios so the TRUE treatment
-# effect is identical; only the nuisances -- confounding, loss -- change).
 .SCEN_T <- 20L
 .SCEN_LOR <- -0.7
 .SCEN_PERSIST <- 8
@@ -89,165 +80,63 @@ scen_simulate <- function(scenario, N = 20000L, seed = 2026, loss = TRUE) {
   d[]
 }
 
-# Marginal first-event incidence-rate-ratio truth (NO loss -- loss is a nuisance
-# we want estimators to be robust to, not part of the estimand). PP = sustained
-# (force A every period); ITT = do(A_0) then natural switching. Standardized
-# over L0. Returns log-IRR with reference-arm per-period hazard as attr "p0".
-scen_truth <- function(scenario, estimand, N_truth = 200000L, seed = 999) {
-  p <- scen_cfg(scenario)
-  rate <- numeric(2)
-  for (i in 1:2) {
-    a <- c(0L, 1L)[i]
-    set.seed(seed)
-    L0 <- stats::rnorm(N_truth)
-    at_risk <- rep(TRUE, N_truth)
-    prev_A <- rep(a, N_truth)
-    ev <- 0L
-    pt <- 0L
-    for (t in 0:(.SCEN_T - 1L)) {
-      At <- if (estimand == "pp") {
-        a
-      } else if (t == 0) {
-        a
-      } else {
-        stats::rbinom(
-          N_truth,
-          1,
-          stats::plogis(
-            -3.0 + p$sw_L0 * L0 + .SCEN_PERSIST * prev_A
-          )
-        )
-      }
-      Y <- stats::rbinom(
-        N_truth,
-        1,
-        stats::plogis(
-          -3.5 + .SCEN_LOR * At + p$L0_Y * L0
-        )
-      )
-      pt <- pt + sum(at_risk)
-      new_ev <- at_risk & (Y == 1L)
-      ev <- ev + sum(new_ev)
-      at_risk <- at_risk & !new_ev
-      prev_A <- At
-    }
-    rate[i] <- ev / pt
-  }
-  out <- log(rate[2] / rate[1])
-  attr(out, "p0") <- rate[1]
-  out
+scen_fit_swereg <- function(d, estimand, h = 20L, n_boot = 200L) {
+  # These single-covariate panels share the s2 design, including in s1.
+  trial <- val_prepare(d, "s2", estimand)
+  return(scen_fit_rd(trial, estimand, h, n_boot))
 }
 
-# swereg estimate (log-IRR + log-scale CI width) for one estimand. Always
-# IPT-weights on L0 (in s1, A independent of L0 -> weights ~ 1 -> marginal).
-scen_fit_swereg <- function(d, estimand) {
-  long <- tte_build_long(d)
-  design <- TTEDesign$new(
-    id_var = "enrollment_person_trial_id",
-    person_id_var = "enrollment_person_trial_id",
-    treatment_var = "treatment_baseline",
-    time_treatment_var = "time_treatment",
-    outcome_vars = "event",
-    confounder_vars = "baseline_L0",
-    follow_up_time = max(long$tstop)
-  )
-  trial <- TTEEnrollment$new(long, design)
-  trial$s2_ipw(stabilize = TRUE)
-  trial$s3_truncate_weights(lower = 0.01, upper = 0.99)
-  if (estimand == "pp") {
-    trial$s4_prepare_for_analysis(
-      outcome = "event",
-      follow_up = max(long$tstop),
-      estimate_ipcw_pp_with_gam = TRUE,
-      estimate_ipcw_pp_separately_by_treatment = TRUE
-    )
-    r <- trial$irr("analysis_weight_pp_trunc")
-    ru <- trial$irr("analysis_weight_pp") # untruncated sensitivity fit
-  } else {
-    trial$s4_prepare_for_analysis(
-      outcome = "event",
-      follow_up = max(long$tstop),
-      estimand = "itt"
-    )
-    r <- trial$irr("ipw_trunc")
-    ru <- trial$irr("ipw") # untruncated sensitivity fit
-  }
-  c(
-    est = log(r$IRR),
-    lo = log(r$IRR_lower),
-    hi = log(r$IRR_upper),
-    width = log(r$IRR_upper) - log(r$IRR_lower),
-    est_untrunc = log(ru$IRR),
-    lo_untrunc = log(ru$IRR_lower),
-    hi_untrunc = log(ru$IRR_upper)
-  )
+scen_fit_rd <- function(trial, estimand, h, n_boot) {
+  weights <- .VAL_WEIGHTS[[estimand]]
+  r <- trial$risk_difference(weights[["truncated"]], n_boot = n_boot, seed = 1L)
+  u <- trial$risk_difference(weights[["untruncated"]], n_boot = 1L, seed = 1L)
+  k <- match(h, r$tstop)
+  return(data.table::data.table(
+    h = h,
+    est = r$rd[k],
+    lo = r$rd_lo[k],
+    hi = r$rd_hi[k],
+    width = r$rd_hi[k] - r$rd_lo[k],
+    est_untrunc = u$rd[match(h, u$tstop)]
+  ))
 }
 
-# Monte Carlo coverage: over M replicates (each a fresh draw), what fraction of
-# 95% CIs cover the population truth? Validates the SE is calibrated, not just
-# that swereg and TE agree. Returns the empirical coverage. The truth is the
-# exact log-IRR of swereg's own outcome model, scen_truth_irr_exact(). The
-# attributes `truth` and `est` hold that truth and the estimates of the
-# replicates that fitted.
-scen_coverage <- function(
-  scenario,
-  estimand,
-  M = 200L,
-  N = 3000L,
-  seed0 = 1000L
-) {
-  truth <- as.numeric(scen_truth_irr_exact(scenario, estimand))
-  covered <- logical(M)
-  est <- rep(NA_real_, M)
-  for (m in seq_len(M)) {
-    d <- scen_simulate(scenario, N = N, seed = seed0 + m)
-    fit <- tryCatch(scen_fit_swereg(d, estimand), error = function(e) NULL)
-    covered[m] <- if (is.null(fit)) {
-      NA
-    } else {
-      truth >= fit[["lo"]] && truth <= fit[["hi"]]
-    }
-    if (!is.null(fit)) {
-      est[m] <- fit[["est"]]
-    }
-  }
-  out <- mean(covered, na.rm = TRUE)
-  attr(out, "truth") <- truth
-  attr(out, "est") <- est[!is.na(est)]
-  out
-}
-
-# TrialEmulation estimate, OR converted to the IRR scale (Zhang & Yu) with the
-# reference-arm hazard p0. Always adjusts for L0 in the outcome model (in s1,
-# L0 is inert so this is harmless and matches swereg's marginal estimate).
-scen_fit_te <- function(d, estimand, p0) {
-  ti <- data.table::copy(d)
+# Standardise cumulative incidence in the two arms over the baseline cohort.
+scen_fit_te <- function(d, estimand, h = 20L, intervals = TRUE) {
+  # TrialEmulation requires follow-up to end with the first event.
+  .tte_at <- d[, .I[data.table::shift(cumsum(Y_t), fill = 0L) == 0], by = id]$V1
+  ti <- d[.tte_at]
   data.table::setnames(ti, c("A_t", "Y_t"), c("treatment", "outcome"))
-  ti[, eligible := as.integer(period == 0L)]
+  data.table::set(ti, j = "eligible", value = as.integer(ti$period == 0L))
   res <- TrialEmulation::initiators(
     data = ti,
-    id = "id",
-    period = "period",
-    eligible = "eligible",
-    treatment = "treatment",
     estimand_type = toupper(estimand),
-    outcome = "outcome",
-    model_var = "assigned_treatment",
-    outcome_cov = c("L0"),
+    model_var = ~ assigned_treatment +
+      assigned_treatment:followup_time +
+      assigned_treatment:I(followup_time^2),
+    outcome_cov = ~L0,
+    include_trial_period = ~1,
     switch_n_cov = ~1,
     switch_d_cov = ~1,
     use_censor_weights = FALSE,
     quiet = TRUE
   )
-  row <- res$robust$summary[res$robust$summary$names == "assigned_treatment", ]
-  lo <- tte_log_or_to_log_irr(unname(row$`2.5%`), p0)
-  hi <- tte_log_or_to_log_irr(unname(row$`97.5%`), p0)
-  c(
-    est = tte_log_or_to_log_irr(unname(row$estimate), p0),
+  set.seed(1L)
+  p <- stats::predict(
+    res,
+    predict_times = seq_len(max(h)) - 1L,
+    conf_int = intervals,
+    type = "cum_inc"
+  )
+  lo <- if (intervals) p$difference[["2.5%"]][h] else NA_real_
+  hi <- if (intervals) p$difference[["97.5%"]][h] else NA_real_
+  return(data.table::data.table(
+    h = h,
+    est = p$assigned_treatment_1$cum_inc[h] - p$assigned_treatment_0$cum_inc[h],
     lo = lo,
     hi = hi,
     width = hi - lo
-  )
+  ))
 }
 
 # --- s4: one baseline covariate per censoring cause ---------------------------
@@ -506,35 +395,6 @@ scen_truth_risk_exact_s4 <- function(estimand, n_grid = 401L) {
   )
 }
 
-# --- exact log-IRR truth -------------------------------------------------------
-#
-# swereg's outcome model is a weighted quasi-Poisson fit of
-# `event ~ treatment + flex(tstart) + offset(log(person_weeks))`. These panels
-# hold one trial, so the `enrollment_period_id` term drops out, and 20 distinct
-# `tstart` values give `splines::ns(tstart, df = 3)`. The exact truth is the
-# treatment coefficient of that model, fitted to the exact expected events and
-# person-time of each (arm, interval) cell. Each cell is computed by the same
-# quadrature and forward recursion as the risk truth, so it has no Monte Carlo
-# error.
-#
-# The model has one rate ratio for all of follow-up, and the marginal rate
-# ratio of these scenarios changes over follow-up. So the coefficient depends
-# on how the cells are weighted. Two weightings are available.
-#
-#   "stabilised"  each cell is weighted by the marginal probability of
-#                 remaining uncensored at the interval start, in its arm. That
-#                 is the numerator of the stabilised censoring weights: time
-#                 zero, loss and deviation for per-protocol, and loss for ITT.
-#                 It is the limit of swereg's fit when the treatment and
-#                 censoring weights are correct, so it is the default.
-#   "uncensored"  no censoring at all.
-#
-#
-# The two coincide in s1, where the hazard ratio is constant over follow-up.
-# In s2 to s4 they differ by 0.006 to 0.064 on the log-IRR scale, the most in
-# s3 ITT (measured 2026-10-07). The arm weights are the marginal arm
-# proportions, the numerator of the stabilised treatment weight.
-
 # The quadrature grid of one scenario, with the per-point probabilities that
 # the recursions read:
 #   p_arm    P(arm = 1)
@@ -582,120 +442,6 @@ scen_grid_exact <- function(scenario) {
       informative = stats::plogis(-2.4 + 0.9 * x)
     )
   )
-}
-
-# The exact (arm, interval) cells. `pt` and `events` are the expected
-# person-time and events of the target population. `rows` is the expected
-# number of panel rows per person that the observed data hold in that cell.
-# The rows set the spline knots, as the rows of a real panel do. Per-protocol
-# rows stop at the first week with A_t != arm and at loss; ITT rows stop at
-# loss.
-scen_irr_cells_exact <- function(
-  scenario,
-  estimand,
-  person_time = c("stabilised", "uncensored")
-) {
-  person_time <- match.arg(person_time)
-  g <- scen_grid_exact(scenario)
-  wq <- g$wq
-  out <- vector("list", 2L * .SCEN_T)
-  for (a in 0:1) {
-    p_a <- if (a == 1L) g$p_arm else 1 - g$p_arm
-    pi_a <- sum(wq * p_a)
-    v1 <- g$p_a0(a) # P(alive, A_t = 1) under the target treatment
-    v0 <- 1 - v1
-    if (estimand == "pp") {
-      h_a <- if (a == 1L) g$h1 else g$h0
-      stay <- if (a == 1L) g$s1 else 1 - g$s0
-      surv <- rep(1, length(wq))
-      obs <- p_a * (if (a == 1L) v1 else v0) # observed, uncensored, event-free
-    } else {
-      obs <- p_a
-    }
-    num <- sum(wq * obs) / pi_a # time-zero numerator (1 unless s4 per-protocol)
-    for (t in 0:(.SCEN_T - 1L)) {
-      if (estimand == "pp") {
-        if (t > 0L) {
-          obs <- obs * stay
-        }
-        pt <- surv
-        ev <- surv * h_a
-        free <- obs * (1 - h_a)
-        surv <- surv * (1 - h_a)
-      } else {
-        if (t > 0L) {
-          n1 <- v0 * g$s0 + v1 * g$s1
-          n0 <- v0 * (1 - g$s0) + v1 * (1 - g$s1)
-          v0 <- n0
-          v1 <- n1
-          obs <- p_a * (v0 + v1) * (1 - g$hl)^t
-        }
-        pt <- v0 + v1
-        ev <- v0 * g$h0 + v1 * g$h1
-        free <- p_a * (v0 * (1 - g$h0) + v1 * (1 - g$h1)) * (1 - g$hl)^t
-        v0 <- v0 * (1 - g$h0)
-        v1 <- v1 * (1 - g$h1)
-      }
-      w_t <- if (person_time == "stabilised") num else 1
-      out[[a * .SCEN_T + t + 1L]] <- data.table::data.table(
-        arm = a,
-        tstart = t,
-        pt = pi_a * w_t * sum(wq * pt),
-        events = pi_a * w_t * sum(wq * ev),
-        rows = sum(wq * obs)
-      )
-      # The numerator hazards are marginal and sequential: loss among the
-      # event-free rows, then deviation among those not lost.
-      kept <- free * (1 - g$hl)
-      if (estimand == "pp") {
-        num <- num * sum(wq * kept * stay) / sum(wq * free)
-        obs <- kept
-      } else {
-        num <- num * sum(wq * kept) / sum(wq * free)
-      }
-    }
-  }
-  data.table::rbindlist(out)
-}
-
-# The knots `splines::ns(tstart, df = 3)` places on a large panel: the
-# 1/3 and 2/3 quantiles of the row distribution of `tstart`. On a panel of
-# integer `tstart` the quantile is the smallest value whose cumulative share
-# reaches the probability. Measured 2026-10-07 at N = 20,000 and seed 2101,
-# the panel knots equal these in all eight scenario and estimand cells. The
-# coefficient moves by less than 1e-6 when the knots move by one week.
-scen_irr_knots_exact <- function(cells) {
-  m <- cells[, list(rows = sum(rows)), by = "tstart"][order(tstart)]
-  cdf <- cumsum(m$rows) / sum(m$rows)
-  vapply(
-    c(1, 2) / 3,
-    function(pr) m$tstart[which(cdf >= pr - 1e-12)[1L]],
-    numeric(1)
-  )
-}
-
-# The treatment coefficient of swereg's outcome model on exact cells. Returns
-# the log-IRR, with the knots and the cells as attributes.
-scen_truth_irr_exact <- function(
-  scenario,
-  estimand,
-  person_time = c("stabilised", "uncensored")
-) {
-  person_time <- match.arg(person_time)
-  cells <- scen_irr_cells_exact(scenario, estimand, person_time)
-  knots <- scen_irr_knots_exact(cells)
-  fit <- stats::glm(
-    events ~ arm +
-      splines::ns(tstart, knots = knots, Boundary.knots = c(0, .SCEN_T - 1L)) +
-      offset(log(pt)),
-    data = cells,
-    family = stats::quasipoisson(),
-    control = stats::glm.control(epsilon = 1e-14, maxit = 100L)
-  )
-  out <- unname(stats::coef(fit)[["arm"]])
-  attr(out, "knots") <- knots
-  attr(out, "cells") <- cells
-  out
 }
 
 # --- Confounders that change inside an interval -------------------------------
@@ -1115,7 +861,6 @@ cw_analyse <- function(d, observed = TRUE, follow_up = 26L) {
     w <- if (estimand == "pp") "analysis_weight_pp_trunc" else "ipw_trunc"
     out[[estimand]] <- list(
       data = data.table::copy(x$data),
-      irr = x$irr(w),
       rates = x$rates(w),
       rd = x$risk_difference(w, n_boot = 20L, seed = 3L),
       curve = x$survival_curve(w),

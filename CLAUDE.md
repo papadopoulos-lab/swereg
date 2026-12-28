@@ -61,6 +61,8 @@ test files in parallel processes (`Config/testthat/parallel` in
 | The other opt-in files | `test-tte_coverage.R` and `test-tte_stress_matrix.R`, same variable | 961 s and 418 s, measured while other jobs ran |
 | Evidence regeneration | `R_MAX_VSIZE=20G Rscript dev/generate_validation_evidence.R --max-workers=16` | 346 min on bench (20 cores, 2026-12-25), as four calls with `--parts`: 35 min for `0,1,2,3,4`, 150 min for `6`, 117 min for `5` and 44 min for `7`. One worker needs about 1.2 GB. Part 7 needs about 27 GB. Part 6 needs the comparison packages in `~/.cache/swereg-validation-lib`. |
 
+The risk difference tests compare the reference calculations with independent event simulations. Run `Rscript dev/simulate_rd_truths.R` from the package root to regenerate `tests/testthat/fixtures/rd-simulated.csv`. The script needs no swereg estimator. The plan tests standardise to the enrolled person-trials in each panel.
+
 Run the checks that match the change:
 
 - **Documentation or reporting only** (vignettes, roxygen, `NEWS.md`,

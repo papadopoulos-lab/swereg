@@ -14,27 +14,26 @@ test_that("DGP plants a real, well-separated ITT vs PP gap", {
   skip_on_cran()
 
   params <- attr(tte_simulate(N = 100, persist_coef = 8), "params")
-  pp <- tte_true_pp_log_irr(params)
-  itt <- tte_true_itt_log_irr(params)
+  pp <- tte_truth(estimand = "pp", params)
+  itt <- tte_truth(estimand = "itt", params)
 
   # Both effects are solidly non-null (protective)
-  expect_lt(pp, -0.4)
-  expect_lt(itt, -0.2)
+  expect_lt(pp, -0.15)
+  expect_lt(itt, -0.08)
   # ITT is attenuated toward null relative to PP (less negative)
   expect_gt(itt, pp)
   # ...by a meaningful margin, so the estimands are genuinely distinguishable
-  expect_gt(itt - pp, 0.1)
+  expect_gt(itt - pp, 0.05)
 })
 
 # ---------------------------------------------------------------------------
 # swereg ITT path. Exercises the API:
 #   s4_prepare_for_analysis(outcome, follow_up, estimand = "itt")  # no IPCW
-#   irr(weight_col = "ipw_trunc")                                  # guard relaxed
+#   risk_difference(weight_col = "ipw_trunc")                                  # guard relaxed
 # ---------------------------------------------------------------------------
 
-test_that("swereg ITT $irr() recovers the ITT truth, not the PP truth", {
+test_that("swereg ITT $risk_difference() recovers the ITT truth, not the PP truth", {
   skip_on_cran()
-  skip_if_not_installed("survey")
 
   dt <- tte_simulate(
     N = 10000,
@@ -45,20 +44,19 @@ test_that("swereg ITT $irr() recovers the ITT truth, not the PP truth", {
     seed = 2026
   )
   params <- attr(dt, "params")
-  true_itt <- tte_true_itt_log_irr(params)
-  true_pp <- tte_true_pp_log_irr(params)
+  true_itt <- tte_truth(estimand = "itt", params)
+  true_pp <- tte_truth(estimand = "pp", params)
 
   long <- tte_build_long(dt)
-  res <- tte_run_irr(long, estimand = "itt")
-  est <- log(res$IRR)
+  res <- tte_run_rd(long, estimand = "itt")
+  est <- res$est
 
-  # Recovers the ITT truth within tolerance (tune in the green phase)
-  expect_lt(abs(est - true_itt), 0.15)
+  expect_lt(abs(est - true_itt), 0.04)
   # ...and is the ITT estimand, NOT the PP estimand: clearly closer to ITT
   expect_lt(abs(est - true_itt), abs(est - true_pp))
   # 95% CI covers the ITT truth
-  expect_gte(true_itt, log(res$IRR_lower))
-  expect_lte(true_itt, log(res$IRR_upper))
+  expect_gte(true_itt, res$lo)
+  expect_lte(true_itt, res$hi)
 })
 
 # ---------------------------------------------------------------------------
@@ -68,7 +66,6 @@ test_that("swereg ITT $irr() recovers the ITT truth, not the PP truth", {
 
 test_that("ITT works with a NULL time_treatment_var (no switch variable required)", {
   skip_on_cran()
-  skip_if_not_installed("survey")
 
   dt <- tte_simulate(N = 4000, seed = 5)
   long <- tte_build_long(dt)
@@ -93,8 +90,8 @@ test_that("ITT works with a NULL time_treatment_var (no switch variable required
     follow_up = max(long$tstop),
     estimand = "itt"
   )
-  res <- trial$irr(weight_col = "ipw_trunc")
-  expect_true(is.finite(res$IRR))
+  res <- trial$risk_difference("ipw_trunc", n_boot = 1L, seed = 1L)
+  expect_true(all(is.finite(res$rd)))
 })
 
 # ---------------------------------------------------------------------------
@@ -133,21 +130,20 @@ test_that("ITT retains post-switch person-rows that PP drops", {
 
 test_that("ITT recovers truth under independent loss to follow-up", {
   skip_on_cran()
-  skip_if_not_installed("survey")
 
   dt <- tte_simulate(N = 12000, true_lor = -0.7, persist_coef = 8, seed = 2026)
-  true_itt <- as.numeric(tte_true_itt_log_irr(attr(dt, "params")))
+  true_itt <- as.numeric(tte_truth(estimand = "itt", attr(dt, "params")))
 
   long <- tte_build_long(tte_apply_independent_loss(
     dt,
     hazard = 0.05,
     seed = 3
   ))
-  res <- tte_run_irr(long, estimand = "itt")
+  res <- tte_run_rd(long, estimand = "itt")
 
-  expect_lt(abs(log(res$IRR) - true_itt), 0.15)
-  expect_gte(true_itt, log(res$IRR_lower))
-  expect_lte(true_itt, log(res$IRR_upper))
+  expect_lt(abs(res$est - true_itt), 0.04)
+  expect_gte(true_itt, res$lo)
+  expect_lte(true_itt, res$hi)
 })
 
 # ---------------------------------------------------------------------------
@@ -157,9 +153,9 @@ test_that("ITT recovers truth under independent loss to follow-up", {
 
 test_that("ITT recovers truth across multiple seeds with rough CI calibration", {
   skip_on_cran()
-  skip_if_not_installed("survey")
 
-  true_itt <- as.numeric(tte_true_itt_log_irr(
+  true_itt <- as.numeric(tte_truth(
+    estimand = "itt",
     attr(tte_simulate(N = 100, true_lor = -0.7, persist_coef = 8), "params")
   ))
 
@@ -173,13 +169,13 @@ test_that("ITT recovers truth across multiple seeds with rough CI calibration", 
       persist_coef = 8,
       seed = seeds[i]
     )
-    res <- tte_run_irr(tte_build_long(dt), estimand = "itt")
-    ests[i] <- log(res$IRR)
-    covers[i] <- true_itt >= log(res$IRR_lower) &&
-      true_itt <= log(res$IRR_upper)
+    res <- tte_run_rd(tte_build_long(dt), estimand = "itt")
+    ests[i] <- res$est
+    covers[i] <- true_itt >= res$lo &&
+      true_itt <= res$hi
   }
   # No systematic bias: mean estimate close to truth
-  expect_lt(abs(mean(ests) - true_itt), 0.08)
+  expect_lt(abs(mean(ests) - true_itt), 0.02)
   # Rough calibration: CI covers truth in at least 4 of 5 replicates
   expect_gte(sum(covers), 4L)
 })
