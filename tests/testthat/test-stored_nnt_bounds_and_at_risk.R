@@ -480,8 +480,6 @@ test_that("the survival figure draws from storage with no analysis file", {
       list(enrollment_id = "01", description = "ETT00001"),
       run("summary_and_rates", "analysis_weight_pp_trunc"),
       run("rates", "ipw_trunc"),
-      run("irr", "analysis_weight_pp_trunc"),
-      run("irr", "ipw_trunc"),
       run("risk_difference", "analysis_weight_pp_trunc")
     )
   )

@@ -1,7 +1,7 @@
 # Pins the structural invariants the skeleton must satisfy at every
 # stage of the create_skeleton -> add_*() chain. Drift here (rows lost,
 # id column renamed, sort broken, duplicate keys created) silently
-# corrupts every downstream rate / IRR.
+# corrupts every downstream rate.
 
 skip_if_not_installed("data.table")
 

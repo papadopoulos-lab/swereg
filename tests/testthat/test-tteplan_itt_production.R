@@ -5,7 +5,6 @@
 
 test_that(".s2_worker builds a valid ITT analysis file (no IPCW, tagged)", {
   skip_on_cran()
-  skip_if_not_installed("survey")
   skip_if_not_installed("qs2")
 
   dt <- tte_simulate(N = 3000, true_lor = -0.7, persist_coef = 8, seed = 2026)
@@ -33,13 +32,12 @@ test_that(".s2_worker builds a valid ITT analysis file (no IPCW, tagged)", {
   expect_identical(out$estimand, "itt")
   expect_false("ipcw_pp" %in% names(out$data)) # ITT skips IPCW
   expect_true("ipw_trunc" %in% names(out$data))
-  res <- out$irr(weight_col = "ipw_trunc") # guard allows ITT weight
-  expect_true(is.finite(res$IRR))
+  res <- out$rates(weight_col = "ipw_trunc") # guard allows ITT weight
+  expect_true(all(is.finite(res$rate_per_100000py)))
 })
 
 test_that(".s2_worker defaults to PP and still produces the IPCW weight", {
   skip_on_cran()
-  skip_if_not_installed("survey")
   skip_if_not_installed("mgcv")
   skip_if_not_installed("qs2")
 
@@ -69,9 +67,8 @@ test_that(".s2_worker defaults to PP and still produces the IPCW weight", {
   expect_true("analysis_weight_pp_trunc" %in% names(out$data))
 })
 
-test_that(".s3_ett_worker returns an irr_itt slot from an ITT analysis file", {
+test_that(".s3_ett_worker returns a rates_itt slot from an ITT analysis file", {
   skip_on_cran()
-  skip_if_not_installed("survey")
   skip_if_not_installed("qs2")
 
   dt <- tte_simulate(N = 3000, true_lor = -0.7, persist_coef = 8, seed = 2026)
@@ -96,10 +93,10 @@ test_that(".s3_ett_worker returns an irr_itt slot from an ITT analysis file", {
   # .s3_ett_worker needs a real file on disk; the s2 worker no longer writes.
   qs2::qs_save(res$analysis, itt, nthreads = 1L)
 
-  # The s3 worker derives the slot from the weight: ipw_trunc -> irr_itt.
+  # The s3 worker derives the slot from the weight: ipw_trunc -> rates_itt.
   res <- swereg:::.s3_ett_worker(
     analysis_path = itt,
-    method = "irr",
+    method = "rates",
     weight_col = "ipw_trunc",
     ett_id = "ETT00001",
     n_threads = 1L
@@ -108,29 +105,18 @@ test_that(".s3_ett_worker returns an irr_itt slot from an ITT analysis file", {
   # Every return also carries the s2 stamp read off the analysis file, the
   # record of that file and the package versions of the worker.
   stamps <- c("swereg_version_s2", "data_files", "packages_s3")
-  expect_named(res, c("irr_itt", stamps))
+  expect_named(res, c("rates_itt", stamps))
   expect_identical(res$data_files$file, basename(itt))
   expect_identical(
     res$swereg_version_s2,
     as.character(utils::packageVersion("swereg"))
   )
-  expect_false(isTRUE(res$irr_itt$skipped))
-  expect_true(is.finite(res$irr_itt$IRR))
-
-  rates <- swereg:::.s3_ett_worker(
-    analysis_path = itt,
-    method = "rates",
-    weight_col = "ipw_trunc",
-    ett_id = "ETT00001",
-    n_threads = 1L
-  )
-  expect_named(rates, c("rates_itt", stamps))
-  expect_false(isTRUE(rates$rates_itt$skipped))
+  expect_false(isTRUE(res$rates_itt$skipped))
+  expect_true(all(is.finite(res$rates_itt$rate_per_100000py)))
 })
 
-test_that(".s3_ett_worker computes subgroup + effect-modification slots", {
+test_that(".s3_ett_worker stores the subgroup levels and the joint test", {
   skip_on_cran()
-  skip_if_not_installed("survey")
   skip_if_not_installed("qs2")
 
   set.seed(3)
@@ -171,7 +157,7 @@ test_that(".s3_ett_worker computes subgroup + effect-modification slots", {
 
   sg <- swereg:::.s3_ett_worker(
     analysis_path = f,
-    method = "irr_by_subgroup",
+    method = "rd_by_subgroup",
     weight_col = "w",
     ett_id = "ETT00001",
     n_threads = 1L,
@@ -179,18 +165,8 @@ test_that(".s3_ett_worker computes subgroup + effect-modification slots", {
   )
   # non-itt weight -> pp suffix. No s2 ran on this object, so the stamp is NA.
   stamps <- c("swereg_version_s2", "data_files", "packages_s3")
-  expect_named(sg, c("subgroup_Z_pp", stamps))
+  expect_named(sg, c("rdsub_Z_pp", stamps))
   expect_identical(sg$swereg_version_s2, NA_character_)
-  expect_equal(sg$subgroup_Z_pp$level, c("all", "0", "1"))
-
-  emt <- swereg:::.s3_ett_worker(
-    analysis_path = f,
-    method = "effect_modification_test",
-    weight_col = "w",
-    ett_id = "ETT00001",
-    n_threads = 1L,
-    subgroup_var = "Z"
-  )
-  expect_named(emt, c("emtest_Z_pp", stamps))
-  expect_equal(emt$emtest_Z_pp$n_levels, 2L)
+  expect_equal(sg$rdsub_Z_pp$level, c("0", "1"))
+  expect_true(all(is.finite(sg$rdsub_Z_pp$em_pvalue)))
 })

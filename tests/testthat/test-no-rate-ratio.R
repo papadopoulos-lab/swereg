@@ -1,14 +1,91 @@
-# Nothing that stays in swereg reads the rate ratio.
-#
-# One plan runs through every stage. Its outputs equal those of commit
-# a7d26aa7 (27.3.49), the last one in which other results used the rate ratio
-# code. The same plan without the stored slots of the rate ratio then gives
-# every other output unchanged. helper-irr_independent.R holds the plan and
-# the comparison, and dev/generate_irr_independent_fixture.R wrote the fixture.
+# These names also cover items that do not spell out the estimator.
+retired <- c(
+  "tteenrollment_irr_combine",
+  "tteenrollment_combined_combine",
+  "irr",
+  "heterogeneity_test",
+  "effect_modification_test",
+  "irr_by_subgroup",
+  "ratio_of_irrs",
+  "ratio_lo",
+  "ratio_hi",
+  "em_pvalue",
+  "strata_stored",
+  "measure",
+  "ratio_calls",
+  "power",
+  ".mde_sheet_cells"
+)
+retired_text <- paste(
+  c(
+    "(?<![[:alpha:]])irrs?(?![[:alpha:]])",
+    "rate[ -]ratios?",
+    "hazard[ -]ratios?",
+    "quasi[ -]?poisson",
+    "survey[ -]weighted",
+    "minimum detectable",
+    "(?<![[:alpha:]])mde(?![[:alpha:]])",
+    "ratio_of_irrs",
+    "interaction test",
+    "heterogeneity_test",
+    "effect_modification_test",
+    "strata_stored",
+    "ratio_calls",
+    "[.]results_ratio",
+    "[.]mde_sheet_cells"
+  ),
+  collapse = "|"
+)
 
-skip_if_not_installed("DiagrammeR")
-skip_if_not_installed("DiagrammeRsvg")
-skip_if_not_installed("rsvg")
+retired_hits <- function(text) {
+  return(unique(grep(
+    retired_text,
+    text,
+    value = TRUE,
+    perl = TRUE,
+    ignore.case = TRUE
+  )))
+}
+
+test_that("the public interface drops the rate ratio and detectable effect", {
+  methods <- c(TTEEnrollment$public_methods, TTEPlan$public_methods)
+  exports <- getNamespaceExports("swereg")
+  expect_identical(intersect(exports, retired), character(0))
+  expect_identical(intersect(names(methods), retired), character(0))
+  expect_false("power" %in% names(formals(methods$export_tables)))
+  expect_false(grepl("survey", utils::packageDescription("swereg")$Imports))
+})
+
+test_that("the rate ratio helpers are absent from the namespace", {
+  helpers <- c(
+    ".tte_fit_irr",
+    ".tte_est_irr",
+    ".tte_est_heterogeneity_test",
+    ".tte_est_effect_modification_test",
+    ".results_ratio",
+    ".results_ratio_cell",
+    ".em_slot_rows",
+    ".em_strata_levels",
+    ".em_hit",
+    ".em_row_withheld",
+    ".em_val",
+    ".tte_mde",
+    ".mde_sheet_cells"
+  )
+  objects <- ls(asNamespace("swereg"), all.names = TRUE)
+  expect_identical(intersect(objects, helpers), character(0))
+})
+
+test_that("the vocabulary allows the risk ratio and sampling design", {
+  allowed <- c(
+    "incidence density sampling",
+    "cumulative incidence",
+    "comparator-to-intervention ratio",
+    "rr_ratio",
+    "too few replicates with a ratio"
+  )
+  expect_identical(retired_hits(allowed), character(0))
+})
 
 # CI has other package versions than the machine that wrote the fixture.
 IRI_TOL <- if (nzchar(Sys.getenv("CI"))) 1e-8 else 1e-12
@@ -112,6 +189,7 @@ IRI_WRITERS <- c(
 iri <- new.env(parent = emptyenv())
 iri$root <- tempfile("iri_")
 withr::defer(unlink(iri$root, recursive = TRUE), teardown_env())
+iri$figures <- new.env(parent = emptyenv())
 iri$run <- iri_build_plan(iri$root)
 iri$fixture <- readRDS(test_path("fixtures", IRI_FIXTURE))$outputs
 iri$raw <- c(
@@ -120,15 +198,9 @@ iri$raw <- c(
     feasibility_stage = iri$run$feasibility,
     s3_lines = iri$run$s3_lines
   ),
-  iri_outputs(iri$run$plan, file.path(iri$root, "with"))
+  iri_capture(iri$run$plan, file.path(iri$root, "with"), iri$figures)
 )
 iri$got <- iri_mask(iri$raw, iri$root)
-iri$stripped <- iri_strip(iri$run$plan)
-iri$without <- iri_without_irr(iri_mask(
-  iri_outputs(iri$stripped, file.path(iri$root, "without")),
-  iri$root
-))
-iri$with <- iri_without_irr(iri$got)
 
 # `keys` names the path to one output in both lists of outputs.
 expect_same_output <- function(got, want, keys) {
@@ -148,7 +220,7 @@ test_that("the plan has the cases that the comparison needs", {
   expect_identical(sort(unique(e$follow_up)), c(26, 52))
   expect_true(all(e$risk_death_int > 0 & e$risk_death_cmp > 0))
   s <- iri$raw$accessors$get_subgroups
-  rows <- which(s$measure == "rd" & s$subgroup_level == "thin")
+  rows <- which(s$subgroup_level == "thin")
   thin <- s[rows]
   passes <- startsWith(thin$horizon_status, "all windows pass")
   fails <- startsWith(thin$horizon_status, "below minimum-events rule")
@@ -161,182 +233,133 @@ test_that("the plan has the cases that the comparison needs", {
   )
 })
 
-test_that("the stripped plan holds no slot of the rate ratio, and the plan does", {
-  n <- function(plan) {
-    return(vapply(
-      plan$results_ett,
-      function(r) return(length(grep(IRI_IRR_SLOTS, names(r)))),
-      integer(1),
-      USE.NAMES = FALSE
-    ))
-  }
-  # Four rate ratios, and for two subgroups and two estimands one table and one
-  # test.
-  expect_identical(n(iri$run$plan), rep(12L, 8L))
-  expect_identical(n(iri$stripped), rep(0L, 8L))
-})
-
-
-# ---- (a) the outputs of 27.3.49 ----------------------------------------------
-
 test_that("the fixture and the run hold the same outputs", {
   expect_identical(names(iri$got), names(iri$fixture))
   expect_identical(iri_stopped(iri$got), character(0))
   expect_identical(iri_stopped(iri$fixture), character(0))
 })
 
-for (part in c(
-  "weights",
-  "feasibility_stage",
-  "accessors",
-  "decisions",
-  "writers",
-  "documents",
-  "document_files",
-  "feasibility",
-  "spec",
-  "results",
-  "table1_csv",
-  "files"
-)) {
-  test_that(paste("27.3.49 gives the same output:", part), {
-    expect_same_output(iri$got, iri$fixture, part)
-  })
-}
 
-# The subgroup sheet and the new risk ratio cells are compared with
-# the same fixture in test-forest-rd-results.R.
-test_that("27.3.49 gives the same cells outside the new subgroup and ratio outputs", {
-  want <- iri$fixture$tables
-  got <- iri$got$tables
+test_that("the worker slots and output columns contain no rate ratio", {
+  plan <- iri$run$plan
+  for (i in seq_len(nrow(plan$ett))) {
+    schedule <- swereg:::.tte_s3_resolve_ett(
+      plan$ett,
+      i,
+      plan$dir_tteplan,
+      list(min_expected_events = 2),
+      plan$spec
+    )
+    for (est in c("pp", "itt")) {
+      expect_identical(
+        names(schedule$estimands[[est]]),
+        c("path", "weight", "rate_calls", "rd_calls")
+      )
+    }
+  }
+  for (res in plan$results_ett) {
+    expect_identical(
+      grep("^(irr|subgroup|emtest|hsub)_", names(res), value = TRUE),
+      character(0)
+    )
+    expect_identical(retired_hits(unlist(lapply(res, names))), character(0))
+  }
+  outputs <- c(iri$got$accessors, iri$got$results)
+  for (nm in c("get_subgroups", "get_estimates", "estimates", "subgroups")) {
+    columns <- names(outputs[[nm]])
+    expect_identical(intersect(columns, retired), character(0), info = nm)
+    expect_identical(retired_hits(columns), character(0), info = nm)
+  }
+  expect_identical(
+    names(swereg:::.MEASUREMENT_NUMFMT),
+    c(
+      "Events (int)",
+      "PY (int)",
+      "Rate/100k (int)",
+      "Events (cmp)",
+      "PY (cmp)",
+      "Rate/100k (cmp)"
+    )
+  )
+})
+
+test_that("the templates and generated documents contain no rate ratio", {
+  templates <- list.files(
+    system.file("templates", package = "swereg"),
+    "[.]md$",
+    full.names = TRUE
+  )
+  expect_setequal(basename(templates), c("sap.md", "methods.md", "results.md"))
+  text <- unlist(lapply(templates, readLines, warn = FALSE))
+  expect_identical(retired_hits(text), character(0))
+  for (nm in IRI_DOCUMENTS) {
+    written <- iri_written(iri$run$plan, nm)
+    expect_gt(length(written), 0L)
+    expect_identical(retired_hits(written), character(0), info = nm)
+  }
+  for (d in list(
+    iri$got$documents,
+    iri$got$feasibility_stage$documents,
+    iri$got$printed
+  )) {
+    expect_identical(retired_hits(unlist(d)), character(0))
+  }
+})
+
+test_that("the figures contain no rate ratio", {
+  for (nm in c("forest", "survival", "love", "consort")) {
+    figures <- iri$figures[[nm]]
+    expect_identical(
+      length(figures),
+      c(forest = 4L, survival = 4L, love = 2L, consort = 3L)[[nm]],
+      info = nm
+    )
+    for (q in figures) {
+      text <- if (nm == "consort") q else iri_plot_text(q)
+      expect_gt(length(text), 0L)
+      expect_identical(retired_hits(text), character(0), info = nm)
+    }
+  }
+})
+
+test_that("every workbook omits the rate ratio and detectable effect", {
+  for (b in list(
+    iri$got$tables,
+    iri$got$feasibility,
+    iri$got$spec,
+    iri$got$feasibility_stage$workbook
+  )) {
+    expect_identical(retired_hits(c(names(b), unlist(b))), character(0))
+  }
   for (sheet in c("PP results", "ITT results")) {
     expect_identical(
-      got[[sheet]][3, 22:23],
+      iri$got$tables[[sheet]][3, 16:17],
       c("Risk ratio", "Risk ratio 95% CI")
     )
-    got[[sheet]] <- got[[sheet]][, -(22:23)]
   }
-  old <- "Stratified IRRs by subgroup (PP and ITT) + interaction test"
-  want$Provenance[
-    want$Provenance == old
-  ] <- "Risk differences and risk ratios by subgroup (PP and ITT)"
-  want[["Effect modification"]] <- NULL
-  got[["Effect modification"]] <- NULL
-  expect_identical(iri_diff(got, want, IRI_TOL), character(0))
 })
 
-test_that("27.3.49 prints the same, apart from the status of the risk difference", {
-  for (nm in setdiff(names(iri$fixture$printed), "results_summary")) {
-    expect_same_output(iri$got, iri$fixture, c("printed", nm))
+test_that("every other output agrees with the fixture", {
+  want <- iri_retained(iri$fixture, TRUE)
+  got <- iri_retained(iri$got, FALSE)
+  for (nm in names(want)) {
+    expect_same_output(got, want, nm)
   }
-  expect_identical(
-    iri_summary_columns(iri$got$printed$results_summary, drop = "rd"),
-    iri_summary_columns(iri$fixture$printed$results_summary, drop = "none")
-  )
 })
-
-test_that("27.3.49 logs the same, apart from the line on the risk differences", {
-  new <- "s3: all 32 risk differences are finite."
-  expect_identical(sum(iri$got$s3_lines == new), 1L)
-  expect_identical(
-    setdiff(iri$got$s3_lines, new),
-    iri$fixture$s3_lines
-  )
-})
-
-
-# ---- (b) the outputs without the rate ratio ----------------------------------
-
-test_that("no accessor, document, sheet or figure stops without the rate ratio", {
-  expect_identical(iri_stopped(iri$without), character(0))
-})
-
-for (nm in IRI_ACCESSORS) {
-  test_that(paste("the same without the rate ratio: accessor", nm), {
-    expect_same_output(iri$without, iri$with, c("accessors", nm))
-  })
-}
-
-for (nm in c(IRI_PRINTED, "tteplan_osf_text")) {
-  test_that(paste("the same without the rate ratio: text of", nm), {
-    expect_same_output(iri$without, iri$with, c("printed", nm))
-  })
-}
-
-for (nm in IRI_WRITERS) {
-  test_that(paste("the same without the rate ratio: writer", nm), {
-    expect_same_output(iri$without, iri$with, c("writers", nm))
-  })
-}
-
-for (nm in IRI_DOCUMENTS) {
-  test_that(paste("the same without the rate ratio: document", nm), {
-    expect_same_output(iri$without, iri$with, c("documents", nm))
-  })
-}
-
-for (nm in IRI_SHEETS) {
-  test_that(paste("the same without the rate ratio: sheet", nm), {
-    expect_same_output(iri$without, iri$with, c("tables", nm))
-    cells <- iri$without$tables[[nm]]
-    expect_identical(grep("^No (valid|ETT)", cells, value = TRUE), character(0))
-  })
-}
-
-for (nm in IRI_FEASIBILITY_SHEETS) {
-  test_that(paste("the same without the rate ratio: feasibility sheet", nm), {
-    expect_same_output(iri$without, iri$with, c("feasibility", nm))
-  })
-}
-
-for (nm in IRI_SPEC_SHEETS) {
-  test_that(paste("the same without the rate ratio: specification sheet", nm), {
-    expect_same_output(iri$without, iri$with, c("spec", nm))
-  })
-}
-
-for (nm in IRI_RESULTS_FIELDS) {
-  test_that(paste("the same without the rate ratio: results.qs2 field", nm), {
-    expect_same_output(iri$without, iri$with, c("results", nm))
-  })
-}
-
-for (nm in c(IRI_FIGURES, IRI_FORESTS)) {
-  test_that(paste("the same without the rate ratio: figure", nm), {
-    path <- file.path(iri$root, c("with", "without"), nm)
-    expect_true(all(file.exists(path)))
-    sums <- unname(tools::md5sum(path))
-    expect_identical(sums[2L], sums[1L])
-  })
-}
 
 test_that("the lists above name every output", {
   expect_identical(names(iri$got$tables), IRI_SHEETS)
-  expect_identical(names(iri$without$tables), IRI_SHEETS)
-  expect_identical(names(iri$without$feasibility), IRI_FEASIBILITY_SHEETS)
-  expect_identical(names(iri$without$spec), IRI_SPEC_SHEETS)
-  expect_identical(names(iri$without$results), IRI_RESULTS_FIELDS)
-  expect_setequal(names(iri$without$documents), IRI_DOCUMENTS)
-  expect_identical(names(iri$without$writers), IRI_WRITERS)
-  expect_same_output(iri$without, iri$with, "files")
+  expect_identical(names(iri$got$feasibility), IRI_FEASIBILITY_SHEETS)
+  expect_identical(names(iri$got$spec), IRI_SPEC_SHEETS)
+  expect_identical(names(iri$got$results), IRI_RESULTS_FIELDS)
+  expect_setequal(names(iri$got$documents), IRI_DOCUMENTS)
+  expect_identical(names(iri$got$writers), IRI_WRITERS)
   expect_setequal(
-    grep("[.]png$", iri$without$files, value = TRUE),
+    grep("[.]png$", iri$got$files, value = TRUE),
     c(IRI_FIGURES, IRI_FORESTS)
   )
-  expect_same_output(iri$without, iri$with, "decisions")
-  expect_same_output(iri$without, iri$with, "table1_csv")
-  expect_same_output(iri$without, iri$with, "document_files")
 })
 
-test_that("nothing that the fixture holds is left out without the rate ratio", {
-  # These three do not read the stored results. The weights are in the analysis
-  # files of s2. The feasibility stage runs before s3, and s3 writes its log
-  # while it runs.
-  once <- c("weights", "feasibility_stage", "s3_lines")
-  expect_identical(names(iri$fixture), c(once, names(iri$without)))
-  compared <- iri$with[names(iri$without)]
-  expect_identical(iri_diff(iri$without, compared, IRI_TOL), character(0))
-})
 
 test_that("a results row keeps its events, person-years and rates without a rate ratio", {
   counts <- c(
@@ -348,7 +371,7 @@ test_that("a results row keeps its events, person-years and rates without a rate
     "Rate/100k (cmp)"
   )
   for (nm in c("PP results", "ITT results")) {
-    x <- iri$without$tables[[nm]]
+    x <- iri$got$tables[[nm]]
     cells <- x[4:11, match(counts, x[3L, ])]
     expect_identical(sum(is.na(suppressWarnings(as.numeric(cells)))), 0L)
   }
@@ -356,10 +379,10 @@ test_that("a results row keeps its events, person-years and rates without a rate
 
 test_that("the results text names the withheld level and its test without the rate ratio", {
   item <- "Outcome B, 1 year (52 weeks), per-protocol. "
-  text <- iri$without$documents$results_autogenerated
+  text <- iri$got$documents$results_autogenerated
   hit <- grep(item, text, fixed = TRUE, value = TRUE)
   expect_length(hit, 1L)
-  expect_match(hit, "Group: thin; Group, interaction test.", fixed = TRUE)
+  expect_match(hit, "Group: thin; Group, joint test.", fixed = TRUE)
 })
 
 test_that("a forest plot keeps its rows without the rate ratio", {
@@ -370,14 +393,13 @@ test_that("a forest plot keeps its rows without the rate ratio", {
   for (est in c("pp", "itt")) {
     want <- rows(iri$run$plan, est)
     expect_identical(want$ett_id, rep(sprintf("ETT%05d", 1:8), each = 5L))
-    expect_identical(rows(iri$stripped, est), want)
   }
 })
 
 
 # ---- the items of s3 ---------------------------------------------------------
 
-test_that("the risk-difference item of s3 returns the records of the rule, and no rate ratio item does", {
+test_that("the risk-difference item of s3 returns the records of the rule, for each subgroup", {
   plan <- iri$run$plan
   file <- file.path(plan$dir_tteplan, plan$ett$file_analysis[1L])
   enrollment <- swereg::qs2_read(file, nthreads = 1L)
@@ -399,9 +421,6 @@ test_that("the risk-difference item of s3 returns the records of the rule, and n
     slots("rd_by_subgroup"),
     c("rdsub_rd_sex_pp", "sgrule_rd_sex_pp")
   )
-  expect_identical(slots("irr"), "irr_pp_trunc")
-  expect_identical(slots("irr_by_subgroup"), "subgroup_rd_sex_pp")
-  expect_identical(slots("effect_modification_test"), "emtest_rd_sex_pp")
 })
 
 

@@ -10,8 +10,8 @@
 # reach `min_expected_events_per_arm_per_year`.
 #
 # The reportable horizon is the end of the last window before the first
-# failing window. When a window fails, s3 withholds the incidence rate
-# ratio, the risk ratio, the risk difference and the number needed to treat
+# failing window. When a window fails, s3 withholds the risk
+# difference, the risk ratio and the number needed to treat
 # of that estimand. Events, person-years, rates and the risk curves stay, and
 # so does the risk difference for death.
 #
@@ -70,7 +70,7 @@
 
 # The result slots of each estimand that the rule withholds. The subgroup
 # slots end in `_pp` or `_itt`, and `.tte_horizon_withhold()` finds them by
-# that suffix. `.IRR_SLOTS` holds the rate ratio slots. Per-protocol has two
+# that suffix. Per-protocol has two
 # risk differences, one on each weight. The record of the truncated weight
 # withholds both.
 .HORIZON_SLOTS <- list(
@@ -531,24 +531,6 @@
   return(res)
 }
 
-# A copy of the table `x`, with each of `cols` that it holds set to `NA`.
-.tte_horizon_na_cols <- function(x, cols) {
-  x <- data.table::copy(x)
-  for (nm in intersect(cols, names(x))) {
-    data.table::set(x, j = nm, value = NA_real_)
-  }
-  return(x)
-}
-
-.HORIZON_RATIO_COLS <- c("IRR", "IRR_lower", "IRR_upper", "IRR_pvalue")
-
-# Withhold one rate ratio table.
-.tte_horizon_withhold_irr <- function(x) {
-  v <- .tte_horizon_na_cols(x, .HORIZON_RATIO_COLS)
-  data.table::set(v, j = "irr_estimable", value = FALSE)
-  return(v)
-}
-
 # Withhold the rows of one curve that lie past the reportable weeks.
 .tte_horizon_withhold_curve <- function(curve, record) {
   time_col <- setdiff(names(curve), .ACC_CURVE_KNOWN_COLS)
@@ -560,35 +542,9 @@
   ))
 }
 
-# Withhold one stratified rate ratio table and its interaction attributes.
-.tte_horizon_withhold_subgroup <- function(x) {
-  v <- .tte_horizon_na_cols(x, .HORIZON_RATIO_COLS)
-  if ("irr_estimable" %in% names(v)) {
-    data.table::set(v, j = "irr_estimable", value = FALSE)
-  }
-  for (a in c("em_pvalue", "ratio_of_irrs")) {
-    if (!is.null(attr(v, a))) data.table::setattr(v, a, NA_real_)
-  }
-  return(v)
-}
-
-# Withhold one interaction test.
-.tte_horizon_withhold_emtest <- function(em) {
-  for (nm in c("p_value", "ratio_of_irrs", "ratio_lower", "ratio_upper")) {
-    if (!is.null(em[[nm]])) em[[nm]] <- NA_real_
-  }
-  if (.tte_horizon_is_table(em$interaction_coefs)) {
-    em$interaction_coefs <- .tte_horizon_na_cols(
-      em$interaction_coefs,
-      c("estimate", "se", "p")
-    )
-  }
-  return(em)
-}
-
 #' Withhold the effect estimates of one estimand of one ETT result
 #'
-#' Sets the ratios, the risk differences for the outcome and the numbers needed to treat of
+#' Sets the risk ratios, risk differences for the outcome and numbers needed to treat of
 #' the estimand to `NA`, with its subgroup estimates and tests. For
 #' per-protocol that is the slots of both weights in `.HORIZON_SLOTS$pp`, and
 #' `record` is the record of the truncated weight. Events,
@@ -602,7 +558,6 @@
 #' @noRd
 .tte_horizon_withhold <- function(res, estimand, record) {
   slots <- .HORIZON_SLOTS[[estimand]]
-  res <- .irr_withhold_estimand(res, estimand)
   res <- .tte_horizon_map_tables(res, slots$rd, function(x) {
     return(.tte_rd_withhold_rows(data.table::copy(x), TRUE, record$status))
   })
@@ -830,16 +785,10 @@
 # ---- The rule per subgroup level --------------------------------------------
 # s3 judges each level of each subgroup variable by the rule on its own. The
 # record of a level is `.tte_horizon_record()` on the rows of that level, so
-# each level gets its own pooled rate. A level that fails loses its rate
-# ratio, its risks, its risk difference and its risk ratio. The two tests of
-# effect modification of its variable are withheld too. The
-# `"all"` row of the stratified table follows the decision of the whole ETT
-# only.
+# each level gets its own pooled rate. A failing level loses its risks and
+# contrasts. The joint test is withheld too.
 
 #' The result slot of the per-level records of one subgroup variable
-#'
-#' The name MUST NOT match `^(subgroup|emtest)_(.+)_(pp|itt)$`, the pattern
-#' of `.acc_subgroup_key()`.
 #'
 #' @param subgroup_var Character(1), the subgroup column.
 #' @param estimand Character(1), `"pp"` or `"itt"`.
@@ -852,9 +801,8 @@
 
 #' The horizon record of each level of one subgroup variable
 #'
-#' The function drops the rows with an `NA` subgroup value, as
-#' `.tte_est_irr_by_subgroup()` does. It calls `.tte_horizon_record()` on the
-#' rows of each level, with the arguments of the record of the whole ETT.
+#' The function drops rows without a subgroup value and calls
+#' `.tte_horizon_record()` on the rows of each level.
 #'
 #' @param data The analysis panel, a data.table.
 #' @param subgroup_var Character(1), the subgroup column.
@@ -1062,8 +1010,7 @@
 #' Withhold the levels of one subgroup variable that fail the rule
 #'
 #' `.tte_rd_sg_withhold()` withholds the failing levels of the `rdsub_*` slot, their
-#' contrasts and the test on the risk-difference scale. `.irr_withhold_levels()`
-#' does the same for the rate ratios.
+#' contrasts and the test on the risk-difference scale.
 #'
 #' @param res One element of `plan$results_ett`.
 #' @param subgroup_var Character(1), the subgroup column.
@@ -1079,7 +1026,6 @@
     return(res)
   }
   fail <- names(recs)[failing]
-  res <- .irr_withhold_levels(res, subgroup_var, estimand, fail)
   status <- vapply(
     recs[failing],
     function(rec) return(as.character(rec[["status"]])[1L]),
@@ -1122,60 +1068,6 @@
   blank <- which(!nzchar(trimws(level)))
   level[blank] <- paste0("\"", level[blank], "\"")
   return(level)
-}
-
-
-#' Withhold the failing levels of one stratified subgroup table
-#'
-#' @param v The stratified table, a data.table with one or more rows. The
-#'   function changes a copy.
-#' @param fail Character, the failing levels.
-#' @return The copy. In the rows of the failing levels, the ratio columns are
-#'   `NA` and `irr_estimable` is `FALSE`. A first row named `"all"` keeps its
-#'   values. The `em_pvalue` and `ratio_of_irrs` attributes are `NA` where
-#'   present.
-#' @noRd
-.tte_horizon_subgroup_withhold_levels <- function(v, fail) {
-  v <- data.table::copy(v)
-  lev <- as.character(v[["level"]])
-  rows <- which(lev %in% fail)
-  # `.tte_est_irr_by_subgroup()` puts the whole-cohort row first and names
-  # it "all". A level that is also named "all" keeps its own row.
-  rows <- rows[!(rows == 1L & identical(lev[1L], "all"))]
-  ratio_cols <- c("IRR", "IRR_lower", "IRR_upper", "IRR_pvalue")
-  for (nm in intersect(ratio_cols, names(v))) {
-    data.table::set(v, i = rows, j = nm, value = NA_real_)
-  }
-  if ("irr_estimable" %in% names(v)) {
-    data.table::set(v, i = rows, j = "irr_estimable", value = FALSE)
-  }
-  for (a in c("em_pvalue", "ratio_of_irrs")) {
-    if (!is.null(attr(v, a))) data.table::setattr(v, a, NA_real_)
-  }
-  return(v)
-}
-
-
-#' Withhold the interaction test of one subgroup variable
-#'
-#' @param em The `emtest_*` slot, a list that is not skipped.
-#' @return `em`. Each of `p_value`, `ratio_of_irrs`, `ratio_lower` and
-#'   `ratio_upper` that is present is `NA`. A non-empty `interaction_coefs`
-#'   table is a copy with `estimate`, `se` and `p` set to `NA`.
-#' @noRd
-.tte_horizon_subgroup_withhold_emtest <- function(em) {
-  for (nm in c("p_value", "ratio_of_irrs", "ratio_lower", "ratio_upper")) {
-    if (!is.null(em[[nm]])) em[[nm]] <- NA_real_
-  }
-  ic <- em$interaction_coefs
-  if (data.table::is.data.table(ic) && nrow(ic) > 0L) {
-    ic <- data.table::copy(ic)
-    for (nm in intersect(c("estimate", "se", "p"), names(ic))) {
-      data.table::set(ic, j = nm, value = NA_real_)
-    }
-    em$interaction_coefs <- ic
-  }
-  return(em)
 }
 
 

@@ -3,7 +3,6 @@
 # 1. The global attrition rows count only rows with a trial key.
 # 2. `windowed_no_obs` treats a missing week as not the value.
 # 3. `tteplan_read_spec()` refuses an enrollment without a seed.
-# 4. The ratio intervals honour `conf_level`, through the s3 worker too.
 # 5. The CONSORT analysis step is labelled administrative censoring.
 # 7. TARGET item 7a lists the inclusion criteria of the spec.
 
@@ -109,125 +108,6 @@ test_that("tteplan_read_spec() refuses an enrollment without a seed", {
     fixed = TRUE
   )
 })
-
-# --- 4. conf_level sets every ratio interval ----------------------------------
-
-# A binary subgroup Z with a planted interaction, as in
-# test-tte_effect_modification.R. Treatment is randomised.
-.s51_em_trial <- function() {
-  set.seed(51)
-  n <- 4000L
-  z <- stats::rbinom(n, 1, 0.5)
-  a <- stats::rbinom(n, 1, 0.5)
-  out <- lapply(seq_len(10L), function(t) {
-    haz <- stats::plogis(-3.5 + log(2) * a + 0.3 * z + log(2) * a * z)
-    return(data.table::data.table(
-      id = seq_len(n),
-      tstart = t - 1L,
-      tstop = t,
-      treatment = as.logical(a),
-      Z = z,
-      event = stats::rbinom(n, 1, haz),
-      person_weeks = 1L,
-      w = 1
-    ))
-  })
-  design <- TTEDesign$new(
-    id_var = "id",
-    person_id_var = "id",
-    treatment_var = "treatment",
-    outcome_vars = "event",
-    confounder_vars = "Z",
-    follow_up_time = 10L
-  )
-  return(TTEEnrollment$new(
-    data.table::rbindlist(out),
-    design,
-    data_level = "trial"
-  ))
-}
-
-# The width of a Wald interval on the log scale is proportional to its
-# normal critical value. At a fixed fit, the 90 percent width over the 95
-# percent width is therefore qnorm(0.95) / qnorm(0.975).
-.s51_width_ratio <- qnorm(0.95) / qnorm(0.975)
-
-.s51_log_width <- function(lo, hi) {
-  return(log(hi) - log(lo))
-}
-
-test_that("$irr(), $irr_by_subgroup() and $effect_modification_test() honour conf_level", {
-  skip_on_cran()
-  skip_if_not_installed("survey")
-  trial <- .s51_em_trial()
-
-  i95 <- trial$irr(weight_col = "w")
-  i90 <- trial$irr(weight_col = "w", conf_level = 0.90)
-  expect_equal(i90$IRR, i95$IRR)
-  expect_equal(
-    .s51_log_width(i90$IRR_lower, i90$IRR_upper) /
-      .s51_log_width(i95$IRR_lower, i95$IRR_upper),
-    .s51_width_ratio,
-    tolerance = 1e-10
-  )
-
-  s95 <- trial$irr_by_subgroup("w", "Z")
-  s90 <- trial$irr_by_subgroup("w", "Z", conf_level = 0.90)
-  expect_equal(s90$IRR, s95$IRR)
-  expect_equal(
-    .s51_log_width(s90$IRR_lower, s90$IRR_upper) /
-      .s51_log_width(s95$IRR_lower, s95$IRR_upper),
-    rep(.s51_width_ratio, 3L),
-    tolerance = 1e-10
-  )
-
-  e95 <- trial$effect_modification_test("w", "Z")
-  e90 <- trial$effect_modification_test("w", "Z", conf_level = 0.90)
-  expect_equal(e90$ratio_of_irrs, e95$ratio_of_irrs)
-  expect_equal(
-    .s51_log_width(e90$ratio_lower, e90$ratio_upper) /
-      .s51_log_width(e95$ratio_lower, e95$ratio_upper),
-    .s51_width_ratio,
-    tolerance = 1e-10
-  )
-})
-
-test_that("the s3 worker passes conf_level to every ratio method", {
-  skip_on_cran()
-  skip_if_not_installed("survey")
-  skip_if_not_installed("qs2")
-  trial <- .s51_em_trial()
-  path <- withr::local_tempfile(fileext = ".qs2")
-  swereg::qs2_write_atomic(trial, path)
-  worker <- function(method, subgroup_var = NULL) {
-    return(suppressWarnings(swereg:::.s3_ett_worker(
-      analysis_path = path,
-      method = method,
-      weight_col = "w",
-      ett_id = "ETT00001",
-      n_threads = 1L,
-      subgroup_var = subgroup_var,
-      conf_level = 0.90
-    )))
-  }
-
-  irr <- worker("irr")[["irr_w"]]
-  ref <- trial$irr(weight_col = "w", conf_level = 0.90)
-  expect_equal(irr$IRR_lower, ref$IRR_lower, tolerance = 1e-10)
-  expect_equal(irr$IRR_upper, ref$IRR_upper, tolerance = 1e-10)
-
-  sub <- worker("irr_by_subgroup", "Z")[["subgroup_Z_pp"]]
-  ref <- trial$irr_by_subgroup("w", "Z", conf_level = 0.90)
-  expect_equal(sub$IRR_lower, ref$IRR_lower, tolerance = 1e-10)
-  expect_equal(sub$IRR_upper, ref$IRR_upper, tolerance = 1e-10)
-
-  emt <- worker("effect_modification_test", "Z")[["emtest_Z_pp"]]
-  ref <- trial$effect_modification_test("w", "Z", conf_level = 0.90)
-  expect_equal(emt$ratio_lower, ref$ratio_lower, tolerance = 1e-10)
-  expect_equal(emt$ratio_upper, ref$ratio_upper, tolerance = 1e-10)
-})
-
-# --- 5. the CONSORT analysis step is deviation at time zero ------------------
 
 test_that("the CONSORT analysis step reads deviation at time zero", {
   ec <- list(

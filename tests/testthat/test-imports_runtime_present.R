@@ -2,11 +2,7 @@
 # which packages a plain `install.packages("swereg")` MUST carry.
 #
 # 1. Every package in `.RUNTIME_REQUIRED` is a DESCRIPTION Imports entry and
-#    is installed. `survey` sat in Suggests until 26.4.27. A missing `survey`
-#    failed inside a worker subprocess, a `tryCatch()` caught it, and the
-#    result surfaced as a `skipped = TRUE` placeholder. That produced 135 of
-#    135 IRRs reading `"there is no package called 'survey'"`, plus an empty
-#    forest plot.
+#    is installed.
 #
 # 2. Every package in `.CONSORT_OPTIONAL` stays in Suggests, and
 #    `.require_consort_stack()` in R/consort.R guards it. A plain install
@@ -22,7 +18,6 @@
 # and an optional extra at the same time.
 
 .RUNTIME_REQUIRED <- c(
-  "survey", # IRR / KM via svyglm / svykm in r6_tteenrollment.R
   "mgcv", # mgcv::bam() for IPCW with GAM
   "MASS", # MASS::ginv() in table1.R
   "scales", # scales::percent in tte_survival_render.R

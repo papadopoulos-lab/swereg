@@ -404,7 +404,7 @@ Key spec structure:
 - **study**: title, PI, `description`, `implementation.project_prefix`
 - **inclusion_criteria.isoyears**: `[start, end]` — global ISO year range filter
 - **exclusion_criteria**: list with `name` and an `implementation` block. `implementation.source_variable` names one skeleton column or a list of them. `implementation.window` is `"lifetime_before_baseline"`, `"lifetime_before_and_after_baseline"`, a number of weeks, or `"N year(s)"`. A washout declares `implementation.type`, `no_prior_value` or `only_prior_value`. `tteplan_read_spec()` refuses `lifetime_before_and_after_baseline` on an outcome variable, because that window reads the weeks after time zero
-- **min_expected_events_per_arm_per_year**: the minimum-events rule, one number of at least 0. An arm fails a 52-week follow-up year when its expected events under the null fall below that number. One failed year up to the horizon withholds the rate ratio, risk ratio, risk difference and number needed to treat of that estimand (`R/tte_horizon_rule.R`)
+- **min_expected_events_per_arm_per_year**: the minimum-events rule, one number of at least 0. An arm fails a 52-week follow-up year when its expected events under the null fall below that number. One failed year up to the horizon withholds the risk difference, risk ratio and number needed to treat of that estimand (`R/tte_horizon_rule.R`)
 - **period_width**: the width in weeks of the enrollment period and of each follow-up interval, one integer of at least 1. It sets `plan$period_width`
 - **admin_censoring_isoyearweek**: the administrative censoring week, one string `"YYYY-WW"` with a week from 01 to 53. Follow-up includes that week. It sets `plan$global_max_isoyearweek`
 - **death_var**: the skeleton column that is `TRUE` in the week of death from any cause, one column name. A death without the outcome is a competing event, so each risk is a cumulative incidence. The risk difference is then a total effect, which includes an effect through death (`R/tte_risk_curve.R`)
@@ -467,7 +467,7 @@ The `example/` directory contains production-style workflow implementations:
 
 ## Key dependencies
 
-**Imports**: `DESCRIPTION` holds the list. The core ones are batchit, data.table, cstime, qs2, R6, mgcv, survey, openxlsx and yaml.
+**Imports**: `DESCRIPTION` holds the list. The core ones are batchit, data.table, cstime, qs2, R6, mgcv, openxlsx and yaml.
 **Development**: devtools, usethis, testthat
 **Note**: The package uses the base pipe `|>`, not magrittr `%>%` (requires R ≥ 4.1)
 
@@ -768,8 +768,8 @@ edit, with no error.
 | `.REGISTRY_STUDY_SCHEMA_VERSION` | `7L` | `R/r6_registrystudy.R` |
 | `.SKELETON_SCHEMA_VERSION` | `1L` | `R/r6_skeleton.R` |
 | `.TTE_DESIGN_SCHEMA_VERSION` | `3L` | `R/r6_tteenrollment.R` |
-| `.TTE_ENROLLMENT_SCHEMA_VERSION` | `10L` | `R/r6_tteenrollment.R` |
-| `.TTE_PLAN_SCHEMA_VERSION` | `7L` | `R/r6_tteplan.R` |
+| `.TTE_ENROLLMENT_SCHEMA_VERSION` | `11L` | `R/r6_tteenrollment.R` |
+| `.TTE_PLAN_SCHEMA_VERSION` | `8L` | `R/r6_tteplan.R` |
 
 Bump only the constant whose stored shape or meaning changed. The study version and the
 skeleton version never merge. `.REGISTRY_STUDY_SCHEMA_VERSION` and
@@ -783,19 +783,11 @@ marks only the `(id, isoyearweek)` pairs that `skel_pts` already holds. Its outp
 depends on which rows exist when it runs, and row deletion has one declared home for that
 reason. Check any change to phase ordering against `add_rx()`, and not against the hashes alone.
 
-### 7. Nothing that stays reads the rate ratio
+### 7. Every output uses the same stored risk differences and risk ratios
 
-The rate ratio leaves swereg (#80). `R/tte_irr_output.R` holds the rate ratio's part of every
-output that also holds other results. An output calls it only where it places rate ratio cells,
-columns or words. No other result reads its values or the slots `irr_*`, `subgroup_*` and
-`emtest_*`.
+The `rd_by_subgroup` item of s3 stores the minimum-events decisions for each subgroup level in `sgrule_<variable>_<estimand>`.
 
-The minimum-events records of the subgroup levels come from the `rd_by_subgroup` item of s3. They
-are in the slots `sgrule_<variable>_<estimand>`.
-
-`tests/testthat/test-irr-independent.R` pins both. It removes those slots from a stored plan and
-compares every other output. It also compares the plan with a fixture of 27.3.49. The test builds
-the plan through every stage, and takes 170 s on bench (20 cores, 2026-12-26). Keep this fixture unchanged for #80.
+`tests/testthat/test-no-rate-ratio.R` builds the plan through every stage. It checks the public interface, stored results, sheets, plots and documents for retired terms. It compares the retained values with the fixture from 27.3.49. Keep this fixture unchanged for #80.
 
 `tests/testthat/test-forest-rd-results.R` compares the forest layers and the changed workbook cells with the estimates in that fixture. It uses the stored s3 inputs in `forest-input.qs2`. The feasibility records omit the weighted events of subgroup levels. The test reads these totals from `forest-events.csv`, calculated separately from the synthetic s2 panels.
 

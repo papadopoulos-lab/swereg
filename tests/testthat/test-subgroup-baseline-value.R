@@ -66,7 +66,7 @@
   return(d)
 }
 
-# The TTEEnrollment of C and D, built as `.hl_build()` builds its fixture.
+# The TTEEnrollment of C, built as `.hl_build()` builds its fixture.
 .sb_enrollment <- function(d) {
   design <- swereg::TTEDesign$new(
     person_id_var = "id",
@@ -123,12 +123,11 @@ test_that("B: the baseline counts hold levels a and b with 30 and 20 per arm", {
   expect_identical(counts$n_comparator, c(30L, 20L))
 })
 
-test_that("C: irr_by_subgroup reports no level c and counts its events in a", {
-  skip_if_not_installed("survey")
+test_that("C: rd_by_subgroup reports no level c and counts its events in a", {
   d <- .sb_panel()
   enr <- .sb_enrollment(d)
   res <- suppressWarnings(
-    enr$irr_by_subgroup("analysis_weight_pp_trunc", "rd_sg")
+    enr$rd_by_subgroup("analysis_weight_pp_trunc", "rd_sg")
   )
   expect_false("c" %in% res$level)
   row_a <- res[res$level == "a"]
@@ -136,14 +135,4 @@ test_that("C: irr_by_subgroup reports no level c and counts its events in a", {
     row_a$events_intervention + row_a$events_comparator,
     .sb_entry_a_events(d)
   )
-})
-
-test_that("D: the effect-modification test sees two levels", {
-  skip_if_not_installed("survey")
-  d <- .sb_panel()
-  enr <- .sb_enrollment(d)
-  res <- suppressWarnings(
-    enr$effect_modification_test("analysis_weight_pp_trunc", "rd_sg")
-  )
-  expect_identical(res$n_levels, 2L)
 })

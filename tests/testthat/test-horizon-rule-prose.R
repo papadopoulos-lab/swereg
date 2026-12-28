@@ -97,7 +97,7 @@ test_that("TARGET item 6h states the minimum-events value from the spec, per arm
   )
   expect_match(
     x,
-    "When any year failed the rule, the incidence rate ratio, risk difference and number needed to treat of that estimand were not reported.",
+    "When any year failed the rule, the risk difference, risk ratio and number needed to treat were withheld.",
     fixed = TRUE
   )
   expect_match(
@@ -138,7 +138,7 @@ test_that("the OSF Inference criteria field states the minimum-events value from
   )
   expect_match(
     x,
-    "Its incidence rate ratio, risk difference and number needed to treat are reported as NE, not estimable.",
+    "the risk difference, risk ratio and number needed to treat are withheld and marked NE.",
     fixed = TRUE
   )
   expect_match(
@@ -156,9 +156,9 @@ test_that("the OSF Inference criteria field states the minimum-events value from
   expect_match(
     hrp_osf(5, subgroups = TRUE)[["Inference criteria"]],
     paste(
-      "Its subgroup rate ratios and interaction tests are withheld too.",
-      "A subgroup rate ratio is also withheld when its own subgroup level fails the rule.",
-      "The interaction test of a subgroup is withheld when any of its levels fails."
+      "Its subgroup estimates and joint tests are withheld too.",
+      "A level that fails the rule has no risk, risk difference or risk ratio.",
+      "The joint test of equal risk differences is then withheld."
     ),
     fixed = TRUE
   )
@@ -176,8 +176,8 @@ test_that("the protocol table Analysis plan cell states the minimum-events value
         " expected events per arm in each year of follow-up, computed under ",
         "the null as the pooled weighted event rate of both arms times the ",
         "weighted person-years of the arm. Follow-up years are 52 weeks from ",
-        "time zero. When any year up to the horizon fails, the rate ratio, ",
-        "risk difference and number needed to treat of that estimand read NE"
+        "time zero. When any year up to the horizon fails, the risk difference, ",
+        "risk ratio and number needed to treat read NE"
       )
     )
   }

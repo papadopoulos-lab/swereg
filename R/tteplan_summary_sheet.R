@@ -63,18 +63,13 @@
 
 #' Build the Summary cells of one estimand and weighting combination
 #'
-#' The rules follow `.write_results_single()`. An ETT without usable rates or
-#' a usable ratio, and without a stored risk difference, has no row on the
-#' results sheet, so all its cells here are `NA`. The event counts and the
-#' risk difference show only when the results sheet carries its
-#' risk-difference columns. A ratio or a risk difference that the minimum-events
-#' rule withheld reads `NE`, and its event counts stay. A risk difference
-#' with a point and no interval also reads `NE`.
+#' A stored risk difference keeps the row even if the rates are missing.
+#' A withheld risk difference or one without an interval reads `NE`.
 #'
 #' @param est A `$get_estimates()` table.
 #' @param ett_ids Character vector, the ETTs in sheet order.
-#' @param slots Named character(2): `irr` and `rd`, the result slots.
-#' @return A list of five vectors, each as long as `ett_ids`: `irr_ci`,
+#' @param slots The `rates` and `rd` result slots.
+#' @return A list of vectors as long as `ett_ids`.
 #'   `events` and `rd` are display strings, and `py_int` and `py_cmp` are the
 #'   person-years of each arm.
 #' @noRd
@@ -92,7 +87,6 @@
   }
   n <- length(ett_ids)
   out <- list(
-    irr_ci = rep(NA_character_, n),
     events = rep(NA_character_, n),
     rd = rep(NA_character_, n),
     py_int = rep(NA_real_, n),
@@ -108,8 +102,6 @@
         est$weights == combo[["weights"]]
     )
     rd_row <- .results_rd_row(est, hit, slots[["rd"]])
-    # The rule of `.write_results_single()`: a stored risk difference keeps
-    # the row on the sheet when the rates or the ratio are missing.
     if (is.null(m) && is.null(rd_row)) {
       next
     }
@@ -127,19 +119,16 @@
 }
 
 
-#' The ratio and person-year cells of one ETT, in `.summary_estimand_cells()`
-#'
-#' A ratio that the minimum-events rule withheld reads `NE`.
+#' The person-years of one ETT
 #'
 #' @param out The cells, as `.summary_estimand_cells()` returns them.
 #' @param i The position of the ETT.
 #' @param m The measurements of the ETT, from
 #'   `.sensitivity_row_measurements()`.
-#' @return `out`, with the ratio cell and the person-years of the ETT set.
+#' @return `out`, with the person-years of the ETT set.
 #' @noRd
 .summary_count_fill <- function(out, i, m) {
   fmt <- .sensitivity_row_fmt(m, "")
-  out$irr_ci[i] <- .irr_summary_cell(m) %||% NA_character_
   out$py_int[i] <- fmt[["PY (int)"]]
   out$py_cmp[i] <- fmt[["PY (cmp)"]]
   return(out)
@@ -238,15 +227,13 @@
     Outcome = as.character(ett$outcome_name),
     `Follow-up (weeks)` = as.integer(ett$follow_up),
     `Events int/cmp (ITT)` = itt$events,
-    `ITT IRR (CI)` = itt$irr_ci,
     `Events int/cmp (PP)` = pp$events,
-    `PP IRR (CI)` = pp$irr_ci,
     `PP PY retention (int / cmp)` = .summary_retention(pp, itt),
     `PP RD per 10,000 (CI)` = pp$rd,
     check.names = FALSE,
     stringsAsFactors = FALSE
   )
-  widths <- c(11, 36, 30, 10, 16, 22, 16, 22, 18, 26)
+  widths <- c(11, 36, 30, 10, 16, 16, 18, 26)
 
   spec_families <- vapply(
     plan$spec$enrollments,

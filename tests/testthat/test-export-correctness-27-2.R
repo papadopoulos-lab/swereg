@@ -75,13 +75,6 @@ ec_plan <- function() {
     return(list(
       enrollment_id = enr,
       description = eid,
-      irr_pp_trunc = list(
-        IRR = 1.5,
-        IRR_lower = 0.9,
-        IRR_upper = 2.5,
-        IRR_pvalue = 0.1,
-        skipped = FALSE
-      ),
       rates_pp_trunc = rt
     ))
   }

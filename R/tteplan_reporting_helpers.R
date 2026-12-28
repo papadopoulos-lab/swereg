@@ -198,7 +198,6 @@
       ett_id = ett_id,
       description = r$description,
       n_events = n_events,
-      irr = .irr_summary_status(r),
       rates = .plan_slot_status(r$rates_pp_trunc),
       rd = .plan_slot_status(r$rd_pp_trunc, reason = TRUE)
     ))

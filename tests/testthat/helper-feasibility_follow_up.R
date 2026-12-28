@@ -213,7 +213,6 @@ FF_ADMIN <- "2023-52"
 .ff_skip <- function() {
   skip_on_cran()
   skip_if_not_installed("openxlsx")
-  skip_if_not_installed("survey")
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("patchwork")
 }

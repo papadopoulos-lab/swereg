@@ -19,7 +19,6 @@ SGC_EIDS <- c("01", "02")
   skip_on_cran()
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("patchwork")
 }
@@ -243,24 +242,22 @@ test_that("(c) end to end, $get_subgroups() has both levels of the derived colum
   fx <- .sgc_fixture()
   expect_false(is.null(fx$plan))
   sg <- fx$plan$get_subgroups()
-  # The rate-ratio rows. test-rd-by-subgroup.R reads the others.
-  .tte_rows <- which(sg$measure == "irr")
-  sg <- sg[.tte_rows]
   expect_identical(unique(sg$subgroup_var), SGC_VAR)
   ids <- sort(unique(fx$plan$ett$ett_id))
   expect_identical(sort(unique(sg$ett_id)), ids)
 
   for (id in ids) {
     for (est in c("pp", "itt")) {
-      rows <- sg[sg$ett_id == id & sg$estimand == est]
+      .tte_rows <- which(sg$ett_id == id & sg$estimand == est)
+      rows <- sg[.tte_rows]
       info <- paste(id, est)
-      expect_true(all(rows$strata_stored), info = info)
-      expect_setequal(setdiff(rows$subgroup_level, "all"), c("FALSE", "TRUE"))
+      expect_setequal(rows$subgroup_level, c("FALSE", "TRUE"))
       recs <- fx$plan$results_ett[[id]][[
         swereg:::.tte_horizon_subgroup_slot(SGC_VAR, est)
       ]]
       for (lv in c("FALSE", "TRUE")) {
-        r <- rows[rows$subgroup_level == lv]
+        .tte_level <- which(rows$subgroup_level == lv)
+        r <- rows[.tte_level]
         expect_identical(nrow(r), 1L, info = paste(info, lv))
         # The status of the level row is the status of its own record.
         rec <- swereg:::.tte_horizon_level_of(recs, lv)
@@ -271,12 +268,10 @@ test_that("(c) end to end, $get_subgroups() has both levels of the derived colum
     }
   }
 
-  # ETT00001 (enrollment 01): stratified IRRs in both levels, and the
-  # interaction test.
   e1 <- sg[sg$ett_id == "ETT00001" & sg$estimand == "pp"]
-  expect_true(all(is.finite(e1$irr[e1$subgroup_level %in% c("FALSE", "TRUE")])))
-  expect_true(all(is.finite(e1$em_pvalue)))
-  expect_true(all(is.finite(e1$ratio_of_irrs)))
+  expect_true(all(is.finite(e1$rd)))
+  expect_true(all(is.finite(e1$em_rd_pvalue)))
+  expect_true(any(is.finite(e1$rr_ratio)))
 
   # ETT00002 (enrollment 02, ages 40-55): the level FALSE has no events in
   # one or both arms, so it fails the rule at 1, and the level TRUE passes.

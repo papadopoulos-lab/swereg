@@ -115,7 +115,6 @@ names: \code{isoyearweek} (apart from the ISO week itself), \code{period_id},
 \item{\verb{$weight_summary()}}{Print weight distribution diagnostics}
 \item{\verb{$table1(ipw_col)}}{Generate baseline characteristics table}
 \item{\verb{$rates(weight_col)}}{Calculate events, person-years, and rates}
-\item{\verb{$irr(weight_col)}}{Fit Poisson models and extract IRR}
 \item{\verb{$survival_curve(weight_col, save_path, title)}}{Weighted risk of the outcome over follow-up, with death as a competing event (ITT via baseline IPW, or PP via a time-varying \code{analysis_weight_pp_trunc})}
 \item{\verb{$risk_difference(weight_col, n_boot, seed, conf_level)}}{Risks, signed risk difference and risk ratio at each distinct stop time, with percentile bootstrap intervals resampled at the person level}
 }
@@ -212,7 +211,7 @@ Other tte_classes:
     \item{\code{weight_cols}}{Character vector of weight column names.}
 
     \item{\code{estimand}}{Character or NULL. Set to "pp" or "itt" once an analysis
-dataset is prepared; governs which weights are valid in \verb{$irr()}.
+dataset is prepared.
 NULL (legacy / unprepared) is treated as per-protocol.}
 
     \item{\code{landmark_attrition}}{A data.table or NULL. It reports why the
@@ -315,10 +314,6 @@ or \code{"enrolled"} otherwise.}
     \item \href{#method-TTEEnrollment-summary}{\code{TTEEnrollment$summary()}}
     \item \href{#method-TTEEnrollment-table1}{\code{TTEEnrollment$table1()}}
     \item \href{#method-TTEEnrollment-rates}{\code{TTEEnrollment$rates()}}
-    \item \href{#method-TTEEnrollment-irr}{\code{TTEEnrollment$irr()}}
-    \item \href{#method-TTEEnrollment-heterogeneity_test}{\code{TTEEnrollment$heterogeneity_test()}}
-    \item \href{#method-TTEEnrollment-effect_modification_test}{\code{TTEEnrollment$effect_modification_test()}}
-    \item \href{#method-TTEEnrollment-irr_by_subgroup}{\code{TTEEnrollment$irr_by_subgroup()}}
     \item \href{#method-TTEEnrollment-survival_curve}{\code{TTEEnrollment$survival_curve()}}
     \item \href{#method-TTEEnrollment-risk_difference}{\code{TTEEnrollment$risk_difference()}}
     \item \href{#method-TTEEnrollment-rd_by_subgroup}{\code{TTEEnrollment$rd_by_subgroup()}}
@@ -363,7 +358,7 @@ class version. It stops when the object carries an older schema.
     \if{html}{\out{</div>}}
   }
   \subsection{Details}{
-    \code{.TTE_ENROLLMENT_SCHEMA_VERSION} is \code{10L}. It rises when a
+    \code{.TTE_ENROLLMENT_SCHEMA_VERSION} is \code{11L}. It rises when a
 stored field changes meaning, or when a reader needs a new field.
 Schema 4 stores the fill summary in \code{fill_summary} and the
 propensity-model diagnostics in \code{ps_fit}. Schema 5 names the panel
@@ -375,7 +370,8 @@ time-zero deviation model hold a term for the enrollment period, and
 \code{weeks_to_death} holds the week of death when the design names \code{death_var}.
 In schema 10, a row ends where a confounder changes, and the time-zero
 deviation model reads \code{confounders_before_time_zero}.
-\code{\link[=qs2_read]{qs2_read()}} refuses every enrollment below schema 10 before this check
+Schema 11 removes obsolete estimation methods from saved enrollments.
+\code{\link[=qs2_read]{qs2_read()}} refuses every enrollment below schema 11 before this check
 runs. The check refuses the same objects.
   }
   \subsection{Returns}{
@@ -500,176 +496,6 @@ Missing row for every variable, even when zero), or \code{"none"}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-irr"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-irr}{}}}
-\subsection{\code{TTEEnrollment$irr()}}{
-  Fit weighted Poisson regression and extract incidence rate ratios.
-
-Uses \code{survey::svyglm()} with \code{quasipoisson} family and person-level
-clustering (\code{ids = ~person_id_var}) for robust standard errors. This
-accounts for within-person correlation across repeated trial entries
-(Hernan 2008, Danaei 2013).
-
-\strong{IRR vs HR}: For rare events (typical in registry-based TTE studies),
-the incidence rate ratio from Poisson regression approximates the hazard
-ratio from Cox regression (Thompson 1977). The Poisson model has a term in
-the time since time zero, read at the interval start (\code{tstart}). That term
-models the baseline event rate over follow-up. It is analogous to Cox's
-nonparametric baseline hazard and to Danaei et al.'s "month of follow-up
-and its squared terms" in pooled logistic regression.
-
-\strong{Computational choice}: \code{quasipoisson} accounts for overdispersion
-from survey weights, and \code{svyglm} scales to large registry datasets
-(unlike \code{survey::svycoxph()}). This is computationally equivalent to
-the pooled logistic approach used by Danaei et al. (2013).
-
-\strong{Trial adjustment}: The model also has a term in the trial,
-\code{enrollment_period_id}, the calendar period at time zero (Caniglia 2023,
-Danaei 2013). Each time term counts the distinct values in the fitted
-rows. It is \code{splines::ns(x, df = 3)} from 4 values, \code{factor(x)} for 2 or 3
-values, and no term for 1 value.
-
-\strong{Estimand (marginal)}: confounding is removed by the supplied \code{weights},
-not by adjusting for confounders in this model, so the coefficient is a
-\emph{marginal} (population-average) incidence rate ratio, standardized over
-the covariate distribution. This contrasts with covariate-adjusted
-outcome regressions (e.g. \code{TrialEmulation}'s pooled logistic), which
-target a \emph{conditional} effect. The two coincide for the (collapsible)
-rate ratio but differ for the (non-collapsible) odds ratio. See
-\code{vignette("tte-methodology")}, section 3.7, "Marginal versus conditional
-estimands".
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$irr(weight_col, conf_level = 0.95)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{weight_col}}{Character, required. Column name for weights.}
-      \item{\code{conf_level}}{Numeric in (0, 1), the level of the Wald interval of the
-IRR. Default 0.95.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A data.table with IRR estimates and confidence intervals.
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-heterogeneity_test"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-heterogeneity_test}{}}}
-\subsection{\code{TTEEnrollment$heterogeneity_test()}}{
-  Test for heterogeneity of treatment effects across trials.
-
-Fits a model with a treatment x trial interaction and returns the Wald test
-p-value. The trial is \code{enrollment_period_id}, the calendar period at time
-zero. This tests whether the treatment effect varies across the trials
-(Hernan 2008, Danaei 2013). The interaction is with
-\code{splines::ns(enrollment_period_id, df = min(3, n - 1))}, where \code{n} is the
-number of trials. The model also has a term in the time since time zero
-(\code{tstart}).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$heterogeneity_test(weight_col)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{weight_col}}{Character, required. Column name for weights.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A list with \code{p_value} (Wald test), \code{n_trials} (unique trials),
-and \code{interaction_coefs} (data.table of interaction coefficients).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-effect_modification_test"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-effect_modification_test}{}}}
-\subsection{\code{TTEEnrollment$effect_modification_test()}}{
-  Test whether the treatment effect is modified by a
-categorical baseline subgroup variable.
-
-Fits one combined model with a \verb{treatment x factor(subgroup_var)}
-interaction and runs a Wald test on the interaction terms. This is the
-correct test for "do the stratum-specific IRRs differ" -- NOT comparing
-the per-stratum confidence intervals. For a binary subgroup the single
-interaction coefficient satisfies \code{exp(coef) = IRR(other) / IRR(ref)},
-where \code{ref} is the first factor level.
-
-The subgroup variable should be a confounder (in the PS / IPCW models)
-so the marginal weights remain valid within each stratum.
-
-The model has the same time terms as \verb{$irr()}: the time since time zero
-(\code{tstart}) and the trial (\code{enrollment_period_id}).
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$effect_modification_test(
-  weight_col,
-  subgroup_var,
-  conf_level = 0.95
-)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{weight_col}}{Character, required. Column name for weights.}
-      \item{\code{subgroup_var}}{Character, required. A categorical baseline column.}
-      \item{\code{conf_level}}{Numeric in (0, 1), the level of the Wald interval of
-\code{ratio_of_irrs}. Default 0.95.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A list with \code{p_value} (Wald test), \code{subgroup_var}, \code{n_levels},
-\code{interaction_coefs} (data.table), and, for a binary subgroup,
-\code{ratio_of_irrs = exp(beta)} with \code{ratio_lower} / \code{ratio_upper}
-(NA for multi-level subgroups).
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-TTEEnrollment-irr_by_subgroup"></a>}}
-\if{latex}{\out{\hypertarget{method-TTEEnrollment-irr_by_subgroup}{}}}
-\subsection{\code{TTEEnrollment$irr_by_subgroup()}}{
-  Stratified IRRs within each level of a baseline subgroup.
-
-Returns one table with an \code{"all"} row (= \code{irr()}) plus one row per
-subgroup level, each fit on that stratum's rows via the shared
-estimation core. The effect-modification test p-value (and, for a binary
-subgroup, the ratio of stratum IRRs) is attached as an attribute.
-Strata with no events or only one treatment arm degrade to NA with a
-warning; NA-subgroup rows are dropped (count attached as an attribute).
-Each fit has the same time terms as \verb{$irr()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{TTEEnrollment$irr_by_subgroup(weight_col, subgroup_var, conf_level = 0.95)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{weight_col}}{Character, required. Column name for weights.}
-      \item{\code{subgroup_var}}{Character, required. A categorical baseline column.}
-      \item{\code{conf_level}}{Numeric in (0, 1), the level of the Wald interval of
-each IRR. Default 0.95.}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    A data.table with columns \verb{level, IRR, IRR_lower, IRR_upper, IRR_pvalue, warn, events_intervention, events_comparator, model_formula}, with attributes \code{em_pvalue}, \code{ratio_of_irrs}, and
-\code{n_na_subgroup}. \code{model_formula} is the formula of the fit of that row,
-as one string. It is \code{NA} when no fit produced the row.
-  }
-}
-
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-TTEEnrollment-survival_curve"></a>}}
 \if{latex}{\out{\hypertarget{method-TTEEnrollment-survival_curve}{}}}
 \subsection{\code{TTEEnrollment$survival_curve()}}{
@@ -686,8 +512,8 @@ estimator, and \verb{$risk_difference()} uses the same recursion.
 
 The weight MAY vary over time. Pass a baseline IPW column for the
 intention-to-treat curve, or a per-protocol weight, such as
-\code{"analysis_weight_pp_trunc"}, for the per-protocol curve. \verb{$rates()} and
-\verb{$irr()} apply the weight to the same rows.
+\code{"analysis_weight_pp_trunc"}, for the per-protocol curve. \verb{$rates()} applies
+the weight to the same rows.
 
 \code{risk} is the share of people who had the outcome by \code{t}. \code{risk_death} is the
 share who died without it. \code{surv} is \code{1 - risk}. It counts people who died
@@ -1124,7 +950,7 @@ row-level cause censors.
 (intention-to-treat). ITT keeps follow-up through treatment switching,
 and it censors at the first absent week after time zero. It uses
 baseline IPW only (no IPCW); analyse it with
-\verb{$irr(weight_col = "ipw_trunc")}.}
+\verb{$risk_difference(weight_col = "ipw_trunc")}.}
       \item{\code{estimate_ipcw_pp_separately_by_treatment}}{Logical, default TRUE.}
       \item{\code{estimate_ipcw_pp_with_gam}}{Logical, default TRUE.}
       \item{\code{censoring_var}}{\code{NULL} or \code{"censor_this_period"}. Any other value
@@ -1181,9 +1007,7 @@ Note: This does NOT estimate time-varying treatment weights
 for as-treated analysis (Danaei 2013, Section 4.3). As-treated
 analysis is not currently implemented.
 
-Robust standard errors for within-person correlation are handled
-downstream by \code{survey::svydesign(ids = ~person_id_var)} in
-\verb{$irr()} (Hernan 2008, Danaei 2013).
+The risk difference uses a bootstrap that resamples people.
 
 \verb{$ps_fit} also records \code{n_dropped_na_snapshot}, the person-trials the fit
 leaves out for a missing confounder. The period term, its knots and the fit

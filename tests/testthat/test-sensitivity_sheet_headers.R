@@ -55,10 +55,6 @@ test_that("source: tteplan_sensitivity_sheet.R uses Intervention / (int) labels 
 })
 
 test_that("functional: .write_combined_sensitivity emits the new headers into the worksheet", {
-  # Build a TTEPlan with one ETT and a results_ett entry that has both
-  # rates and IRR populated. .write_combined_sensitivity reads slot
-  # names off `plan$results_ett[[ett_id]]` and writes header rows + a
-  # single data row.
 
   ett <- data.table::data.table(
     enrollment_id = "01",
@@ -84,8 +80,6 @@ test_that("functional: .write_combined_sensitivity emits the new headers into th
     global_max_isoyearweek = "2020-52",
     ett = ett
   )
-  # Minimal rates / IRR result. .sensitivity_row_measurements() pulls
-  # named scalar fields out -- we only need the keys to exist.
   rates_dt <- data.table::data.table(
     rd_tx = c(TRUE, FALSE),
     events_weighted = c(10, 20),
@@ -93,21 +87,12 @@ test_that("functional: .write_combined_sensitivity emits the new headers into th
     rate_per_100000py = c(1000, 1000)
   )
   data.table::setattr(rates_dt, "treatment_var", "rd_tx")
-  irr_val <- list(
-    IRR = 1.0,
-    IRR_lower = 0.5,
-    IRR_upper = 2.0,
-    IRR_pvalue = 0.5,
-    skipped = FALSE
-  )
   plan$results_ett <- list(
     ETT00001 = list(
       enrollment_id = "01",
       description = "ETT00001",
       rates_pp_trunc = rates_dt,
-      rates_pp = rates_dt,
-      irr_pp_trunc = irr_val,
-      irr_pp = irr_val
+      rates_pp = rates_dt
     )
   )
 
@@ -117,9 +102,7 @@ test_that("functional: .write_combined_sensitivity emits the new headers into th
     "Sensitivity",
     plan,
     trunc_rates_slot = "rates_pp_trunc",
-    trunc_irr_slot = "irr_pp_trunc",
     untrunc_rates_slot = "rates_pp",
-    untrunc_irr_slot = "irr_pp",
     trunc_rd_slot = "rd_pp_trunc",
     untrunc_rd_slot = "rd_pp",
     title = "Test sensitivity"
@@ -164,11 +147,11 @@ test_that("functional: .write_combined_sensitivity emits the new headers into th
     "Risk difference 95% CI",
     "NNT (95% CI)"
   )
-  expect_identical(ncol(m), 29L)
-  expect_identical(unname(m[h, 15:17]), rd_h)
-  expect_identical(unname(m[h, 27:29]), rd_h)
+  expect_identical(ncol(m), 23L)
+  expect_identical(unname(m[h, 12:14]), rd_h)
+  expect_identical(unname(m[h, 21:23]), rd_h)
   expect_identical(
-    unname(as.character(m[h + 1L, c(15:17, 27:29)])),
+    unname(as.character(m[h + 1L, c(12:14, 21:23)])),
     rep("not computed", 6L)
   )
 })
@@ -190,9 +173,7 @@ test_that("a risk difference without an interval reads NE on the sensitivity she
     "Sensitivity",
     plan,
     trunc_rates_slot = "rates_pp_trunc",
-    trunc_irr_slot = "irr_pp_trunc",
     untrunc_rates_slot = "rates_pp",
-    untrunc_irr_slot = "irr_pp",
     trunc_rd_slot = "rd_pp_trunc",
     untrunc_rd_slot = "rd_pp",
     title = "Test sensitivity"
@@ -208,13 +189,13 @@ test_that("a risk difference without an interval reads NE on the sensitivity she
   ))
   h <- which(m[, 1L] == "Enrollment")[1L]
   expect_identical(
-    unname(m[h, 15:16]),
+    unname(m[h, 12:13]),
     c("Risk difference per 10,000", "Risk difference 95% CI")
   )
   # The first data row is ETT00001. Its untruncated side keeps its interval,
   # so the row is the one this test changed.
-  expect_identical(as.numeric(m[h + 1L, 27L]), -110)
-  expect_identical(unname(m[h + 1L, 15:16]), c("NE", "NE"))
+  expect_identical(as.numeric(m[h + 1L, 21L]), -110)
+  expect_identical(unname(m[h + 1L, 12:13]), c("NE", "NE"))
   # `.tte_nntb_cell()` leaves the number needed to treat empty without bounds.
-  expect_true(is.na(m[h + 1L, 17L]))
+  expect_true(is.na(m[h + 1L, 14L]))
 })

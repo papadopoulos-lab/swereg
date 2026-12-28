@@ -202,7 +202,6 @@
   skip_on_cran()
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("patchwork")
 }

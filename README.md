@@ -56,7 +56,7 @@ head(skeleton)
 | Build a TTE plan from a spec YAML | `tteplan_from_spec_and_registrystudy()` |
 | Run enrollment and baseline IPW | `TTEPlan$s1_generate_enrollments_and_ipw()` |
 | Run per-protocol censoring and IPCW | `TTEPlan$s2_generate_analysis_files_and_ipcw_pp()` |
-| Estimate rates, IRRs and survival curves | `TTEEnrollment$rates()`, `$irr()`, `$survival_curve()` |
+| Estimate rates, risk differences, risk ratios and survival curves | `TTEEnrollment$rates()`, `$risk_difference()`, `$survival_curve()` |
 | Set the worker count for one pipeline stage | `default_n_workers()` |
 
 ## Two acronyms, two meanings

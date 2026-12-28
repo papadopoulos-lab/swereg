@@ -1,5 +1,5 @@
 # The minimum-events line of the Analysis plan cell of the protocol table
-# states the subgroup withholding of swereg 27.3.21 exactly when the spec has
+# states the subgroup withholding of swereg base exactly when the spec has
 # a non-empty `subgroups:` and a threshold above 0.
 
 # The fixture spec of helper-sparse_report.R, written to YAML and read back by
@@ -22,15 +22,14 @@
   return(out)
 }
 
-# The lines of swereg 27.3.21 (commit 2e2701aa) for this fixture at threshold
-# 5, captured from that tree. Without subgroups the line MUST stay this.
-PSL_27_3_21 <- "Minimum-events rule: at least 5 expected events per arm in each year of follow-up, computed under the null as the pooled weighted event rate of both arms times the weighted person-years of the arm. Follow-up years are 52 weeks from time zero. When any year up to the horizon fails, the rate ratio, risk difference and number needed to treat of that estimand read NE"
-PSL_27_3_21_EXEMPT <- "Minimum-events rule: at least 5 expected events per arm in each year of follow-up, computed under the null as the pooled weighted event rate of both arms times the weighted person-years of the arm. Follow-up years are 52 weeks from time zero. When any year up to the horizon fails, except in an exempt comparison, the rate ratio, risk difference and number needed to treat of that estimand read NE. The specification exempts Treated vs control 02 from the rule, so the rule withholds none of its estimates."
+# Base statements for a threshold of 5.
+PSL_BASE <- "Minimum-events rule: at least 5 expected events per arm in each year of follow-up, computed under the null as the pooled weighted event rate of both arms times the weighted person-years of the arm. Follow-up years are 52 weeks from time zero. When any year up to the horizon fails, the risk difference, risk ratio and number needed to treat read NE"
+PSL_BASE_EXEMPT <- "Minimum-events rule: at least 5 expected events per arm in each year of follow-up, computed under the null as the pooled weighted event rate of both arms times the weighted person-years of the arm. Follow-up years are 52 weeks from time zero. When any year up to the horizon fails, except in an exempt comparison, the risk difference, risk ratio and number needed to treat read NE. The specification exempts Treated vs control 02 from the rule, so the rule withholds none of its estimates."
 
 PSL_SG <- c(
-  "Its subgroup rate ratios and interaction tests read NE too",
-  "A subgroup rate ratio also reads NE when its own subgroup level fails the rule",
-  "The interaction test of a subgroup reads NE when any of its levels fails"
+  "Its subgroup estimates and joint tests read NE too",
+  "The estimates for a subgroup level also read NE when that level fails the rule",
+  "The joint test of equal risk differences reads NE when any level fails"
 )
 PSL_EX <- ", except in an exempt comparison"
 PSL_ONE <- "The specification exempts Treated vs control 02 from the rule, so the rule withholds none of its estimates."
@@ -39,20 +38,20 @@ test_that("(a) a threshold above 0 with subgroups: carries the three subgroup se
   x <- swereg:::.protocol_horizon_rule_line(.psl_spec(TRUE))
   expect_identical(
     x,
-    paste0(PSL_27_3_21, ". ", paste(PSL_SG, collapse = ". "))
+    paste0(PSL_BASE, ". ", paste(PSL_SG, collapse = ". "))
   )
   for (s in PSL_SG) {
     expect_match(x, s, fixed = TRUE)
   }
 })
 
-test_that("(b) a threshold above 0 without subgroups: gives the 27.3.21 line byte for byte", {
+test_that("(b) a threshold above 0 without subgroups: gives the base line byte for byte", {
   x <- swereg:::.protocol_horizon_rule_line(.psl_spec(FALSE))
-  expect_identical(x, PSL_27_3_21)
-  expect_identical(charToRaw(x), charToRaw(PSL_27_3_21))
+  expect_identical(x, PSL_BASE)
+  expect_identical(charToRaw(x), charToRaw(PSL_BASE))
   y <- swereg:::.protocol_horizon_rule_line(.psl_spec(FALSE, exempt = TRUE))
-  expect_identical(y, PSL_27_3_21_EXEMPT)
-  expect_identical(charToRaw(y), charToRaw(PSL_27_3_21_EXEMPT))
+  expect_identical(y, PSL_BASE_EXEMPT)
+  expect_identical(charToRaw(y), charToRaw(PSL_BASE_EXEMPT))
 })
 
 test_that("(c) a threshold of 0 with subgroups: carries no subgroup sentence", {
@@ -77,7 +76,7 @@ test_that("(d) with an exempt enrollment all three subgroup sentences carry the 
   expect_identical(
     x,
     paste0(
-      sub(paste0(". ", PSL_ONE), "", PSL_27_3_21_EXEMPT, fixed = TRUE),
+      sub(paste0(". ", PSL_ONE), "", PSL_BASE_EXEMPT, fixed = TRUE),
       ". ",
       paste(paste0(PSL_SG, PSL_EX), collapse = ". "),
       ". ",

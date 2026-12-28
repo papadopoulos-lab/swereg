@@ -1,4 +1,4 @@
-# Pins the `personyears` denominator that every rate / IRR in the
+# Pins the `personyears` denominator that every rate in the
 # results workbook ultimately divides by.
 #
 # `create_skeleton()` emits two row classes:

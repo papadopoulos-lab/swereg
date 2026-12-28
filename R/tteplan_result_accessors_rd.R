@@ -163,10 +163,7 @@
 
 #' The stored risk differences by subgroup of one ETT
 #'
-#' One row per level of each `rdsub_<variable>_<estimand>` slot, and no `"all"`
-#' row. The columns of the rate ratio are left out, so they read `NA` after the
-#' bind. `strata_stored` is `FALSE`, because the row stands for no stored rate
-#' ratio.
+#' Each `rdsub_<variable>_<estimand>` slot gives one row per level.
 #'
 #' @param res The stored result of the ETT.
 #' @param id Character(1), the ETT id.
@@ -198,9 +195,7 @@
       weights = "truncated",
       subgroup_var = m[2L],
       subgroup_level = x[["level"]],
-      strata_stored = FALSE,
-      horizon_status = status,
-      measure = "rd"
+      horizon_status = status
     )
     out <- c(
       out,

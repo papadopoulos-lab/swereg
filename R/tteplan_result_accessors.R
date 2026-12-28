@@ -22,11 +22,8 @@
 # that recovered the gap would report a complete table over an incomplete plan.
 # The reader would then have no way to see the difference.
 #
-# Three decisions used to live here and now live elsewhere:
+# Two decisions belong to the renderers:
 #
-#   - `irr_estimable`. `$s3_analyze()` calls `.tte_irr_estimable()` and stores
-#     the answer beside the ratio, as it stores `nnt_direction` beside the risk
-#     difference. A result stored before that column existed gives NA.
 #   - the participant flow. `.build_cohort_flow()` creates the comparator-draw
 #     row and the analysis row and derives the change columns. It is a renderer, that
 #     work is a renderer's, and no accessor calls it.
@@ -66,28 +63,24 @@
     estimand = "pp",
     weights = "truncated",
     rates = "rates_pp_trunc",
-    irr = .IRR_SLOTS$pp[["truncated"]],
     rd = "rd_pp_trunc"
   ),
   list(
     estimand = "pp",
     weights = "untruncated",
     rates = "rates_pp",
-    irr = .IRR_SLOTS$pp[["untruncated"]],
     rd = "rd_pp"
   ),
   list(
     estimand = "itt",
     weights = "truncated",
     rates = "rates_itt",
-    irr = .IRR_SLOTS$itt[["truncated"]],
     rd = "rd_itt"
   ),
   list(
     estimand = "itt",
     weights = "untruncated",
     rates = "rates_itt_untrunc",
-    irr = .IRR_SLOTS$itt[["untruncated"]],
     rd = "rd_itt_untrunc"
   )
 )
@@ -190,7 +183,6 @@
     n_trials_deviated_time_zero_cmp = "numeric",
     persons_event_int = "numeric",
     persons_event_cmp = "numeric",
-    .IRR_ESTIMATE_COLS,
     rd_stored = "logical",
     rd = "numeric",
     rd_lo = "numeric",
@@ -271,9 +263,7 @@
     weights = "character",
     subgroup_var = "character",
     subgroup_level = "character",
-    .IRR_SUBGROUP_COLS,
     horizon_status = "character",
-    measure = "character",
     persons_int = "numeric",
     persons_cmp = "numeric",
     events_int = "numeric",
@@ -521,25 +511,6 @@
 }
 
 
-#' First element of a stored field, as one logical.
-#'
-#' Used for `irr_estimable`, which `$s3_analyze()` decides and stores. The
-#' accessor READS it. A result stored before that column existed gives `NA`,
-#' and the accessor MUST NOT apply the rule itself to fill the gap.
-#'
-#' @param x A list or data.table, or `NULL`.
-#' @param nm Character(1), the field name.
-#' @return Logical(1). `NA` when the field is absent or empty.
-#' @noRd
-.acc_lgl1 <- function(x, nm) {
-  if (is.null(x) || !nm %in% names(x)) {
-    return(NA)
-  }
-  v <- as.logical(x[[nm]])
-  if (length(v) == 0L) return(NA) else return(v[1L])
-}
-
-
 #' The descriptive labels one ETT carries, read from `plan$ett` and
 #' `plan$spec`.
 #'
@@ -597,16 +568,9 @@
 
 #' Build the estimate rows of one ETT, one per combination that has a result.
 #'
-#' A combination gets a row when the plan holds at least one of its three slots.
+#' A combination gets a row when the plan holds its rates or risk differences.
 #' A combination the plan holds nothing for gets NO row. So a complete grid
 #' gives four rows per ETT, and that is an upper bound rather than a promise.
-#'
-#' `irr_stored` and `irr_interval_stored` report the stored SHAPE of the rate
-#' ratio, and they are facts rather than derivations. Every numeric column
-#' reports an absent slot and a stored `NA` the same way, as `NA`, and two
-#' consumers must separate the two. `.sensitivity_row_measurements()` renders
-#' the arm counts of a combination whose ratio failed, and it renders nothing
-#' for a combination that has no rates slot.
 #'
 #' A trial that stored a result and NO estimate slot gets ONE row, with
 #' `estimand` and `weights` both `NA`. `n_events` rides on that row, and the
@@ -641,23 +605,20 @@
     }
     return(.acc_row(
       .ACC_SCHEMA$estimates,
-      c(
-        list(
-          ett_id = as.character(ett_id),
-          enrollment_id = labels$enrollment_id,
-          enrollment_name = labels$enrollment_name,
-          outcome_var = labels$outcome_var,
-          outcome_name = labels$outcome_name,
-          outcome_role = labels$outcome_role,
-          follow_up = labels$follow_up,
-          age_group = labels$age_group,
-          intervention_name = labels$intervention_name,
-          comparator_name = labels$comparator_name,
-          n_events = n_events,
-          rates_stored = FALSE,
-          rd_stored = FALSE
-        ),
-        .irr_absent_fields()
+      list(
+        ett_id = as.character(ett_id),
+        enrollment_id = labels$enrollment_id,
+        enrollment_name = labels$enrollment_name,
+        outcome_var = labels$outcome_var,
+        outcome_name = labels$outcome_name,
+        outcome_role = labels$outcome_role,
+        follow_up = labels$follow_up,
+        age_group = labels$age_group,
+        intervention_name = labels$intervention_name,
+        comparator_name = labels$comparator_name,
+        n_events = n_events,
+        rates_stored = FALSE,
+        rd_stored = FALSE
       )
     ))
   }
@@ -674,7 +635,7 @@
 #' @param n_events The stored number of events of the ETT.
 #' @param tz_deviated The stored time-zero deviation counts of the ETT.
 #' @return A one-row data.table, or `NULL` when the result holds none of the
-#'   three slots of the combination.
+#'   slots of the combination.
 #' @noRd
 .acc_estimate_combo_row <- function(
   combo,
@@ -693,8 +654,7 @@
   # No slot, no row. A row of identifiers with nothing measured under them
   # reports a combination nobody computed, and the reader cannot tell it from
   # one that failed.
-  has_irr <- isTRUE(.irr_is_stored(res, combo))
-  if (is.null(rates_value) && !has_irr && is.null(rd_row)) {
+  if (is.null(rates_value) && is.null(rd_row)) {
     return(NULL)
   }
   rates <- .acc_rates_arms(rates_value)
@@ -732,7 +692,6 @@
       "n_persons_with_event_intervention"
     ),
     persons_event_cmp = .acc_num1(rd_row, "n_persons_with_event_comparator"),
-    .irr_estimate_fields(res, combo),
     rd_stored = data.table::is.data.table(rd_row) && nrow(rd_row) > 0L,
     rd = .acc_num1(rd_row, "rd"),
     rd_lo = .acc_num1(rd_row, "rd_lo"),
@@ -1148,75 +1107,7 @@
 }
 
 
-#' Read the estimand, the weighting and the subgroup variable out of a
-#' stratified result's slot name.
-#'
-#' `.s3_ett_worker()` names the slot `subgroup_<variable>_<pp|itt>`, and it
-#' names the companion interaction test `emtest_<variable>_<pp|itt>`. The slot
-#' name is the ONLY record of which variable and which estimand the result
-#' belongs to, because the stored table carries neither.
-#'
-#' One ETT can carry several subgroup variables. `subgroup_var` is therefore
-#' part of the key, not a label. Every variable has its own `"all"` row, so a
-#' key without `subgroup_var` duplicates on correct data.
-#'
-#' The function reads EITHER prefix, because either slot alone identifies the
-#' key. `$s3_analyze()` dispatches the two as separate work items in separate
-#' subprocesses, so one can be stored while the other is not.
-#'
-#' @param slot Character(1), a slot name.
-#' @return A named list, or `NULL` when the name matches neither prefix.
-#'   `subgroup_slot` and `emtest_slot` name both members of the pair.
-#' @noRd
-.acc_subgroup_key <- function(slot) {
-  m <- regmatches(
-    slot,
-    regexec("^(subgroup|emtest)_(.+)_(pp|itt)$", slot)
-  )[[1L]]
-  if (length(m) != 4L) {
-    return(NULL)
-  }
-  subgroup_var <- m[3L]
-  suffix <- m[4L]
-  return(list(
-    subgroup_var = subgroup_var,
-    estimand = suffix,
-    weights = "truncated",
-    subgroup_slot = paste0("subgroup_", subgroup_var, "_", suffix),
-    emtest_slot = paste0("emtest_", subgroup_var, "_", suffix)
-  ))
-}
-
-
-#' The UNION of the two stratified slot families on one ETT result.
-#'
-#' One key per `(subgroup_var, estimand)` pair that either family names, in the
-#' order the slots appear. `$get_subgroups()` iterates this union rather than
-#' one family keyed off the other.
-#'
-#' @param res One element of `plan$results_ett`.
-#' @return A list of keys, as `.acc_subgroup_key()` builds them.
-#' @noRd
-.acc_subgroup_keys <- function(res) {
-  keys <- Filter(Negate(is.null), lapply(names(res), .acc_subgroup_key))
-  if (length(keys) == 0L) {
-    return(keys)
-  }
-  seen <- vapply(
-    keys,
-    function(k) paste(k$subgroup_var, k$estimand, sep = "\r"),
-    character(1)
-  )
-  return(keys[!duplicated(seen)])
-}
-
-
-#' The `horizon_status` of the `"all"` row of one stratified result
-#'
-#' The `"all"` row carries the status of the interaction test. That is the
-#' status of the whole ETT when the ETT is exempt or withheld. Otherwise it
-#' names the failing levels, or it is `.HORIZON_STATUS_PASS` when no level
-#' fails.
+#' The status of the subgroup decision for one variable and estimand
 #'
 #' @param ett_rec The horizon record of the whole ETT for the estimand.
 #' @param recs The per-level records of the variable for the estimand.
@@ -1317,64 +1208,11 @@
 #' Every stored stratified estimate, one row per ETT, estimand, weighting,
 #' subgroup variable and subgroup level.
 #'
-#' TWO p-values, and they answer different questions. `irr_pvalue` is the
-#' stratum's own p-value, from `$irr_by_subgroup()`: is this stratum's rate
-#' ratio distinguishable from the null? `em_pvalue` is the interaction test,
-#' from `$effect_modification_test()`: do the strata differ from each other?
-#' A consumer that renders one where the other belongs reports a different
-#' finding, so the two never share a name.
-#'
-#' `em_pvalue`, `ratio_of_irrs`, `ratio_lo` and `ratio_hi` all come from the
-#' `emtest_*` slot. The results text reads this slot.
-#' The Effect modification sheet reads the risk differences and
-#' risk ratios from the subgroup rows with `measure = "rd"`.
-#'
-#' THE UNION OF TWO SLOT FAMILIES. `$s3_analyze()` dispatches
-#' `irr_by_subgroup` and `effect_modification_test` as separate work items, in
-#' separate subprocesses. Either can fail alone. The accessor therefore
-#' iterates every `(subgroup_var, estimand)` pair that EITHER family names, and
-#' it keys neither family off the other.
-#'
-#' The four states, and what each returns:
-#' \itemize{
-#'   \item Both stored. Full rows, with the stratum columns and the interaction
-#'     columns populated.
-#'   \item Stratified only. One row per stored level, with `em_pvalue`,
-#'     `ratio_of_irrs`, `ratio_lo` and `ratio_hi` all `NA`.
-#'   \item Interaction only. ONE row, with `subgroup_level` reading `"all"` and
-#'     the four stratum columns `NA`. No stored table names the levels, so the
-#'     accessor MUST NOT invent a stratum row. `"all"` is the level
-#'     `$irr_by_subgroup()` gives the whole-cohort row, and it is what
-#'     `.write_effect_modification()` emits in this state.
-#'   \item Neither stored. No rows.
-#' }
-#'
-#' A skipped stratified result reads as absent. `.acc_slot()` rejects the skip
-#' envelope a failed worker stores, so a skipped `subgroup_*` beside a stored
-#' `emtest_*` gives the interaction-only row.
-#'
-#' The accessor MUST NOT fall back to the `em_pvalue` and `ratio_of_irrs`
-#' attributes that `$irr_by_subgroup()` attaches to the stratified table.
-#'
-#' The four interaction columns are one number each for the whole stratified
-#' result, so they repeat on every row of that result. A renderer that wants
-#' them once shows them on the `"all"` row.
-#'
-#' `ratio_of_irrs` is `NA` unless the subgroup variable has exactly two levels.
-#' `$effect_modification_test()` reports a ratio for a binary subgroup only.
-#'
-#' `measure` names the family of a row. The rows above read `"irr"`. After all of
-#' them come the rows of `$rd_by_subgroup()`, from `.acc_rd_subgroup_rows()`, which
-#' read `"rd"`.
-#'
 #' A feasibility-horizon ETT gets no row.
 #'
 #' `horizon_status` is the status of the minimum-events rule. A level row
 #' carries the `status` of its own record in `sgrule_<variable>_<estimand>`.
-#' The `"all"` row carries the status of the interaction test, from
-#' `.tte_horizon_subgroup_status()`. The accessor stops first, through
-#' `.tte_assert_subgroup_records_present()`, when a stored result holds no
-#' per-level records.
+#' The accessor stops when a stored result holds no per-level records.
 #'
 #' @param plan A TTEPlan.
 #' @return A data.table with the `subgroups` schema.
@@ -1386,9 +1224,7 @@
   if (is.null(ett_ids) || length(ett_ids) == 0L) {
     return(.acc_empty(.ACC_SCHEMA$subgroups))
   }
-  # The rate-ratio rows come first. A consumer that takes the first row of a
-  # level then reads the rate ratio.
-  rows <- c(list(), .irr_subgroup_rows(plan, ett_ids))
+  rows <- list()
   for (id in ett_ids) {
     rows <- c(rows, .acc_rd_subgroup_rows(plan$results_ett[[id]], id))
   }
@@ -1400,73 +1236,6 @@
       fill = TRUE
     )),
     .ACC_SCHEMA$subgroups
-  ))
-}
-
-
-#' The rows of one subgroup key of one stored ETT result
-#'
-#' `.acc_subgroups()` gives each key of `.acc_subgroup_keys()` to this
-#' function. The rows follow the four states that `.acc_subgroups()`
-#' describes.
-#'
-#' @param res The stored result of the ETT `id`.
-#' @param id The ETT id.
-#' @param key One element of `.acc_subgroup_keys(res)`.
-#' @return A data.table with the `subgroups` schema, or `NULL` when neither
-#'   the stratified result nor the interaction test is stored.
-#' @noRd
-.acc_subgroup_key_rows <- function(res, id, key) {
-  value <- .acc_slot(res, key$subgroup_slot)
-  # The interaction test, READ from the slot the exhibit reads. Never from
-  # the attributes `$irr_by_subgroup()` attaches to `value`.
-  em <- .acc_slot(res, key$emtest_slot)
-  has_strata <- data.table::is.data.table(value) && nrow(value) > 0L
-  if (!has_strata && is.null(em)) {
-    return(NULL)
-  }
-  # One `"all"` row when only the interaction test survives. Nothing names
-  # the levels, so nothing invents them.
-  level <- if (has_strata) as.character(value[["level"]]) else "all"
-  pick <- function(nm) {
-    if (has_strata) return(as.numeric(value[[nm]])) else return(NA_real_)
-  }
-  # A level row carries the status of its own record. The "all" row
-  # carries the status of the interaction test.
-  recs <- res[[.tte_horizon_subgroup_slot(key$subgroup_var, key$estimand)]]
-  status <- vapply(
-    level,
-    function(lv) {
-      return(.acc_chr1(.tte_horizon_level_of(recs, lv), "status"))
-    },
-    character(1),
-    USE.NAMES = FALSE
-  )
-  all_row <- level == "all"
-  if (has_strata) {
-    all_row <- seq_along(level) == 1L & all_row
-  }
-  status[all_row] <- .tte_horizon_subgroup_status(
-    .acc_slot(res, paste0("horizon_", key$estimand)),
-    recs
-  )
-  return(data.table::data.table(
-    ett_id = as.character(id),
-    estimand = key$estimand,
-    weights = key$weights,
-    subgroup_var = key$subgroup_var,
-    subgroup_level = level,
-    strata_stored = has_strata,
-    irr = pick("IRR"),
-    irr_lo = pick("IRR_lower"),
-    irr_hi = pick("IRR_upper"),
-    irr_pvalue = pick("IRR_pvalue"),
-    em_pvalue = .acc_num1(em, "p_value"),
-    ratio_of_irrs = .acc_num1(em, "ratio_of_irrs"),
-    ratio_lo = .acc_num1(em, "ratio_lower"),
-    ratio_hi = .acc_num1(em, "ratio_upper"),
-    horizon_status = status,
-    measure = "irr"
   ))
 }
 

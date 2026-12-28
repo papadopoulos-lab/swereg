@@ -161,7 +161,7 @@ The first occurrence of an outcome at or after time zero is counted. Each compar
 
 We consider two estimands (Danaei et al. 2013). The observational analogue of the intention-to-treat effect compares the arms as assigned, regardless of later changes in treatment. The per-protocol effect compares <!-- document one_comparison:sustained `[intervention]` with sustained `[comparator]`--><!-- document several_comparisons:sustained adherence to the intervention with sustained adherence to the comparator-->. Both effects are conditional on being under observation at time zero of each trial and on having no study outcome during the enrollment period.
 
-For both estimands, we report marginal incidence rate ratios (IRRs), together with weighted event counts and rates per `[denominator]` person-years in each arm. We also report the risk difference at the end of follow-up per `[denominator]` persons, and the corresponding number needed to treat for benefit (NNTB) or for harm (NNTH) (Altman 1998). The risk difference is the total effect of the treatment on the outcome. The total effect includes an effect through death, because a treatment that changes mortality also changes how many persons can have the outcome.
+For both estimands, we report weighted event counts and rates per `[denominator]` person-years in each arm. We also report the risk difference per `[denominator]` persons and the risk ratio at the end of follow-up. We report the number needed to treat for benefit (NNTB) or for harm (NNTH) (Altman 1998). The risk difference is the total effect of the treatment on the outcome. The total effect includes an effect through death, because a treatment that changes mortality also changes how many persons can have the outcome.
 
 Identification relies on consistency, positivity and no unmeasured confounding of treatment assignment given the confounders. The intention-to-treat analysis uses no censoring weights, and therefore also assumes that loss of observation is independent of the outcome. For the per-protocol effect, identification also relies on the inclusion of the common causes of deviation, loss of observation and the outcome in the models for the censoring weights, and on positivity of continued adherence.
 
@@ -213,17 +213,9 @@ We assess the balance of the confounders between the arms with standardised mean
 
 ## Models
 
-The outcome model is a weighted quasi-Poisson marginal structural model of the event indicator $Y_{m,j}$ on the assigned arm, with log person-time as the offset (Danaei et al. 2013; Su et al. 2024):
-
-$$
-\log \mathrm{E}(Y_{m,j}) = \beta_0 + \beta_1 A_m + h(u_{m,j}) + f(m) + \log(T_{m,j})
-$$
-
-Here $T_{m,j}$ is the person-time of the interval, $h$ is a function of the time since time zero at the start of the interval, and $f$ is a function of the trial index. No confounders are included in this model. The exponentiated coefficient of the arm, $\exp(\beta_1)$, is the estimate of the marginal IRR, pooled across trials.
-
 The form of each time term depends on the number of distinct values in the data to which the model is fitted:
 
-| Number of distinct values | Models for loss of observation and deviation during follow-up | Outcome model, treatment model and model for deviation at time zero |
+| Number of distinct values | Models for loss of observation and deviation during follow-up | Treatment model and model for deviation at time zero |
 |---|---|---|
 | 10 or more | Penalised spline | Natural cubic spline with 3 degrees of freedom |
 | 4 to 9 | Natural cubic spline with 3 degrees of freedom | Natural cubic spline with 3 degrees of freedom |
@@ -232,17 +224,15 @@ The form of each time term depends on the number of distinct values in the data 
 
 The two interior knots of a natural cubic spline are the tertiles of the data to which the model is fitted. In the treatment model and the model for deviation at time zero, the spline cannot be used if both knots are at the first trial or both are at the last trial. The trial index is then included as a factor if there are 4 to 9 trials, and as a linear term if there are 10 or more.
 
-Calendar time is included as the calendar period in the models for loss of observation and deviation during follow-up. It is included as the trial index in the outcome model, the treatment model and the model for deviation at time zero.
+Calendar time is included as the calendar period in the models for loss of observation and deviation during follow-up. It is included as the trial index in the treatment model and the model for deviation at time zero.
 
-When events are rare, the IRR approximates the marginal hazard ratio (Thompson 1977). Because persons contribute several observations within and across trials, confidence intervals are based on survey-linearised (sandwich) standard errors clustered on the person (Hernán et al. 2008; Danaei et al. 2013).
-
-The risk in each arm is estimated with a weighted Aalen-Johansen estimator on the weekly grid of stop times. Death is a competing event, and the weights are those of the IRR. The risk difference is the risk in the intervention arm minus the risk in the comparator arm. Its confidence interval is the percentile interval of `[n_boot]` bootstrap replicates. In each replicate, persons and not person-trials are resampled, and the same resample is used for both arms. The weights are not re-estimated in the bootstrap.
+The risk in each arm is estimated with a weighted Aalen-Johansen estimator on the weekly grid of stop times. Death is a competing event. The risk difference is the risk in the intervention arm minus the risk in the comparator arm. The risk ratio is the first risk divided by the second. Both confidence intervals are percentile intervals from `[n_boot]` bootstrap replicates. In each replicate, persons and not person-trials are resampled, and the same resample is used for both arms. The weights are not re-estimated in the bootstrap.
 
 Confidence intervals are not reported at times by which either arm has no weighted event. The number needed to treat is the negative reciprocal of the risk difference, so positive values indicate benefit. Its confidence interval is reported only when the interval of the risk difference excludes zero.
 
 ## Minimum-events rule
 
-<!-- begin rule -->Effect estimates are reported only if at least `[m]` events are expected in each arm in each year of follow-up (the minimum-events rule). The expected number of events of an arm in a 52-week year is calculated under the null hypothesis, as its weighted person-time multiplied by the pooled weighted event rate of both arms. If either arm has fewer expected events in any year up to the horizon, we do not report the IRR, risk difference or number needed to treat<!-- document exempt:, except in an exempt comparison-->. The rule is applied to the per-protocol analysis with truncated weights, and the decision also applies to the intention-to-treat analysis and to the analyses with untruncated weights. Whether a year meets the rule depends on the observed events, because they determine the pooled event rate.<!-- document part_year: If the horizon is not a whole number of years, the estimate is reported only if the estimate at the next whole year meets the rule.--><!-- end rule -->
+<!-- begin rule -->Effect estimates are reported only if at least `[m]` events are expected in each arm in each year of follow-up (the minimum-events rule). The expected number of events of an arm in a 52-week year is calculated under the null hypothesis, as its weighted person-time multiplied by the pooled weighted event rate of both arms. We check each year up to the horizon. If either arm fails in any year, we withhold the risk difference, risk ratio and number needed to treat<!-- document exempt:, except in an exempt comparison-->. The rule is applied to the per-protocol analysis with truncated weights, and the decision also applies to the intention-to-treat analysis and to the analyses with untruncated weights. Whether a year meets the rule depends on the observed events, because they determine the pooled event rate.<!-- document part_year: If the horizon is not a whole number of years, the estimate is reported only if the estimate at the next whole year meets the rule.--><!-- end rule -->
 
 <!-- document rule_off:
 The minimum number of expected events per arm in each year of follow-up is set to 0, so no estimates are withheld.
@@ -281,13 +271,13 @@ Missing confounder values at the recruiting week are imputed once, with a hot-de
 ## Subgroups
 
 <!-- document subgroups:
-We assess effect modification by `[subgroups]` with Wald tests of the interaction between treatment and subgroup, and estimate the IRR within each subgroup level. Both are done for the per-protocol and the intention-to-treat analyses. Observations with a missing subgroup value are not included in the analyses of that subgroup.
+We assess effect modification by `[subgroups]` on the risk difference scale for the per-protocol and intention-to-treat analyses. Observations with a missing subgroup value are not included in the analyses of that subgroup.
 
-Within each subgroup level, we also estimate the risk in each arm, the risk difference and the risk ratio at each horizon, for both analyses. One joint Wald test assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale. It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates. All levels use the same resamples of persons. The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale. It is reported with a confidence interval and without a test.
+Within each subgroup level, we estimate the risk in each arm, the risk difference and the risk ratio at each horizon, for both analyses. One joint Wald test assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale. It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates. All levels use the same resamples of persons. The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale. It is reported with a confidence interval and without a test.
 -->
 
 <!-- document subgroups_withheld:
-The minimum-events rule is applied to each subgroup level. A level that the rule withholds has no IRR, risk, risk difference or risk ratio. The comparisons with that level and both tests of effect modification of its subgroup are then withheld too.
+The minimum-events rule is applied to each subgroup level. A level that the rule withholds has no risk, risk difference or risk ratio. The comparisons with that level and the joint test of its subgroup are then withheld too.
 -->
 
 <!-- document no_subgroups:
@@ -304,4 +294,4 @@ We use `[nce]` as a negative control exposure, which is an exposure that shares 
 
 ## Software
 
-The analyses are done in R with the swereg package, version `[swereg_version]`, which is used for the trial emulation, the weighting and the estimation. The models for loss of observation and deviation during follow-up are fitted with the mgcv package, and the outcome model with the survey package. The swereg package has been validated against simulated data with known true effects and against the TrialEmulation package (Su et al. 2024).
+The analyses are done in R with the swereg package, version `[swereg_version]`, which is used for the trial emulation, the weighting and the estimation. The models for loss of observation and deviation during follow-up are fitted with the mgcv package. The swereg package has been validated against simulated data with known true effects and against the TrialEmulation package (Su et al. 2024).

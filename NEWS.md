@@ -2,16 +2,19 @@
 
 ## Breaking changes
 
+* Removed incidence rate ratios, the tests of interaction and heterogeneity on that scale, and the minimum detectable effect. Use `$risk_difference()` and `$rd_by_subgroup()` for risk differences and risk ratios.
+* Removed `$irr()`, `$irr_by_subgroup()`, `$heterogeneity_test()`, `$effect_modification_test()`, `tteenrollment_irr_combine()` and `tteenrollment_combined_combine()`.
+* Removed the `power` argument of `$export_tables()` and the `measure` column of `$get_subgroups()`. The subgroup table has one row per level and reports the joint test in `em_rd_pvalue`.
 * The forest plot switched from incidence rate ratios to signed risk differences per 10,000. It shows the risk ratio and its interval beside each comparison and subgroup level.
 * The Effect modification sheet switched to risk differences, risk ratios, their intervals, the joint test and ratios of risk ratios.
-* **`tteplan_load()` refuses a plan that an older swereg saved.** The plan schema is 7. The minimum-events records of the subgroup levels are in new slots, `sgrule_<variable>_<estimand>`. Rebuild the plan with s0 and re-run s1, then s2 and s3.
+* **`tteplan_load()` refuses a plan that an older swereg saved.** The plan schema is 8 and the enrollment schema is 11. The minimum-events records of the subgroup levels are in new slots, `sgrule_<variable>_<estimand>`. Rebuild the plan with s0 and re-run s1, then s2 and s3.
 
 ## Changes
 
 * Added `tteplan_forest_plot()` to draw a forest plot from a table.
 * Added risk ratios and their intervals to the PP and ITT results sheets.
 * The validation tests now compare risk differences with independent simulations. They check the effect of calendar time in the weights.
-* **A results row keeps its events, person-years and rates when its rate ratio failed.** The results sheets and the weight truncation sheets left out the row, or left its counts empty. The forest plot left out the row.
+* Removed the dependency on survey. The results and weight truncation sheets kept the weighted events, person-years and rates.
 * **The minimum-events rule judges the subgroup levels in the `$rd_by_subgroup()` step of `$s3_analyze()`.** The decisions do not change.
 * **`$results_summary()` has the new column `rd`, the status of the stored risk difference.**
 * **The log of `$s3_analyze()` counts the risk differences that are missing or have no interval.**

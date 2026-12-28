@@ -18,7 +18,7 @@
 # The standalone helpers and the spec functions moved to the tteplan_*.R files.
 # =============================================================================
 
-.TTE_PLAN_SCHEMA_VERSION <- 7L
+.TTE_PLAN_SCHEMA_VERSION <- 8L
 
 # On-disk filename constants. The directory is the scope; the filename is
 # the role. See "stub-free filenames" in the refactor plan.

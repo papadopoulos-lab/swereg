@@ -132,7 +132,7 @@ tteenrollment_rbind <- function(trials) {
 #' @noRd
 .tteenrollment_rbind_estimands <- function(trials) {
   # Preserve the estimand tag (set by s4_prepare_for_analysis). Without this,
-  # a combined ITT object would lose its tag and the irr() guard would wrongly
+  # a combined ITT object would lose its tag and the subgroup check would
   # block its valid IPW-only weight. Combining different estimands is an error;
   # NULL (unprepared, the usual pre-s4 rbind case) is fine.
   estimands <- unique(Filter(
@@ -200,125 +200,6 @@ tteenrollment_rates_combine <- function(results, slot, descriptions = NULL) {
     cast_formula,
     value.var = c("events_weighted", "py_weighted", "rate_per_100000py")
   ))
-}
-
-
-#' Combine and format multiple irr outputs into a publication-ready table
-#'
-#' @param results Named list of per-ETT result lists.
-#' @param slot Character scalar: name of the slot with `$irr()` output.
-#' @param descriptions Optional named character vector mapping ett_id to descriptions.
-#' @param conf_level Numeric(1) strictly between 0 and 1, the level the
-#'   `$irr()` intervals in `slot` were computed at. The interval column header
-#'   states it, so `0.9` gives `90% CI`. The function does not recompute the
-#'   interval. Default: 0.95.
-#'
-#' @return A data.table with formatted IRR estimates.
-#'
-#' @family tte_methods
-#' @export
-tteenrollment_irr_combine <- function(
-  results,
-  slot,
-  descriptions = NULL,
-  conf_level = 0.95
-) {
-  ett_id <- warn <- IRR <- IRR_lower <- IRR_upper <- IRR_pvalue <- description <- . <- NULL
-  irr_list <- lapply(results, `[[`, slot)
-  dt <- rbindlist(irr_list, idcol = "ett_id")
-
-  warn_ids <- dt[warn == TRUE, ett_id]
-  if (length(warn_ids) > 0L) {
-    message("Convergence warnings in: ", paste(warn_ids, collapse = ", "))
-  }
-
-  ci_hdr <- paste0(.ff_conf_pct(conf_level), "% CI")
-  result <- dt[, .(
-    ett_id,
-    IRR = .irr_combine_num(IRR),
-    ci = paste0(
-      .irr_combine_num(IRR_lower),
-      " to ",
-      .irr_combine_num(IRR_upper)
-    ),
-    `p-value` = format.pval(IRR_pvalue, digits = 3)
-  )]
-  data.table::setnames(result, "ci", ci_hdr)
-
-  # Flag convergence warnings
-  if (any(dt$warn)) {
-    warn_flags <- dt[, fifelse(warn, "*", "")]
-    result[, IRR := paste0(IRR, warn_flags)]
-  }
-
-  if (!is.null(descriptions)) {
-    result[, description := descriptions[ett_id]]
-    setcolorder(result, c("ett_id", "description"))
-  }
-
-  return(result)
-}
-
-
-#' Format an IRR column for `tteenrollment_irr_combine()`.
-#'
-#' A value in (0, 0.01) gets two significant digits, the rule of
-#' `.ff_irr_num()`, so it does not print as `0.00`. Every other value keeps
-#' two decimals. Every value is padded on the left to the width of the
-#' longest.
-#'
-#' @param x Numeric vector.
-#' @return A character vector as long as `x`.
-#' @noRd
-.irr_combine_num <- function(x) {
-  out <- format(round(x, 2), nsmall = 2)
-  small <- !is.na(x) & x > 0 & x < 0.01
-  out[small] <- .ff_irr_num(x[small])
-  return(format(out, justify = "right"))
-}
-
-
-#' Combine rates + IRR outputs into a single wide publication-ready table
-#'
-#' Calls [tteenrollment_rates_combine()] and [tteenrollment_irr_combine()]
-#' with shared `descriptions`, then left-joins on `ett_id` so that each row
-#' carries per-arm event counts, person-years, rates, and the incidence rate
-#' ratio (with its interval and p-value) in one place.
-#'
-#' The returned data.table still uses the generic `_Intervention`/`_Comparator`
-#' column suffixes from [tteenrollment_rates_combine()].
-#'
-#' @param results Named list of per-ETT result lists.
-#' @param rates_slot Character scalar, name of the slot with `$rates()` output
-#'   (e.g. `"rates_pp_trunc"`).
-#' @param irr_slot Character scalar, name of the slot with `$irr()` output
-#'   (e.g. `"irr_pp_trunc"`).
-#' @param descriptions Optional named character vector mapping `ett_id` to
-#'   descriptions.
-#' @param conf_level Numeric(1), passed to [tteenrollment_irr_combine()].
-#'   Default: 0.95.
-#'
-#' @return A wide `data.table` with one row per ETT.
-#'
-#' @family tte_methods
-#' @export
-tteenrollment_combined_combine <- function(
-  results,
-  rates_slot,
-  irr_slot,
-  descriptions = NULL,
-  conf_level = 0.95
-) {
-  rates_dt <- tteenrollment_rates_combine(results, rates_slot, descriptions)
-  irr_dt <- tteenrollment_irr_combine(
-    results,
-    irr_slot,
-    descriptions,
-    conf_level = conf_level
-  )
-  ci_hdr <- paste0(.ff_conf_pct(conf_level), "% CI")
-  irr_slim <- irr_dt[, c("ett_id", "IRR", ci_hdr, "p-value"), with = FALSE]
-  return(merge(rates_dt, irr_slim, by = "ett_id", all.x = TRUE, sort = FALSE))
 }
 
 

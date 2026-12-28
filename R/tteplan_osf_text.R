@@ -712,11 +712,10 @@ tteplan_osf_text <- function(
       " effects are estimated. Stabilized inverse probability of treatment weights are estimated with a logistic regression of the assigned arm on the covariate values at the recruiting week and the trial. The per-protocol analysis also uses stabilized inverse probability of censoring weights, estimated with three models in each arm, for loss of observation, deviation during follow-up and deviation at time zero. Follow-up is divided into intervals. An interval ends early when the value of a covariate differs from the week before. The first two models use the covariate values in each interval, together with the time since time zero and calendar time. A deviation at the start of a week is therefore modelled with the values up to the week before, and not with values recorded in the same week. The model for deviation at time zero uses the covariate values in the last week before time zero and the trial. The intention-to-treat weight, and the per-protocol product of the treatment and censoring weights, are truncated at the 1st and 99th percentiles."
     ),
     paste0(
-      "The outcome model is a weighted quasi-Poisson regression of the outcome on the treatment, the time since time zero and the trial, with a person-time offset. The model includes no confounders, so the exponentiated treatment coefficient is the marginal incidence rate ratio. Standard errors are clustered on the ",
-      ctx$one,
-      ", because a ",
-      ctx$one,
-      " can enter several trials. The absolute effect is the risk difference at the end of each horizon. The risk is estimated with a weighted Aalen-Johansen estimator, with death without the outcome as a competing event. The risk difference is therefore a total effect, which includes an effect through death. It is reported with a percentile interval from ",
+      "The effects are the risk difference and risk ratio at the end of each horizon. ",
+      "The weighted Aalen-Johansen estimator treats death without the outcome as a competing event. ",
+      "The risk difference is therefore a total effect, which includes an effect through death. ",
+      "Percentile intervals use ",
       .S3_RD_N_BOOT,
       " bootstrap replicates that resample ",
       ctx$many,
@@ -739,7 +738,7 @@ tteplan_osf_text <- function(
     paste0(
       "Follow-up is split into intervals of ",
       ctx$width,
-      " weeks from time zero. An interval ends early where a covariate changes. The outcome model and the models for loss of observation and deviation during follow-up include the person-time of each interval as an offset. The treatment model and the model for deviation at time zero are logistic regressions with one observation per person-trial."
+      " weeks from time zero. An interval ends early where a covariate changes. The models for loss of observation and deviation during follow-up include the person-time of each interval as an offset. The treatment model and the model for deviation at time zero are logistic regressions with one observation per person-trial."
     ),
     "Covariates are included in the weight models as main effects, without interactions or splines. Numeric covariates are included as one linear term, binary covariates as one term, and categorical covariates as indicator variables with the first level as the reference. The choice of reference does not change the fitted weights. The categories are listed under 'Code list'.",
     "The time since time zero, the trial and calendar time are each included as a spline, as a factor, or not at all, depending on the number of distinct values, as described in section 1.8.9 of the methods article. Only the treatment model and the model for deviation at time zero have one more rule: if the spline of the trial cannot be fitted, a factor or a linear term replaces it."
@@ -1051,13 +1050,12 @@ tteplan_osf_text <- function(
     paste0(
       "When any year up to the horizon fails the rule,",
       if (!is.null(exempt)) " except in an exempt comparison,",
-      " the estimates of that estimand are withheld. Its incidence rate ratio, risk difference and number needed to treat are reported as NE, not estimable.",
+      " the risk difference, risk ratio and number needed to treat are withheld and marked NE.",
       if (length(ctx$spec$subgroups %||% list()) > 0L) {
         paste0(
-          " Its subgroup rate ratios and interaction tests are withheld too.",
-          " A subgroup rate ratio is also withheld when its own subgroup level fails the rule.",
-          " The interaction test of a subgroup is withheld when any of its levels fails.",
-          " A level that fails the rule also has no risk, risk difference or risk ratio, and the joint test of the risk differences of its subgroup is then withheld."
+          " Its subgroup estimates and joint tests are withheld too.",
+          " A level that fails the rule has no risk, risk difference or risk ratio.",
+          " The joint test of equal risk differences is then withheld."
         )
       },
       if (!is.null(exempt)) paste0(" ", exempt),
@@ -1210,13 +1208,13 @@ tteplan_osf_text <- function(
     "The per-protocol and the intention-to-treat analyses are each repeated with untruncated weights, and the results are reported together with those for truncated weights.",
     if (length(subs) > 0L) {
       paste0(
-        "Subgroup analyses estimate the rate ratio within each level of ",
+        "Subgroup analyses estimate the risks and contrasts within each level of ",
         .osf_and(subs),
-        ", with a Wald test of the interaction of each subgroup with treatment."
+        "."
       )
     },
     if (length(subs) > 0L) {
-      "Within each level, the subgroup analyses also estimate the risk in each arm, the risk difference and the risk ratio at each horizon. One joint Wald test assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale. It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates. The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale. It is reported with a confidence interval and without a test."
+      "Within each level, the subgroup analyses estimate the risk in each arm, the risk difference and the risk ratio at each horizon. One joint Wald test assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale. It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates. The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale. It is reported with a confidence interval and without a test."
     }
   ))
 }

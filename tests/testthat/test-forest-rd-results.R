@@ -1,4 +1,4 @@
-# The original plan of test-irr-independent.R. Its fixture holds every
+# The original plan of test-no-rate-ratio.R. Its fixture holds every
 # estimate and the person-years of each subgroup level. The feasibility
 # records omit weighted events, so take them separately from the s2 panels.
 fr_fixture <- readRDS(test_path("fixtures", IRI_FIXTURE))$outputs
@@ -161,7 +161,6 @@ fr_workbook <- function(plan) {
       est,
       plan,
       paste0("rates_", slot),
-      paste0("irr_", slot),
       paste0("rd_", slot)
     )
   }

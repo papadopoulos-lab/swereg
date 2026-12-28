@@ -4,7 +4,7 @@
 # expected events of an arm under the null are the pooled weighted rate times
 # that arm's weighted person-years. A window passes when both arms reach
 # `min_expected_events_per_arm_per_year`. Beyond the first failing window, s3
-# withholds the incidence rate ratio, the risk difference and the number
+# withholds the risk ratio, the risk difference and the number
 # needed to treat of that estimand, and every exhibit prints `NE`.
 #
 # The blocks below follow the brief, (a) to (m):
@@ -229,7 +229,10 @@ test_that("(g) window edges, partial windows, first failure, zero person-time an
   expect_identical(at0$pass, c(TRUE, TRUE, TRUE, TRUE))
   dec <- swereg:::.tte_horizon_decision(at10, list(min_expected_events = 10))
   expect_identical(dec$fail_arm, "both")
-  expect_identical(dec$status, "below minimum-events rule: both arms, weeks 0-52")
+  expect_identical(
+    dec$status,
+    "below minimum-events rule: both arms, weeks 0-52"
+  )
 
   # A missing weight, interval start or interval stop is an error.
   bad <- .hz_toy_a()[1L, w := NA_real_]
@@ -409,7 +412,6 @@ test_that("(g) window edges, partial windows, first failure, zero person-time an
   skip_on_cran()
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("patchwork")
 }
@@ -445,7 +447,7 @@ test_that("(c) s3 withholds the 2-window ETT and reports the 1-window ETT", {
   status <- "below minimum-events rule: intervention arm, weeks 52-104"
   expect_identical(unique(w2$horizon_status), status)
   expect_equal(unique(w2$horizon_reportable_weeks), 52)
-  expect_true(all(is.na(w2$irr)))
+  expect_true(all(is.na(w2$rr)))
   rd2 <- w2[!is.na(interval_status)]
   expect_identical(nrow(rd2), 4L)
   expect_true(all(is.na(rd2$rd)))
@@ -457,7 +459,7 @@ test_that("(c) s3 withholds the 2-window ETT and reports the 1-window ETT", {
   w1 <- e[ett_id == "ETT00001"]
   expect_identical(unique(w1$horizon_status), swereg:::.HORIZON_STATUS_PASS)
   expect_equal(unique(w1$horizon_reportable_weeks), 52)
-  expect_true(all(is.finite(w1$irr)))
+  expect_true(all(is.finite(w1$rr)))
   expect_true(all(is.finite(w1[!is.na(interval_status)]$rd)))
   expect_true(all(is.finite(w1[!is.na(interval_status)]$nnt)))
 
@@ -579,7 +581,6 @@ test_that("(d) s3 stops on a spec without the minimum-events key", {
 
 test_that("(e) a failed horizon computation stops s3, never warn-and-skip", {
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
   dir <- withr::local_tempdir()
   plan <- .hz_build(dir)
   testthat::local_mocked_bindings(
@@ -674,10 +675,9 @@ test_that("(f) read-back matrix: estimates, subgroups and results.qs2", {
   fx <- .hz_fixture()
   ro <- qs2::qs_read(file.path(fx$dir, "results.qs2"))
   withheld_num <- c(
-    "irr",
-    "irr_lo",
-    "irr_hi",
-    "irr_pvalue",
+    "rr",
+    "rr_lo",
+    "rr_hi",
     "rd",
     "rd_lo",
     "rd_hi",
@@ -698,15 +698,10 @@ test_that("(f) read-back matrix: estimates, subgroups and results.qs2", {
       lab <- paste(src, combo[1], combo[2])
       # Every combination carries a risk difference: each estimand on its
       # untruncated weight too.
-      has_rd <- TRUE
       for (nm in withheld_num) {
         expect_true(is.na(w[[nm]]), info = paste(lab, "withheld", nm))
-        if (has_rd || startsWith(nm, "irr")) {
-          expect_true(is.finite(r[[nm]]), info = paste(lab, "reported", nm))
-        }
+        expect_true(is.finite(r[[nm]]), info = paste(lab, "reported", nm))
       }
-      expect_false(w$irr_estimable, info = lab)
-      expect_true(r$irr_estimable, info = lab)
       # Events, person-years and rates stay.
       for (nm in c(
         "events_int",
@@ -717,40 +712,36 @@ test_that("(f) read-back matrix: estimates, subgroups and results.qs2", {
       )) {
         expect_true(is.finite(w[[nm]]), info = paste(lab, "kept", nm))
       }
-      if (has_rd) {
-        expect_true(
-          startsWith(w$interval_status, swereg:::.HORIZON_STATUS_PREFIX),
-          info = lab
-        )
-        expect_false(
-          startsWith(r$interval_status, swereg:::.HORIZON_STATUS_PREFIX),
-          info = lab
-        )
-      }
+      expect_true(
+        startsWith(w$interval_status, swereg:::.HORIZON_STATUS_PREFIX),
+        info = lab
+      )
+      expect_false(
+        startsWith(r$interval_status, swereg:::.HORIZON_STATUS_PREFIX),
+        info = lab
+      )
     }
   }
 
-  # The subgroup ratios and the interaction test, from the accessor and from
+  # The subgroup ratios and the joint test, from the accessor and from
   # results.qs2.
   for (src in c("get_subgroups", "results.qs2")) {
     sg <- if (src == "get_subgroups") fx$plan$get_subgroups() else ro$subgroups
     expect_true(data.table::is.data.table(sg), info = src)
-    # The rate-ratio rows. test-rd-by-subgroup.R reads the others.
-    .tte_rows <- which(sg$measure == "irr")
-    sg <- sg[.tte_rows]
     for (est in c("pp", "itt")) {
       w <- sg[ett_id == "ETT00002" & estimand == est]
       r <- sg[ett_id == "ETT00001" & estimand == est]
       lab <- paste(src, est)
-      expect_identical(sort(w$subgroup_level), c("a", "all", "b"), info = lab)
-      expect_identical(sort(r$subgroup_level), c("a", "all", "b"), info = lab)
+      expect_identical(sort(w$subgroup_level), c("a", "b"), info = lab)
+      expect_identical(sort(r$subgroup_level), c("a", "b"), info = lab)
       for (nm in c(
-        "irr",
-        "irr_lo",
-        "irr_hi",
-        "irr_pvalue",
-        "em_pvalue",
-        "ratio_of_irrs"
+        "rd",
+        "rd_lo",
+        "rd_hi",
+        "rr",
+        "rr_lo",
+        "rr_hi",
+        "em_rd_pvalue"
       )) {
         expect_true(all(is.na(w[[nm]])), info = paste(lab, "withheld", nm))
         expect_true(all(is.finite(r[[nm]])), info = paste(lab, "reported", nm))
@@ -767,13 +758,12 @@ test_that("(f) read-back matrix: estimates, subgroups and results.qs2", {
 test_that("(f) read-back matrix: PP results sheet", {
   .hz_skip()
   fx <- .hz_fixture()
-  s <- .hz_sheet(fx$xlsx, "PP results", "IRR")
+  s <- .hz_sheet(fx$xlsx, "PP results", "Risk ratio")
   w <- s[s[["Follow-up (weeks)"]] == "104", ]
   r <- s[s[["Follow-up (weeks)"]] == "52", ]
   for (nm in c(
-    "IRR",
-    "95% CI",
-    "p-value",
+    "Risk ratio",
+    "Risk ratio 95% CI",
     "Risk difference per 10,000",
     "Risk difference 95% CI"
   )) {
@@ -789,13 +779,12 @@ test_that("(f) read-back matrix: PP results sheet", {
 test_that("(f) read-back matrix: ITT results sheet", {
   .hz_skip()
   fx <- .hz_fixture()
-  s <- .hz_sheet(fx$xlsx, "ITT results", "IRR")
+  s <- .hz_sheet(fx$xlsx, "ITT results", "Risk ratio")
   w <- s[s[["Follow-up (weeks)"]] == "104", ]
   r <- s[s[["Follow-up (weeks)"]] == "52", ]
   for (nm in c(
-    "IRR",
-    "95% CI",
-    "p-value",
+    "Risk ratio",
+    "Risk ratio 95% CI",
     "Risk difference per 10,000",
     "Risk difference 95% CI"
   )) {
@@ -811,7 +800,7 @@ test_that("(f) read-back matrix: Summary sheet", {
   s <- .hz_sheet(fx$xlsx, "Summary", "ETT")
   w <- s[s$ETT == "ETT00002", ]
   r <- s[s$ETT == "ETT00001", ]
-  for (nm in c("ITT IRR (CI)", "PP IRR (CI)", "PP RD per 10,000 (CI)")) {
+  for (nm in "PP RD per 10,000 (CI)") {
     expect_identical(w[[nm]], "NE", info = paste("withheld", nm))
     expect_false(r[[nm]] %in% c("NE", NA, ""), info = paste("reported", nm))
   }
@@ -821,25 +810,20 @@ test_that("(f) read-back matrix: Summary sheet", {
 test_that("(f) read-back matrix: Sensitivity sheet", {
   .hz_skip()
   fx <- .hz_fixture()
-  s <- .hz_sheet(fx$xlsx, "Weight truncation (PP)", "IRR")
+  s <- .hz_sheet(
+    fx$xlsx,
+    "Weight truncation (PP)",
+    "Risk difference per 10,000"
+  )
   w <- s[s[["Follow-up (weeks)"]] == "104", ]
   r <- s[s[["Follow-up (weeks)"]] == "52", ]
-  # Both blocks, truncated then untruncated: make.unique() names the second
-  # block's columns `IRR.1`, `95% CI.1` and `p-value.1`. Each block also
-  # carries the risk difference, its interval and the number needed to treat.
   rd_cols <- c(
     "Risk difference per 10,000",
     "Risk difference 95% CI",
     "NNT (95% CI)"
   )
   for (nm in c(
-    "IRR",
-    "95% CI",
-    "p-value",
     rd_cols,
-    "IRR.1",
-    "95% CI.1",
-    "p-value.1",
     paste0(rd_cols, ".1")
   )) {
     expect_identical(w[[nm]], "NE", info = paste("withheld", nm))
@@ -863,7 +847,7 @@ test_that("(f) read-back matrix: Effect modification sheet", {
       info = paste("reported", nm)
     )
   }
-  # The interaction test sits on the "all" row.
+  # The joint test sits on the "all" row.
   for (nm in c("PP joint RD p", "ITT joint RD p")) {
     expect_identical(
       w[w$Level == "all", nm],
@@ -887,7 +871,11 @@ test_that("(f) read-back matrix: no workbook sheet carries a number needed to tr
   .hz_skip()
   fx <- .hz_fixture()
   for (sh in c("PP results", "ITT results", "Summary")) {
-    hdr <- names(.hz_sheet(fx$xlsx, sh, if (sh == "Summary") "ETT" else "IRR"))
+    hdr <- names(.hz_sheet(
+      fx$xlsx,
+      sh,
+      if (sh == "Summary") "ETT" else "Risk ratio"
+    ))
     expect_gt(length(hdr), 5L)
     expect_false(
       any(grepl("NNT|needed to treat", hdr, ignore.case = TRUE)),
@@ -927,7 +915,11 @@ test_that("(f) read-back matrix: forest plot data", {
     r <- tx[ett_id == "ETT00001"]
     for (nm in c("txt_rr", "txt_rd", "txt_nnt")) {
       expected <- if (nm == "txt_rd") "Withheld (minimum-events rule)" else "NE"
-      expect_identical(w[[nm]], rep(expected, nrow(w)), info = paste(k, "withheld", nm))
+      expect_identical(
+        w[[nm]],
+        rep(expected, nrow(w)),
+        info = paste(k, "withheld", nm)
+      )
       expect_false(
         r[[nm]][1] %in% c("NE", NA, ""),
         info = paste(k, "reported", nm)
@@ -1041,8 +1033,6 @@ test_that("(k) the writers stop on a stored result with no horizon record", {
   plan <- fx$plan
   old <- plan$results_ett$ETT00002$horizon_itt
   on.exit(plan$results_ett$ETT00002$horizon_itt <- old, add = TRUE)
-  # The ITT estimand of ETT00002 holds a rate ratio and a risk difference.
-  expect_true(data.table::is.data.table(plan$results_ett$ETT00002$irr_itt))
   expect_true(data.table::is.data.table(plan$results_ett$ETT00002$rd_itt))
   plan$results_ett$ETT00002["horizon_itt"] <- list(NULL)
   xlsx <- file.path(fx$dir, "no_record.xlsx")
@@ -1139,7 +1129,6 @@ test_that("(m) the writers accept a record of the current rule", {
 .hz66_skip <- function() {
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("patchwork")
 }
@@ -1353,10 +1342,7 @@ test_that("#66 the Weight truncation (PP) sheet shows the RD, its interval and t
     "Rate/100k (int)",
     "Events (cmp)",
     "PY (cmp)",
-    "Rate/100k (cmp)",
-    "IRR",
-    "95% CI",
-    "p-value"
+    "Rate/100k (cmp)"
   )
   rd_h <- c(
     "Risk difference per 10,000",
@@ -1370,19 +1356,18 @@ test_that("#66 the Weight truncation (PP) sheet shows the RD, its interval and t
     "Outcome",
     "Follow-up (weeks)"
   )
-  # The header names and their positions: columns 15 to 17 and 27 to 29.
-  expect_identical(ncol(m), 29L)
+  expect_identical(ncol(m), 23L)
   expect_identical(unname(m[h, ]), c(ids, meas, rd_h, meas, rd_h))
   expect_identical(
-    unname(m[h - 1L, c(6L, 18L)]),
+    unname(m[h - 1L, c(6L, 15L)]),
     c("Truncated weights", "Untruncated weights")
   )
 
   e <- fx$plan$get_estimates()
   body <- m[-seq_len(h), , drop = FALSE]
   for (side in list(
-    list(w = "truncated", col = 15L),
-    list(w = "untruncated", col = 27L)
+    list(w = "truncated", col = 12L),
+    list(w = "untruncated", col = 21L)
   )) {
     for (eid in c("ETT00001", "ETT00002")) {
       fu <- fx$plan$ett[ett_id == eid]$follow_up
@@ -1420,7 +1405,7 @@ test_that("#66 the Weight truncation (PP) sheet shows the RD, its interval and t
   }
   # The two weights give two different cells.
   r1 <- body[body[, 5L] == "52", , drop = TRUE]
-  expect_false(identical(r1[[15L]], r1[[27L]]))
+  expect_false(identical(r1[[12L]], r1[[21L]]))
 })
 
 test_that("#66 a result saved without rd_pp exports, and its untruncated RD reads not computed", {
@@ -1461,14 +1446,14 @@ test_that("#66 a result saved without rd_pp exports, and its untruncated RD read
   expect_identical(nrow(body), 2L)
   for (r in seq_len(nrow(body))) {
     expect_identical(
-      unname(body[r, 27:29]),
+      unname(body[r, 21:23]),
       rep("not computed", 3L),
       info = paste("row", r)
     )
   }
   # The truncated block is the block of the export that held `rd_pp`.
   full <- .hz66_cells(fx$xlsx, "Weight truncation (PP)")
-  expect_identical(body[, 1:26], full[-seq_len(h), 1:26, drop = FALSE])
+  expect_identical(body[, 1:20], full[-seq_len(h), 1:20, drop = FALSE])
 })
 
 test_that("the Weight truncation (ITT) sheet shows the RD, its interval and the NNT for each weight", {
@@ -1486,11 +1471,11 @@ test_that("the Weight truncation (ITT) sheet shows the RD, its interval and the 
   m <- .hz66_cells(fx$xlsx, "Weight truncation (ITT)")
   h <- which(m[, 1L] == "Enrollment")[1L]
   pp <- .hz66_cells(fx$xlsx, "Weight truncation (PP)")
-  # The same 29 headers as the PP sheet, and the same two group labels.
-  expect_identical(ncol(m), 29L)
+  # The same 23 headers as the PP sheet, and the same two group labels.
+  expect_identical(ncol(m), 23L)
   expect_identical(unname(m[h, ]), unname(pp[h, ]))
   expect_identical(
-    unname(m[h - 1L, c(6L, 18L)]),
+    unname(m[h - 1L, c(6L, 15L)]),
     c("Truncated weights", "Untruncated weights")
   )
 
@@ -1499,7 +1484,7 @@ test_that("the Weight truncation (ITT) sheet shows the RD, its interval and the 
   expect_identical(nrow(body), 2L)
   for (side in list(
     list(w = "truncated", col = 6L),
-    list(w = "untruncated", col = 18L)
+    list(w = "untruncated", col = 15L)
   )) {
     for (eid in c("ETT00001", "ETT00002")) {
       fu <- fx$plan$ett[ett_id == eid]$follow_up
@@ -1507,35 +1492,33 @@ test_that("the Weight truncation (ITT) sheet shows the RD, its interval and the 
       x <- e[ett_id == eid & estimand == "itt" & weights == side$w]
       lab <- paste(side$w, eid)
       expect_identical(nrow(x), 1L, info = lab)
-      got <- cells[side$col + 0:11]
+      got <- cells[side$col + 0:8]
       # Events, person-years and rates of each arm, which the rule keeps.
       expect_equal(
         as.numeric(got[1:6]),
-        c(x$events_int, x$py_int, x$rate_int, x$events_cmp, x$py_cmp, x$rate_cmp),
+        c(
+          x$events_int,
+          x$py_int,
+          x$rate_int,
+          x$events_cmp,
+          x$py_cmp,
+          x$rate_cmp
+        ),
         tolerance = 1e-10,
         info = lab
       )
       if (eid == "ETT00002") {
-        # Withheld: the ratio, its interval, its p-value and the three
-        # risk-difference cells read NE.
-        expect_identical(got[7:12], rep("NE", 6L), info = lab)
+        expect_identical(got[7:9], rep("NE", 3L), info = lab)
         next
       }
-      expect_identical(got[7L], swereg:::.ff_irr_num(x$irr), info = lab)
-      expect_identical(
-        got[8L],
-        paste(swereg:::.ff_irr_num(x$irr_lo), "to", swereg:::.ff_irr_num(x$irr_hi)),
-        info = lab
-      )
-      expect_equal(as.numeric(got[9L]), x$irr_pvalue, tolerance = 1e-10, info = lab)
       expect_equal(
-        as.numeric(got[10L]),
+        as.numeric(got[7L]),
         x$rd * 10000,
         tolerance = 1e-10,
         info = lab
       )
       expect_identical(
-        got[11L],
+        got[8L],
         sprintf("%+.2f to %+.2f", x$rd_lo * 10000, x$rd_hi * 10000),
         info = lab
       )
@@ -1546,44 +1529,43 @@ test_that("the Weight truncation (ITT) sheet shows the RD, its interval and the 
         x$nnt_hi,
         nnt_direction = x$nnt_direction
       )
-      expect_identical(got[12L], if (nzchar(nnt)) nnt else NA_character_, info = lab)
+      expect_identical(
+        got[9L],
+        if (nzchar(nnt)) nnt else NA_character_,
+        info = lab
+      )
     }
   }
   # The two weights give two different cells.
   r1 <- unname(body[body[, 5L] == "52", , drop = TRUE])
-  for (j in c(1L, 7L, 10L)) {
-    expect_false(identical(r1[[5L + j]], r1[[17L + j]]), info = paste("cell", j))
+  for (j in c(1L, 7L)) {
+    expect_false(
+      identical(r1[[5L + j]], r1[[14L + j]]),
+      info = paste("cell", j)
+    )
   }
 })
 
 
 # ---- the untruncated intention-to-treat estimates ---------------------------
-# s3 takes the intention-to-treat rates, IRR and risk difference on
+# s3 takes the intention-to-treat rates and risk difference on
 # `ipw_trunc` and again on the untruncated `ipw`. `.hz_panel()` sets `ipw` to
 # a weight that varies by person in the `.hz66_fixture()` runs, and
 # `ipw_trunc` to a weight that varies by follow-up interval. So the two
-# weightings give different rates, IRRs and risk differences. The blocks
+# weightings give different rates and risk differences. The blocks
 # below read those runs.
 
-# Direct `$rates()`, `$irr()` and `$risk_difference()` calls on one analysis
+# Direct `$rates()` and `$risk_difference()` calls on one analysis
 # file, with the settings s3 fixes.
 .hzitt_direct <- function(dir, file, weight_col) {
   enr <- swereg::qs2_read(file.path(dir, file))
   curve <- .hz66_direct_rd(dir, file, weight_col)
   return(list(
     rates = enr$rates(weight_col = weight_col),
-    irr = enr$irr(weight_col = weight_col, conf_level = 0.95),
     curve = curve,
     rd = curve[which.max(curve$tstop)]
   ))
 }
-
-.HZITT_IRR_FIELDS <- c(
-  irr = "IRR",
-  irr_lo = "IRR_lower",
-  irr_hi = "IRR_upper",
-  irr_pvalue = "IRR_pvalue"
-)
 
 test_that("the untruncated intention-to-treat estimates equal direct calls", {
   .hz66_skip()
@@ -1614,18 +1596,6 @@ test_that("the untruncated intention-to-treat estimates equal direct calls", {
       expect_equal(u$py_cmp, cmp$py_weighted, info = lab)
       expect_equal(u$rate_cmp, cmp$rate_per_100000py, info = lab)
 
-      # The IRR.
-      expect_true(u$irr_stored, info = lab)
-      for (nm in names(.HZITT_IRR_FIELDS)) {
-        expect_true(is.finite(u[[nm]]), info = paste(lab, nm))
-        expect_equal(
-          u[[nm]],
-          want$irr[[.HZITT_IRR_FIELDS[[nm]]]],
-          tolerance = 1e-10,
-          info = paste(lab, nm)
-        )
-      }
-
       # The risk difference, at the end of follow-up.
       expect_true(u$rd_stored, info = lab)
       for (nm in c("rd", "rd_lo", "rd_hi")) {
@@ -1646,7 +1616,7 @@ test_that("the untruncated intention-to-treat estimates equal direct calls", {
 
       # Its own estimate: the truncated weight gives another one. So a row
       # that read the truncated slots cannot pass the equalities above.
-      for (nm in c("rate_int", "rate_cmp", "irr", "rd")) {
+      for (nm in c("rate_int", "rate_cmp", "rr", "rd")) {
         expect_gt(abs(u[[nm]] - tr[[nm]]), 1e-6, label = paste(lab, nm))
       }
       # One decision for both weightings of the estimand.
@@ -1704,12 +1674,10 @@ test_that("a withheld intention-to-treat estimate withholds the untruncated one"
     row <- e[ett_id == "ETT00002" & estimand == "itt" & weights == w]
     expect_identical(nrow(row), 1L, info = w)
     expect_true(row$rd_stored, info = w)
-    expect_true(row$irr_stored, info = w)
     # The withheld assertion: every effect field is NA.
-    for (nm in c(names(.HZITT_IRR_FIELDS), .HZ66_RD_FIELDS)) {
+    for (nm in c("rr", "rr_lo", "rr_hi", .HZ66_RD_FIELDS)) {
       expect_true(is.na(row[[nm]]), info = paste(w, "withheld", nm))
     }
-    expect_false(row$irr_estimable, info = w)
     expect_true(is.na(row$nnt_direction), info = w)
     expect_identical(row$interval_status, status, info = w)
     expect_identical(row$horizon_status, status, info = w)
@@ -1731,7 +1699,7 @@ test_that("a withheld intention-to-treat estimate withholds the untruncated one"
   # ETT00001 passes, so its untruncated estimates are reported.
   r1 <- e[ett_id == "ETT00001" & estimand == "itt" & weights == "untruncated"]
   expect_true(is.finite(r1$rd))
-  expect_true(is.finite(r1$irr))
+  expect_true(is.finite(r1$rr))
   expect_false(startsWith(r1$interval_status, swereg:::.HORIZON_STATUS_PREFIX))
 
   # No horizon record is computed on `ipw`. The item on that weight returns
@@ -1756,7 +1724,6 @@ test_that("the worker names the intention-to-treat slots exactly", {
   fx <- .hz66_fixture(0)
   new_slots <- c(
     "rates_itt_untrunc",
-    "irr_itt_untrunc",
     "rd_itt_untrunc",
     "rd_curve_itt_untrunc"
   )
@@ -1766,7 +1733,7 @@ test_that("the worker names the intention-to-treat slots exactly", {
     expect_false(any(grepl("_ipw$", nms)), info = eid)
     # The existing slots keep their names.
     expect_true(
-      all(c("rates_itt", "irr_itt", "rd_itt", "rd_curve_itt") %in% nms),
+      all(c("rates_itt", "rd_itt", "rd_curve_itt") %in% nms),
       info = eid
     )
   }
@@ -1794,13 +1761,11 @@ test_that("the worker names the intention-to-treat slots exactly", {
     return(setdiff(names(out), stamps))
   }
   expect_identical(call_on("rates", "ipw"), "rates_itt_untrunc")
-  expect_identical(call_on("irr", "ipw"), "irr_itt_untrunc")
   expect_identical(
     call_on("risk_difference", "ipw"),
     c("rd_itt_untrunc", "rd_curve_itt_untrunc")
   )
   expect_identical(call_on("rates", "ipw_trunc"), "rates_itt")
-  expect_identical(call_on("irr", "ipw_trunc"), "irr_itt")
   expect_identical(
     call_on("risk_difference", "ipw_trunc"),
     c("rd_itt", "rd_curve_itt", "horizon_itt")
@@ -1809,8 +1774,8 @@ test_that("the worker names the intention-to-treat slots exactly", {
   # These two calls go to the worker directly to pin its naming: s3 emits
   # no subgroup or horizon item on `ipw`.
   expect_identical(
-    call_on("irr_by_subgroup", "ipw", "rd_sg"),
-    "subgroup_rd_sg_itt"
+    call_on("rd_by_subgroup", "ipw", "rd_sg"),
+    "rdsub_rd_sg_itt"
   )
   expect_identical(call_on("horizon", "ipw"), "horizon_itt")
 })

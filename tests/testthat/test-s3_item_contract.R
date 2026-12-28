@@ -112,5 +112,5 @@ test_that("s3 ETT items carry per-worker n_threads and EVERY .s3_ett_worker form
   expect_true(all(nzchar(ids)))
   expect_identical(anyDuplicated(ids), 0L)
   expect_true("ETT00001__summary_and_rates" %in% ids)
-  expect_true("ETT00001__irr__analysis_weight_pp_trunc" %in% ids)
+  expect_true("ETT00001__risk_difference__analysis_weight_pp_trunc" %in% ids)
 })

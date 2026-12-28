@@ -155,11 +155,6 @@ sto_run <- function() {
     "",
     utils::capture.output(stale$print_spec_summary())
   ))
-  sto$outcome_formula <- attr(
-    plan$results_ett[[1L]][["irr_pp_trunc"]],
-    "model_formula"
-  )
-  sto$confounder_vars <- unique(unlist(plan$ett$confounder_vars))
 
   # 4. Table S2 of a copy with an excluded condition in its panels.
   copy <- sto_inject_excluded(plan$clone(deep = TRUE))
@@ -293,16 +288,6 @@ test_that("the preregistration sheets equal the sheets of export_tables", {
   )
   protocol <- sto_cells(s$tables_s3$value, "Target trial protocol")
   expect_match(protocol[[1]][1L], STO_PROTOCOL_ETT, fixed = TRUE)
-})
-
-
-test_that("the outcome model holds the time terms and no confounder", {
-  s <- sto_run()
-  # The text of the Study Specification and of TARGET 6g says so.
-  vars <- all.vars(s$outcome_formula)
-  expect_true(all(c("tstart", "enrollment_period_id") %in% vars))
-  expect_length(intersect(vars, s$confounder_vars), 0L)
-  expect_true(length(s$confounder_vars) > 0L)
 })
 
 

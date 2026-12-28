@@ -79,7 +79,7 @@ test_that("a schema-3 TTEEnrollment is refused at load", {
   qs2::qs_save(.esr_downgrade(.esr_enrollment(), 3L), path)
 
   expect_error(qs2_read(path), "schema version 3")
-  expect_error(qs2_read(path), "requires version 10")
+  expect_error(qs2_read(path), "requires version 11")
 
   # A warning is not enough. The caller must get no object at all, because an
   # object that loads is an object whose `fill_summary` reads NULL.

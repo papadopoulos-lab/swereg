@@ -20,13 +20,13 @@ The number of eligible person-trials in each arm, and the number enrolled after 
 
 The flow diagrams show the number of persons and person-trials that remained after each eligibility criterion, and the balance plots show the standardised mean differences between the arms before and after weighting. Baseline characteristics are given in Table 1. `[baseline]`
 
-## Incidence rate ratios and risk differences
+## Risk differences and risk ratios
 
 The primary result was `[primary]`.
 
 Numbers of events and person-years were weighted with the truncated inverse probability weights, and numbers of events are therefore given to one decimal. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as the risk in the intervention arm minus the risk in the comparator arm. Death without the outcome was a competing event, so a risk difference is a total effect, which includes an effect through death. All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
 
-For each comparison, the per-protocol incidence rate ratios (IRRs) are described by outcome. The table that follows gives the IRRs, risk differences and numbers needed to treat (NNTs) of the per-protocol and intention-to-treat analyses. An NNT was reported only if the CI of the risk difference excluded zero. NNTB and NNTH are defined in the Methods.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
+The text gives per-protocol event counts and rates by outcome. The table gives risk differences, risk ratios and numbers needed to treat (NNTs) for both analyses. An NNT was reported only if the CI of the risk difference excluded zero. NNTB and NNTH are defined in the Methods.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
 
 `[estimates]`
 
@@ -39,7 +39,7 @@ The per-protocol and intention-to-treat analyses were repeated with untruncated 
 <!-- document subgroups:
 ## Subgroups
 
-IRRs were estimated within the levels of `[subgroup_names]`, with truncated weights. The P value of the interaction test is given on the first line of each subgroup. For subgroups with two levels, the same line gives the ratio of the IRR in the second level to the IRR in the first.
+The table gives risk differences per `[denominator]` persons and risk ratios within the levels of `[subgroup_names]`, with truncated weights.
 
 `[subgroup_tables]`
 -->
@@ -51,7 +51,7 @@ IRRs were estimated within the levels of `[subgroup_names]`, with truncated weig
 -->
 
 <!-- document withheld:
-The estimates below did not meet the minimum-events rule and were withheld. For each of them, this applies to the IRR, the risk difference and the NNT, with truncated and with untruncated weights. The longest reportable horizon is the longest horizon at which the estimate met the rule for that comparison and outcome.
+The estimates below did not meet the minimum-events rule and were withheld. For each of them, this applies to the risk difference, the risk ratio and the NNT, with truncated and with untruncated weights. The longest reportable horizon is the longest horizon at which the estimate met the rule for that comparison and outcome.
 
 `[withheld_list]`
 -->

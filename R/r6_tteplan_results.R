@@ -5,7 +5,7 @@
 #' @description Print a diagnostic summary of stored results.
 #'
 #' Shows one row per ETT with enrollment, event count, and the status of the
-#' stored rate ratio, rates and risk difference. All three are those of the
+#' stored rates and risk difference. Both estimates refer to the
 #' per-protocol estimand with truncated weights.
 #'
 #' This method reads `self$results_ett` directly, and it is the one
@@ -34,25 +34,15 @@ TTEPlan$set("public", "results_summary", function() {
 #' with each weight. The intention-to-treat estimates use the baseline
 #' inverse-probability weight, `ipw_trunc` truncated and `ipw` untruncated.
 #'
-#' Four rows per emulated trial is an UPPER BOUND, not a promise. A
-#' combination gets a row when the plan holds at least one of its rates,
-#' incidence rate ratio and risk-difference slots. A combination the plan
-#' holds nothing for gets no row. So a complete 540-trial grid returns 2,160
-#' rows, and a partial one returns fewer. A result that swereg 27.3.14 or
-#' earlier stored has no intention-to-treat untruncated row.
+#' A combination gets a row if the plan holds its rates or risk differences.
+#' A complete grid has four rows per emulated trial.
 #'
 #' The method computes nothing. It reads `plan$results_ett`, and it joins
 #' the labels from `plan$ett` and `plan$spec`. A slot the plan does not
 #' carry gives `NA` in that slot's columns. The method MUST NOT fill the
 #' gap from a neighbouring slot.
 #'
-#' `irr_estimable` is READ, not decided. `$s3_analyze()` decides it beside
-#' the ratio and stores it. A result stored before that column existed gives
-#' `NA`, and the method MUST NOT apply the rule to fill the gap.
-#'
-#' Every number is a bare number. `irr_pvalue` is a probability, not
-#' `"<0.001"`. `rd` is a proportion, not a rate per 10,000. The consumer
-#' formats it.
+#' Every number is unformatted. `rd` is a proportion.
 #'
 #' Six sibling methods return the other stored results in the same shape:
 #' `$get_curves()`, `$get_baselines()`, `$get_attrition()`,
@@ -70,7 +60,7 @@ TTEPlan$set("public", "results_summary", function() {
 #' minimum-events rule that `$s3_analyze()` stored for the estimand. Both
 #' weightings of an estimand share one decision. A
 #' `horizon_status` that starts with `"below minimum-events rule"` marks a
-#' withheld estimand. Its ratios, risk difference and number needed to treat are
+#' withheld estimand. Its risk difference, risk ratio and number needed to treat are
 #' `NA`, and `interval_status` and `rr_status` hold the same text. The risks and
 #' the risk difference for death stay, because the rule judges the outcome only. A result stored before the
 #' rule gives `NA` in both columns.
@@ -105,9 +95,9 @@ TTEPlan$set("public", "results_summary", function() {
 #' intervals come from the same bootstrap replicates. A result stored before
 #' these columns existed gives `NA`.
 #'
-#' @return A data.table with 63 columns. The identifiers come first, then
-#'   the weighted counts and the person-trials of each arm. The incidence rate
-#'   ratio follows, then the risk difference and the number needed to treat.
+#' @return A data.table with 56 columns. The identifiers come first, then
+#'   the weighted counts and the person-trials of each arm. The risk difference,
+#'   number needed to treat and risk ratio follow.
 #'   `n_boot`, `seed` and `conf_level` record what produced the
 #'   risk-difference interval.
 TTEPlan$set("public", "get_estimates", function() {
@@ -283,91 +273,25 @@ TTEPlan$set("public", "get_matching", function() {
 
 #' @description Every stored stratified estimate, as one flat table.
 #'
-#' The column `measure` separates two families of rows. `"irr"` marks the rate
-#' ratios, which come first. `"rd"` marks the risk differences of
-#' `$rd_by_subgroup()`. Each family has one row per emulated trial, estimand,
-#' weighting, subgroup variable and subgroup level. In the `"irr"` rows,
-#' `subgroup_level` reads `"all"` on the whole-cohort row, and the level label on
-#' every other row. The `"rd"` rows have no `"all"` row. The columns of the other
-#' family are `NA`.
+#' Each row describes one trial, estimand, weighting, subgroup variable and level.
+#' A skipped subgroup result gives no rows. The method stops when a stored result lacks a per-level decision.
 #'
-#' `subgroup_var` is part of the KEY, not a label. One emulated trial MAY
-#' carry several subgroup variables, and each one has its own `"all"` row.
-#'
-#' TWO p-values, and they answer different questions.
-#' \itemize{
-#'   \item `irr_pvalue` is the stratum's own p-value. Is this stratum's rate
-#'     ratio distinguishable from the null?
-#'   \item `em_pvalue` is the interaction test. Do the strata differ from
-#'     each other?
-#' }
-#' A consumer that renders one where the other belongs reports a different
-#' finding. The two never share a name.
-#'
-#' `em_pvalue`, `ratio_of_irrs`, `ratio_lo` and `ratio_hi` come from the
-#' interaction test that `$s3_analyze()` stores. Each is one number for the
-#' whole stratified result, so each repeats on every row of that result. A
-#' renderer that wants them once shows them on the `"all"` row.
-#'
-#' `ratio_of_irrs` is the ratio of the two stratum rate ratios. It is `NA`
-#' unless the subgroup variable has exactly two levels.
-#'
-#' The method reads the UNION of two stored families. `$s3_analyze()`
-#' dispatches the stratified rate ratios and the interaction test as
-#' separate work items, in separate subprocesses, so either can fail alone.
-#' Four states occur.
-#' \itemize{
-#'   \item Both stored. Full rows.
-#'   \item Stratified only. One row per stored level, with all four
-#'     interaction columns `NA`.
-#'   \item Interaction only. ONE row, with `subgroup_level` reading `"all"`
-#'     and the four stratum columns `NA`. No stored table names the levels,
-#'     so the method MUST NOT invent a stratum row.
-#'   \item Neither stored. No rows, even when the specification names the
-#'     variable.
-#' }
-#' A skipped stratified result reads as absent.
-#'
-#' `$s3_analyze()` judges each subgroup level by the minimum-events rule on
-#' its own, with its own pooled rate. A level that fails has `NA` in `irr`,
-#' `irr_lo`, `irr_hi` and `irr_pvalue`. When any level fails, the four
-#' interaction columns are `NA` on every row of that result. The `"all"` row
-#' follows the rule of the whole emulated trial only.
-#'
-#' `horizon_status` is the status of the rule. A level row carries the
-#' status of its own level. The `"all"` row carries the status of the
-#' interaction test, which is one of these:
-#' \itemize{
-#'   \item the status of the whole trial, when the trial is withheld;
-#'   \item a status that starts with "below minimum-events rule" and names
-#'     the failing levels, when a level fails;
-#'   \item "all windows pass", when no level fails;
-#'   \item "exempt from minimum-events rule", when the enrollment is exempt.
-#' }
-#'
-#' The method stops when a stored result holds no per-level decision, as a
-#' result from before the per-level rule does. Rerun `$s3_analyze()`.
-#'
-#' Coverage. Study 002 runs no stratified analysis, so this method is
-#' tested against a fixture. Other studies in the fleet do configure
-#' subgroups, so treat the schema as production.
-#'
-#' The `"rd"` rows hold the numbers that `$rd_by_subgroup()` describes, at the end
+#' The rows hold the numbers that `$rd_by_subgroup()` describes, at the end
 #' of follow-up. `em_rd_statistic`, `em_rd_df`, `em_rd_pvalue` and `em_rd_status`
 #' are the Wald test of the risk differences, on the additive scale. They repeat
 #' on every row of a result. A level that fails the minimum-events rule has no
 #' risk, no risk difference, no risk ratio and no contrast, and its statuses say
 #' so. The test is then withheld. The persons, the events and the balance stay.
 #'
-#' @return A data.table with 48 columns. The first 15 are `ett_id`, `estimand`,
-#'   `weights`, `subgroup_var`, `subgroup_level`, `strata_stored`, `irr`,
-#'   `irr_lo`, `irr_hi`, `irr_pvalue`, `em_pvalue`, `ratio_of_irrs`, `ratio_lo`,
-#'   `ratio_hi` and `horizon_status`. Then come `measure`, `persons_int`,
-#'   `persons_cmp`, `events_int`, `events_cmp`, `risk_int`, `risk_cmp`, `rd`,
-#'   `rd_lo`, `rd_hi`, `interval_status`, `rr`, `rr_lo`, `rr_hi`, `rr_status`,
-#'   `rd_diff`, `rd_diff_lo`, `rd_diff_hi`, `rd_diff_status`, `rr_ratio`,
-#'   `rr_ratio_lo`, `rr_ratio_hi`, `rr_ratio_status`, `em_rd_statistic`,
-#'   `em_rd_df`, `em_rd_pvalue`, `em_rd_status`, `smd_max`, `smd_max_variable`,
+#' @return A data.table with `ett_id`, `estimand`, `weights`, `subgroup_var`,
+#'   `subgroup_level` and `horizon_status`.
+#'   The arm totals are `persons_int`, `persons_cmp`, `events_int` and `events_cmp`.
+#'   The estimates are `risk_int`, `risk_cmp`, `rd`, `rd_lo`, `rd_hi`,
+#'   `interval_status`, `rr`, `rr_lo`, `rr_hi` and `rr_status`.
+#'   The contrasts are `rd_diff`, `rd_diff_lo`, `rd_diff_hi`, `rd_diff_status`,
+#'   `rr_ratio`, `rr_ratio_lo`, `rr_ratio_hi` and `rr_ratio_status`.
+#'   The joint test gives `em_rd_statistic`, `em_rd_df`, `em_rd_pvalue` and `em_rd_status`.
+#'   The remaining fields are `smd_max`, `smd_max_variable`,
 #'   `person_trials_missing`, `n_boot`, `seed` and `conf_level`.
 TTEPlan$set("public", "get_subgroups", function() {
   return(.acc_subgroups(self))

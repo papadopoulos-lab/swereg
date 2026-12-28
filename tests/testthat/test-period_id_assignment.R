@@ -1,5 +1,5 @@
 # Pin .assign_period_ids(): every TTE pipeline output (CONSORT counts,
-# matching tuples, IRR denominators) buckets person-weeks into
+# matching tuples, rate denominators) buckets person-weeks into
 # sequential trials by `period_id`. Mis-assigning period_id silently
 # misclassifies eligibility windows.
 #

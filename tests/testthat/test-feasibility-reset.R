@@ -8,7 +8,6 @@
 skip_on_cran()
 skip_if_not_installed("openxlsx")
 skip_if_not_installed("qs2")
-skip_if_not_installed("survey")
 
 .fr_cache <- new.env()
 .fr_fixture <- function() {

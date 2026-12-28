@@ -31,20 +31,6 @@
   dt
 }
 
-# `stored = TRUE` runs the producer-side marker, so `irr_estimable` is stored.
-# `stored = FALSE` is a result cached before that column existed.
-.xp_irr <- function(irr, lo, hi, p, stored = TRUE, warn = FALSE) {
-  dt <- data.table::data.table(
-    IRR = irr,
-    IRR_lower = lo,
-    IRR_upper = hi,
-    IRR_pvalue = p,
-    warn = warn
-  )
-  data.table::setattr(dt, "swereg_type", "irr")
-  if (stored) swereg:::.s3_mark_irr_estimable(dt) else dt
-}
-
 .xp_curve <- function(rd, conf_level = 0.95, status = "ok") {
   cv <- data.table::data.table(
     tstop = c(26, 52),
@@ -124,36 +110,22 @@
   ))
 }
 
-.xp_subgroup <- function(levels, irr, lo, hi, p) {
-  dt <- data.table::data.table(
+.xp_rdsub <- function(levels, rd, p) {
+  x <- data.table::data.table(
     level = levels,
-    IRR = irr,
-    IRR_lower = lo,
-    IRR_upper = hi,
-    IRR_pvalue = p,
-    warn = rep(FALSE, length(levels))
+    rd = rd,
+    rd_lo = rd - 0.001,
+    rd_hi = rd + 0.001,
+    rr = 1 + rd,
+    rr_lo = 0.9 + rd,
+    rr_hi = 1.1 + rd,
+    em_pvalue = p,
+    em_status = "ok",
+    interval_status = "ok",
+    rr_status = "ok"
   )
-  data.table::setattr(dt, "em_pvalue", 0.99)
-  data.table::setattr(dt, "ratio_of_irrs", 9.99)
-  data.table::setattr(dt, "swereg_type", "irr_by_subgroup")
-  dt
-}
-
-.xp_emtest <- function(p, ratio, lo, hi, var) {
-  list(
-    p_value = p,
-    subgroup_var = var,
-    n_levels = 2L,
-    interaction_coefs = data.table::data.table(
-      term = "x",
-      estimate = log(ratio),
-      se = 0.1,
-      p = p
-    ),
-    ratio_of_irrs = ratio,
-    ratio_lower = lo,
-    ratio_upper = hi
-  )
+  data.table::setattr(x, "conf_level", 0.95)
+  return(x)
 }
 
 # --- the plan ---------------------------------------------------------------
@@ -162,20 +134,20 @@
 # export path branches on:
 #
 #   ETT00001 enr 01 fu 52  full result, six subgroup variables
-#   ETT00002 enr 01 fu 52  full result, one interaction-only subgroup
+#   ETT00002 enr 01 fu 52  full result, one subgroup
 #   ETT00003 enr 02 fu 52  full result
-#   ETT00004 enr 02 fu 52  rates stored, incidence rate ratio SKIPPED
+#   ETT00004 enr 02 fu 52  rates only
 #   ETT00005 enr 01 fu 156 full result, a SECOND follow-up horizon
 #   ETT00006 enr 02 fu 52  no entry in results_ett at all
-#   ETT00007 enr 01 fu 52  ratio of exactly 0, which is not estimable
-#   ETT00008 enr 01 fu 52  ratio of 150, above the display cap
+#   ETT00007 enr 01 fu 52  zero intervention events
+#   ETT00008 enr 01 fu 52  a high intervention rate
 #
 # In the `new` fixture, each ETT that stores `rd_pp_trunc` also stores
 # `rd_pp`, with a risk difference 0.001 further from zero. s3 stores both
 # since swereg#66. The `legacy` fixture stores no risk difference at all.
 #
 # `itt_untrunc = TRUE` adds the untruncated intention-to-treat slots of
-# swereg 27.3.16 to the `new` fixture, beside each `irr_itt`. Their values
+# swereg 27.3.16 to the `new` fixture. Their values
 # differ from the truncated ones. ETT00001 and ETT00003 also store
 # `rd_itt_untrunc`. It defaults to FALSE, so the other test files that build
 # this plan keep the result shape they were written against.
@@ -343,11 +315,11 @@
 
   # The untruncated intention-to-treat slots, under `itt_untrunc = TRUE` only.
   # `rd` adds `rd_itt_untrunc` and `rd_curve_itt_untrunc`.
-  mk_itt_u <- function(rates, irr, rd = NULL, ett_id = NULL) {
+  mk_itt_u <- function(rates, rd = NULL, ett_id = NULL) {
     if (!itt_u) {
       return(list())
     }
-    out <- list(rates_itt_untrunc = rates, irr_itt_untrunc = irr)
+    out <- list(rates_itt_untrunc = rates)
     if (!is.null(rd)) {
       out <- c(out, mk_rd("rd_itt_untrunc", rd, ett_id))
     }
@@ -361,47 +333,13 @@
       summary = list(n_events = 42L),
       rates_pp_trunc = rates1,
       rates_pp = rates1,
-      rates_itt = rates2,
-      irr_pp_trunc = .xp_irr(0.54, 0.40, 0.71, 1e-7, stored),
-      irr_pp = .xp_irr(0.58, 0.43, 0.78, 3e-6, stored),
-      irr_itt = .xp_irr(0.66, 0.50, 0.87, 0.003, stored),
-      subgroup_rd_age_band_pp = .xp_subgroup(
-        c("all", "younger", "older"),
-        c(0.54, 0.61, 0.48),
-        c(0.40, 0.42, 0.31),
-        c(0.71, 0.88, 0.74),
-        c(1e-7, 0.008, 0.001)
-      ),
-      emtest_rd_age_band_pp = .xp_emtest(0.42, 0.79, 0.55, 1.14, "rd_age_band"),
-      subgroup_rd_age_band_itt = .xp_subgroup(
-        c("all", "younger", "older"),
-        c(0.66, 0.70, 0.59),
-        c(0.50, 0.49, 0.39),
-        c(0.87, 1.00, 0.89),
-        c(0.003, 0.049, 0.012)
-      ),
-      emtest_rd_age_band_itt = .xp_emtest(
-        0.61,
-        0.88,
-        0.60,
-        1.29,
-        "rd_age_band"
-      ),
-      # Stratified only: no companion interaction test.
-      subgroup_rd_bmi_pp = .xp_subgroup(
-        c("all", "low", "high"),
-        c(0.54, 0.52, 0.57),
-        c(0.40, 0.33, 0.38),
-        c(0.71, 0.81, 0.85),
-        c(1e-7, 0.004, 0.006)
-      )
+      rates_itt = rates2
     ),
     mk_rd("rd_pp_trunc", -0.010, "ETT00001"),
     mk_rd("rd_pp", -0.011, "ETT00001"),
     mk_rd("rd_itt", -0.006, "ETT00001"),
     mk_itt_u(
       .xp_rates(4.6, 30500, 15.1, 8.8, 51500, 17.1),
-      .xp_irr(0.70, 0.52, 0.94, 0.018, stored),
       rd = -0.008,
       ett_id = "ETT00001"
     )
@@ -414,18 +352,12 @@
       summary = list(n_events = 18L),
       rates_pp_trunc = rates2,
       rates_pp = rates2,
-      rates_itt = rates2,
-      irr_pp_trunc = .xp_irr(1.35, 0.98, 1.86, 0.064, stored, warn = TRUE),
-      irr_pp = .xp_irr(1.31, 0.95, 1.81, 0.098, stored),
-      irr_itt = .xp_irr(1.22, 0.90, 1.65, 0.201, stored),
-      # Interaction only: no stratified table.
-      emtest_rd_parity_pp = .xp_emtest(0.07, 1.35, 0.97, 1.88, "rd_parity")
+      rates_itt = rates2
     ),
     mk_rd("rd_pp_trunc", 0.004, "ETT00002"),
     mk_rd("rd_pp", 0.005, "ETT00002"),
     mk_itt_u(
-      .xp_rates(4.0, 31500, 12.7, 9.3, 50500, 18.4),
-      .xp_irr(1.18, 0.86, 1.62, 0.305, stored)
+      .xp_rates(4.0, 31500, 12.7, 9.3, 50500, 18.4)
     )
   )
 
@@ -436,17 +368,13 @@
       summary = list(n_events = 31L),
       rates_pp_trunc = rates1,
       rates_pp = rates1,
-      rates_itt = rates1,
-      irr_pp_trunc = .xp_irr(0.81, 0.62, 1.06, 0.121, stored),
-      irr_pp = .xp_irr(0.83, 0.63, 1.09, 0.180, stored),
-      irr_itt = .xp_irr(0.90, 0.70, 1.16, 0.415, stored)
+      rates_itt = rates1
     ),
     mk_rd("rd_pp_trunc", -0.002, "ETT00003"),
     mk_rd("rd_pp", -0.003, "ETT00003"),
     mk_rd("rd_itt", -0.001, "ETT00003"),
     mk_itt_u(
       .xp_rates(10.9, 62000, 17.6, 20.1, 99500, 20.2),
-      .xp_irr(0.93, 0.72, 1.20, 0.571, stored),
       rd = -0.003,
       ett_id = "ETT00003"
     )
@@ -458,14 +386,8 @@
       description = "ETT00004",
       summary = list(n_events = 5L),
       rates_pp_trunc = rates2,
-      rates_pp = rates2,
-      irr_pp_trunc = list(skipped = TRUE, reason = "no events"),
-      irr_pp = list(skipped = TRUE, reason = "no events"),
-      irr_itt = list(skipped = TRUE, reason = "no events")
-    ),
-    if (itt_u) {
-      list(irr_itt_untrunc = list(skipped = TRUE, reason = "no events"))
-    }
+      rates_pp = rates2
+    )
   )
 
   r5 <- c(
@@ -475,20 +397,15 @@
       summary = list(n_events = 77L),
       rates_pp_trunc = rates1,
       rates_pp = rates1,
-      rates_itt = rates1,
-      irr_pp_trunc = .xp_irr(0.72, 0.55, 0.94, 0.016, stored),
-      irr_pp = .xp_irr(0.74, 0.56, 0.98, 0.035, stored),
-      irr_itt = .xp_irr(0.79, 0.61, 1.02, 0.071, stored)
+      rates_itt = rates1
     ),
     mk_rd("rd_pp_trunc", -0.015, "ETT00005"),
     mk_rd("rd_pp", -0.016, "ETT00005"),
     mk_itt_u(
-      .xp_rates(10.1, 63500, 15.9, 21.0, 98000, 21.4),
-      .xp_irr(0.76, 0.58, 0.99, 0.044, stored)
+      .xp_rates(10.1, 63500, 15.9, 21.0, 98000, 21.4)
     )
   )
 
-  # Ratio of exactly zero: finite, and not estimable.
   r7 <- c(
     list(
       enrollment_id = "01",
@@ -496,18 +413,13 @@
       summary = list(n_events = 2L),
       rates_pp_trunc = .xp_rates(0, 21000, 0, 6.0, 42000, 14.3),
       rates_pp = .xp_rates(0, 21000, 0, 6.0, 42000, 14.3),
-      rates_itt = .xp_rates(0, 21000, 0, 6.0, 42000, 14.3),
-      irr_pp_trunc = .xp_irr(0, 0, 0, NA_real_, stored),
-      irr_pp = .xp_irr(0, 0, 0, NA_real_, stored),
-      irr_itt = .xp_irr(0, 0, 0, NA_real_, stored)
+      rates_itt = .xp_rates(0, 21000, 0, 6.0, 42000, 14.3)
     ),
     mk_itt_u(
-      .xp_rates(0, 21500, 0, 6.2, 41500, 14.9),
-      .xp_irr(0, 0, 0, NA_real_, stored)
+      .xp_rates(0, 21500, 0, 6.2, 41500, 14.9)
     )
   )
 
-  # Ratio above the display cap.
   r8 <- c(
     list(
       enrollment_id = "01",
@@ -515,14 +427,10 @@
       summary = list(n_events = 9L),
       rates_pp_trunc = .xp_rates(9.0, 1000, 900, 0.5, 40000, 1.25),
       rates_pp = .xp_rates(9.0, 1000, 900, 0.5, 40000, 1.25),
-      rates_itt = .xp_rates(9.0, 1000, 900, 0.5, 40000, 1.25),
-      irr_pp_trunc = .xp_irr(150, 21.0, 1071.0, 1e-9, stored),
-      irr_pp = .xp_irr(150, 21.0, 1071.0, 1e-9, stored),
-      irr_itt = .xp_irr(140, 20.0, 980.0, 1e-9, stored)
+      rates_itt = .xp_rates(9.0, 1000, 900, 0.5, 40000, 1.25)
     ),
     mk_itt_u(
-      .xp_rates(9.4, 980, 959, 0.5, 40500, 1.23),
-      .xp_irr(160, 22.0, 1150.0, 1e-9, stored)
+      .xp_rates(9.4, 980, 959, 0.5, 40500, 1.23)
     )
   )
 
@@ -544,11 +452,12 @@
     }
     for (sv in plan$ett$subgroup_vars[[i]]) {
       for (est in c("pp", "itt")) {
-        tab <- plan$results_ett[[eid]][[paste0("subgroup_", sv, "_", est)]]
-        lv <- if (data.table::is.data.table(tab)) {
-          setdiff(tab$level, "all")
-        } else {
-          character(0)
+        lv <- character(0)
+        if (eid == "ETT00001" && sv == "rd_age_band") {
+          lv <- c("younger", "older")
+        }
+        if (eid == "ETT00001" && sv == "rd_bmi" && est == "pp") {
+          lv <- c("low", "high")
         }
         recs <- lapply(lv, function(l) {
           return(list(

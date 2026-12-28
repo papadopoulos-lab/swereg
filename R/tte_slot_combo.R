@@ -8,11 +8,11 @@
 #' into the other, so a caller that still speaks slot names reaches the right
 #' accessor rows.
 #'
-#' @param slot Character(1), a `rates_*`, `irr_*` or `rd_*` slot name.
+#' @param slot Character(1), a `rates_*` or `rd_*` slot name.
 #' @return A named character(2), `estimand` and `weights`.
 #' @noRd
 .tte_slot_combo <- function(slot) {
-  suffix <- sub("^(rates|irr|rd|rd_curve)_", "", slot)
+  suffix <- sub("^(rates|rd|rd_curve)_", "", slot)
   switch(
     suffix,
     pp_trunc = return(c(estimand = "pp", weights = "truncated")),

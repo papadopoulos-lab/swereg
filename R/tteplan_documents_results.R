@@ -177,7 +177,7 @@
 }
 
 
-#' The rate ratio, risk difference and number needed to treat of one analysis
+#' The risk difference, risk ratio and number needed to treat of one analysis
 #'
 #' A withheld estimate is `NE`. The workbook shows no risk difference without
 #' an interval, and the document shows none either.
@@ -187,30 +187,32 @@
 #' @return Character(3), the table cells.
 #' @noRd
 .results_cells <- function(row, withheld) {
-  irr <- .irr_text_cell(row, withheld)
   if (withheld) {
-    return(c(irr, rep("NE", 2L)))
+    return(rep("NE", 3L))
   }
   if (!isTRUE(row$rd_stored)) {
-    return(c(irr, rep("not computed", 2L)))
+    return(rep("not computed", 3L))
   }
   rd <- .sensitivity_rd_cells(row)
-  shown <- !is.na(rd[[1L]]) && !is.na(rd[[2L]])
   return(c(
-    irr,
-    if (shown) {
-      paste0(
-        if (rd[[1L]] > 0) "+",
-        # The interval is the text of the workbook, which has no comma.
-        gsub(",", "", .results_number(rd[[1L]], 2L), fixed = TRUE),
-        " (",
-        rd[[2L]],
-        ")"
-      )
-    } else {
-      "not reported"
-    },
+    .results_rd_cell(rd),
+    .ff_rr_ci(row$rr, row$rr_lo, row$rr_hi),
     if (is.na(rd[[3L]])) "not reported" else rd[[3L]]
+  ))
+}
+
+#' Format the point and interval of a risk difference together
+#' @noRd
+.results_rd_cell <- function(rd) {
+  if (is.na(rd[[1L]]) || is.na(rd[[2L]])) {
+    return("not reported")
+  }
+  return(paste0(
+    if (rd[[1L]] > 0) "+",
+    gsub(",", "", .results_number(rd[[1L]], 2L), fixed = TRUE),
+    " (",
+    rd[[2L]],
+    ")"
   ))
 }
 
@@ -248,12 +250,15 @@
     for (g in gap) {
       gaps[[g]] <- c(gaps[[g]], horizon)
     }
-    clause <- if (!"withheld" %in% gap) {
-      .results_clause(row, x$pct, name_arms = !named)
+    clause <- if (length(gap) == 0L) {
+      paste0(
+        .results_counts_text(.results_counts(row), name_arms = !named),
+        "."
+      )
     }
     if (!is.null(clause)) {
       found <- c(found, paste0("at ", horizon, ", ", clause))
-      named <- named || .results_has_counts(row)
+      named <- TRUE
     }
   }
   kinds <- intersect(names(.RESULTS_GAPS), names(gaps))
@@ -283,17 +288,19 @@
 # What a paragraph can say of a horizon without a result: the subject for one
 # horizon, the subject for several, and the end of the sentence for one and
 # for several. The order is that of the sentences.
-.RESULTS_GAPS <- c(
-  .IRR_TEXT_GAPS["all"],
-  list(
-    counts = c(
-      "the numbers of events",
-      "the numbers of events",
-      "were not computed",
-      "were not computed"
-    )
+.RESULTS_GAPS <- list(
+  counts = c(
+    "the numbers of events",
+    "the numbers of events",
+    "were not computed",
+    "were not computed"
   ),
-  .IRR_TEXT_GAPS[c("irr", "estimable", "withheld")]
+  withheld = c(
+    "the estimates",
+    "the estimates",
+    "were withheld under the minimum-events rule",
+    "were withheld under the minimum-events rule"
+  )
 )
 
 
@@ -305,14 +312,10 @@
 #'   missing.
 #' @noRd
 .results_gap <- function(row, withheld) {
-  irr <- .irr_text_gap(row, withheld)
-  if (identical(irr, "withheld")) {
-    return(irr)
+  if (withheld) {
+    return("withheld")
   }
-  if (.results_has_counts(row)) {
-    return(irr)
-  }
-  return(if (identical(irr, "irr")) "all" else c("counts", irr))
+  return(if (!.results_has_counts(row)) "counts")
 }
 
 
@@ -331,25 +334,6 @@
     .osf_and(horizons),
     " ",
     words[if (one) 3L else 4L],
-    "."
-  ))
-}
-
-
-#' The per-protocol result at one horizon, without the start of its sentence
-#'
-#' @param row A row of `$get_estimates()`, or `NULL`.
-#' @param pct Character(1), the confidence level.
-#' @param name_arms Logical(1), whether the counts name their arms.
-#' @return Character(1), one sentence, or `NULL` without counts and IRR.
-#' @noRd
-.results_clause <- function(row, pct, name_arms) {
-  if (!.results_has_counts(row)) {
-    return(.irr_text_alone(row, pct))
-  }
-  return(paste0(
-    .results_counts_text(.results_counts(row), name_arms),
-    .irr_text_bracket(row, pct),
     "."
   ))
 }
@@ -447,13 +431,13 @@
       "Outcome",
       "Horizon",
       "Analysis",
-      .irr_text_header(ci),
       paste0(
         "Risk difference per ",
         .doc_count(.DOC_DENOMINATOR),
         " persons",
         ci
       ),
+      paste0("Risk ratio", ci),
       paste0("NNT", ci)
     ),
     rows
@@ -576,24 +560,85 @@
 #' @param estimand A name of `.TTE_ESTIMANDS`.
 #' @param rule The decisions of `.acc_subgroup_decisions()`.
 #' @param stored `$get_subgroups()`.
-#' @return A list: `ett_id`, `variable`, `estimand`, `withheld`, what the rule
-#'   withheld for this subgroup alone, and `irr`, the lines of
-#'   `.irr_text_subgroup()`.
+#' @return The subgroup rows, the withheld levels and the status of the estimate.
 #' @noRd
 .results_subgroup <- function(x, e, variable, estimand, rule, stored) {
   name <- .results_subgroup_name(x$spec, variable)
+  .tte_hit <- which(
+    stored$ett_id == e$ett_id &
+      stored$subgroup_var == variable &
+      stored$estimand == estimand
+  )
+  sub <- stored[.tte_hit]
+  whole <- .results_withheld(x, e, estimand)
+  labels <- .results_level_labels(name, sub$subgroup_level)
+  if (!nrow(sub)) {
+    labels <- name
+  }
+  rows <- vapply(
+    seq_along(labels),
+    function(i) {
+      values <- if (
+        whole || sub$subgroup_level[i] %in% rule$levels[rule$withheld]
+      ) {
+        c("NE", "NE")
+      } else if (!nrow(sub)) {
+        c("not computed", "not computed")
+      } else {
+        .tte_row <- i
+        c(
+          .results_rd_cell(.rd_sheet_cells(sub[.tte_row])[3:4]),
+          .ff_rr_ci(sub$rr[i], sub$rr_lo[i], sub$rr_hi[i])
+        )
+      }
+      return(.doc_table_row(c(
+        .results_id_cells(x, e, estimand),
+        labels[i],
+        values
+      )))
+    },
+    character(1)
+  )
   return(list(
     ett_id = e$ett_id,
     variable = variable,
     estimand = estimand,
-    withheld = if (!.results_withheld(x, e, estimand)) {
+    withheld = if (!whole) {
       c(
         .results_level_labels(name, rule$levels[rule$withheld]),
-        if (rule$test_withheld) paste0(name, ", interaction test")
+        if (rule$test_withheld) paste0(name, ", joint test")
       )
     },
-    irr = .irr_text_subgroup(x, e, variable, estimand, stored)
+    rows = rows,
+    missing = !nrow(sub)
   ))
+}
+
+
+#' The subgroup table of each comparison
+#' @noRd
+.results_subgroup_tables <- function(x) {
+  ids <- vapply(x$subgroups, function(g) return(g$ett_id), character(1))
+  return(.results_by_comparison(x, function(etts) {
+    rows <- lapply(x$subgroups[ids %in% etts$ett_id], function(g) {
+      return(g$rows)
+    })
+    if (!length(rows)) {
+      return(NULL)
+    }
+    ci <- paste0(" (", x$pct, "% CI)")
+    return(.results_table(
+      c(
+        "Outcome",
+        "Horizon",
+        "Analysis",
+        "Subgroup",
+        paste0("Risk difference per ", .doc_count(.DOC_DENOMINATOR), ci),
+        paste0("Risk ratio", ci)
+      ),
+      unlist(rows)
+    ))
+  }))
 }
 
 
@@ -649,10 +694,9 @@
     row <- .results_row(x, e$ett_id, combo$estimand, combo$weights)
     gone <- c(
       "events and person-years" = !.results_has_counts(row),
-      .irr_text_missing(row),
       "risk difference" = !isTRUE(row$rd_stored)
     )
-    slots <- c(combo$rates, combo$irr, combo$rd)
+    slots <- c(combo$rates, combo$rd)
     label <- paste0(
       .TTE_ESTIMANDS[[combo$estimand]],
       " ",
@@ -663,16 +707,28 @@
     )
     out <- c(out, stats::setNames(skips[slots], label)[gone])
   }
-  return(c(out, .results_missing_subgroups(x, e, skips)))
+  for (g in x$subgroups) {
+    if (g$ett_id == e$ett_id && g$missing) {
+      slot <- .tte_rd_sg_slot(g$variable, g$estimand)
+      label <- paste(
+        .TTE_ESTIMANDS[[g$estimand]],
+        "risk differences by",
+        .results_subgroup_name(x$spec, g$variable)
+      )
+      out <- c(out, stats::setNames(skips[slot], label))
+    }
+  }
+  return(out)
 }
 
 
 #' What is missing, as one phrase
 #' @noRd
 .results_missing_names <- function(what) {
-  # The counts, the risk difference and the rate ratio of each combination.
-  each <- 2L + length(.irr_text_missing(NULL))
-  if (length(what) >= each * length(.ACC_ESTIMATE_SLOTS)) {
+  if (
+    length(what) == 2L * length(.ACC_ESTIMATE_SLOTS) &&
+      all(endsWith(what, " weights"))
+  ) {
     return("all per-protocol and intention-to-treat results")
   }
   return(.osf_and(what))

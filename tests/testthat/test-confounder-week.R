@@ -23,7 +23,6 @@
 # with the same calls.
 
 skip_if_not_installed("data.table")
-skip_if_not_installed("survey")
 
 CWK_ENV <- new.env(parent = emptyenv())
 CWK_ROW <- list(sentinel = "row_presence")
@@ -2686,7 +2685,7 @@ test_that("qs2_read() refuses an enrollment of schema 9", {
   qs2::qs_save(trial, path)
   expect_error(
     swereg::qs2_read(path),
-    "at schema version 9.*requires version 10"
+    "at schema version 9.*requires version 11"
   )
 })
 

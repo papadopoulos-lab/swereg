@@ -264,10 +264,7 @@
     NULL,
     "Effect estimates.",
     "Report estimated effects with confidence intervals.",
-    paste0(
-      "Relative effect: TTEEnrollment$irr(weight_col). ",
-      "Absolute effect: TTEEnrollment$risk_difference(weight_col), the risk difference and the number needed to treat."
-    )
+    "TTEEnrollment$risk_difference(weight_col) gives the risk difference, risk ratio and number needed to treat."
   )
 
   .target_item(
@@ -624,11 +621,6 @@
   }
   # The draw is one sample per trial, sized from that trial's intervention
   # count. It pairs nothing, so no matched set exists to condition on.
-  # `survey::svydesign(ids = ~person_id_var)` clusters the variance on
-  # person, and the trial `enrollment_period_id` enters the outcome model as
-  # a covariate through `.tte_time_term()`: a natural spline from 4 trials, a
-  # factor from 2, and no term for one trial. Both are what a non-matched
-  # stratified sample needs, and neither is a matched-set stratum.
   no_pairing_text <- paste0(
     "The draw took one sample per trial. ",
     "It attached no comparator individual to an intervention individual, ",
@@ -894,7 +886,7 @@
     "The second factor came from a model for protocol deviation, fitted on the intervals without an outcome event or a death that were not lost to follow-up. ",
     "Both were complementary log-log models with a person-time offset. ",
     ipcw_settings[["gam"]],
-    # The censoring and outcome time terms come from `.tte_time_term()`.
+    # The censoring time terms come from `.tte_time_term()`.
     # The thresholds below are its thresholds.
     "Each included the most recently updated confounder values and two time terms: the time since time zero, and the calendar period of follow-up. ",
     "A follow-up interval ended early when a confounder value differed from the week before, and a new one started in that week. ",
@@ -904,20 +896,15 @@
     "Otherwise, with 4 or more distinct values it was a natural cubic spline with 3 degrees of freedom. ",
     "With 2 or 3 it was a categorical term, and with one value it was omitted. ",
     "The numerator of each of these two factors came from a second model that included only the time since time zero. ",
-    "A numerator covariate must also be in the outcome model, which did not include the calendar period of follow-up. ",
     "The third factor came from a logistic model for a deviation at time zero, conditional on the confounders in the last week before time zero and the enrollment period. ",
     "It was fitted on every person-trial of the arm, or of both arms pooled, including those whose deviation at time zero left them no follow-up. ",
     "Its numerator was the proportion of those person-trials that deviated at time zero. ",
     "The deviation model was fitted only on intervals not lost to follow-up. ",
     "The product of the three modelled uncensoring probabilities was therefore the joint probability of remaining uncensored. ",
-    "The primary outcome model was a weighted Poisson regression (quasipoisson family) with a person-time offset. ",
-    "It adjusted for two time terms: the time since time zero, and the trial index, which numbers the enrollment period of each trial. ",
-    "Each of these terms was a natural cubic spline with 3 degrees of freedom when it had 4 or more distinct values. ",
-    "With 2 or 3 distinct values it was a categorical term, and with one value it was omitted. ",
-    "The model was fitted via survey-weighted generalized linear models with person-level clustered standard errors. ",
     "To reduce the influence of near-violations of the positivity assumption, the treatment weight was truncated at the 1st and 99th percentiles for the intention-to-treat analysis. ",
     "For the per-protocol analysis, the product of the untruncated treatment weight and the censoring weight was truncated at the same percentiles. ",
-    "The absolute effect was the risk difference, the risk in the intervention arm minus the risk in the comparator arm. ",
+    "The absolute effect was the risk in the intervention arm minus the risk in the comparator arm. ",
+    "The relative effect was the ratio of those risks. ",
     "The risk was the weighted cumulative incidence of the outcome, from the Aalen-Johansen estimator. ",
     "Death without the outcome was a competing event, and end of observation censored follow-up. ",
     "The risk difference was therefore a total effect, which includes an effect of the treatment through death. ",

@@ -19,8 +19,7 @@
   est <- est[.tte_est]
   sg <- plan$get_subgroups()
   .tte_sg <- which(
-    sg$measure == "rd" &
-      sg$estimand == combo[["estimand"]] &
+    sg$estimand == combo[["estimand"]] &
       sg$weights == combo[["weights"]]
   )
   sg <- sg[.tte_sg]

@@ -53,16 +53,10 @@ skip_if_not_installed("qs2")
 # records of `.ff_panel()` cut at `fu`.
 .cy_result <- function(fu, rule) {
   d <- .ff_panel()[tstop <= fu]
-  irr <- function() {
-    return(data.table::data.table(
-      IRR = 1.5,
-      IRR_lower = 1.1,
-      IRR_upper = 2,
-      IRR_pvalue = 0.01,
-      irr_estimable = TRUE
-    ))
+  rd <- function() {
+    return(data.table::data.table(rd = 0.015, rd_lo = 0.011, rd_hi = 0.02))
   }
-  res <- list(irr_pp_trunc = irr(), irr_pp = irr(), irr_itt = irr())
+  res <- list(rd_pp_trunc = rd(), rd_pp = rd(), rd_itt = rd())
   weights <- c(pp = "analysis_weight_pp_trunc", itt = "ipw_trunc")
   for (est in names(weights)) {
     res[[paste0("horizon_", est)]] <- swereg:::.tte_horizon_record(
@@ -96,11 +90,11 @@ skip_if_not_installed("qs2")
   return(list(ett = ett, before = before, after = after))
 }
 
-.cy_irr <- function(res) {
+.cy_rd <- function(res) {
   return(c(
-    pp_trunc = res$irr_pp_trunc$IRR,
-    pp = res$irr_pp$IRR,
-    itt = res$irr_itt$IRR
+    pp_trunc = res$rd_pp_trunc$rd,
+    pp = res$rd_pp$rd,
+    itt = res$rd_itt$rd
   ))
 }
 
@@ -116,8 +110,8 @@ test_that("(a) a 26-week estimate is reported when the 52-week ETT passes, altho
   expect_identical(pp$decided_by_weeks, 52)
   expect_identical(pp$reportable_weeks, 26)
   expect_identical(
-    .cy_irr(x$after$ETT00001),
-    c(pp_trunc = 1.5, pp = 1.5, itt = 1.5)
+    .cy_rd(x$after$ETT00001),
+    c(pp_trunc = 0.015, pp = 0.015, itt = 0.015)
   )
   # The ITT record follows its own per-protocol record.
   expect_false(x$after$ETT00001$horizon_itt$withheld)
@@ -128,7 +122,7 @@ test_that("(a) the grid order does not change the decision", {
   x <- .cy_apply(c(52, 26), k = 20)
   expect_identical(x$after$ETT00002$horizon_pp$decided_by_ett, "ETT00001")
   expect_false(x$after$ETT00002$horizon_pp$withheld)
-  expect_false(anyNA(.cy_irr(x$after$ETT00002)))
+  expect_false(anyNA(.cy_rd(x$after$ETT00002)))
 })
 
 # Rule 4: pass 1 judges the source before pass 2 copies it. With 26 weeks
@@ -175,7 +169,7 @@ test_that("(b) a 26-week estimate is withheld when the 52-week ETT fails, ITT to
   expect_true(pp$withheld)
   expect_identical(pp$decided_by_ett, "ETT00002")
   expect_identical(pp$status, x$after$ETT00002$horizon_pp$status)
-  expect_true(all(is.na(.cy_irr(x$after$ETT00001))))
+  expect_true(all(is.na(.cy_rd(x$after$ETT00001))))
   expect_true(x$after$ETT00001$horizon_itt$withheld)
 })
 
@@ -187,8 +181,8 @@ test_that("(k) an exempt enrollment's 26-week estimate is reported when the sour
   expect_identical(pp$status, "exempt from minimum-events rule")
   expect_identical(pp$decided_by_ett, "ETT00002")
   expect_identical(
-    .cy_irr(x$after$ETT00001),
-    c(pp_trunc = 1.5, pp = 1.5, itt = 1.5)
+    .cy_rd(x$after$ETT00001),
+    c(pp_trunc = 0.015, pp = 0.015, itt = 0.015)
   )
 })
 
@@ -255,7 +249,7 @@ test_that("(c) the 78-week record carries every decision field of the 104-week r
   for (f in c("rule", "weight_col", "follow_up", "windows")) {
     expect_identical(pp[[f]], own[[f]], info = f)
   }
-  expect_false(anyNA(.cy_irr(x$after$ETT00001)))
+  expect_false(anyNA(.cy_rd(x$after$ETT00001)))
   # The ITT record follows the per-protocol record.
   for (f in .CY_FIELDS) {
     expect_identical(x$after$ETT00001$horizon_itt[[f]], pp[[f]], info = f)
@@ -276,8 +270,8 @@ test_that("(d) a spec with 78 and 104 weeks gets no extra ETT, and 78 follows th
   expect_identical(x$after$ETT00001$horizon_pp$decided_by_ett, "ETT00002")
   expect_false(x$after$ETT00001$horizon_pp$withheld)
   expect_identical(
-    .cy_irr(x$after$ETT00001),
-    c(pp_trunc = 1.5, pp = 1.5, itt = 1.5)
+    .cy_rd(x$after$ETT00001),
+    c(pp_trunc = 0.015, pp = 0.015, itt = 0.015)
   )
 })
 
@@ -293,7 +287,7 @@ test_that("(e) with feasibility_follow_up_weeks 52, the feasibility ETT is the s
 
   x <- .cy_apply(c(26, 52), k = 20, horizon_only = c(FALSE, TRUE))
   expect_identical(x$after$ETT00001$horizon_pp$decided_by_ett, "ETT00002")
-  expect_false(anyNA(.cy_irr(x$after$ETT00001)))
+  expect_false(anyNA(.cy_rd(x$after$ETT00001)))
 })
 
 # ---- one real s3 run -------------------------------------------------------------
@@ -337,12 +331,11 @@ test_that("(e) with feasibility_follow_up_weeks 52, the feasibility ETT is the s
 .cy_skip <- function() {
   skip_on_cran()
   skip_if_not_installed("openxlsx")
-  skip_if_not_installed("survey")
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("patchwork")
 }
 
-test_that("(j) after one full $s3_analyze() with 26 before 52 in the grid, the 26-week IRR is reported", {
+test_that("(j) after one full $s3_analyze() with 26 before 52 in the grid, the 26-week RD is reported", {
   .cy_skip()
   plan <- .cy_fx_26()$plan
   expect_identical(plan$ett$follow_up, c(26L, 52L, 26L, 52L))
@@ -355,11 +348,11 @@ test_that("(j) after one full $s3_analyze() with 26 before 52 in the grid, the 2
     expect_false(src$horizon_pp$withheld, info = pair[2])
     expect_identical(part$horizon_pp$decided_by_ett, pair[2])
     expect_false(part$horizon_pp$withheld, info = pair[1])
-    expect_false(anyNA(part$irr_pp_trunc$IRR), info = pair[1])
-    expect_false(anyNA(part$irr_itt$IRR), info = pair[1])
+    expect_false(anyNA(part$rd_pp_trunc$rd), info = pair[1])
+    expect_false(anyNA(part$rd_itt$rd), info = pair[1])
   }
   est <- plan$get_estimates()
-  expect_false(anyNA(est$IRR[est$ett_id == "ETT00001"]))
+  expect_false(anyNA(est$rd[est$ett_id == "ETT00001"]))
 })
 
 test_that("(f) export passes on the fresh run, and stops with the source class on each stale record", {
@@ -431,7 +424,7 @@ test_that("(g) $s3_analyze() on the part-year ETTs alone reads the source of the
   expect_false(any(part$horizon_pp$windows$pass))
   expect_identical(part$horizon_pp$decided_by_ett, "ETT00002")
   expect_false(part$horizon_pp$withheld)
-  expect_false(anyNA(part$irr_pp_trunc$IRR))
+  expect_false(anyNA(part$rd_pp_trunc$rd))
   expect_true(swereg:::.tte_assert_horizon_rule_current(
     plan,
     "export_tables()"
@@ -477,8 +470,8 @@ test_that("(c) the 104-week ETT has no estimate in a reported output", {
   est <- plan$get_estimates()
   expect_gt(nrow(est), 0L)
   expect_identical(sort(unique(est$ett_id)), c("ETT00001", "ETT00002"))
-  expect_false(anyNA(est$IRR[est$ett_id == "ETT00001"]))
-  expect_false("irr_pp_trunc" %in% names(plan$results_ett$ETT00003))
+  expect_false(anyNA(est$rd[est$ett_id == "ETT00001"]))
+  expect_false("rd_pp_trunc" %in% names(plan$results_ett$ETT00003))
   pp <- plan$results_ett$ETT00001$horizon_pp
   expect_identical(pp$decided_by_ett, "ETT00003")
   expect_identical(pp$fail_hi, NA_real_)

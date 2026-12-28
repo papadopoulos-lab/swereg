@@ -631,12 +631,12 @@ test_that("the TTEDesign schema version is 3L", {
   expect_identical(swereg:::.TTE_DESIGN_SCHEMA_VERSION, 3L)
 })
 
-test_that("the TTEEnrollment schema version is 10L", {
-  expect_identical(swereg:::.TTE_ENROLLMENT_SCHEMA_VERSION, 10L)
+test_that("the TTEEnrollment schema version is 11L", {
+  expect_identical(swereg:::.TTE_ENROLLMENT_SCHEMA_VERSION, 11L)
 })
 
-test_that("the TTEPlan schema version is 7L", {
-  expect_identical(swereg:::.TTE_PLAN_SCHEMA_VERSION, 7L)
+test_that("the TTEPlan schema version is 8L", {
+  expect_identical(swereg:::.TTE_PLAN_SCHEMA_VERSION, 8L)
 })
 
 # ---------------------------------------------------------------------------

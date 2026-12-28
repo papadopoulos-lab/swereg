@@ -1,5 +1,5 @@
 # TTEEnrollment methods that produce an estimate from the weighted panel:
-# rates, incidence rate ratios, risk curves and risk differences. Every
+# rates, risk curves and risk differences. Every
 # method here is a one-call delegate. The bodies are plain functions in
 # R/tte_estimation.R.
 
@@ -10,131 +10,6 @@
 TTEEnrollment$set("public", "rates", function(weight_col) {
   return(.tte_est_rates(self, weight_col))
 })
-
-#' @description Fit weighted Poisson regression and extract incidence rate ratios.
-#'
-#' Uses `survey::svyglm()` with `quasipoisson` family and person-level
-#' clustering (`ids = ~person_id_var`) for robust standard errors. This
-#' accounts for within-person correlation across repeated trial entries
-#' (Hernan 2008, Danaei 2013).
-#'
-#' **IRR vs HR**: For rare events (typical in registry-based TTE studies),
-#' the incidence rate ratio from Poisson regression approximates the hazard
-#' ratio from Cox regression (Thompson 1977). The Poisson model has a term in
-#' the time since time zero, read at the interval start (`tstart`). That term
-#' models the baseline event rate over follow-up. It is analogous to Cox's
-#' nonparametric baseline hazard and to Danaei et al.'s "month of follow-up
-#' and its squared terms" in pooled logistic regression.
-#'
-#' **Computational choice**: `quasipoisson` accounts for overdispersion
-#' from survey weights, and `svyglm` scales to large registry datasets
-#' (unlike `survey::svycoxph()`). This is computationally equivalent to
-#' the pooled logistic approach used by Danaei et al. (2013).
-#'
-#' **Trial adjustment**: The model also has a term in the trial,
-#' `enrollment_period_id`, the calendar period at time zero (Caniglia 2023,
-#' Danaei 2013). Each time term counts the distinct values in the fitted
-#' rows. It is `splines::ns(x, df = 3)` from 4 values, `factor(x)` for 2 or 3
-#' values, and no term for 1 value.
-#'
-#' **Estimand (marginal)**: confounding is removed by the supplied `weights`,
-#' not by adjusting for confounders in this model, so the coefficient is a
-#' *marginal* (population-average) incidence rate ratio, standardized over
-#' the covariate distribution. This contrasts with covariate-adjusted
-#' outcome regressions (e.g. `TrialEmulation`'s pooled logistic), which
-#' target a *conditional* effect. The two coincide for the (collapsible)
-#' rate ratio but differ for the (non-collapsible) odds ratio. See
-#' `vignette("tte-methodology")`, section 3.7, "Marginal versus conditional
-#' estimands".
-#'
-#' @param weight_col Character, required. Column name for weights.
-#' @param conf_level Numeric in (0, 1), the level of the Wald interval of the
-#'   IRR. Default 0.95.
-#' @return A data.table with IRR estimates and confidence intervals.
-TTEEnrollment$set("public", "irr", function(weight_col, conf_level = 0.95) {
-  return(.tte_est_irr(self, weight_col, conf_level))
-})
-
-#' @description Test for heterogeneity of treatment effects across trials.
-#'
-#' Fits a model with a treatment x trial interaction and returns the Wald test
-#' p-value. The trial is `enrollment_period_id`, the calendar period at time
-#' zero. This tests whether the treatment effect varies across the trials
-#' (Hernan 2008, Danaei 2013). The interaction is with
-#' `splines::ns(enrollment_period_id, df = min(3, n - 1))`, where `n` is the
-#' number of trials. The model also has a term in the time since time zero
-#' (`tstart`).
-#'
-#' @param weight_col Character, required. Column name for weights.
-#' @return A list with `p_value` (Wald test), `n_trials` (unique trials),
-#'   and `interaction_coefs` (data.table of interaction coefficients).
-TTEEnrollment$set("public", "heterogeneity_test", function(weight_col) {
-  return(.tte_est_heterogeneity_test(self, weight_col))
-})
-
-#' @description Test whether the treatment effect is modified by a
-#' categorical baseline subgroup variable.
-#'
-#' Fits one combined model with a `treatment x factor(subgroup_var)`
-#' interaction and runs a Wald test on the interaction terms. This is the
-#' correct test for "do the stratum-specific IRRs differ" -- NOT comparing
-#' the per-stratum confidence intervals. For a binary subgroup the single
-#' interaction coefficient satisfies `exp(coef) = IRR(other) / IRR(ref)`,
-#' where `ref` is the first factor level.
-#'
-#' The subgroup variable should be a confounder (in the PS / IPCW models)
-#' so the marginal weights remain valid within each stratum.
-#'
-#' The model has the same time terms as `$irr()`: the time since time zero
-#' (`tstart`) and the trial (`enrollment_period_id`).
-#'
-#' @param weight_col Character, required. Column name for weights.
-#' @param subgroup_var Character, required. A categorical baseline column.
-#' @param conf_level Numeric in (0, 1), the level of the Wald interval of
-#'   `ratio_of_irrs`. Default 0.95.
-#' @return A list with `p_value` (Wald test), `subgroup_var`, `n_levels`,
-#'   `interaction_coefs` (data.table), and, for a binary subgroup,
-#'   `ratio_of_irrs = exp(beta)` with `ratio_lower` / `ratio_upper`
-#'   (NA for multi-level subgroups).
-TTEEnrollment$set(
-  "public",
-  "effect_modification_test",
-  function(weight_col, subgroup_var, conf_level = 0.95) {
-    return(.tte_est_effect_modification_test(
-      self,
-      weight_col,
-      subgroup_var,
-      conf_level
-    ))
-  }
-)
-
-#' @description Stratified IRRs within each level of a baseline subgroup.
-#'
-#' Returns one table with an `"all"` row (= `irr()`) plus one row per
-#' subgroup level, each fit on that stratum's rows via the shared
-#' estimation core. The effect-modification test p-value (and, for a binary
-#' subgroup, the ratio of stratum IRRs) is attached as an attribute.
-#' Strata with no events or only one treatment arm degrade to NA with a
-#' warning; NA-subgroup rows are dropped (count attached as an attribute).
-#' Each fit has the same time terms as `$irr()`.
-#'
-#' @param weight_col Character, required. Column name for weights.
-#' @param subgroup_var Character, required. A categorical baseline column.
-#' @param conf_level Numeric in (0, 1), the level of the Wald interval of
-#'   each IRR. Default 0.95.
-#' @return A data.table with columns `level, IRR, IRR_lower, IRR_upper,
-#'   IRR_pvalue, warn, events_intervention, events_comparator,
-#'   model_formula`, with attributes `em_pvalue`, `ratio_of_irrs`, and
-#'   `n_na_subgroup`. `model_formula` is the formula of the fit of that row,
-#'   as one string. It is `NA` when no fit produced the row.
-TTEEnrollment$set(
-  "public",
-  "irr_by_subgroup",
-  function(weight_col, subgroup_var, conf_level = 0.95) {
-    return(.tte_est_irr_by_subgroup(self, weight_col, subgroup_var, conf_level))
-  }
-)
 
 #' @description Weighted risk of the outcome over follow-up, with death as a
 #' competing event.
@@ -149,8 +24,8 @@ TTEEnrollment$set(
 #'
 #' The weight MAY vary over time. Pass a baseline IPW column for the
 #' intention-to-treat curve, or a per-protocol weight, such as
-#' `"analysis_weight_pp_trunc"`, for the per-protocol curve. `$rates()` and
-#' `$irr()` apply the weight to the same rows.
+#' `"analysis_weight_pp_trunc"`, for the per-protocol curve. `$rates()` applies
+#' the weight to the same rows.
 #'
 #' `risk` is the share of people who had the outcome by `t`. `risk_death` is the
 #' share who died without it. `surv` is `1 - risk`. It counts people who died

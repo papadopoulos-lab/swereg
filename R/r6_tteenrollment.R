@@ -3,7 +3,7 @@
 # =============================================================================
 
 .TTE_DESIGN_SCHEMA_VERSION <- 3L
-.TTE_ENROLLMENT_SCHEMA_VERSION <- 10L
+.TTE_ENROLLMENT_SCHEMA_VERSION <- 11L
 
 # =============================================================================
 # TTEEnrollment: Enrollment data with design and state (R6 class)
@@ -23,8 +23,7 @@
 #       private s6_ipcw_pp when the estimand is "pp"
 #   5.  extract / summary / table1 / weight_summary / check_version: data
 #       access and diagnostics
-#   6.  rates / irr / irr_by_subgroup / heterogeneity_test /
-#       effect_modification_test / survival_curve / risk_difference /
+#   6.  rates / survival_curve / risk_difference /
 #       rd_by_subgroup: estimates
 #
 # The standalone helpers moved to tteenrollment_combine.R. This file holds the
@@ -161,7 +160,6 @@
 #'   \item{`$weight_summary()`}{Print weight distribution diagnostics}
 #'   \item{`$table1(ipw_col)`}{Generate baseline characteristics table}
 #'   \item{`$rates(weight_col)`}{Calculate events, person-years, and rates}
-#'   \item{`$irr(weight_col)`}{Fit Poisson models and extract IRR}
 #'   \item{`$survival_curve(weight_col, save_path, title)`}{Weighted risk of the outcome over follow-up, with death as a competing event (ITT via baseline IPW, or PP via a time-varying `analysis_weight_pp_trunc`)}
 #'   \item{`$risk_difference(weight_col, n_boot, seed, conf_level)`}{Risks, signed risk difference and risk ratio at each distinct stop time, with percentile bootstrap intervals resampled at the person level}
 #' }
@@ -211,7 +209,7 @@ TTEEnrollment <- R6::R6Class(
     #' @field weight_cols Character vector of weight column names.
     weight_cols = character(),
     #' @field estimand Character or NULL. Set to "pp" or "itt" once an analysis
-    #'   dataset is prepared; governs which weights are valid in `$irr()`.
+    #'   dataset is prepared.
     #'   NULL (legacy / unprepared) is treated as per-protocol.
     estimand = NULL,
     #' @field landmark_attrition A data.table or NULL. It reports why the

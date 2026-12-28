@@ -17,8 +17,6 @@
 #' @param table1_enrollment Character(1) or NULL, the Table 1 enrollment.
 #' @param protocol_ett_id Character(1) or NULL, the protocol sheet ETT.
 #' @param output_dir Character(1) or NULL, the cached `.qs2` directory.
-#' @param power Numeric(1), the power of the minimum detectable effect on the
-#'   `PP results` and `ITT results` sheets.
 #' @return The written path, invisibly.
 #' @noRd
 .plan_export_tables <- function(
@@ -26,11 +24,8 @@
   path = NULL,
   table1_enrollment = NULL,
   protocol_ett_id = NULL,
-  output_dir = NULL,
-  power = 0.8
+  output_dir = NULL
 ) {
-  # Checked first. A plan without stored rates never calls `.tte_mde()`.
-  .tte_mde_check_level(power, "power")
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
     stop(
       "Package 'openxlsx' is required. Install with: install.packages('openxlsx')",
@@ -202,15 +197,13 @@
     "PP results",
     plan,
     rates_slot = "rates_pp_trunc",
-    irr_slot = .IRR_SLOTS$pp[["truncated"]],
     rd_slot = "rd_pp_trunc",
-    title = "Per-protocol results (truncated weights) - all ETTs",
-    power = power
+    title = "Per-protocol results (truncated weights) - all ETTs"
   )
   toc_names <- c(toc_names, "PP results")
   toc_desc <- c(
     toc_desc,
-    "All ETTs - per-protocol rates and IRRs (truncated weights)"
+    "All ETTs - per-protocol rates, risk differences and risk ratios (truncated weights)"
   )
 
   # --- ITT results sheet (intention-to-treat, all ETTs) ---
@@ -219,15 +212,13 @@
     "ITT results",
     plan,
     rates_slot = "rates_itt",
-    irr_slot = .IRR_SLOTS$itt[["truncated"]],
     rd_slot = "rd_itt",
-    title = "Intention-to-treat results - all ETTs",
-    power = power
+    title = "Intention-to-treat results - all ETTs"
   )
   toc_names <- c(toc_names, "ITT results")
   toc_desc <- c(
     toc_desc,
-    "All ETTs - intention-to-treat rates and IRRs"
+    "All ETTs - intention-to-treat rates, risk differences and risk ratios"
   )
 
   # --- Weight-truncation robustness (supplementary, all ETTs) ---
@@ -239,9 +230,7 @@
     "Weight truncation (PP)",
     plan,
     trunc_rates_slot = "rates_pp_trunc",
-    trunc_irr_slot = .IRR_SLOTS$pp[["truncated"]],
     untrunc_rates_slot = "rates_pp",
-    untrunc_irr_slot = .IRR_SLOTS$pp[["untruncated"]],
     trunc_rd_slot = "rd_pp_trunc",
     untrunc_rd_slot = "rd_pp",
     title = paste0(
@@ -252,7 +241,7 @@
   toc_names <- c(toc_names, "Weight truncation (PP)")
   toc_desc <- c(
     toc_desc,
-    "Supplementary - PP IRRs, RDs and NNTs, truncated vs untruncated weights"
+    "Supplementary - PP rates, RDs and NNTs, truncated vs untruncated weights"
   )
 
   # Intention-to-treat truncated vs untruncated treatment weight, side by
@@ -263,9 +252,7 @@
     "Weight truncation (ITT)",
     plan,
     trunc_rates_slot = "rates_itt",
-    trunc_irr_slot = .IRR_SLOTS$itt[["truncated"]],
     untrunc_rates_slot = "rates_itt_untrunc",
-    untrunc_irr_slot = .IRR_SLOTS$itt[["untruncated"]],
     trunc_rd_slot = "rd_itt",
     untrunc_rd_slot = "rd_itt_untrunc",
     title = paste0(
@@ -276,7 +263,7 @@
   toc_names <- c(toc_names, "Weight truncation (ITT)")
   toc_desc <- c(
     toc_desc,
-    "Supplementary - ITT IRRs, RDs and NNTs, truncated vs untruncated weights"
+    "Supplementary - ITT rates, RDs and NNTs, truncated vs untruncated weights"
   )
 
   # --- Effect modification sheet (only if any subgroups are configured) ---

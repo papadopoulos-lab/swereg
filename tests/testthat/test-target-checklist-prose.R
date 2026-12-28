@@ -233,10 +233,9 @@ test_that("checklist item 6h points at item 6f and cites the estimator", {
   )
   expect_match(
     it6h,
-    "the trial index, which numbers the enrollment period of each trial",
+    "conditional on the confounders in the last week before time zero and the enrollment period",
     fixed = TRUE
   )
-  # The treatment model holds the enrollment period, as the outcome model does.
   expect_match(
     it6h,
     "conditional on measured baseline covariates and the enrollment period, fitted on baseline rows only.",
@@ -340,11 +339,11 @@ test_that("checklist items 6d and 6h describe the three censoring models", {
 
 test_that("checklist items 6h and 13 name the absolute scale", {
   # s3 computes a risk difference and a number needed to treat for every ETT.
-  # A checklist that names only the IRR leaves both out of a methods section.
   lines <- .tcp_lines()
   it <- .tcp_item(lines, "6h", "7a-h")
   expect_false(is.na(it))
-  expect_match(it, "The absolute effect was the risk difference", fixed = TRUE)
+  expect_match(it, "The absolute effect was the risk in the intervention arm minus the risk in the comparator arm", fixed = TRUE)
+  expect_match(it, "The relative effect was the ratio of those risks", fixed = TRUE)
   expect_match(
     it,
     "Death without the outcome was a competing event",
@@ -449,13 +448,10 @@ test_that("the estimand set drives the s3 item list", {
   # The full set first. Both estimands MUST appear, so the reduced-set
   # assertions below cannot pass by observing an empty list.
   #
-  # 112 items for the `.xp_plan()` fixture: 8 ETTs take 1 summary call, 2
-  # per-protocol ratio calls, 4 intention-to-treat ratio and rate calls and 4
-  # absolute scale calls, which is 88. Each estimand takes two of the
-  # absolute scale calls, one on each weight. Four subgroup variables across
-  # two ETTs take 3 calls for each of the 2 estimands, which is 24.
+  # Each ETT has one summary, two rates and four risk differences.
+  # Each of four subgroup variables has one call per estimand.
   full <- .tcp_s3_items()
-  expect_identical(length(full), 112L)
+  expect_identical(length(full), 8L * 7L + 4L * 2L)
   w_full <- vapply(full, function(x) x$weight_col, character(1))
   expect_true(all(c("ipw_trunc", "ipw") %in% w_full))
   # The id pattern below finds both weights in the full set, so its absence
@@ -471,13 +467,12 @@ test_that("the estimand set drives the s3 item list", {
   # columns, and the item ids that name them. A hard-coded s3 builder keeps
   # them.
   #
-  # 52 items: 8 ETTs take 1 + 2 + 2, which is 40, and the four subgroup
-  # variables take 3 calls for the one remaining estimand, which is 12.
+  # Each ETT has one summary and two risk differences. Four subgroup calls remain.
   reduced <- .tcp_s3_items(c(pp = "per-protocol"))
   w <- vapply(reduced, function(x) x$weight_col, character(1))
   expect_false(any(w %in% c("ipw_trunc", "ipw")))
   expect_false(any(grepl(itt_id, names(reduced))))
-  expect_identical(length(reduced), 52L)
+  expect_identical(length(reduced), 8L * 3L + 4L)
 })
 
 

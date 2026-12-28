@@ -225,10 +225,10 @@ doc_plan <- function(change = identity, env = parent.frame()) {
 }
 
 # `plan` after a full run: the decisions of its feasibility result stand in
-# stored s3 results, beside an event count and a rate ratio that no methods
+# stored s3 results, beside an event count and a risk ratio that no methods
 # text prints, and `plan$feasibility` is NULL.
 DOC_EVENTS <- 98765.5
-DOC_IRR <- 0.4321
+DOC_RR <- 0.4321
 doc_results_plan <- function(plan) {
   f <- plan$feasibility
   plan$results_ett <- lapply(f$records, function(r) {
@@ -236,7 +236,7 @@ doc_results_plan <- function(plan) {
       horizon_pp = r$pp,
       horizon_itt = r$itt,
       rates_pp_trunc = data.table::data.table(events_weighted = DOC_EVENTS),
-      irr_pp_trunc = data.table::data.table(IRR = DOC_IRR),
+      rd_pp_trunc = data.table::data.table(rr = DOC_RR),
       swereg_version_s3 = f$swereg_version,
       computed_at = as.POSIXct("2026-04-07 12:00:00")
     ))
@@ -245,13 +245,13 @@ doc_results_plan <- function(plan) {
   return(plan)
 }
 
-# The stored slots of one estimate: the rates, the rate ratio and the risk
+# The stored slots hold the rates and risk contrasts. The risk
 # difference. `k` numbers the ETT and `j` the combination of estimand and
 # weight, so every number of the plan is different. The events end in .25,
 # which Excel rounds up and `sprintf()` rounds down. The interval of the risk
 # difference excludes zero when `k` is even.
-DOC_WITHHELD_IRR <- 7.77
-doc_estimate <- function(k, j, ett_id, irr = (50 + 4 * k + j) / 100) {
+DOC_WITHHELD_RR <- 7.77
+doc_estimate <- function(k, j, ett_id, rr = (50 + 4 * k + j) / 100) {
   events <- c(10 * k + j + 0.25, 100 * k + j + 0.25)
   py <- c(1000 * k + 100 * j + 0.4, 40000 * k + 100 * j + 0.4)
   rates <- .xp_rates(
@@ -266,6 +266,10 @@ doc_estimate <- function(k, j, ett_id, irr = (50 + 4 * k + j) / 100) {
   nnt <- swereg:::.tte_nntb(rd, rd - 5e-5, if (k %% 2 == 0) rd + 5e-5 else 1e-3)
   row <- data.table::data.table(
     ett_id = ett_id,
+    rr = rr,
+    rr_lo = rr - 0.2,
+    rr_hi = rr + 0.3,
+    rr_status = "ok",
     rd = rd,
     rd_lo = rd - 5e-5,
     rd_hi = if (k %% 2 == 0) rd + 5e-5 else 1e-3,
@@ -280,7 +284,6 @@ doc_estimate <- function(k, j, ett_id, irr = (50 + 4 * k + j) / 100) {
   )
   return(list(
     rates = rates,
-    irr = .xp_irr(irr, irr - 0.2, irr + 0.3, 0.04),
     rd = row
   ))
 }
@@ -296,7 +299,7 @@ doc_ett_id <- function(plan, eid, outcome, weeks) {
 # `doc_plan()` after a full run that stored every estimate of every ETT. The
 # reported ETTs have these special cases:
 #   Comparison 1, Outcome B, 1 year: every slot failed.
-#   Comparison 1, Outcome B, 3 years: the per-protocol ratio failed.
+#   Comparison 1, Outcome B, 3 years: the per-protocol risk difference failed.
 #   Comparison 2, Outcome B, 3 years: withheld. s3 sets a withheld estimate to
 #     NA. Here the numbers stay, so a text that prints them is caught.
 #   Comparison 3, Outcome B, 1 year: no event in the intervention arm.
@@ -322,43 +325,39 @@ doc_full_plan <- function(change = identity, env = parent.frame()) {
   }
   for (j in seq_along(slots)) {
     s <- slots[[j]]
-    for (what in c("rates", "irr", "rd")) {
+    for (what in c("rates", "rd")) {
       plan$results_ett[[id("01", "Outcome B", 52L)]][[s[[what]]]] <- fail(
         "the analysis file <x> is empty"
       )
     }
-    out <- doc_estimate(90L, j, "x", irr = DOC_WITHHELD_IRR)
+    out <- doc_estimate(90L, j, "x", rr = DOC_WITHHELD_RR)
     for (what in names(out)) {
       plan$results_ett[[id("02", "Outcome B", 156L)]][[s[[what]]]] <- out[[
         what
       ]]
     }
   }
-  plan$results_ett[[id("01", "Outcome B", 156L)]]$irr_pp_trunc <- fail(
+  plan$results_ett[[id("01", "Outcome B", 156L)]]$rd_pp_trunc <- fail(
     "the model did not converge."
   )
   none <- plan$results_ett[[id("03", "Outcome B", 52L)]]
   none$rates_pp_trunc <- .xp_rates(0, 2000, 0, 12, 4000, 300)
-  none$irr_pp_trunc <- .xp_irr(0, 0, 0, NA_real_)
   none$rd_pp_trunc <- data.table::copy(none$rd_pp_trunc)
   data.table::set(
     none$rd_pp_trunc,
-    j = c("rd_lo", "rd_hi", "nnt_lo", "nnt_hi"),
+    j = c("rd_lo", "rd_hi", "nnt_lo", "nnt_hi", "rr", "rr_lo", "rr_hi"),
     value = NA_real_
   )
   plan$results_ett[[id("03", "Outcome B", 52L)]] <- none
-  plan$results_ett[[id("03", "Outcome B", 156L)]]$irr_pp_trunc <- .xp_irr(
-    0.88,
-    NA_real_,
-    NA_real_,
-    NA_real_
-  )
+  row <- plan$results_ett[[id("03", "Outcome B", 156L)]]$rd_pp_trunc
+  data.table::set(row, j = "rr", value = 0.88)
+  data.table::set(row, j = c("rr_lo", "rr_hi"), value = NA_real_)
   return(plan)
 }
 
 # `doc_full_plan()` with the subgroup "Sex" of two levels. In comparison 1,
 # Outcome A, 1 year, the rule withholds the level "men" of the per-protocol
-# estimate, and the intention-to-treat interaction test failed.
+# estimate, and the intention-to-treat subgroup result failed.
 doc_subgroup_plan <- function(env = parent.frame()) {
   plan <- doc_full_plan(
     function(s) {
@@ -373,16 +372,13 @@ doc_subgroup_plan <- function(env = parent.frame()) {
   ids <- as.character(swereg:::.plan_ett_reported(plan)$ett_id)
   for (id in ids) {
     for (est in c("pp", "itt")) {
-      add <- if (est == "pp") 0 else 0.1
+      add <- if (est == "pp") 0 else 0.01
       new <- list(
-        .xp_subgroup(
-          c("all", "men", "women"),
-          c(9.91, 0.61, 1.48) + add,
-          c(9.81, 0.42, 1.31) + add,
-          c(9.99, 0.88, 1.74) + add,
-          c(0.5, 0.008, 0.001)
+        .xp_rdsub(
+          c("men", "women"),
+          c(-0.02, 0.03) + add,
+          if (est == "pp") 0.0004 else 0.42
         ),
-        .xp_emtest(if (est == "pp") 0.0004 else 0.42, 2.43, 1.9, 3.1, "rd_sex"),
         lapply(c(men = "men", women = "women"), function(lv) {
           return(list(
             withheld = FALSE,
@@ -391,7 +387,7 @@ doc_subgroup_plan <- function(env = parent.frame()) {
           ))
         })
       )
-      slots <- paste0(c("subgroup", "emtest", "sgrule"), "_rd_sex_", est)
+      slots <- paste0(c("rdsub", "sgrule"), "_rd_sex_", est)
       plan$results_ett[[id]][slots] <- new
     }
   }
@@ -401,7 +397,7 @@ doc_subgroup_plan <- function(env = parent.frame()) {
     exempt = FALSE,
     status = paste0(swereg:::.HORIZON_STATUS_PREFIX, ": year 1")
   )
-  plan$results_ett[[id]]$emtest_rd_sex_itt <- list(
+  plan$results_ett[[id]]$rdsub_rd_sex_itt <- list(
     skipped = TRUE,
     reason = "singular fit"
   )

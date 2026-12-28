@@ -58,10 +58,8 @@ tteenrollment_fill_aggregates(TTEEnrollment$new(d, design))
 \code{\link[=tteenrollment_fill_followup_confounders]{tteenrollment_fill_followup_confounders()}} for the fill itself.
 
 Other tte_methods:
-\code{\link[=tteenrollment_combined_combine]{tteenrollment_combined_combine()}},
 \code{\link[=tteenrollment_fill_followup_confounders]{tteenrollment_fill_followup_confounders()}},
 \code{\link[=tteenrollment_fill_summary]{tteenrollment_fill_summary()}},
-\code{\link[=tteenrollment_irr_combine]{tteenrollment_irr_combine()}},
 \code{\link[=tteenrollment_rates_combine]{tteenrollment_rates_combine()}},
 \code{\link[=tteenrollment_rbind]{tteenrollment_rbind()}}
 }

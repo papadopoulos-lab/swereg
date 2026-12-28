@@ -379,8 +379,7 @@
 #' @noRd
 .S3_RD_CONF_LEVEL_DEFAULT <- 0.95
 
-#' Read the study's confidence level for the risk-difference and ratio intervals.
-#' Read the study's confidence level for the risk-difference interval.
+#' Read the confidence level for the risk difference and risk ratio.
 #'
 #' The level is a STUDY property, read from
 #' `spec$study$implementation$conf_level`. A study that wants 90 percent
@@ -481,27 +480,23 @@
 
 #' Worker function for Loop 3b: runs ONE analysis on ONE ETT file.
 #'
-#' Loads an analysis file and calls a single method (rates or irr).
+#' Loads one analysis file and runs one analysis.
 #' Dispatched via the generic batch runner (.batch_run()); each heavy call
 #' gets its own subprocess so the OS reclaims all memory.
 #'
 #' @param analysis_path Path to the analysis .qs2 file.
-#' @param method Character: "summary_and_rates", "rates", "irr",
-#'   "risk_difference", "horizon", "irr_by_subgroup", "rd_by_subgroup", or
-#'   "effect_modification_test".
+#' @param method One of "summary_and_rates", "rates", "risk_difference",
+#'   "horizon" or "rd_by_subgroup".
 #' @param weight_col Character, weight column name ("" for unweighted).
 #' @param ett_id Character, ETT identifier (for logging).
 #' @param n_threads Integer, number of data.table threads.
-#' @param subgroup_var Optional column name for the stratified methods
-#'   (`irr_by_subgroup`, `rd_by_subgroup`, `effect_modification_test`); `NULL`
-#'   otherwise. The
+#' @param subgroup_var Optional column name for `rd_by_subgroup`. The
 #'   `horizon` method reads it as a character vector: every subgroup variable
 #'   of the ETT, or `NULL`.
 #' @param conf_level Numeric, the interval level the study specification
 #'   names. `.s3_conf_level()` resolves it in the parent, and every item
 #'   carries it because batchit demands every formal on every item. The
-#'   `irr`, `risk_difference`, `irr_by_subgroup`, `rd_by_subgroup` and
-#'   `effect_modification_test` methods read it.
+#'   `risk_difference` and `rd_by_subgroup` methods read it.
 #' @param horizon_rule The minimum-events rule of the spec, a list holding
 #'   `min_expected_events` and `exempt`, or `NULL`. `exempt` is the
 #'   exemption of the ETT's enrollment, from `.tte_s3_resolve_ett()`. The
@@ -623,20 +618,7 @@
     sub("^analysis_weight_", "", weight_col)
   }
 
-  # Always return a named list so the caller can merge with:
-  #   for (k in names(res)) self$results_ett[[eid]][[k]] <- res[[k]]
-  if (method %in% .IRR_S3_METHODS) {
-    return(.irr_s3_dispatch(
-      enrollment,
-      method,
-      weight_col,
-      ett_id,
-      subgroup_var,
-      conf_level,
-      estimand,
-      slot_suffix
-    ))
-  } else if (method == "summary_and_rates") {
+  if (method == "summary_and_rates") {
     return(list(
       summary = enrollment$summary(),
       rates_pp_trunc = .s3_safe_call(

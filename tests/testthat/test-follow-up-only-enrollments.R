@@ -233,6 +233,23 @@ test_that("(c) a spec without the key gives the grid, print and OSF text of 27.3
     want$osf,
     fixed = TRUE
   )
+  # Only the descriptions of the old outcome model and its offset changed.
+  osf_want[] <- sub(
+    "The outcome model is a weighted [^\n]*It is reported with a percentile interval from ",
+    paste(
+      "The effects are the risk difference and risk ratio at the end of each horizon.",
+      "The weighted Aalen-Johansen estimator treats death without the outcome as a competing event.",
+      "The risk difference is therefore a total effect, which includes an effect through death.",
+      "Percentile intervals use "
+    ),
+    osf_want
+  )
+  osf_want[] <- sub(
+    "The outcome model and the models for loss",
+    "The models for loss",
+    osf_want,
+    fixed = TRUE
+  )
   expect_identical(.oe_osf(built$path), osf_want)
 
   # A key that lists every enrollment keeps the whole ETT table and print().

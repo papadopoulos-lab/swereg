@@ -28,7 +28,6 @@
   skip_on_cran()
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
 }
 
 # `.FZ_STRIPPED` lives in helper-feasibility_follow_up.R.
@@ -337,9 +336,9 @@ test_that("$s3_analyze() reads no plan$feasibility", {
     swereg:::.s3_run_enrollment_loop,
     swereg:::.s3_run_ett_loop,
     swereg:::.s3_store_ett_result,
-    swereg:::.s3_irr_health,
+    swereg:::.s3_rd_health,
     swereg:::.s3_warn_stale_s2,
-    swereg:::.s3_report_estimate_health
+    swereg:::.s3_report_rd_health
   )
   for (fn in fns) {
     txt <- deparse(body(utils::removeSource(fn)))
@@ -599,7 +598,6 @@ test_that("tteplan_load() accepts a plan saved without the feasibility field", {
 
 test_that("a window that only the comparator fails reads 'no' and matches s3's record", {
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
   design <- swereg::TTEDesign$new(
     person_id_var = "id",
     id_var = "enrollment_person_trial_id",

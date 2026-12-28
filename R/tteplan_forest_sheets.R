@@ -33,8 +33,7 @@
   analysed <- .plan_analysed_ett_ids(plan)
   est <- plan$get_estimates()
   level <- .s3_conf_level(plan$spec)
-  .tte_rd <- which(sg$measure == "rd")
-  .forest_rd_conf_level(sg[.tte_rd], level)
+  .forest_rd_conf_level(sg, level)
   .tte_main <- which(est$rd_stored & est$weights == "truncated")
   .forest_rd_conf_level(est[.tte_main], level)
 
@@ -119,7 +118,6 @@
       .tte_levels <- which(
         sg$ett_id == eid &
           sg$subgroup_var == sv &
-          sg$measure == "rd" &
           sg$weights == "truncated"
       )
       sub <- sg[.tte_levels]
@@ -204,99 +202,4 @@
     }
   }
   return(list(cells = c(joint, ratio), ne = ne))
-}
-
-
-#' Read rate ratios only for the separate results text
-#' @noRd
-.em_slot_rows <- function(sg, eid, sv, want_estimand) {
-  # `which()` runs OUTSIDE the data.table subset, so `want_estimand` is the
-  # argument. Inside `sg[...]` it would resolve to the COLUMN of that name and
-  # the filter would keep every estimand.
-  if (nrow(sg) == 0L) {
-    return(sg)
-  }
-  .tte_rows <- which(
-    sg$ett_id == eid &
-      sg$subgroup_var == sv &
-      sg$estimand == want_estimand &
-      sg$measure == "irr"
-  )
-  return(sg[.tte_rows])
-}
-
-
-#' The stored strata levels of a set of subgroup rows
-#'
-#' @param rows Subgroup rows of one ETT, subgroup variable and estimand.
-#' @return Character vector of levels.
-#' @noRd
-.em_strata_levels <- function(rows) {
-  # `strata_stored` is the stored SHAPE: the plan holds a stratified table for
-  # this subgroup variable and estimand. A row without it is the accessor's
-  # INTERACTION-ONLY row, which stands for a stored interaction test with no
-  # stored stratified table, and it names no stratum.
-  #
-  # The test is on the shape and never on the numbers. A stored stratum whose
-  # rate ratio is inestimable keeps its level, so a per-protocol level that
-  # could not be computed never removes the intention-to-treat result beside
-  # it.
-  if (nrow(rows) == 0L) {
-    return(character(0))
-  }
-  return(as.character(rows$subgroup_level)[which(rows$strata_stored)])
-}
-
-
-#' The row of one level
-#'
-#' The whole-cohort row is the first row, and it reads `"all"`. A subgroup can
-#' have a level of that name too, and its row comes later.
-#'
-#' @param rows Subgroup rows of one ETT, subgroup variable and estimand.
-#' @param lvl Character(1), the level.
-#' @param whole Logical(1), whether the whole-cohort row is wanted. It is read
-#'   for the level `"all"` only.
-#' @return Integer, the matching rows.
-#' @noRd
-.em_hit <- function(rows, lvl, whole) {
-  hit <- which(as.character(rows$subgroup_level) == lvl)
-  if (identical(lvl, "all")) {
-    hit <- if (whole) hit[hit == 1L] else hit[hit > 1L]
-  }
-  return(hit)
-}
-
-
-#' Whether the rule withheld one row of one estimand
-#'
-#' The decision of the rule for one row and one estimand, from that row's own
-#' `horizon_status`. A level row carries its level's record. The `"all"` row
-#' carries the status of the interaction test.
-#'
-#' @param rows Subgroup rows of one ETT, subgroup variable and estimand.
-#' @param lvl Character(1), the level.
-#' @param whole As for `.em_hit()`.
-#' @return Logical(1).
-#' @noRd
-.em_row_withheld <- function(rows, lvl, whole = identical(lvl, "all")) {
-  hit <- .em_hit(rows, lvl, whole)
-  if (nrow(rows) == 0L || length(hit) == 0L) {
-    return(FALSE)
-  }
-  return(.tte_horizon_withheld(rows$horizon_status[hit[1L]]))
-}
-
-
-#' The first value of one interaction-test field
-#'
-#' @param rows Subgroup rows of one ETT, subgroup variable and estimand.
-#' @param field Character(1), the column name.
-#' @return Numeric(1).
-#' @noRd
-.em_val <- function(rows, field) {
-  if (nrow(rows) == 0L) {
-    return(NA_real_)
-  }
-  return(as.numeric(rows[[field]][1L]))
 }

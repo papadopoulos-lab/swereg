@@ -460,7 +460,6 @@ The second sheet, \code{Summary}, holds one row per ETT. It shows these values
 from the \verb{ITT results} and \verb{PP results} sheets:
 \itemize{
 \item the persons with an event in each arm, for each estimand;
-\item the incidence rate ratio and its interval, for each estimand;
 \item the per-protocol person-years of each arm, as a percentage of the
 intention-to-treat person-years;
 \item the per-protocol risk difference per 10,000 and its interval.
@@ -607,8 +606,7 @@ export still returns.
   path = NULL,
   table1_enrollment = NULL,
   protocol_ett_id = NULL,
-  output_dir = NULL,
-  power = 0.8
+  output_dir = NULL
 )}
     \if{html}{\out{</div>}}
   }
@@ -628,16 +626,6 @@ enrollment, and otherwise the first ETT in the grid.}
       \item{\code{output_dir}}{Optional directory holding the cached \code{.qs2} files.
 Used by the lazy \code{recompute_baselines()} refresh. Defaults to
 \code{self$output_dir}.}
-      \item{\code{power}}{Numeric(1), at least 0.5 and below 1, default 0.8. The power
-of the minimum detectable effect (MDE) on the \verb{PP results} and
-\verb{ITT results} sheets. Each sheet reports the expected intervention events
-under the null and the protective and harmful MDE incidence rate ratio.
-The MDE is a naive Poisson calculation at the study confidence level.
-Under the null, each arm expects the pooled weighted rate of both arms
-times its weighted person-years. The calculation ignores the repeated
-contributions of one person. So it can differ from the detectable effect
-of the weighted estimator with person-clustered standard errors. It is not
-observed power (Hoenig and Heisey 2001).}
     }
     \if{html}{\out{</div>}}
   }
@@ -983,10 +971,8 @@ states it.}
 
 For each enrollment: loads one analysis file and the raw file, computes
 baseline characteristics (raw, unweighted, IPW, IPW truncated).
-For each ETT: loads the analysis file, then computes the rates and the IRR
-of each estimand with both truncated and untruncated weights. For each
-subgroup the spec names, it also computes the stratified IRRs and the
-effect-modification test, on the truncated weight only.
+For each ETT, the method computes rates with truncated and untruncated weights.
+It estimates subgroup risks and contrasts with truncated weights.
 
 Every ETT also gets the ABSOLUTE scale, and nothing switches it off. Four
 estimand and weight combinations carry it:
@@ -1004,8 +990,8 @@ risk difference for death without the outcome.
 Each also stores the full curve, one row per stop time, under
 \code{rd_curve_pp_trunc}, \code{rd_curve_pp}, \code{rd_curve_itt} or
 \code{rd_curve_itt_untrunc}, with the risks of each arm beside the risk
-difference and the risk ratio. Death is a competing event in every risk. The rates and the IRR on \code{ipw} are stored under
-\code{rates_itt_untrunc} and \code{irr_itt_untrunc}.
+difference and the risk ratio. Death is a competing event in every risk.
+The rates on \code{ipw} are stored under \code{rates_itt_untrunc}.
 
 The curve also carries \code{n_persons_at_risk_comparator} and
 \code{n_persons_at_risk_intervention}. Each is a head count of distinct people in
@@ -1016,8 +1002,7 @@ The bootstrap runs at 500 replicates with seed 1. Both are fixed here.
 The confidence level is a STUDY property, read from
 \code{spec$study$implementation$conf_level} and defaulting to 0.95. All three
 are recorded on every stored risk-difference row. The export path formats
-those numbers and never recomputes them. The IRR intervals and the
-interval of the ratio of stratum IRRs use the same level.
+those numbers and never recomputes them.
 
 The minimum-events rule. The RD item on the truncated weight of each
 estimand also cuts follow-up into 52-week windows. In each window it
@@ -1026,9 +1011,8 @@ times the weighted person-years of that arm. A window passes when both arms
 reach \code{spec$min_expected_events_per_arm_per_year}. When a window fails, the
 method withholds the estimates of that estimand. It sets these to \code{NA}:
 \itemize{
-\item the incidence rate ratios and the subgroup ratios;
-\item the risk differences, the risk ratios and the numbers needed to treat;
-\item the interaction tests.
+\item the risk differences, the risk ratios and the numbers needed to treat
+\item the subgroup contrasts and joint tests
 }
 Their \code{interval_status}, \code{rr_status} and \code{horizon_status} then read
 \code{"below minimum-events rule: <arm> arm, weeks <lo>-<hi>"}, which names the
@@ -1085,17 +1069,7 @@ Results are stored in \code{self$results_enrollment} and \code{self$results_ett}
 Every targeted result is recomputed on each call (no skip cache). Use
 \code{plan$save()} to persist.
 
-The method reports the health of the estimates on stdout. The first line
-names every ETT whose incidence rate ratio is \code{NA}, which means one arm held
-no event. The second names every ETT whose fit raised a warning and still
-produced an estimate. An ETT with no event in one arm appears on the first
-line only, because its fit returns \code{NA} and raises a warning. Both counts
-read the \verb{irr_*} slots this call stored. The fit runs in a worker
-subprocess. The pool keeps that subprocess's output only when the item fails,
-so a warning from a successful fit reaches nobody. The driver is the only
-place a reader of the job log meets either signal.
-
-The next line names every ETT with a missing risk difference. One more line
+The log names every ETT with a missing risk difference. One more line
 names every ETT whose risk difference has no interval, when there is one. An
 arm without an event gives no interval.
   \subsection{Usage}{
@@ -1190,7 +1164,7 @@ prints that year under the follow-up, and names the horizon-only ETT.
   Print a diagnostic summary of stored results.
 
 Shows one row per ETT with enrollment, event count, and the status of the
-stored rate ratio, rates and risk difference. All three are those of the
+stored rates and risk difference. Both estimates refer to the
 per-protocol estimand with truncated weights.
 
 This method reads \code{self$results_ett} directly, and it is the one
@@ -1226,25 +1200,15 @@ names the weight of the estimate. Four combinations occur: each estimand
 with each weight. The intention-to-treat estimates use the baseline
 inverse-probability weight, \code{ipw_trunc} truncated and \code{ipw} untruncated.
 
-Four rows per emulated trial is an UPPER BOUND, not a promise. A
-combination gets a row when the plan holds at least one of its rates,
-incidence rate ratio and risk-difference slots. A combination the plan
-holds nothing for gets no row. So a complete 540-trial grid returns 2,160
-rows, and a partial one returns fewer. A result that swereg 27.3.14 or
-earlier stored has no intention-to-treat untruncated row.
+A combination gets a row if the plan holds its rates or risk differences.
+A complete grid has four rows per emulated trial.
 
 The method computes nothing. It reads \code{plan$results_ett}, and it joins
 the labels from \code{plan$ett} and \code{plan$spec}. A slot the plan does not
 carry gives \code{NA} in that slot's columns. The method MUST NOT fill the
 gap from a neighbouring slot.
 
-\code{irr_estimable} is READ, not decided. \verb{$s3_analyze()} decides it beside
-the ratio and stores it. A result stored before that column existed gives
-\code{NA}, and the method MUST NOT apply the rule to fill the gap.
-
-Every number is a bare number. \code{irr_pvalue} is a probability, not
-\code{"<0.001"}. \code{rd} is a proportion, not a rate per 10,000. The consumer
-formats it.
+Every number is unformatted. \code{rd} is a proportion.
 
 Six sibling methods return the other stored results in the same shape:
 \verb{$get_curves()}, \verb{$get_baselines()}, \verb{$get_attrition()},
@@ -1262,7 +1226,7 @@ of \verb{$export_tables()} are the only output that shows its decision.
 minimum-events rule that \verb{$s3_analyze()} stored for the estimand. Both
 weightings of an estimand share one decision. A
 \code{horizon_status} that starts with \code{"below minimum-events rule"} marks a
-withheld estimand. Its ratios, risk difference and number needed to treat are
+withheld estimand. Its risk difference, risk ratio and number needed to treat are
 \code{NA}, and \code{interval_status} and \code{rr_status} hold the same text. The risks and
 the risk difference for death stay, because the rule judges the outcome only. A result stored before the
 rule gives \code{NA} in both columns.
@@ -1302,9 +1266,9 @@ these columns existed gives \code{NA}.
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A data.table with 63 columns. The identifiers come first, then
-the weighted counts and the person-trials of each arm. The incidence rate
-ratio follows, then the risk difference and the number needed to treat.
+    A data.table with 56 columns. The identifiers come first, then
+the weighted counts and the person-trials of each arm. The risk difference,
+number needed to treat and risk ratio follow.
 \code{n_boot}, \code{seed} and \code{conf_level} record what produced the
 risk-difference interval.
   }
@@ -1523,76 +1487,10 @@ An enrollment that stored no comparator-draw table gets NO ROW.
 \subsection{\code{TTEPlan$get_subgroups()}}{
   Every stored stratified estimate, as one flat table.
 
-The column \code{measure} separates two families of rows. \code{"irr"} marks the rate
-ratios, which come first. \code{"rd"} marks the risk differences of
-\verb{$rd_by_subgroup()}. Each family has one row per emulated trial, estimand,
-weighting, subgroup variable and subgroup level. In the \code{"irr"} rows,
-\code{subgroup_level} reads \code{"all"} on the whole-cohort row, and the level label on
-every other row. The \code{"rd"} rows have no \code{"all"} row. The columns of the other
-family are \code{NA}.
+Each row describes one trial, estimand, weighting, subgroup variable and level.
+A skipped subgroup result gives no rows. The method stops when a stored result lacks a per-level decision.
 
-\code{subgroup_var} is part of the KEY, not a label. One emulated trial MAY
-carry several subgroup variables, and each one has its own \code{"all"} row.
-
-TWO p-values, and they answer different questions.
-\itemize{
-\item \code{irr_pvalue} is the stratum's own p-value. Is this stratum's rate
-ratio distinguishable from the null?
-\item \code{em_pvalue} is the interaction test. Do the strata differ from
-each other?
-}
-A consumer that renders one where the other belongs reports a different
-finding. The two never share a name.
-
-\code{em_pvalue}, \code{ratio_of_irrs}, \code{ratio_lo} and \code{ratio_hi} come from the
-interaction test that \verb{$s3_analyze()} stores. Each is one number for the
-whole stratified result, so each repeats on every row of that result. A
-renderer that wants them once shows them on the \code{"all"} row.
-
-\code{ratio_of_irrs} is the ratio of the two stratum rate ratios. It is \code{NA}
-unless the subgroup variable has exactly two levels.
-
-The method reads the UNION of two stored families. \verb{$s3_analyze()}
-dispatches the stratified rate ratios and the interaction test as
-separate work items, in separate subprocesses, so either can fail alone.
-Four states occur.
-\itemize{
-\item Both stored. Full rows.
-\item Stratified only. One row per stored level, with all four
-interaction columns \code{NA}.
-\item Interaction only. ONE row, with \code{subgroup_level} reading \code{"all"}
-and the four stratum columns \code{NA}. No stored table names the levels,
-so the method MUST NOT invent a stratum row.
-\item Neither stored. No rows, even when the specification names the
-variable.
-}
-A skipped stratified result reads as absent.
-
-\verb{$s3_analyze()} judges each subgroup level by the minimum-events rule on
-its own, with its own pooled rate. A level that fails has \code{NA} in \code{irr},
-\code{irr_lo}, \code{irr_hi} and \code{irr_pvalue}. When any level fails, the four
-interaction columns are \code{NA} on every row of that result. The \code{"all"} row
-follows the rule of the whole emulated trial only.
-
-\code{horizon_status} is the status of the rule. A level row carries the
-status of its own level. The \code{"all"} row carries the status of the
-interaction test, which is one of these:
-\itemize{
-\item the status of the whole trial, when the trial is withheld;
-\item a status that starts with "below minimum-events rule" and names
-the failing levels, when a level fails;
-\item "all windows pass", when no level fails;
-\item "exempt from minimum-events rule", when the enrollment is exempt.
-}
-
-The method stops when a stored result holds no per-level decision, as a
-result from before the per-level rule does. Rerun \verb{$s3_analyze()}.
-
-Coverage. Study 002 runs no stratified analysis, so this method is
-tested against a fixture. Other studies in the fleet do configure
-subgroups, so treat the schema as production.
-
-The \code{"rd"} rows hold the numbers that \verb{$rd_by_subgroup()} describes, at the end
+The rows hold the numbers that \verb{$rd_by_subgroup()} describes, at the end
 of follow-up. \code{em_rd_statistic}, \code{em_rd_df}, \code{em_rd_pvalue} and \code{em_rd_status}
 are the Wald test of the risk differences, on the additive scale. They repeat
 on every row of a result. A level that fails the minimum-events rule has no
@@ -1604,15 +1502,15 @@ so. The test is then withheld. The persons, the events and the balance stay.
     \if{html}{\out{</div>}}
   }
   \subsection{Returns}{
-    A data.table with 48 columns. The first 15 are \code{ett_id}, \code{estimand},
-\code{weights}, \code{subgroup_var}, \code{subgroup_level}, \code{strata_stored}, \code{irr},
-\code{irr_lo}, \code{irr_hi}, \code{irr_pvalue}, \code{em_pvalue}, \code{ratio_of_irrs}, \code{ratio_lo},
-\code{ratio_hi} and \code{horizon_status}. Then come \code{measure}, \code{persons_int},
-\code{persons_cmp}, \code{events_int}, \code{events_cmp}, \code{risk_int}, \code{risk_cmp}, \code{rd},
-\code{rd_lo}, \code{rd_hi}, \code{interval_status}, \code{rr}, \code{rr_lo}, \code{rr_hi}, \code{rr_status},
-\code{rd_diff}, \code{rd_diff_lo}, \code{rd_diff_hi}, \code{rd_diff_status}, \code{rr_ratio},
-\code{rr_ratio_lo}, \code{rr_ratio_hi}, \code{rr_ratio_status}, \code{em_rd_statistic},
-\code{em_rd_df}, \code{em_rd_pvalue}, \code{em_rd_status}, \code{smd_max}, \code{smd_max_variable},
+    A data.table with \code{ett_id}, \code{estimand}, \code{weights}, \code{subgroup_var},
+\code{subgroup_level} and \code{horizon_status}.
+The arm totals are \code{persons_int}, \code{persons_cmp}, \code{events_int} and \code{events_cmp}.
+The estimates are \code{risk_int}, \code{risk_cmp}, \code{rd}, \code{rd_lo}, \code{rd_hi},
+\code{interval_status}, \code{rr}, \code{rr_lo}, \code{rr_hi} and \code{rr_status}.
+The contrasts are \code{rd_diff}, \code{rd_diff_lo}, \code{rd_diff_hi}, \code{rd_diff_status},
+\code{rr_ratio}, \code{rr_ratio_lo}, \code{rr_ratio_hi} and \code{rr_ratio_status}.
+The joint test gives \code{em_rd_statistic}, \code{em_rd_df}, \code{em_rd_pvalue} and \code{em_rd_status}.
+The remaining fields are \code{smd_max}, \code{smd_max_variable},
 \code{person_trials_missing}, \code{n_boot}, \code{seed} and \code{conf_level}.
   }
 }

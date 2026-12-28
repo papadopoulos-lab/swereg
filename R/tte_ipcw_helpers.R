@@ -8,7 +8,7 @@
 #' `$s6_ipcw_pp()` fits censoring on the follow-up rows, so it reads the
 #' time-updated confounder. An `NA` there makes `stats::predict()` return `NA`,
 #' and `cumprod()` carries that `NA` through the rest of the person-trial. The
-#' weight then reaches the survey fit as `NA`, far from the cause.
+#' weight then reaches the estimator as `NA`, far from the cause.
 #'
 #' swereg MUST NOT overwrite an observed follow-up value with the
 #' `.tte_entry__` value. That value describes the recruiting week, and reading
@@ -180,14 +180,13 @@
 
 #' Name the time term of one model.
 #'
-#' Every time term of the outcome, heterogeneity and censoring models comes
-#' from this one function. The ladder steps down as the fit sees fewer
-#' distinct values. `mgcv::s()` asks for 10 basis functions by default, and it
+#' The weight models share this choice of time term. The function uses fewer
+#' degrees of freedom for fewer distinct values.
+#' `mgcv::s()` asks for 10 basis functions by default, and it
 #' stops when the covariate holds fewer than 10 distinct values. A natural
 #' cubic spline of 3 degrees of freedom needs 4. A factor needs 2.
 #'
-#' `s()` fits only inside `mgcv::bam()`, so every `survey::svyglm()` and
-#' `stats::glm()` fit passes `gam = FALSE`.
+#' `s()` fits only inside `mgcv::bam()`, so `stats::glm()` fits pass `gam = FALSE`.
 #'
 #' @param var Character, the column the term reads.
 #' @param n Integer, the number of distinct values of `var` in the rows that

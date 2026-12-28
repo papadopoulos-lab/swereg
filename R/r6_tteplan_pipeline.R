@@ -883,10 +883,8 @@ TTEPlan$set(
 #'
 #' For each enrollment: loads one analysis file and the raw file, computes
 #' baseline characteristics (raw, unweighted, IPW, IPW truncated).
-#' For each ETT: loads the analysis file, then computes the rates and the IRR
-#' of each estimand with both truncated and untruncated weights. For each
-#' subgroup the spec names, it also computes the stratified IRRs and the
-#' effect-modification test, on the truncated weight only.
+#' For each ETT, the method computes rates with truncated and untruncated weights.
+#' It estimates subgroup risks and contrasts with truncated weights.
 #'
 #' Every ETT also gets the ABSOLUTE scale, and nothing switches it off. Four
 #' estimand and weight combinations carry it:
@@ -904,8 +902,8 @@ TTEPlan$set(
 #' Each also stores the full curve, one row per stop time, under
 #' `rd_curve_pp_trunc`, `rd_curve_pp`, `rd_curve_itt` or
 #' `rd_curve_itt_untrunc`, with the risks of each arm beside the risk
-#' difference and the risk ratio. Death is a competing event in every risk. The rates and the IRR on `ipw` are stored under
-#' `rates_itt_untrunc` and `irr_itt_untrunc`.
+#' difference and the risk ratio. Death is a competing event in every risk.
+#' The rates on `ipw` are stored under `rates_itt_untrunc`.
 #'
 #' The curve also carries `n_persons_at_risk_comparator` and
 #' `n_persons_at_risk_intervention`. Each is a head count of distinct people in
@@ -916,8 +914,7 @@ TTEPlan$set(
 #' The confidence level is a STUDY property, read from
 #' `spec$study$implementation$conf_level` and defaulting to 0.95. All three
 #' are recorded on every stored risk-difference row. The export path formats
-#' those numbers and never recomputes them. The IRR intervals and the
-#' interval of the ratio of stratum IRRs use the same level.
+#' those numbers and never recomputes them.
 #'
 #' The minimum-events rule. The RD item on the truncated weight of each
 #' estimand also cuts follow-up into 52-week windows. In each window it
@@ -926,9 +923,8 @@ TTEPlan$set(
 #' reach `spec$min_expected_events_per_arm_per_year`. When a window fails, the
 #' method withholds the estimates of that estimand. It sets these to `NA`:
 #' \itemize{
-#'   \item the incidence rate ratios and the subgroup ratios;
-#'   \item the risk differences, the risk ratios and the numbers needed to treat;
-#'   \item the interaction tests.
+#'   \item the risk differences, the risk ratios and the numbers needed to treat
+#'   \item the subgroup contrasts and joint tests
 #' }
 #' Their `interval_status`, `rr_status` and `horizon_status` then read
 #' `"below minimum-events rule: <arm> arm, weeks <lo>-<hi>"`, which names the
@@ -985,17 +981,7 @@ TTEPlan$set(
 #' Every targeted result is recomputed on each call (no skip cache). Use
 #' `plan$save()` to persist.
 #'
-#' The method reports the health of the estimates on stdout. The first line
-#' names every ETT whose incidence rate ratio is `NA`, which means one arm held
-#' no event. The second names every ETT whose fit raised a warning and still
-#' produced an estimate. An ETT with no event in one arm appears on the first
-#' line only, because its fit returns `NA` and raises a warning. Both counts
-#' read the `irr_*` slots this call stored. The fit runs in a worker
-#' subprocess. The pool keeps that subprocess's output only when the item fails,
-#' so a warning from a successful fit reaches nobody. The driver is the only
-#' place a reader of the job log meets either signal.
-#'
-#' The next line names every ETT with a missing risk difference. One more line
+#' The log names every ETT with a missing risk difference. One more line
 #' names every ETT whose risk difference has no interval, when there is one. An
 #' arm without an event gives no interval.
 #'
@@ -1122,7 +1108,6 @@ TTEPlan$set(
       p
     )
     .s3_warn_stale_s2(c(s2_versions, health$s2_versions), s3_version)
-    .s3_report_estimate_health(health$ratio)
     .s3_report_rd_health(health$rd)
     .s3_horizon_report(self$results_ett, ett_todo$ett_id)
 
@@ -1216,7 +1201,7 @@ TTEPlan$set(
 #'   the ETT, and `FALSE` otherwise. `estimands` is keyed by estimand and subset by
 #'   `.TTE_ESTIMANDS`. Each element holds `path`, the analysis file s2 wrote
 #'   for that estimand, and `weight`, the baseline weight column. It also holds
-#'   `ratio_calls` and `rd_calls`, which only s3 reads. Each estimand takes
+#'   `rate_calls` and `rd_calls`, which only s3 reads. Each estimand takes
 #'   its calls on two weights, truncated and untruncated. `rd_calls` names the
 #'   weight column and the slot of each risk-difference call: `rd_pp_trunc`
 #'   and `rd_pp` for per-protocol, and `rd_itt` and `rd_itt_untrunc` for
@@ -1243,8 +1228,7 @@ TTEPlan$set(
   # by `.TTE_ESTIMANDS`. The constant decides which estimands appear and in
   # which order, so an estimand it drops contributes no item at all. `path`
   # is the analysis file s2 wrote for that estimand, `weight` is the baseline
-  # weight column s3 reads on that file, and `ratio_calls` are the ratio and
-  # rate calls it takes. `rd_calls` are its risk-difference calls.
+  # weight column. The summary call computes both per-protocol rates.
   #
   # Intention-to-treat takes every call on `ipw_trunc` and again on the
   # untruncated `ipw`. The calls on `ipw` give the sensitivity analysis of
@@ -1254,10 +1238,7 @@ TTEPlan$set(
     pp = list(
       path = apath,
       weight = "analysis_weight_pp_trunc",
-      ratio_calls = c(
-        .irr_s3_call("pp", "truncated", "analysis_weight_pp_trunc"),
-        .irr_s3_call("pp", "untruncated", "analysis_weight_pp")
-      ),
+      rate_calls = list(),
       rd_calls = list(
         list(weight_col = "analysis_weight_pp_trunc", slot = "rd_pp_trunc"),
         list(weight_col = "analysis_weight_pp", slot = "rd_pp")
@@ -1266,19 +1247,9 @@ TTEPlan$set(
     itt = list(
       path = itt_apath,
       weight = "ipw_trunc",
-      ratio_calls = c(
-        .irr_s3_call("itt", "truncated", "ipw_trunc"),
-        list(list(
-          method = "rates",
-          weight_col = "ipw_trunc",
-          slot = "rates_itt"
-        )),
-        .irr_s3_call("itt", "untruncated", "ipw"),
-        list(list(
-          method = "rates",
-          weight_col = "ipw",
-          slot = "rates_itt_untrunc"
-        ))
+      rate_calls = list(
+        list(weight_col = "ipw_trunc", slot = "rates_itt"),
+        list(weight_col = "ipw", slot = "rates_itt_untrunc")
       ),
       rd_calls = list(
         list(weight_col = "ipw_trunc", slot = "rd_itt"),

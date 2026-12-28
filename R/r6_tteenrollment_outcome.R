@@ -86,7 +86,7 @@ utils::globalVariables(c(
 #'   (intention-to-treat). ITT keeps follow-up through treatment switching,
 #'   and it censors at the first absent week after time zero. It uses
 #'   baseline IPW only (no IPCW); analyse it with
-#'   `$irr(weight_col = "ipw_trunc")`.
+#'   `$risk_difference(weight_col = "ipw_trunc")`.
 #' @param estimate_ipcw_pp_separately_by_treatment Logical, default TRUE.
 #' @param estimate_ipcw_pp_with_gam Logical, default TRUE.
 #' @param censoring_var `NULL` or `"censor_this_period"`. Any other value

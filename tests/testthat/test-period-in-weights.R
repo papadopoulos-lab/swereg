@@ -1204,7 +1204,7 @@ test_that("a stored panel of schema 8 is refused", {
   )
   expect_match(
     msg,
-    "TTEEnrollment at schema version 8, and this swereg requires version 10",
+    "TTEEnrollment at schema version 8, and this swereg requires version 11",
     fixed = TRUE
   )
   expect_match(
@@ -1223,7 +1223,7 @@ test_that("the SAP and the methods text name the trial index in both models", {
     return(paste(readLines(path, encoding = "UTF-8"), collapse = "\n"))
   }
   both <- paste(
-    "included as the trial index in the outcome model, the treatment model and the",
+    "included as the trial index in the treatment model and the",
     "model for deviation at time zero."
   )
   for (name in c("sap.md", "methods.md")) {

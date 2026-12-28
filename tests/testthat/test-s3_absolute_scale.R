@@ -440,7 +440,10 @@ test_that("s3 emits exactly four risk-difference work items per ETT", {
   rd_items <- captured[methods == "risk_difference"]
   n_ett <- nrow(plan$ett)
   expect_identical(length(rd_items), 4L * n_ett)
-  expect_identical(length(captured), 11L * n_ett)
+  # Each ETT has one summary, two ITT rates and four risk differences.
+  expect_identical(length(captured), 7L * n_ett)
+  expect_identical(sum(methods == "summary_and_rates"), n_ett)
+  expect_identical(sum(methods == "rates"), 2L * n_ett)
 
   # One per estimand and weight combination, and one of each per ETT.
   # Each estimand carries two, one on each weight.
@@ -462,12 +465,12 @@ test_that("s3 emits exactly four risk-difference work items per ETT", {
     fixed = TRUE
   )))
 
-  # Every ITT item reads the ITT panel, the ratio and rate items on `ipw`
+  # Every ITT item reads the ITT panel, the RD and rate items on `ipw`
   # too. Reading the PP panel under an ITT weight would report a
   # per-protocol quantity under an ITT heading.
   all_weights <- vapply(captured, function(it) it$weight_col, character(1))
   itt <- captured[all_weights %in% itt_weights]
-  expect_identical(length(itt), 6L * n_ett)
+  expect_identical(length(itt), 4L * n_ett)
   expect_true(all(grepl(
     "analysis_itt_",
     vapply(
@@ -492,7 +495,6 @@ test_that("the risk-difference item survives the real batch worker boundary", {
   # mocked dispatcher cannot see a serialization or formal-validation failure
   # on the new item, and both would surface only here.
   skip_on_cran()
-  skip_if_not_installed("survey")
   skip_if_not_installed("mgcv")
   skip_if_not_installed("yaml")
   dev_tree <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)

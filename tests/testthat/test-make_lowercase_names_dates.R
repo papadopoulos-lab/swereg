@@ -2,7 +2,7 @@
 # (the in-place version) -- the entrypoint that runs before every
 # add_*() call. Mishandling a sentinel like "0000" or "00" silently
 # shifts events by months or drops them entirely, which then ripples
-# through every downstream rate / IRR.
+# through every downstream rate.
 #
 # Documented contract (per swereg CLAUDE.md and the function source):
 #   - YYYY (4 chars)        -> add default_month_day = "0701"

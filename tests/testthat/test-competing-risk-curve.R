@@ -1689,7 +1689,7 @@ cr_plan <- function(env = parent.frame()) {
 
 # One plan for the tests below.
 cr_the_plan <- function() {
-  for (p in c("yaml", "qs2", "batchit", "survey", "mgcv")) {
+  for (p in c("yaml", "qs2", "batchit", "mgcv")) {
     skip_if_not_installed(p)
   }
   if (is.null(CR_CACHE$plan)) {

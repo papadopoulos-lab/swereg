@@ -1,66 +1,6 @@
-# These helpers produce the single-estimand results sheet. Two of them build
-# the minimum detectable effect columns it carries after the measurement
-# block. Three build the risk-difference columns that follow.
-
-#' Excel number formats for the three minimum detectable effect (MDE) columns
-#' of the single-estimand results sheets. They sit between the measurement
-#' block and the risk-difference block.
-#'
-#' The protective MDE prints four decimals below 0.01, so a small value does not
-#' print as `0.00`.
-#' @noRd
-.MDE_SHEET_NUMFMT <- c(
-  "Expected events (int), null" = "0.0",
-  "MDE IRR, protective" = "[<0.01]0.0000;0.00",
-  "MDE IRR, harmful" = "0.00"
-)
-
-
-#' Build the three MDE cells for one row of a results sheet.
-#'
-#' The inputs are the weighted events and person-years of both arms of the
-#' row: `events_int`, `py_int`, `events_cmp` and `py_cmp`. `.tte_mde()` holds
-#' the formula, which uses the pooled weighted rate of both arms. A row
-#' without one of the four gives three blank cells.
-#'
-#' @param est_row A one-row `$get_estimates()` table, or `NULL`.
-#' @param power Numeric(1), the power of the MDE.
-#' @param conf_level Numeric(1), the two-sided level of the MDE.
-#' @return An unnamed list of three numbers: the expected intervention events
-#'   under the null, the protective MDE and the harmful MDE.
-#' @noRd
-.mde_sheet_cells <- function(est_row, power, conf_level) {
-  if (is.null(est_row) || nrow(est_row) == 0L) {
-    return(list(NA_real_, NA_real_, NA_real_))
-  }
-  pick <- function(nm) {
-    if (!nm %in% names(est_row)) {
-      return(NA_real_)
-    }
-    return(as.numeric(est_row[[nm]])[1])
-  }
-  e_int <- pick("events_int")
-  py_int <- pick("py_int")
-  e_cmp <- pick("events_cmp")
-  py_cmp <- pick("py_cmp")
-  if (!all(is.finite(c(e_int, py_int, e_cmp, py_cmp)))) {
-    return(list(NA_real_, NA_real_, NA_real_))
-  }
-  mde <- .tte_mde(
-    e_int,
-    py_int,
-    e_cmp,
-    py_cmp,
-    power = power,
-    conf_level = conf_level
-  )
-  return(list(mde$expected_events, mde$mde_protective, mde$mde_harmful))
-}
-
 #' Excel number formats for the three NUMERIC risk-difference columns that the
 #' single-estimand results sheets carry after the measurement block. The
-#' interval is a fourth column and stays a display string, like the IRR
-#' interval.
+#' interval is a fourth column and stays a display string.
 #'
 #' The risk-difference format prints an explicit `+` on a positive value. The
 #' sign is the clinical direction, so it is not decoration. `+4.88` and `-4.88`
@@ -163,12 +103,7 @@
 #' When the spec exempts an enrollment, the withholding sentence carries
 #' ", except in an exempt comparison,". The sentence of
 #' `.tte_exempt_rule_sentence()` then names the exempt enrollments. It
-#' follows the subgroup sentence, so "Its" in that sentence still refers to
-#' the estimand. With a threshold of 0 the sentence ends the text.
-#'
-#' The text states the rule for a horizon that was not a whole number of
-#' years. Without an exempt enrollment, the text is the text of
-#' swereg 27.3.0. Only the sentence on the partial last year differs.
+#' follows the subgroup sentence. With a threshold of 0 the sentence ends the text.
 #'
 #' @param spec `plan$spec`. It MUST carry
 #'   `min_expected_events_per_arm_per_year`.
@@ -212,16 +147,12 @@
     " ",
     "When any year failed the rule, ",
     if (!is.null(exempt)) "except in an exempt comparison, ",
-    "the incidence rate ratio, risk ",
-    "difference and number needed to treat of that estimand were not ",
-    "reported. ",
+    "the risk difference, risk ratio and number needed to treat were withheld. ",
     if (length(spec$subgroups %||% list()) > 0L) {
       paste0(
-        "Its subgroup rate ratios and interaction tests were withheld too. ",
-        "A subgroup rate ratio was also withheld when its own subgroup level ",
-        "failed the rule. ",
-        "The interaction test of a subgroup was withheld when any of its ",
-        "levels failed. "
+        "The subgroup estimates and joint tests were withheld too. ",
+        "A subgroup level that failed the rule lost its estimates. ",
+        "The joint test was withheld when any level failed. "
       )
     },
     if (!is.null(exempt)) paste0(exempt, " "),
@@ -311,14 +242,11 @@
 
 #' Stop when the slots of a results sheet name different combinations
 #'
-#' @param rates_slot,irr_slot Character(1), the slots of the sheet.
+#' @param rates_slot Character(1), the rates slot.
 #' @param rd_slot Character(1) or `NULL`, the risk-difference slot.
 #' @return `NULL`, invisibly.
 #' @noRd
-.results_assert_one_combo <- function(rates_slot, irr_slot, rd_slot) {
-  .irr_assert_combo(rates_slot, irr_slot)
-  # The risk difference belongs to the SAME combination as the rates and the
-  # ratio, so `$get_estimates()` already carries it on the same row.
+.results_assert_one_combo <- function(rates_slot, rd_slot) {
   if (
     !is.null(rd_slot) &&
       !identical(.tte_slot_combo(rd_slot), .tte_slot_combo(rates_slot))
@@ -373,14 +301,10 @@
 #' @param est The `$get_estimates()` table.
 #' @param combo The estimand and weighting of the sheet, from
 #'   `.tte_slot_combo()`.
-#' @param irr_slot Character(1), the ratio slot.
+#' @param rates_slot Character(1), the rates slot.
 #' @param rd_slot Character(1) or `NULL`, the risk-difference slot.
-#' @param power Numeric(1), the power of the MDE.
-#' @param mde_conf_level Numeric(1), the two-sided level of the MDE.
 #' @return A list. `rows` holds one named list of cells per sheet row.
-#'   `rd_cells` holds the risk-difference cells of each row, and `ne_irr` is
-#'   `TRUE` where the ratio of the row is withheld. `rd_levels` holds the
-#'   confidence level of each stored risk difference.
+#'   `rd_cells` holds the risk differences and `rd_levels` their confidence levels.
 #' @noRd
 .results_build_rows <- function(
   plan,
@@ -388,17 +312,13 @@
   est,
   combo,
   rates_slot,
-  rd_slot,
-  power,
-  mde_conf_level
+  rd_slot
 ) {
-  mde_names <- names(.MDE_SHEET_NUMFMT)
   rd_cells <- list()
   rr_cells <- list()
   has_rr <- FALSE
   rd_levels <- numeric(0)
   rows <- list()
-  ne_irr <- logical(0)
   for (i in seq_len(nrow(ett))) {
     eid <- ett$ett_id[i]
     m <- .sensitivity_row_measurements(est, eid, rates_slot)
@@ -408,9 +328,6 @@
         est$weights == combo[["weights"]]
     )
     rd_row <- .results_rd_row(est, hit, rd_slot)
-    # A row with no usable rates or ratio still shows a stored risk
-    # difference. Its rate and ratio cells are then empty, as for a missing
-    # ratio.
     if (is.null(m) && is.null(rd_row)) {
       next
     }
@@ -421,25 +338,17 @@
       rd_levels <- c(rd_levels, as.numeric(rd_row[["conf_level"]])[1])
     }
     id_cols <- .results_id_cols(plan, ett, i)
-    mde_cells <- .mde_sheet_cells(
-      if (length(hit) == 0L) NULL else est[hit[1L]],
-      power = power,
-      conf_level = mde_conf_level
-    )
     rows[[length(rows) + 1L]] <- c(
       id_cols,
-      .sensitivity_row_fmt(m, ""),
-      setNames(mde_cells, mde_names)
+      .sensitivity_row_fmt(m, "")
     )
-    ne_irr <- c(ne_irr, isTRUE(m$withheld))
   }
   return(list(
     rows = rows,
     rd_cells = rd_cells,
     rr_cells = rr_cells,
     has_rr = has_rr,
-    rd_levels = rd_levels,
-    ne_irr = ne_irr
+    rd_levels = rd_levels
   ))
 }
 
@@ -584,37 +493,18 @@
 }
 
 
-#' Write a single-estimand results sheet: one row per ETT with the 5 identifier
-#' columns and one measurement block (events / PY / rate per arm + IRR + IRR
-#' interval + p-value). Numbers are real (Excel numFmt via
-#' `.apply_measurement_numfmt()`); the IRR and its interval are display strings.
-#' Used for "PP results" and "ITT results". An ETT gets a row when it has
-#' usable rates and a usable ratio, or a stored risk difference. A row with a
-#' risk difference and no usable ratio has empty rate and ratio cells.
+#' Write the results of one estimand
 #'
-#' The IRR interval header and the risk-difference interval header state the
-#' study level `.s3_conf_level()`.
-#'
-#' `rd_slot` names the per-ETT list element holding the risk-difference row
-#' (`"rd_pp_trunc"` or `"rd_itt"`, written by `$s3_analyze()` for every ETT).
-#' When at least one ETT carries one, four more columns follow the MDE block.
-#' Those are the per-arm distinct-person event counts, the signed risk
-#' difference per 10,000 people, and its interval. When no ETT carries one, the
-#' four columns are left out rather than heading a block of empty cells.
-#'
-#' Three MDE columns always follow the measurement block. They hold the
-#' expected intervention events under the null and the protective and harmful
-#' MDE from `.tte_mde()`, at `power` and at the study confidence level.
+#' An ETT gets a row when it has rates or a stored risk difference.
+#' The confidence level in the header comes from the stored risk differences.
 #' @noRd
 .write_results_single <- function(
   wb,
   sheet_name,
   plan,
   rates_slot,
-  irr_slot,
   rd_slot = NULL,
-  title = NULL,
-  power = 0.8
+  title = NULL
 ) {
   openxlsx::addWorksheet(wb, sheet_name)
   row_ptr <- 1L
@@ -641,22 +531,18 @@
     return(invisible(NULL))
   }
 
-  .results_assert_one_combo(rates_slot, irr_slot, rd_slot)
+  .results_assert_one_combo(rates_slot, rd_slot)
 
   est <- plan$get_estimates()
   combo <- .tte_slot_combo(rates_slot)
-  mde_conf_level <- .s3_conf_level(plan$spec)
-  display_names <- .measurement_headers(mde_conf_level)
-  mde_names <- names(.MDE_SHEET_NUMFMT)
+  display_names <- names(.MEASUREMENT_NUMFMT)
   built <- .results_build_rows(
     plan,
     ett,
     est,
     combo,
     rates_slot,
-    rd_slot,
-    power,
-    mde_conf_level
+    rd_slot
   )
   rows <- built$rows
   rd_cells <- built$rd_cells
@@ -680,7 +566,7 @@
     "Outcome",
     "Follow-up (weeks)"
   )
-  header_row <- c(id_names, display_names, mde_names, rd_headers)
+  header_row <- c(id_names, display_names, rd_headers)
   .results_write_header(wb, sheet_name, header_row, col_header_row)
 
   openxlsx::writeData(
@@ -697,32 +583,13 @@
     n_id + 1L,
     data_start_row:data_end_row
   )
-  # The p-value of a withheld ratio reads `NE`, as the ratio does.
-  .irr_sheet_write_ne(
-    wb,
-    sheet_name,
-    (data_start_row:data_end_row)[built$ne_irr],
-    n_id + 1L
-  )
-  mde_start <- n_id + length(display_names) + 1L
-  for (j in seq_along(.MDE_SHEET_NUMFMT)) {
-    openxlsx::addStyle(
-      wb,
-      sheet_name,
-      style = openxlsx::createStyle(numFmt = .MDE_SHEET_NUMFMT[[j]]),
-      rows = data_start_row:data_end_row,
-      cols = mde_start + j - 1L,
-      gridExpand = TRUE,
-      stack = TRUE
-    )
-  }
   if (risks$has_rd) {
     .results_format_rd(
       wb,
       sheet_name,
       rd_cells,
       data_start_row:data_end_row,
-      mde_start + length(mde_names)
+      n_id + length(display_names) + 1L
     )
   }
 
@@ -751,7 +618,6 @@
       30,
       12,
       rep(14, length(display_names)),
-      rep(18, length(mde_names)),
       rep(24, length(rd_headers))
     )
   )

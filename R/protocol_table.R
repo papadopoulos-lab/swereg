@@ -863,10 +863,6 @@
       paste0("Horizon: ", ctx$follow_up_weeks, " weeks")
     ),
     analysis_plan = {
-      # The fixed lines state what s1 to s3 fit. Item 6h of the TARGET
-      # checklist states the same model in full. The confounder lines sit
-      # between the weight lines and the outcome model line, and each names
-      # the models it enters: the outcome model holds no confounder.
       # A condition the rare-condition rule excluded is not adjusted for.
       adjust <- character()
       for (conf in spec[["confounders"]]) {
@@ -906,12 +902,7 @@
           "product of the treatment and censoring weights, at the 1st and ",
           "99th percentiles"
         ),
-        paste0(
-          "Outcome model: survey-weighted quasi-Poisson regression on the ",
-          "treatment, the time since time zero and the trial index, with a ",
-          "person-time offset and person-level clustered standard errors. ",
-          "It holds no confounder"
-        ),
+        "Relative effect: risk ratio at the end of follow-up",
         paste0(
           "Absolute scale: risk difference, with death without the outcome ",
           "as a competing event, and a percentile interval from ",
@@ -975,13 +966,11 @@
   if (length(spec$subgroups %||% list()) > 0L) {
     ex <- if (!is.null(exempt)) ", except in an exempt comparison"
     subgroup <- paste0(
-      ". Its subgroup rate ratios and interaction tests read NE too",
+      ". Its subgroup estimates and joint tests read NE too",
       ex,
-      ". A subgroup rate ratio also reads NE when its own subgroup level ",
-      "fails the rule",
+      ". The estimates for a subgroup level also read NE when that level fails the rule",
       ex,
-      ". The interaction test of a subgroup reads NE when any of its levels ",
-      "fails",
+      ". The joint test of equal risk differences reads NE when any level fails",
       ex
     )
   }
@@ -991,9 +980,7 @@
     .HORIZON_WINDOW_WEEKS,
     " weeks from time zero. When any year up to the horizon fails, ",
     if (!is.null(exempt)) "except in an exempt comparison, ",
-    "the rate ",
-    "ratio, risk difference and number needed to treat of that estimand ",
-    "read NE",
+    "the risk difference, risk ratio and number needed to treat read NE",
     subgroup,
     if (!is.null(exempt)) paste0(". ", exempt)
   ))

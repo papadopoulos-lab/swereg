@@ -12,7 +12,6 @@
 
 .batch_prod_skip <- function() {
   skip_on_cran()
-  skip_if_not_installed("survey")
   skip_if_not_installed("mgcv")
   skip_if_not_installed("yaml")
   dev_tree <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
@@ -68,7 +67,7 @@ test_that("s3_analyze enrollment loop produces REAL baseline results and forward
 
   # The enrollment loop ran through .batch_run and stored a real, well-formed
   # result -- not NULL, not garbage. (The old truth-matrix tests only checked
-  # results_ett / IRRs, so the enrollment loop could have returned NULL and
+  # results_ett / risk differences, so the enrollment loop could have returned NULL and
   # stayed green; this closes that gap.)
   expect_gt(length(plan$results_enrollment), 0L)
   eid <- names(plan$results_enrollment)[[1]]
@@ -85,7 +84,7 @@ test_that("s3_analyze enrollment loop produces REAL baseline results and forward
 
   # The ETT loop (Phase 3 migration) ran through the SAME real path --
   # .batch_run -> generic worker -> .s3_ett_worker -> collected results -- and
-  # stored real, well-formed per-ETT results. `summary` and `irr_pp_trunc` are
+  # stored real, well-formed per-ETT results. `summary` and `rd_pp_trunc` are
   # the keys results_summary() itself reads, so their presence is what "the
   # pipeline can use this" actually means. Had the migrated item builder
   # dropped an optional formal (subgroup_var) the parent validation would have
@@ -93,7 +92,7 @@ test_that("s3_analyze enrollment loop produces REAL baseline results and forward
   expect_gt(length(plan$results_ett), 0L)
   r_ett <- plan$results_ett[[1L]]
   expect_false(is.null(r_ett$summary))
-  expect_false(is.null(r_ett$irr_pp_trunc))
+  expect_false(is.null(r_ett$rd_pp_trunc))
 })
 
 test_that("a REAL worker failure in the enrollment loop propagates out of s3_analyze (no silent swallow)", {

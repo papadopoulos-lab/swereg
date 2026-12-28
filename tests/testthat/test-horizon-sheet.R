@@ -49,8 +49,10 @@
 .hs_plan <- function() {
   plan <- .xp_plan("new")
   plan$spec$min_expected_events_per_arm_per_year <- 2
-  # `.xp_plan()` stamps each result with a record of its own rule, 0. The
-  # record of this file holds the rule of this spec.
+  plan$results_ett$ETT00005$rd_itt <- data.table::copy(
+    plan$results_ett$ETT00001$rd_itt
+  )
+  # Replace the rule of the fixture with the rule of this study.
   for (id in names(plan$results_ett)) {
     for (est in c("pp", "itt")) {
       plan$results_ett[[id]][[paste0("horizon_", est)]]$rule <- .hs_rule
@@ -199,10 +201,10 @@ test_that("the intention-to-treat estimate follows the per-protocol decision", {
   plan <- .hs_plan()
   e <- plan$get_estimates()
   # ETT00001: the intention-to-treat window fails on its own weights, but the
-  # per-protocol decision passes, so the intention-to-treat ratio is reported.
+  # per-protocol decision passes, so the intention-to-treat risk difference is reported.
   itt1 <- e[ett_id == "ETT00001" & estimand == "itt"]
   expect_identical(itt1$horizon_status, swereg:::.HORIZON_STATUS_PASS)
-  expect_true(is.finite(itt1$irr))
+  expect_true(is.finite(itt1$rd))
   expect_identical(plan$results_ett$ETT00001$horizon_itt$decided_by, "pp")
   expect_false(all(plan$results_ett$ETT00001$horizon_itt$windows$pass))
   # ETT00005: the per-protocol decision withholds both estimands from week 52.
@@ -213,7 +215,7 @@ test_that("the intention-to-treat estimate follows the per-protocol decision", {
     "below minimum-events rule: intervention arm, weeks 52-104"
   )
   expect_identical(itt5$horizon_status, pp5$horizon_status)
-  expect_true(is.na(itt5$irr))
+  expect_true(is.na(itt5$rd))
   expect_identical(
     plan$results_ett$ETT00005$horizon_itt$reportable_weeks,
     52

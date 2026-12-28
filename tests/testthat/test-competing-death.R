@@ -1069,7 +1069,6 @@ test_that("a plan from a spec file counts the deaths of each arm in s3", {
   skip_if_not_installed("yaml")
   skip_if_not_installed("qs2")
   skip_if_not_installed("batchit")
-  skip_if_not_installed("survey")
   skip_if_not_installed("mgcv")
 
   sk <- ttm_skeleton("A", n_persons = 600L, seed = 11L)

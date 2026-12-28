@@ -11,9 +11,6 @@
 
 #' The result slot of the risk differences by subgroup
 #'
-#' The name MUST NOT match `^(subgroup|emtest)_(.+)_(pp|itt)$`, the pattern of
-#' `.acc_subgroup_key()`.
-#'
 #' @param subgroup_var Character(1), the subgroup column.
 #' @param estimand Character(1), `"pp"` or `"itt"`.
 #' @return Character(1), `rdsub_<subgroup_var>_<estimand>`.

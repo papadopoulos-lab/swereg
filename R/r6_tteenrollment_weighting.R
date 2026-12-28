@@ -91,9 +91,7 @@ TTEEnrollment$set(
 #' for as-treated analysis (Danaei 2013, Section 4.3). As-treated
 #' analysis is not currently implemented.
 #'
-#' Robust standard errors for within-person correlation are handled
-#' downstream by `survey::svydesign(ids = ~person_id_var)` in
-#' `$irr()` (Hernan 2008, Danaei 2013).
+#' The risk difference uses a bootstrap that resamples people.
 #'
 #' `$ps_fit` also records `n_dropped_na_snapshot`, the person-trials the fit
 #' leaves out for a missing confounder. The period term, its knots and the fit
@@ -409,12 +407,8 @@ TTEEnrollment$set("public", "weight_summary", function() {
 #   denominator: flex(tstart) + flex(period_id) + confounders
 #   numerator:   flex(tstart)
 #
-# A covariate of the stabilised-weight numerator MUST also be in the outcome
-# model (Su et al. 2024, eq. 3). The outcome model carries
-# `flex(tstart) + flex(enrollment_period_id)`, and a nonlinear `period_id`
-# term is not in the span of those two. The numerator therefore reads
-# `tstart` only. The time-zero numerator is the marginal proportion of the
-# stratum.
+# The numerator reads only time since time zero. At time zero it uses the
+# marginal proportion of the stratum.
 #
 # The weight of a row is
 #

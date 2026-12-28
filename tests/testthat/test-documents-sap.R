@@ -238,7 +238,6 @@ test_that("each eligibility step has a label that says what remains", {
 test_that("the flow of the real stages names every step, and no column", {
   skip_on_cran()
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
   plan <- doc_staged_plan()
   rows <- swereg:::.sap_flow_rows(plan, "01")
   overall <- swereg:::.attrition_overall(
@@ -331,7 +330,7 @@ test_that("no placeholder, mark or empty value is left in the text", {
   ))
   expect_true(sap_has(
     text$part_year,
-    "effect modification by Age with Wald tests"
+    "effect modification by Age on the risk difference scale"
   ))
   expect_true("No subgroup analyses are planned." %in% text$several)
   # An exclusion criterion named "No ..." is an inclusion criterion.
@@ -510,8 +509,8 @@ test_that("the Word file holds the formulas, the tables and the text of the spec
     readLines(file.path(dir, "word/document.xml"), warn = FALSE),
     collapse = " "
   )
-  # One display formula for each of the two weights and the three models.
-  expect_identical(lengths(regmatches(xml, gregexpr("<m:oMathPara>", xml))), 5L)
+  # One display formula for each of the two weights and the two models.
+  expect_identical(lengths(regmatches(xml, gregexpr("<m:oMathPara>", xml))), 4L)
   # No text of the spec became a formula.
   expect_false(grepl("<m:t>5", xml, fixed = TRUE))
 })

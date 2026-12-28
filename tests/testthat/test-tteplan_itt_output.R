@@ -1,6 +1,6 @@
 # Plan-layer ITT output (increment C): the "PP vs ITT" sheet reuses the
 # combined-sensitivity writer with parameterised panel labels and the
-# irr_itt / rates_itt slots. Pins that the labels propagate.
+# rates_itt slot. The labels propagate to the workbook.
 
 skip_if_not_installed("openxlsx")
 skip_if_not_installed("data.table")
@@ -37,21 +37,12 @@ test_that(".write_combined_sensitivity honors left_label/right_label with ITT sl
     rate_per_100000py = c(1000, 1000)
   )
   data.table::setattr(rates_dt, "treatment_var", "rd_tx")
-  irr_val <- list(
-    IRR = 1.0,
-    IRR_lower = 0.5,
-    IRR_upper = 2.0,
-    IRR_pvalue = 0.5,
-    skipped = FALSE
-  )
   plan$results_ett <- list(
     ETT00001 = list(
       enrollment_id = "01",
       description = "ETT00001",
       rates_pp_trunc = rates_dt,
-      irr_pp_trunc = irr_val,
-      rates_itt = rates_dt,
-      irr_itt = irr_val
+      rates_itt = rates_dt
     )
   )
 
@@ -61,9 +52,7 @@ test_that(".write_combined_sensitivity honors left_label/right_label with ITT sl
     "PP vs ITT",
     plan,
     trunc_rates_slot = "rates_pp_trunc",
-    trunc_irr_slot = "irr_pp_trunc",
     untrunc_rates_slot = "rates_itt",
-    untrunc_irr_slot = "irr_itt",
     title = "PP vs ITT",
     left_label = "Per-protocol",
     right_label = "Intention-to-treat"
@@ -121,21 +110,12 @@ test_that("default panel labels are unchanged (regression)", {
     rate_per_100000py = c(1000, 1000)
   )
   data.table::setattr(rates_dt, "treatment_var", "rd_tx")
-  irr_val <- list(
-    IRR = 1.0,
-    IRR_lower = 0.5,
-    IRR_upper = 2.0,
-    IRR_pvalue = 0.5,
-    skipped = FALSE
-  )
   plan$results_ett <- list(
     ETT00001 = list(
       enrollment_id = "01",
       description = "ETT00001",
       rates_pp_trunc = rates_dt,
-      rates_pp = rates_dt,
-      irr_pp_trunc = irr_val,
-      irr_pp = irr_val
+      rates_pp = rates_dt
     )
   )
 
@@ -145,9 +125,7 @@ test_that("default panel labels are unchanged (regression)", {
     "Full results",
     plan,
     trunc_rates_slot = "rates_pp_trunc",
-    trunc_irr_slot = "irr_pp_trunc",
-    untrunc_rates_slot = "rates_pp",
-    untrunc_irr_slot = "irr_pp"
+    untrunc_rates_slot = "rates_pp"
   )
   out <- tempfile(fileext = ".xlsx")
   on.exit(unlink(out), add = TRUE)
@@ -267,18 +245,18 @@ test_that(".write_effect_modification writes stratum risk differences and risk r
   return(list(m = m, h = h, body = body))
 }
 
-# The 29 cells of the row of one ETT, found by its enrollment label and its
-# outcome, which are unique per ETT in this fixture. A missing row gives 29
+# The 23 cells of the row of one ETT, found by its enrollment label and its
+# outcome, which are unique per ETT in this fixture. A missing row gives 23
 # `NA` cells, so the assertions on it fail rather than stop.
 .ittx_row <- function(body, plan, eid) {
-  if (nrow(body) == 0L || ncol(body) < 29L) {
-    return(rep(NA_character_, 29L))
+  if (nrow(body) == 0L || ncol(body) < 23L) {
+    return(rep(NA_character_, 23L))
   }
   k <- match(eid, plan$ett$ett_id)
   enr <- swereg:::.enrollment_label(plan, plan$ett$enrollment_id[[k]])
   hit <- which(body[, 1L] == enr & body[, 4L] == plan$ett$outcome_name[[k]])
   if (length(hit) != 1L) {
-    return(rep(NA_character_, 29L))
+    return(rep(NA_character_, 23L))
   }
   return(unname(body[hit, ]))
 }
@@ -294,7 +272,7 @@ test_that(".write_effect_modification writes stratum risk differences and risk r
   "ETT00008"
 )
 
-# The 12 cells one `$get_estimates()` row MUST give, in sheet order. An empty
+# The 9 cells one `$get_estimates()` row MUST give, in sheet order. An empty
 # number-needed-to-treat cell reads back as NA.
 .ittx_want <- function(x) {
   nnt_cell <- function(x) {
@@ -317,16 +295,11 @@ test_that(".write_effect_modification writes stratum risk differences and risk r
   }
   return(c(
     list(x$events_int, x$py_int, x$rate_int, x$events_cmp, x$py_cmp, x$rate_cmp),
-    list(
-      swereg:::.ff_irr_num(x$irr),
-      paste(swereg:::.ff_irr_num(x$irr_lo), "to", swereg:::.ff_irr_num(x$irr_hi)),
-      x$irr_pvalue
-    ),
     rd_cells
   ))
 }
 
-# Compare the 12 cells of one block with one `$get_estimates()` row.
+# Compare the 9 cells of one block with one `$get_estimates()` row.
 .ittx_expect_block <- function(got, x, lab) {
   want <- .ittx_want(x)
   for (j in seq_along(want)) {
@@ -370,9 +343,9 @@ test_that("the Weight truncation (ITT) cells equal $get_estimates() on both weig
   plan <- .xp_plan("new", itt_untrunc = TRUE)
   xlsx <- .ittx_export(plan, dir)
   s <- .ittx_body(xlsx)
-  expect_identical(ncol(s$m), 29L)
+  expect_identical(ncol(s$m), 23L)
   expect_identical(
-    unname(s$m[s$h - 1L, c(6L, 18L)]),
+    unname(s$m[s$h - 1L, c(6L, 15L)]),
     c("Truncated weights", "Untruncated weights")
   )
   body <- s$body
@@ -388,12 +361,12 @@ test_that("the Weight truncation (ITT) cells equal $get_estimates() on both weig
     expect_identical(nrow(t), 1L, info = eid)
     expect_identical(nrow(u), 1L, info = eid)
     # The truncated side.
-    .ittx_expect_block(row[6:17], t, paste(eid, "truncated"))
+    .ittx_expect_block(row[6:14], t, paste(eid, "truncated"))
     # The untruncated side, the cell-equality assertion of mutation (2).
-    .ittx_expect_block(row[18:29], u, paste(eid, "untruncated"))
+    .ittx_expect_block(row[15:23], u, paste(eid, "untruncated"))
     # The fixture gives the two weights different values, so a sheet that
     # read the truncated slots on both sides cannot pass the line above.
-    for (nm in c("events_int", "py_int", "rate_int", "irr", "irr_pvalue")) {
+    for (nm in c("events_int", "py_int", "rate_int")) {
       expect_false(isTRUE(all.equal(t[[nm]], u[[nm]])), info = paste(eid, nm))
     }
   }
@@ -424,14 +397,14 @@ test_that("a result saved before 27.3.16 keeps its ITT row, and its untruncated 
   for (eid in .ITTX_ROWS) {
     row <- .ittx_row(old$body, plan, eid)
     # The "not computed" assertion of mutation (3): the row stays, and all
-    # 12 untruncated cells read "not computed".
-    expect_identical(row[18:29], rep("not computed", 12L), info = eid)
+    # 9 untruncated cells read "not computed".
+    expect_identical(row[15:23], rep("not computed", 9L), info = eid)
     # The identifiers and the truncated side are those of the full export.
-    expect_identical(row[1:17], .ittx_row(full$body, plan, eid)[1:17], info = eid)
+    expect_identical(row[1:14], .ittx_row(full$body, plan, eid)[1:14], info = eid)
   }
   t <- e[ett_id == "ETT00001" & estimand == "itt" & weights == "truncated"]
   .ittx_expect_block(
-    .ittx_row(old$body, plan, "ETT00001")[6:17],
+    .ittx_row(old$body, plan, "ETT00001")[6:14],
     t,
     "ETT00001 truncated, old result"
   )

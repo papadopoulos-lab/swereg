@@ -9,7 +9,6 @@
 
 skip_if_not_installed("data.table")
 skip_if_not_installed("qs2")
-skip_if_not_installed("survey")
 
 # One trial per person, 13 intervals of 4 weeks to week 52.
 .tzd_panel <- function(n = 40L, seed = 11L) {

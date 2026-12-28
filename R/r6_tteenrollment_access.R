@@ -63,7 +63,7 @@ TTEEnrollment$set(
 
 #' @description Check this object's schema version against the current
 #' class version. It stops when the object carries an older schema.
-#' @details `.TTE_ENROLLMENT_SCHEMA_VERSION` is `10L`. It rises when a
+#' @details `.TTE_ENROLLMENT_SCHEMA_VERSION` is `11L`. It rises when a
 #' stored field changes meaning, or when a reader needs a new field.
 #' Schema 4 stores the fill summary in `fill_summary` and the
 #' propensity-model diagnostics in `ps_fit`. Schema 5 names the panel
@@ -75,7 +75,8 @@ TTEEnrollment$set(
 #' `weeks_to_death` holds the week of death when the design names `death_var`.
 #' In schema 10, a row ends where a confounder changes, and the time-zero
 #' deviation model reads `confounders_before_time_zero`.
-#' [qs2_read()] refuses every enrollment below schema 10 before this check
+#' Schema 11 removes obsolete estimation methods from saved enrollments.
+#' [qs2_read()] refuses every enrollment below schema 11 before this check
 #' runs. The check refuses the same objects.
 #' @return `invisible(TRUE)` when the versions match. It stops otherwise.
 TTEEnrollment$set(

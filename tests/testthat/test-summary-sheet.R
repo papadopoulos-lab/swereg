@@ -5,10 +5,8 @@
 # from the written file. It recomputes no estimate, so a Summary that drifts
 # from the results sheets fails here.
 #
-# The fixture is `.xp_plan("new")` from `helper-export_parity.R`. Its eight
-# ETTs sweep the states the results sheets branch on: a full result, a
-# skipped ratio, an ETT with no result, a ratio of 0 that is not estimable, a
-# ratio above 100, and ETTs with and without a stored risk difference.
+# The fixture includes trials with rates only, trials with a risk difference,
+# a trial without results, and a trial with no intervention events.
 
 skip_if_not_installed("openxlsx")
 skip_if_not_installed("withr")
@@ -92,20 +90,11 @@ ss_cell <- function(row, col) {
 
 # What each estimand's Summary cells MUST hold, from one results-sheet row.
 ss_expected <- function(row) {
-  irr <- ss_cell(row, "IRR")
-  ci <- ss_cell(row, "95% CI")
   n_int <- ss_cell(row, "Persons with event (int)")
   n_cmp <- ss_cell(row, "Persons with event (cmp)")
   rd <- ss_cell(row, "Risk difference per 10,000")
   rd_ci <- ss_cell(row, "Risk difference 95% CI")
   return(list(
-    irr_ci = if (is.na(irr)) {
-      NA_character_
-    } else if (is.na(ci)) {
-      irr
-    } else {
-      paste0(irr, " (", ci, ")")
-    },
     events = if (is.na(n_int) || is.na(n_cmp)) {
       NA_character_
     } else {
@@ -131,9 +120,7 @@ SS_HEADER <- c(
   "Outcome",
   "Follow-up (weeks)",
   "Events int/cmp (ITT)",
-  "ITT IRR (CI)",
   "Events int/cmp (PP)",
-  "PP IRR (CI)",
   "PP PY retention (int / cmp)",
   "PP RD per 10,000 (CI)"
 )
@@ -177,7 +164,7 @@ test_that("the Summary header is row 1, with one row per ETT in plan order", {
 test_that("the Summary header row carries an autofilter and is frozen", {
   xml <- ss_sheet_xml(ss_plan_path, "Summary")
   # Ten columns, A to J, and eight ETTs below the header.
-  expect_match(xml, '<autoFilter ref="A1:J9"/>', fixed = TRUE)
+  expect_match(xml, '<autoFilter ref="A1:H9"/>', fixed = TRUE)
   expect_match(xml, '<pane [^>]*ySplit="1"[^>]*state="frozen"')
   expect_match(xml, '<pane [^>]*topLeftCell="A2"')
 })
@@ -203,8 +190,6 @@ test_that("every Summary estimate equals the cell of the ITT and PP results shee
     want_itt <- ss_expected(row_of(itt, key[i]))
     want_pp <- ss_expected(row_of(pp, key[i]))
     info <- s$ETT[i]
-    expect_identical(s[["ITT IRR (CI)"]][i], want_itt$irr_ci, info = info)
-    expect_identical(s[["PP IRR (CI)"]][i], want_pp$irr_ci, info = info)
     expect_identical(
       s[["Events int/cmp (ITT)"]][i],
       want_itt$events,
@@ -234,12 +219,9 @@ test_that("every Summary estimate equals the cell of the ITT and PP results shee
   # column holds values, so a Summary of blank cells fails.
   filled <- vapply(s, function(x) sum(!is.na(x)), integer(1))
   expect_identical(
-    unname(filled[SS_HEADER[5:10]]),
-    c(2L, 5L, 4L, 5L, 6L, 4L)
+    unname(filled[SS_HEADER[5:8]]),
+    c(2L, 4L, 6L, 4L)
   )
-  # The per-protocol ratio and risk difference are the truncated-weight
-  # values, and a positive risk difference carries its sign.
-  expect_identical(s[["PP IRR (CI)"]][1], "0.54 (0.40 to 0.71)")
   expect_identical(s[["PP RD per 10,000 (CI)"]][2], "+40.00 (+0.00 to +80.00)")
 })
 
@@ -248,7 +230,7 @@ test_that("a missing estimate is an empty cell, not NA text", {
   s <- ss_read_summary(ss_plan_path)
   expect_false(any(vapply(s, function(x) any(x %in% "NA"), logical(1))))
   # ETT00006 has no stored result at all.
-  expect_true(all(is.na(unlist(s[s$ETT == "ETT00006", SS_HEADER[5:10]]))))
+  expect_true(all(is.na(unlist(s[s$ETT == "ETT00006", SS_HEADER[5:8]]))))
 })
 
 
@@ -268,7 +250,7 @@ test_that("the Family column shows only when the spec sets a family", {
   )
   expect_match(
     ss_sheet_xml(path, "Summary"),
-    '<autoFilter ref="A1:K9"/>',
+    '<autoFilter ref="A1:I9"/>',
     fixed = TRUE
   )
 })

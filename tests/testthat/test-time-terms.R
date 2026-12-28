@@ -11,20 +11,14 @@
 #                         + flex(enrollment_period_id)
 #
 # The two IPCW rows hold for each row-level cause, loss and deviation.
-#   IRR                 exposed + flex(tstart) + flex(enrollment_period_id)
-#   effect modification exposed * factor(sg) + flex(tstart)
-#                         + flex(enrollment_period_id)
-#   heterogeneity       exposed * ns(enrollment_period_id, df = min(3, n - 1))
-#                         + flex(tstart)
 #
-# `flex()` is `.tte_time_term()`. Every model keeps the person-time offset.
+# `flex()` is `.tte_time_term()`.
 #
 # The tests read `attr(, "model_formula")` and `$ipcw_formulas`, which hold the
 # formula object the fitter received. They never rebuild the formula string.
 
 skip_if_not_installed("data.table")
 skip_if_not_installed("cstime")
-skip_if_not_installed("survey")
 skip_if_not_installed("qs2")
 skip_if_not_installed("withr")
 
@@ -275,81 +269,6 @@ test_that("the penalised censoring model uses s() for 10 or more distinct values
 })
 
 
-test_that("the IRR model reads tstart and the trial, not period_id or tstop", {
-  trial <- .tt_six()
-  r <- trial$irr(.tt_weight)
-  f <- attr(r, "model_formula")
-  expect_s3_class(f, "formula")
-  expect_identical(.tt_labels(f), c("exposed", .tt_ns_tstart, .tt_ns_trial))
-  expect_identical(.tt_offsets(f), .tt_offset)
-  expect_false("period_id" %in% all.vars(f))
-  expect_false("tstop" %in% all.vars(f))
-  expect_true(is.finite(log(r$IRR)))
-
-  # The recorded formula reproduces the estimate, so it is the formula the
-  # fit received.
-  refit <- survey::svyglm(
-    f,
-    design = survey::svydesign(
-      ids = ~id,
-      weights = stats::as.formula(paste0("~", .tt_weight)),
-      data = trial$data
-    ),
-    family = stats::quasipoisson()
-  )
-  expect_equal(unname(exp(stats::coef(refit)["exposedTRUE"])), r$IRR, tolerance = 1e-10)
-})
-
-
-test_that("the effect-modification model reads tstart and the trial", {
-  emt <- .tt_six()$effect_modification_test(.tt_weight, "grp")
-  f <- attr(emt, "model_formula")
-  expect_identical(
-    .tt_labels(f),
-    c("exposed", "factor(grp)", .tt_ns_tstart, .tt_ns_trial, "exposed:factor(grp)")
-  )
-  expect_identical(.tt_offsets(f), .tt_offset)
-  expect_false("period_id" %in% all.vars(f))
-  expect_false("tstop" %in% all.vars(f))
-  expect_true(is.finite(emt$ratio_of_irrs))
-})
-
-
-test_that("the heterogeneity model interacts treatment with the trial", {
-  het <- .tt_six()$heterogeneity_test(.tt_weight)
-  f <- attr(het, "model_formula")
-  expect_identical(
-    .tt_labels(f),
-    c("exposed", .tt_ns_trial, .tt_ns_tstart, paste0("exposed:", .tt_ns_trial))
-  )
-  expect_identical(.tt_offsets(f), .tt_offset)
-  expect_false("period_id" %in% all.vars(f))
-  expect_false("tstop" %in% all.vars(f))
-  expect_identical(het$n_trials, 6L)
-  expect_true(all(is.finite(het$interaction_coefs$estimate)))
-})
-
-
-test_that("the IRR fits with 2, 3 and 4 trials, and the trial term follows the ladder", {
-  expected <- c(
-    "2" = "factor(enrollment_period_id)",
-    "3" = "factor(enrollment_period_id)",
-    "4" = .tt_ns_trial
-  )
-  for (k in names(expected)) {
-    trial <- .tt_enroll(as.integer(k))
-    expect_identical(data.table::uniqueN(trial$data$enrollment_period_id), as.integer(k))
-    r <- trial$irr(.tt_weight)
-    expect_identical(
-      .tt_labels(attr(r, "model_formula")),
-      c("exposed", .tt_ns_tstart, expected[[k]]),
-      label = paste(k, "trials")
-    )
-    expect_true(is.finite(log(r$IRR)), label = paste(k, "trials"))
-  }
-})
-
-
 # A trial-level panel. The intervention arm holds one trial and one follow-up
 # interval, so its censoring stratum sees one calendar period and one start.
 # The comparator arm holds two trials, so the pooled panel holds two calendar
@@ -430,7 +349,7 @@ test_that("a censoring stratum with one calendar period drops that term and fits
 })
 
 
-test_that("the TARGET methods name the trial for the outcome model and the calendar period for censoring", {
+test_that("the TARGET methods name the calendar period for censoring", {
   dir <- withr::local_tempdir()
   for (d in c("spec", "tteplan", "results", "meta")) {
     dir.create(file.path(dir, d), recursive = TRUE, showWarnings = FALSE)
@@ -467,14 +386,7 @@ test_that("the TARGET methods name the trial for the outcome model and the calen
     "second model that included only the time since time zero",
     fixed = TRUE
   )
-  expect_match(
-    it6h,
-    "two time terms: the time since time zero, and the trial index",
-    fixed = TRUE
-  )
   expect_match(it6h, "4 or more distinct values", fixed = TRUE)
-  # Retired claims: the censoring model used the trial index for calendar
-  # time, and the outcome model read follow-up time and a linear trial term.
   expect_false(grepl("trial index to adjust for calendar time", it6h, fixed = TRUE))
   expect_false(grepl("a linear term with 2 to 4 trials", it6h, fixed = TRUE))
   expect_false(grepl("same time terms", it6h, fixed = TRUE))

@@ -83,7 +83,7 @@
         run$date,
         ", under specification ",
         run$spec_version,
-        ". The pooled event rate of both arms was used to determine which estimates can be reported, according to the minimum-events rule under 'Inference criteria'. No outcome model was fitted and no effect was estimated."
+        ". The pooled event rate of both arms was used to determine which estimates can be reported, according to the minimum-events rule under 'Inference criteria'. No effect was estimated."
       )
     } else {
       paste0(
@@ -91,7 +91,7 @@
         run$date,
         ", under specification ",
         run$spec_version,
-        ". The outcome models were fitted and the effects were estimated."
+        ". The effects were estimated."
       )
     },
     .doc_blank("what each author had seen of the data"),

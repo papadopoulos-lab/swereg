@@ -18,7 +18,6 @@
 #' from the `ITT results` and `PP results` sheets:
 #' \itemize{
 #'   \item the persons with an event in each arm, for each estimand;
-#'   \item the incidence rate ratio and its interval, for each estimand;
 #'   \item the per-protocol person-years of each arm, as a percentage of the
 #'     intention-to-treat person-years;
 #'   \item the per-protocol risk difference per 10,000 and its interval.
@@ -173,16 +172,6 @@
 #' @param output_dir Optional directory holding the cached `.qs2` files.
 #'   Used by the lazy `recompute_baselines()` refresh. Defaults to
 #'   `self$output_dir`.
-#' @param power Numeric(1), at least 0.5 and below 1, default 0.8. The power
-#'   of the minimum detectable effect (MDE) on the `PP results` and
-#'   `ITT results` sheets. Each sheet reports the expected intervention events
-#'   under the null and the protective and harmful MDE incidence rate ratio.
-#'   The MDE is a naive Poisson calculation at the study confidence level.
-#'   Under the null, each arm expects the pooled weighted rate of both arms
-#'   times its weighted person-years. The calculation ignores the repeated
-#'   contributions of one person. So it can differ from the detectable effect
-#'   of the weighted estimator with person-clustered standard errors. It is not
-#'   observed power (Hoenig and Heisey 2001).
 TTEPlan$set(
   "public",
   "export_tables",
@@ -190,16 +179,14 @@ TTEPlan$set(
     path = NULL,
     table1_enrollment = NULL,
     protocol_ett_id = NULL,
-    output_dir = NULL,
-    power = 0.8
+    output_dir = NULL
   ) {
     return(.plan_export_tables(
       self,
       path,
       table1_enrollment,
       protocol_ett_id,
-      output_dir,
-      power
+      output_dir
     ))
   }
 )

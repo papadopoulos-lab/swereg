@@ -55,7 +55,6 @@ test_that("the deleted resume/cache internals are gone from the namespace", {
 
 .phase5_skip <- function() {
   skip_on_cran()
-  skip_if_not_installed("survey")
   skip_if_not_installed("mgcv")
   skip_if_not_installed("yaml")
   dev_tree <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)

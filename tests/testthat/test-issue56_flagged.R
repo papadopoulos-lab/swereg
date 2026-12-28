@@ -93,20 +93,3 @@ test_that("add_annual leaves every column of the caller's data unchanged", {
   expect_equal(annual, before, ignore_attr = TRUE)
   expect_identical(sk[id == 2L, unique(income)], 20)
 })
-
-# Item 7. Before the fix, "0.0040" stood beside " 1.23" and "10.50".
-test_that(".irr_combine_num pads every value to one width", {
-  expect_identical(
-    swereg:::.irr_combine_num(c(0.004, 1.234, 10.5, NA)),
-    c("0.0040", "  1.23", " 10.50", "    NA")
-  )
-})
-
-# Item 8. At 1e34 events in each arm both ratios round to 1. Before the fix,
-# the strict orientation assertion stopped.
-test_that(".tte_mde accepts two ratios that round to 1", {
-  r <- NULL
-  expect_no_error(r <- swereg:::.tte_mde(1e34, 1, 1e34, 1))
-  expect_identical(r$mde_protective, 1)
-  expect_identical(r$mde_harmful, 1)
-})

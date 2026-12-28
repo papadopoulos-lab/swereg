@@ -212,7 +212,7 @@ test_that("(b) a plan saved without the column reads FALSE on load", {
 
 
 # The slots of a stored ETT result that hold an estimate.
-FF_ESTIMATE_SLOT <- "^(summary|rates_|irr_|rd_|subgroup_|emtest_)"
+FF_ESTIMATE_SLOT <- "^(summary|rates_|rd_|rdsub_)"
 
 
 # ---- (c): after s3 --------------------------------------------------------------------
@@ -252,7 +252,7 @@ test_that("(c) each 260-week ETT holds a PP and an ITT horizon record and no est
   for (id in sprintf("ETT%05d", 1:4)) {
     res <- plan$results_ett[[id]]
     expect_true(all(
-      c("irr_pp_trunc", "irr_itt", "rd_pp_trunc") %in% names(res)
+      c("rates_pp_trunc", "rates_itt", "rd_pp_trunc") %in% names(res)
     ))
   }
 

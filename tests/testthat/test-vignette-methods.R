@@ -263,7 +263,7 @@ test_that("every estimation call in a vignette passes weight_col", {
   refs <- .vmeth_references()
   skip_if(is.null(refs), "source tree not available")
 
-  est <- c("rates", "irr", "survival_curve", "heterogeneity_test")
+  est <- c("rates", "risk_difference", "survival_curve", "rd_by_subgroup")
   shown <- vapply(refs, `[[`, character(1), "method")
   # Each of the four is shown at least once, so none of the checks below is
   # vacuous.
@@ -292,8 +292,8 @@ test_that("every estimation call in a vignette passes weight_col", {
 
 test_that(".vmeth_check_call() accepts a valid call and names each defect", {
   # A named argument inside a nested call belongs to that call. `df` is an
-  # argument of `splines::ns()`, never of `$irr()`.
-  expect_true(.vmeth_check_call("irr", "weight_col = f(df = 3)"))
+  # argument of `splines::ns()`, never of `$risk_difference()`.
+  expect_true(.vmeth_check_call("risk_difference", "weight_col = f(df = 3)"))
   expect_true(.vmeth_check_call("rates", '"w"'))
 
   extra <- .vmeth_check_call("rates", '"w", "extra"')

@@ -171,7 +171,6 @@ skip_if_not_installed("yaml")
   skip_on_cran()
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("patchwork")
 }
@@ -295,7 +294,15 @@ test_that("(b) s3 reports the exempt ETT and withholds the other, and the record
     w <- e[ett_id == "ETT00001" & estimand == est & weights == "truncated"]
     expect_identical(nrow(x), 1L)
     expect_identical(nrow(w), 1L)
-    for (nm in c("irr", "irr_lo", "irr_hi", "rd", "rd_lo", "rd_hi")) {
+    # The ratio has too few bootstrap replicates for an interval even
+    # before the minimum-events rule. Its point is the ratio of the risks.
+    expect_equal(x$rr, 50 / 99, tolerance = 1e-12)
+    expect_identical(x$rr_status, "too few replicates with a ratio")
+    for (nm in c("rr_lo", "rr_hi")) {
+      expect_true(is.na(x[[nm]]), info = paste(est, "exempt", nm))
+      expect_true(is.na(w[[nm]]), info = paste(est, "withheld", nm))
+    }
+    for (nm in c("rr", "rd", "rd_lo", "rd_hi")) {
       expect_true(is.finite(x[[nm]]), info = paste(est, "exempt", nm))
       expect_true(is.na(w[[nm]]), info = paste(est, "withheld", nm))
     }
@@ -303,9 +310,9 @@ test_that("(b) s3 reports the exempt ETT and withholds the other, and the record
   # The stored slots behind the accessor.
   r2 <- fx$plan$results_ett$ETT00002
   r1 <- fx$plan$results_ett$ETT00001
-  for (s in c("irr_pp_trunc", "irr_pp", "irr_itt")) {
-    expect_true(is.finite(r2[[s]]$IRR), info = s)
-    expect_true(is.na(r1[[s]]$IRR), info = s)
+  for (s in c("rd_pp_trunc", "rd_pp", "rd_itt")) {
+    expect_true(is.finite(r2[[s]]$rr), info = s)
+    expect_true(is.na(r1[[s]]$rr), info = s)
   }
 
   # The exempt record keeps the computed verdict of the rule.
@@ -371,7 +378,7 @@ test_that("(b) without the key, s3 withholds both ETTs", {
     x <- e[ett_id == id]
     expect_identical(nrow(x), 4L, info = id)
     expect_identical(paste(x$estimand, x$weights), .HX_COMBOS, info = id)
-    expect_true(all(is.na(x$irr)), info = id)
+    expect_true(all(is.na(x$rr)), info = id)
     expect_true(all(is.na(x$rd)), info = id)
     expect_identical(unique(x$horizon_status), status, info = id)
     expect_equal(unique(x$horizon_reportable_weeks), 52, info = id)
@@ -398,9 +405,8 @@ test_that("(b) without the key, s3 withholds both ETTs", {
 
 # The columns of the results sheets that the rule withholds.
 HX_RESULT_COLS <- c(
-  "IRR",
-  "95% CI",
-  "p-value",
+  "Risk ratio",
+  "Risk ratio 95% CI",
   "Risk difference per 10,000",
   "Risk difference 95% CI"
 )
@@ -409,7 +415,7 @@ test_that("(c) the PP and ITT results sheets show numbers for the exempt ETT and
   .hx_skip()
   fx <- .hx_fixture(TRUE)
   for (sh in c("PP results", "ITT results")) {
-    s <- .hx_sheet(fx$xlsx, sh, "IRR")
+    s <- .hx_sheet(fx$xlsx, sh, "Risk ratio")
     x <- s[s$Enrollment == "Enrollment two", ]
     w <- s[s$Enrollment == "Enrollment one", ]
     expect_identical(nrow(x), 1L, info = sh)
@@ -418,7 +424,10 @@ test_that("(c) the PP and ITT results sheets show numbers for the exempt ETT and
       expect_false(x[[nm]] %in% c("NE", NA, ""), info = paste(sh, "exempt", nm))
       expect_identical(w[[nm]], "NE", info = paste(sh, "withheld", nm))
     }
-    expect_false(is.na(suppressWarnings(as.numeric(x[["IRR"]]))), info = sh)
+    expect_false(
+      is.na(suppressWarnings(as.numeric(x[["Risk ratio"]]))),
+      info = sh
+    )
   }
 })
 
@@ -452,9 +461,16 @@ test_that("(c) the forest data shows numbers for the exempt ETT and NE for the o
     x <- tx[ett_id == "ETT00002"]
     w <- tx[ett_id == "ETT00001"]
     for (nm in c("txt_rr", "txt_rd", "txt_nnt")) {
-      expect_false(x[[nm]][1] %in% c("NE", NA, ""), info = paste(k, "exempt", nm))
+      expect_false(
+        x[[nm]][1] %in% c("NE", NA, ""),
+        info = paste(k, "exempt", nm)
+      )
       expected <- if (nm == "txt_rd") "Withheld (minimum-events rule)" else "NE"
-      expect_identical(w[[nm]], rep(expected, nrow(w)), info = paste(k, "withheld", nm))
+      expect_identical(
+        w[[nm]],
+        rep(expected, nrow(w)),
+        info = paste(k, "withheld", nm)
+      )
     }
   }
 })
@@ -572,7 +588,6 @@ test_that("(c2) get_estimates() reports the exempt ETT to its follow-up, and the
   # The exempt ETT reports the untruncated intention-to-treat estimates.
   u <- x[estimand == "itt" & weights == "untruncated"]
   expect_true(u$rates_stored)
-  expect_true(u$irr_stored)
   expect_true(u$rd_stored)
   expect_false(is.na(u$rd))
   expect_identical(
@@ -592,33 +607,43 @@ test_that("(c2) get_estimates() reports the exempt ETT to its follow-up, and the
   s <- .hx_sheet(fx$xlsx, "Summary", "ETT")
   sx <- s[s$ETT == "ETT00002", ]
   sw <- s[s$ETT == "ETT00001", ]
-  for (nm in c("ITT IRR (CI)", "PP IRR (CI)", "PP RD per 10,000 (CI)")) {
+  for (nm in "PP RD per 10,000 (CI)") {
     expect_match(sx[[nm]], "^-?[0-9.]+ \\(", info = paste("exempt", nm))
     expect_identical(sw[[nm]], "NE", info = paste("withheld", nm))
   }
 })
 
-test_that("(c3) subgroups, the interaction test and the sensitivity sheet are reported for the exempt ETT only", {
+test_that("(c3) subgroups, the joint test status and sensitivity estimates are reported for the exempt ETT only", {
   .hx_skip()
   fx <- .hx_fixture(TRUE)
   sg <- fx$plan$get_subgroups()
-  # The rate-ratio rows. test-rd-by-subgroup.R reads the others.
-  .tte_rows <- which(sg$measure == "irr")
-  sg <- sg[.tte_rows]
   for (est in c("pp", "itt")) {
     x <- sg[ett_id == "ETT00002" & estimand == est]
     w <- sg[ett_id == "ETT00001" & estimand == est]
-    expect_identical(sort(x$subgroup_level), c("a", "all", "b"), info = est)
-    expect_identical(sort(w$subgroup_level), c("a", "all", "b"), info = est)
-    for (nm in c("irr", "irr_lo", "irr_hi", "em_pvalue", "ratio_of_irrs")) {
+    expect_identical(sort(x$subgroup_level), c("a", "b"), info = est)
+    expect_identical(sort(w$subgroup_level), c("a", "b"), info = est)
+    expect_equal(x$rd, c(-0.2, -0.75), tolerance = 1e-12)
+    expect_identical(
+      x$em_rd_status,
+      rep("too few replicates with a difference", 2L)
+    )
+    expect_true(all(is.na(x$em_rd_pvalue)))
+    expect_true(all(is.na(w$em_rd_pvalue)))
+    expect_true(all(startsWith(w$em_rd_status, "below minimum-events rule")))
+    for (nm in c("rd", "rd_lo", "rd_hi", "rr")) {
       expect_true(all(is.finite(x[[nm]])), info = paste(est, "exempt", nm))
       expect_true(all(is.na(w[[nm]])), info = paste(est, "withheld", nm))
     }
   }
-  s <- .hx_sheet(fx$xlsx, "Weight truncation (PP)", "IRR")
+  s <- .hx_sheet(
+    fx$xlsx,
+    "Weight truncation (PP)",
+    "Risk difference per 10,000"
+  )
   x <- s[s$Enrollment == "Enrollment two", ]
   w <- s[s$Enrollment == "Enrollment one", ]
-  for (nm in c("IRR", "95% CI", "p-value", "IRR.1", "95% CI.1", "p-value.1")) {
+  cols <- c("Risk difference per 10,000", "Risk difference 95% CI")
+  for (nm in c(cols, paste0(cols, ".1"))) {
     expect_false(x[[nm]] %in% c("NE", NA, ""), info = paste("exempt", nm))
     expect_identical(w[[nm]], "NE", info = paste("withheld", nm))
   }
@@ -771,17 +796,15 @@ test_that("(d) a stored record without rule$exempt counts as not exempt", {
 
 # ---- (e): the generated prose ----------------------------------------------------
 
-# The 27.3.0 strings, captured from the unpatched tree (commit dcfc8f37) for
-# the fixture below at threshold 5. The transcript of the phase records the
-# capture.
-HX_TARGET_27_3_0 <- "A prespecified reporting rule, the minimum-events rule, required at least 5 expected events per arm in each year of follow-up. Follow-up was cut into years of 52 weeks from time zero, and the last year ended at the horizon. The expected events of an arm in a year were computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms. When any year failed the rule, the incidence rate ratio, risk difference and number needed to treat of that estimand were not reported. Its subgroup rate ratios and interaction tests were withheld too. Events, person-time and rates were still reported. Which years passed depended on the observed events, through the pooled rate. The rule was a reporting rule and did not guarantee precision or coverage."
-HX_TARGET_27_3_0_NO_SG <- "A prespecified reporting rule, the minimum-events rule, required at least 5 expected events per arm in each year of follow-up. Follow-up was cut into years of 52 weeks from time zero, and the last year ended at the horizon. The expected events of an arm in a year were computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms. When any year failed the rule, the incidence rate ratio, risk difference and number needed to treat of that estimand were not reported. Events, person-time and rates were still reported. Which years passed depended on the observed events, through the pooled rate. The rule was a reporting rule and did not guarantee precision or coverage."
-HX_PROTOCOL_27_3_0 <- "Minimum-events rule: at least 5 expected events per arm in each year of follow-up, computed under the null as the pooled weighted event rate of both arms times the weighted person-years of the arm. Follow-up years are 52 weeks from time zero. When any year up to the horizon fails, the rate ratio, risk difference and number needed to treat of that estimand read NE"
-HX_OSF_27_3_0 <- "A prespecified reporting rule, the minimum-events rule, requires at least 5 expected events per arm in each year of follow-up. Follow-up is cut into years of 52 weeks from time zero. The last year ends at the horizon, so it can be shorter. The expected events of an arm in a year are computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms. The reportable horizon is the end of the last year before the first year that fails.\n\nWhen any year up to the horizon fails the rule, the estimates of that estimand are withheld. Its incidence rate ratio, risk difference and number needed to treat are reported as NE, not estimable. Its subgroup rate ratios and interaction tests are withheld too. Events, person-time, rates and the survival curve are still reported.\n\nThe rule is applied to the per-protocol estimate. The intention-to-treat estimate is reported exactly when the per-protocol estimate is, to the same horizon.\n\nWhich years pass depends on the observed events, through the pooled rate. The rule is a reporting rule and does not guarantee precision or coverage."
-HX_OSF_27_3_0_NO_SG <- "A prespecified reporting rule, the minimum-events rule, requires at least 5 expected events per arm in each year of follow-up. Follow-up is cut into years of 52 weeks from time zero. The last year ends at the horizon, so it can be shorter. The expected events of an arm in a year are computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms. The reportable horizon is the end of the last year before the first year that fails.\n\nWhen any year up to the horizon fails the rule, the estimates of that estimand are withheld. Its incidence rate ratio, risk difference and number needed to treat are reported as NE, not estimable. Events, person-time, rates and the survival curve are still reported.\n\nThe rule is applied to the per-protocol estimate. The intention-to-treat estimate is reported exactly when the per-protocol estimate is, to the same horizon.\n\nWhich years pass depends on the observed events, through the pooled rate. The rule is a reporting rule and does not guarantee precision or coverage."
+# Wording of the rule without the part-year and per-level clauses.
+HX_TARGET_BASE <- "A prespecified reporting rule, the minimum-events rule, required at least 5 expected events per arm in each year of follow-up. Follow-up was cut into years of 52 weeks from time zero, and the last year ended at the horizon. The expected events of an arm in a year were computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms. When any year failed the rule, the risk difference, risk ratio and number needed to treat were withheld. The subgroup estimates and joint tests were withheld too. Events, person-time and rates were still reported. Which years passed depended on the observed events, through the pooled rate. The rule was a reporting rule and did not guarantee precision or coverage."
+HX_TARGET_BASE_NO_SG <- "A prespecified reporting rule, the minimum-events rule, required at least 5 expected events per arm in each year of follow-up. Follow-up was cut into years of 52 weeks from time zero, and the last year ended at the horizon. The expected events of an arm in a year were computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms. When any year failed the rule, the risk difference, risk ratio and number needed to treat were withheld. Events, person-time and rates were still reported. Which years passed depended on the observed events, through the pooled rate. The rule was a reporting rule and did not guarantee precision or coverage."
+HX_PROTOCOL_BASE <- "Minimum-events rule: at least 5 expected events per arm in each year of follow-up, computed under the null as the pooled weighted event rate of both arms times the weighted person-years of the arm. Follow-up years are 52 weeks from time zero. When any year up to the horizon fails, the risk difference, risk ratio and number needed to treat read NE"
+HX_OSF_BASE <- "A prespecified reporting rule, the minimum-events rule, requires at least 5 expected events per arm in each year of follow-up. Follow-up is cut into years of 52 weeks from time zero. The last year ends at the horizon, so it can be shorter. The expected events of an arm in a year are computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms. The reportable horizon is the end of the last year before the first year that fails.\n\nWhen any year up to the horizon fails the rule, the risk difference, risk ratio and number needed to treat are withheld and marked NE. Its subgroup estimates and joint tests are withheld too. Events, person-time, rates and the survival curve are still reported.\n\nThe rule is applied to the per-protocol estimate. The intention-to-treat estimate is reported exactly when the per-protocol estimate is, to the same horizon.\n\nWhich years pass depends on the observed events, through the pooled rate. The rule is a reporting rule and does not guarantee precision or coverage."
+HX_OSF_BASE_NO_SG <- "A prespecified reporting rule, the minimum-events rule, requires at least 5 expected events per arm in each year of follow-up. Follow-up is cut into years of 52 weeks from time zero. The last year ends at the horizon, so it can be shorter. The expected events of an arm in a year are computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms. The reportable horizon is the end of the last year before the first year that fails.\n\nWhen any year up to the horizon fails the rule, the risk difference, risk ratio and number needed to treat are withheld and marked NE. Events, person-time, rates and the survival curve are still reported.\n\nThe rule is applied to the per-protocol estimate. The intention-to-treat estimate is reported exactly when the per-protocol estimate is, to the same horizon.\n\nWhich years pass depends on the observed events, through the pooled rate. The rule is a reporting rule and does not guarantee precision or coverage."
 
 # swereg 27.3.2 replaced the sentence of each text on the partial last year
-# (swereg#62). Each string below is its 27.3.0 string with that one change.
+# (swereg#62). Each string below is its base string with that one change.
 .hx_2732 <- function(x) {
   x <- sub(
     ", and the last year ended at the horizon.",
@@ -798,30 +821,30 @@ HX_OSF_27_3_0_NO_SG <- "A prespecified reporting rule, the minimum-events rule, 
 }
 # The per-level sentences of the subgroup rule. Each text with a subgroup
 # block adds them after its sentence on the subgroup withholding.
-HX_SG_LEVEL_TARGET <- "A subgroup rate ratio was also withheld when its own subgroup level failed the rule. The interaction test of a subgroup was withheld when any of its levels failed."
-HX_SG_LEVEL_OSF <- "A subgroup rate ratio is also withheld when its own subgroup level fails the rule. The interaction test of a subgroup is withheld when any of its levels fails. A level that fails the rule also has no risk, risk difference or risk ratio, and the joint test of the risk differences of its subgroup is then withheld."
+HX_SG_LEVEL_TARGET <- "A subgroup level that failed the rule lost its estimates. The joint test was withheld when any level failed."
+HX_SG_LEVEL_OSF <- "A level that fails the rule has no risk, risk difference or risk ratio. The joint test of equal risk differences is then withheld."
 .hx_sg_level <- function(x) {
   x <- sub(
-    "interaction tests were withheld too.",
-    paste("interaction tests were withheld too.", HX_SG_LEVEL_TARGET),
+    "joint tests were withheld too.",
+    paste("joint tests were withheld too.", HX_SG_LEVEL_TARGET),
     x,
     fixed = TRUE
   )
   return(sub(
-    "interaction tests are withheld too.",
-    paste("interaction tests are withheld too.", HX_SG_LEVEL_OSF),
+    "joint tests are withheld too.",
+    paste("joint tests are withheld too.", HX_SG_LEVEL_OSF),
     x,
     fixed = TRUE
   ))
 }
 # swereg 27.3.22 adds the subgroup sentences to the protocol line of a spec
 # with subgroups, after its withholding sentence.
-HX_SG_PROTOCOL <- "Its subgroup rate ratios and interaction tests read NE too. A subgroup rate ratio also reads NE when its own subgroup level fails the rule. The interaction test of a subgroup reads NE when any of its levels fails"
-HX_SG_PROTOCOL_EXEMPT <- "Its subgroup rate ratios and interaction tests read NE too, except in an exempt comparison. A subgroup rate ratio also reads NE when its own subgroup level fails the rule, except in an exempt comparison. The interaction test of a subgroup reads NE when any of its levels fails, except in an exempt comparison"
-HX_PROTOCOL <- paste0(HX_PROTOCOL_27_3_0, ". ", HX_SG_PROTOCOL)
-HX_TARGET <- .hx_sg_level(.hx_2732(HX_TARGET_27_3_0))
-HX_TARGET_NO_SG <- .hx_2732(HX_TARGET_27_3_0_NO_SG)
-# The 27.3.0 OSF strings in the present wording. The meaning is the same.
+HX_SG_PROTOCOL <- "Its subgroup estimates and joint tests read NE too. The estimates for a subgroup level also read NE when that level fails the rule. The joint test of equal risk differences reads NE when any level fails"
+HX_SG_PROTOCOL_EXEMPT <- "Its subgroup estimates and joint tests read NE too, except in an exempt comparison. The estimates for a subgroup level also read NE when that level fails the rule, except in an exempt comparison. The joint test of equal risk differences reads NE when any level fails, except in an exempt comparison"
+HX_PROTOCOL <- paste0(HX_PROTOCOL_BASE, ". ", HX_SG_PROTOCOL)
+HX_TARGET <- .hx_sg_level(.hx_2732(HX_TARGET_BASE))
+HX_TARGET_NO_SG <- .hx_2732(HX_TARGET_BASE_NO_SG)
+# The OSF strings in the present wording. The meaning is the same.
 .hx_osf_wording <- function(x) {
   pairs <- list(
     c(
@@ -854,8 +877,8 @@ HX_TARGET_NO_SG <- .hx_2732(HX_TARGET_27_3_0_NO_SG)
   }
   return(x)
 }
-HX_OSF <- .hx_osf_wording(.hx_sg_level(.hx_2732(HX_OSF_27_3_0)))
-HX_OSF_NO_SG <- .hx_osf_wording(.hx_2732(HX_OSF_27_3_0_NO_SG))
+HX_OSF <- .hx_osf_wording(.hx_sg_level(.hx_2732(HX_OSF_BASE)))
+HX_OSF_NO_SG <- .hx_osf_wording(.hx_2732(HX_OSF_BASE_NO_SG))
 
 HX_SUBGROUPS <- list(list(
   name = "Age group",
@@ -930,7 +953,7 @@ test_that("(e) TARGET 6h names the exempt enrollment and qualifies its withholdi
   plan <- .hx_prose_plan(list(NULL, TRUE))
   want <- paste0(
     "A prespecified reporting rule, the minimum-events rule, required at least 5 expected events per arm in each year of follow-up. Follow-up was cut into years of 52 weeks from time zero. If a horizon was not a whole number of years, its estimate was reported when the estimate at the next whole year passed the rule. The expected events of an arm in a year were computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms. ",
-    "When any year failed the rule, except in an exempt comparison, the incidence rate ratio, risk difference and number needed to treat of that estimand were not reported. Its subgroup rate ratios and interaction tests were withheld too. ",
+    "When any year failed the rule, except in an exempt comparison, the risk difference, risk ratio and number needed to treat were withheld. The subgroup estimates and joint tests were withheld too. ",
     HX_SG_LEVEL_TARGET,
     " ",
     HX_ONE,
@@ -954,8 +977,8 @@ test_that("(e) TARGET 6h names the exempt enrollment and qualifies its withholdi
 
 test_that("(e) the OSF text names the exempt enrollment and qualifies its withholding sentence", {
   want <- sub(
-    "When any year up to the horizon fails the rule, the estimates",
-    "When any year up to the horizon fails the rule, except in an exempt comparison, the estimates",
+    "When any year up to the horizon fails the rule, the risk difference",
+    "When any year up to the horizon fails the rule, except in an exempt comparison, the risk difference",
     HX_OSF,
     fixed = TRUE
   )
@@ -975,7 +998,7 @@ test_that("(e) the protocol table names the exempt enrollment and qualifies its 
     .hx_protocol_line(.hx_prose_plan(list(NULL, TRUE))),
     paste0(
       "Minimum-events rule: at least 5 expected events per arm in each year of follow-up, computed under the null as the pooled weighted event rate of both arms times the weighted person-years of the arm. Follow-up years are 52 weeks from time zero. ",
-      "When any year up to the horizon fails, except in an exempt comparison, the rate ratio, risk difference and number needed to treat of that estimand read NE. ",
+      "When any year up to the horizon fails, except in an exempt comparison, the risk difference, risk ratio and number needed to treat read NE. ",
       HX_SG_PROTOCOL_EXEMPT,
       ". ",
       HX_ONE
@@ -988,12 +1011,12 @@ test_that("(e) the protocol table names the exempt enrollment and qualifies its 
   )
 })
 
-test_that("(e) with no exempt enrollment each text equals its 27.3.0 string, but for the part-year and per-level subgroup sentences", {
+test_that("(e) with no exempt enrollment each text gives the rule for part years and levels", {
   # Each replacement took place.
-  expect_false(identical(HX_TARGET, HX_TARGET_27_3_0))
-  expect_false(identical(HX_TARGET_NO_SG, HX_TARGET_27_3_0_NO_SG))
-  expect_false(identical(HX_OSF, HX_OSF_27_3_0))
-  expect_false(identical(HX_OSF_NO_SG, HX_OSF_27_3_0_NO_SG))
+  expect_false(identical(HX_TARGET, HX_TARGET_BASE))
+  expect_false(identical(HX_TARGET_NO_SG, HX_TARGET_BASE_NO_SG))
+  expect_false(identical(HX_OSF, HX_OSF_BASE))
+  expect_false(identical(HX_OSF_NO_SG, HX_OSF_BASE_NO_SG))
   expect_match(HX_TARGET, HX_SG_LEVEL_TARGET, fixed = TRUE)
   expect_match(HX_OSF, HX_SG_LEVEL_OSF, fixed = TRUE)
   for (exempt in list(list(NULL, NULL), list(FALSE, FALSE))) {
@@ -1034,15 +1057,15 @@ test_that("(e) with no exempt enrollment each text equals its 27.3.0 string, but
 # (commit dcfc8f37) for the same fixture. The subgroup block does not change
 # them. swereg 27.3.9 split the protocol line in two sentences of at most 25
 # words, so the protocol string is the one of 27.3.9.
-HX_TARGET_0_27_3_0 <- "A prespecified reporting rule, the minimum-events rule, required at least 0 expected events per arm in each year of follow-up, so it withheld no estimate. The expected events of an arm in a year were computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms."
+HX_TARGET_0_BASE <- "A prespecified reporting rule, the minimum-events rule, required at least 0 expected events per arm in each year of follow-up, so it withheld no estimate. The expected events of an arm in a year were computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms."
 HX_PROTOCOL_0_27_3_9 <- "Minimum-events rule: at least 0 expected events per arm in each year of follow-up, so no estimate is withheld. The expected events are computed under the null as the pooled weighted event rate of both arms times the weighted person-years of the arm"
-HX_OSF_0_27_3_0 <- "A prespecified reporting rule, the minimum-events rule, requires at least 0 expected events per arm in each year of follow-up, so it withholds no estimate. The expected events of an arm in a year are computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms."
+HX_OSF_0_BASE <- "A prespecified reporting rule, the minimum-events rule, requires at least 0 expected events per arm in each year of follow-up, so it withholds no estimate. The expected events of an arm in a year are computed under the null: its weighted person-time multiplied by the pooled weighted event rate of both arms."
 
 test_that("(e0) at threshold 0 each text names the exempt enrollment, and without one equals its 27.3.0 or 27.3.9 string", {
   plan <- .hx_prose_plan(list(NULL, TRUE), k = 0)
   expect_identical(
     swereg:::.plan_horizon_rule_text(plan$spec),
-    paste0(HX_TARGET_0_27_3_0, " ", HX_ONE)
+    paste0(HX_TARGET_0_BASE, " ", HX_ONE)
   )
   expect_identical(
     .hx_protocol_line(plan),
@@ -1050,7 +1073,7 @@ test_that("(e0) at threshold 0 each text names the exempt enrollment, and withou
   )
   expect_identical(
     .hx_osf(list(NULL, TRUE), k = 0),
-    paste0(.hx_osf_wording(HX_OSF_0_27_3_0), " ", HX_OSF_ONE)
+    paste0(.hx_osf_wording(HX_OSF_0_BASE), " ", HX_OSF_ONE)
   )
   expect_match(
     swereg:::.plan_horizon_rule_text(
@@ -1064,13 +1087,13 @@ test_that("(e0) at threshold 0 each text names the exempt enrollment, and withou
     none <- .hx_prose_plan(exempt, k = 0)
     expect_identical(
       swereg:::.plan_horizon_rule_text(none$spec),
-      HX_TARGET_0_27_3_0,
+      HX_TARGET_0_BASE,
       info = lab
     )
     expect_identical(.hx_protocol_line(none), HX_PROTOCOL_0_27_3_9, info = lab)
     expect_identical(
       .hx_osf(exempt, k = 0),
-      .hx_osf_wording(HX_OSF_0_27_3_0),
+      .hx_osf_wording(HX_OSF_0_BASE),
       info = lab
     )
   }

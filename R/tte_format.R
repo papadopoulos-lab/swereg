@@ -62,3 +62,49 @@
   }
   return(!is.finite(conf_level) || conf_level <= 0 || conf_level >= 1)
 }
+
+
+#' Format a ratio or a ratio bound for display.
+#'
+#' A value at or above 0.01 prints with two decimals, as `"0.54"`. A positive
+#' value below 0.01 prints with two significant digits, as `"0.0040"`. Two
+#' decimals would print it as `"0.00"`, which reads as no risk.
+#'
+#' @param x Numeric, finite.
+#' @return A character vector as long as `x`.
+#' @noRd
+.ff_ratio_num <- function(x) {
+  small <- x > 0 & x < 0.01
+  return(ifelse(
+    small,
+    formatC(x, digits = 2L, format = "fg", flag = "#"),
+    sprintf("%.2f", x)
+  ))
+}
+
+#' The decisions that suppress the contrasts but leave the arm totals
+#' @noRd
+.forest_withheld <- function(d) {
+  return(
+    .tte_horizon_withheld(d$interval_status) |
+      .tte_horizon_withheld(d$horizon_status)
+  )
+}
+
+
+#' Format a risk ratio without a display cap
+#' @noRd
+.ff_rr_ci <- function(rr, lo, hi) {
+  if (!is.finite(rr)) {
+    return("not estimable")
+  }
+  if (!is.finite(lo) || !is.finite(hi)) {
+    return(paste(.ff_ratio_num(rr), "(no CI)"))
+  }
+  return(sprintf(
+    "%s (%s to %s)",
+    .ff_ratio_num(rr),
+    .ff_ratio_num(lo),
+    .ff_ratio_num(hi)
+  ))
+}

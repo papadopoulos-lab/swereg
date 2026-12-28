@@ -312,7 +312,7 @@ test_that("s1 on a matched-set study gives the result of one copy per person", {
   ett_id <- ms$plan$ett$ett_id[1]
   a <- ms$plan$results_ett[[ett_id]]
   b <- ref$plan$results_ett[[ett_id]]
-  for (k in c("irr_pp_trunc", "irr_itt")) {
+  for (k in c("rd_pp_trunc", "rd_itt")) {
     expect_false(is.null(a[[k]]), info = k)
     expect_identical(a[[k]], b[[k]], info = k)
   }

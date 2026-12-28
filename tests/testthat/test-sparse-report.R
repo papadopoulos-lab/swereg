@@ -447,8 +447,7 @@ test_that("the TARGET methods text states the rule, the threshold and the inheri
       "rule inherited its decision and the adjustment set of the driving ",
       "comparison. The rule excluded Prior rare condition B, Prior rare ",
       "condition A. The final adjustment set of the treatment model and the ",
-      "censoring models was Age, Prior common condition. The outcome model ",
-      "held no confounder."
+      "censoring models was Age, Prior common condition."
     ),
     fixed = TRUE
   )

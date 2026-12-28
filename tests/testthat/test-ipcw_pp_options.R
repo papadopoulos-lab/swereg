@@ -154,7 +154,6 @@ test_that("TTEEnrollment declares ipcw_pp_options and it starts NULL", {
 
 test_that("the s2 worker records the settings on a per-protocol file only, and the s3 worker returns them", {
   skip_on_cran()
-  skip_if_not_installed("survey")
 
   dt <- tte_simulate(N = 3000, persist_coef = 4, seed = 7)
   long <- tte_build_long(dt)
@@ -189,7 +188,7 @@ test_that("the s2 worker records the settings on a per-protocol file only, and t
   s3 <- function(path, weight_col) {
     return(swereg:::.s3_ett_worker(
       analysis_path = path,
-      method = "irr",
+      method = "rates",
       weight_col = weight_col,
       ett_id = "ETT00001",
       n_threads = 1L
@@ -363,7 +362,6 @@ test_that("item 6h states no settings before s3 stores a result", {
 
 test_that("real s2 and s3 workers carry non-default settings into item 6h", {
   skip_on_cran()
-  skip_if_not_installed("survey")
   skip_if_not_installed("mgcv")
   dev_tree <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
   skip_if_not(

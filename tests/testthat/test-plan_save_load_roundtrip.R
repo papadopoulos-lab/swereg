@@ -44,7 +44,7 @@ skip_if_not_installed("qs2")
     "ETT00001" = list(
       enrollment_id = "01",
       description = "ETT00001",
-      irr_pp_trunc = list(IRR = 1.5, IRR_lower = 0.9, IRR_upper = 2.5)
+      rd_pp_trunc = list(rr = 1.5, rr_lo = 0.9, rr_hi = 2.5)
     )
   )
   plan
@@ -80,8 +80,8 @@ test_that("tteplan_locate_and_load: round-trip preserves populated results_*", {
   expect_equal(reloaded$results_enrollment[["01"]]$n_baseline, 12345L)
 
   expect_equal(length(reloaded$results_ett), 1L)
-  expect_equal(reloaded$results_ett[["ETT00001"]]$irr_pp_trunc$IRR, 1.5)
-  expect_equal(reloaded$results_ett[["ETT00001"]]$irr_pp_trunc$IRR_lower, 0.9)
+  expect_equal(reloaded$results_ett[["ETT00001"]]$rd_pp_trunc$rr, 1.5)
+  expect_equal(reloaded$results_ett[["ETT00001"]]$rd_pp_trunc$rr_lo, 0.9)
 })
 
 test_that("tteplan_locate_and_load: schema version check passes for fresh save", {

@@ -590,14 +590,13 @@ test_that("the count of person-trials with a missing level is reported", {
   expect_gt(sum(gone), 20L)
 })
 
-test_that("a subgroup with one level stops, as irr_by_subgroup() does", {
+test_that("a subgroup with one level stops", {
   d <- sg_panel(n = 60L)
   one <- sg_set(d, "sg", factor(rep("a", nrow(d)), levels = c("a", "b")))
   data.table::set(one, i = 1:5, j = "sg", value = NA)
   trial <- sg_trial(one)
   message_of <- function(run) tryCatch(run, error = conditionMessage)
   got <- message_of(trial$rd_by_subgroup("w0", "sg", 2L))
-  expect_identical(got, message_of(trial$irr_by_subgroup("w0", "sg")))
   expect_match(got, "'sg' must have >= 2 non-NA levels", fixed = TRUE)
 })
 
@@ -1451,7 +1450,7 @@ sg_plan_run <- function(dir, change = identity) {
 }
 
 sg_plan <- function() {
-  for (p in c("qs2", "survey", "batchit")) {
+  for (p in c("qs2", "batchit")) {
     skip_if_not_installed(p)
   }
   if (is.null(SG_CACHE$plan)) {
@@ -1461,15 +1460,14 @@ sg_plan <- function() {
   return(SG_CACHE$plan)
 }
 
-# The rows of `$get_subgroups()` for one analysis, estimand, variable and family.
-sg_get <- function(ett, estimand, var, measure = "rd") {
+# The rows of `$get_subgroups()` for one analysis, estimand and variable.
+sg_get <- function(ett, estimand, var) {
   x <- sg_plan()$get_subgroups()
   return(sg_rows(
     x,
     x$ett_id == ett &
       x$estimand == estimand &
-      x$subgroup_var == var &
-      x$measure == measure
+      x$subgroup_var == var
   ))
 }
 
@@ -1518,25 +1516,8 @@ SG_COLUMNS <- c(
   person_trials_missing = "person_trials_missing"
 )
 
-test_that("get_subgroups() returns the rate-ratio rows of before unchanged", {
-  # The table that swereg 5184d8f8 gave for this plan.
-  want <- readRDS(
-    testthat::test_path("fixtures", "get-subgroups-5184d8f8.rds")
-  )
-  got <- sg_plan()$get_subgroups()
-  expect_identical(names(got)[seq_along(want)], names(want))
-  first <- lapply(got, utils::head, nrow(want))[names(want)]
-  expect_equal(as.list(first), as.list(want), tolerance = 1e-8)
-  expect_identical(got$measure[seq_len(nrow(want))], rep("irr", nrow(want)))
-  expect_identical(
-    unique(got$measure[-seq_len(nrow(want))]),
-    "rd"
-  )
-})
-
 test_that("get_subgroups() returns one risk-difference row per level", {
   x <- sg_plan()$get_subgroups()
-  x <- sg_rows(x, x$measure == "rd")
   key <- paste(x$ett_id, x$estimand, x$subgroup_var, x$subgroup_level)
   want <- as.vector(outer(
     c("sg a", "sg b", "sg c", "sex FALSE", "sex TRUE"),
@@ -1732,45 +1713,27 @@ test_that("s3 has one risk-difference item per variable and estimand", {
       function(v, w) paste("ETT1", "rd_by_subgroup", w, v, sep = "__")
     ))
   )
-  # 11 items without a subgroup, and 3 for each of 3 variables and 2 estimands.
-  expect_length(ids, 11L + 3L * 3L * 2L)
+  # One summary, two rates, four risk differences and one item per variable and estimand.
+  expect_length(ids, 7L + 3L * 2L)
 })
 
-test_that("the sheet reads risk differences and the results text reads rate ratios", {
+test_that("the sheet reads the risk differences by subgroup", {
   plan <- sg_plan()
   read <- function() {
-    sheet <- swereg:::.em_collect_rows(
+    return(swereg:::.em_collect_rows(
       plan$ett,
       swereg:::.plan_analysed_ett_ids(plan),
       plan$get_subgroups(),
       plan$get_estimates()
-    )
-    text <- lapply(paste0("ETT", 1:5), function(eid) {
-      return(lapply(c("pp", "itt"), function(estimand) {
-        rows <- swereg:::.em_slot_rows(
-          plan$get_subgroups(),
-          eid,
-          "sg",
-          estimand
-        )
-        return(list(
-          levels = swereg:::.em_strata_levels(rows),
-          withheld = swereg:::.em_row_withheld(rows, "all"),
-          p = swereg:::.em_val(rows, "em_pvalue"),
-          first = rows$irr[match(c("a", "b", "c"), rows$subgroup_level)]
-        ))
-      }))
-    })
-    return(list(sheet = sheet, text = text))
+    ))
   }
   now <- read()
   testthat::local_mocked_bindings(
     .acc_rd_subgroup_rows = function(res, id) list(),
     .package = "swereg"
   )
-  expect_identical(now$text, read()$text)
-  expect_false(identical(now$sheet, read()$sheet))
-  expect_gt(length(now$sheet$rows), 20L)
+  expect_false(identical(now, read()))
+  expect_gt(length(now$rows), 20L)
 })
 
 # The functions that change or read a stored table.
@@ -1941,14 +1904,13 @@ SG_BY_SLOT <- c(
   ".tte_horizon_subgroup_withhold",
   ".tte_horizon_subgroup_status",
   ".acc_subgroups",
-  ".acc_subgroup_key_rows",
   ".acc_rd_subgroup_rows"
 )
 
 test_that("the name of the subgroup variable changes nothing that is stored or read", {
   # ETT1 with its per-protocol slots only, under the name `var`.
   stored <- sg_plan()$results_ett$ETT1
-  slots <- c("subgroup_", "emtest_", "rdsub_", "sgrule_")
+  slots <- c("rdsub_", "sgrule_")
   read <- function(var, change) {
     res <- stored[paste0(slots, "sg_pp")]
     names(res) <- paste0(slots, var, "_pp")
@@ -1958,7 +1920,7 @@ test_that("the name of the subgroup variable changes nothing that is stored or r
     data.table::set(plan$ett, j = "subgroup_vars", value = list(list()))
     plan$results_ett <- list(ETT1 = change(res, var))
     out <- swereg:::.acc_subgroups(plan)
-    stopifnot(out$subgroup_var == var, nrow(out) == 7L)
+    stopifnot(out$subgroup_var == var, nrow(out) == 3L)
     return(as.list(out)[setdiff(names(out), "subgroup_var")])
   }
   whole <- function(res, var) {
@@ -1979,8 +1941,8 @@ test_that("the name of the subgroup variable changes nothing that is stored or r
   want_level <- read("sg", level)
   masked <- Filter(function(nm) !identical(read(nm, level), want_level), names)
   expect_identical(masked, character(0))
-  expect_identical(is.na(want_whole$rd[5:7]), rep(TRUE, 3))
-  expect_identical(is.na(want_level$rd[5:7]), c(FALSE, TRUE, FALSE))
+  expect_identical(is.na(want_whole$rd), rep(TRUE, 3))
+  expect_identical(is.na(want_level$rd), c(FALSE, TRUE, FALSE))
 })
 
 
@@ -2026,7 +1988,7 @@ sg_says <- function(name, ...) {
       estimated = "estimate"
     )[[word]]
     text <- gsub(
-      paste0("(test|It|rule|also) ", word),
+      paste0("(test|It|rule|we) ", word),
       paste0("\\1 ", present),
       text
     )
@@ -2034,7 +1996,7 @@ sg_says <- function(name, ...) {
   return(gsub("\\bwas\\b", "is", gsub("\\bhad\\b", "has", text)))
 }
 
-SG_SAYS_LEVEL <- "also estimate the risk in each arm, the risk difference and the risk ratio at each horizon"
+SG_SAYS_LEVEL <- "estimate the risk in each arm, the risk difference and the risk ratio at each horizon"
 SG_SAYS_TEST <- "One joint Wald test assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale."
 SG_SAYS_COV <- "It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates."
 SG_SAYS_RATIO <- "The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale."
@@ -2045,11 +2007,8 @@ test_that("the SAP of a study with subgroups describes the risk differences by l
   expect_match(text, SG_SAYS_TEST, fixed = TRUE)
   expect_match(text, SG_SAYS_COV, fixed = TRUE)
   expect_match(text, SG_SAYS_RATIO, fixed = TRUE)
-  rule <- "A level that the rule withholds has no IRR, risk, risk difference or risk ratio."
+  rule <- "A level that the rule withholds has no risk, risk difference or risk ratio."
   expect_match(text, rule, fixed = TRUE)
-  # The sentence on the rate ratios stays.
-  irr <- "effect modification by Age with Wald tests of the interaction"
-  expect_match(text, irr, fixed = TRUE)
 })
 
 test_that("the methods text of a study with subgroups describes the risk differences by level", {
@@ -2058,10 +2017,8 @@ test_that("the methods text of a study with subgroups describes the risk differe
   expect_match(text, SG_SAYS_TEST, fixed = TRUE)
   expect_match(text, SG_SAYS_COV, fixed = TRUE)
   expect_match(text, SG_SAYS_RATIO, fixed = TRUE)
-  rule <- "A level that the rule withholds has no IRR, risk, risk difference or risk ratio."
+  rule <- "A level that the rule withholds has no risk, risk difference or risk ratio."
   expect_match(text, rule, fixed = TRUE)
-  irr <- "effect modification by Age with Wald tests of the interaction"
-  expect_match(text, irr, fixed = TRUE)
 })
 
 test_that("the OSF form of a study with subgroups describes the risk differences by level", {
@@ -2070,10 +2027,8 @@ test_that("the OSF form of a study with subgroups describes the risk differences
   expect_match(text, SG_SAYS_TEST, fixed = TRUE)
   expect_match(text, SG_SAYS_COV, fixed = TRUE)
   expect_match(text, SG_SAYS_RATIO, fixed = TRUE)
-  rule <- "A level that fails the rule also has no risk, risk difference or risk ratio"
+  rule <- "A level that fails the rule has no risk, risk difference or risk ratio"
   expect_match(text, rule, fixed = TRUE)
-  irr <- "with a Wald test of the interaction of each subgroup with treatment."
-  expect_match(text, irr, fixed = TRUE)
 })
 
 test_that("a document of a study without subgroups does not mention the test", {
@@ -2124,7 +2079,7 @@ sg_special_names <- function(i) {
 # variables that hold `sg` under other names. ETT1 has four of them, and every
 # level passes.
 sg_special_plan <- function() {
-  for (p in c("qs2", "survey", "batchit")) {
+  for (p in c("qs2", "batchit")) {
     skip_if_not_installed(p)
   }
   if (is.null(SG_CACHE$special)) {
@@ -2156,7 +2111,7 @@ sg_special_plan <- function() {
 }
 
 # The rows of one variable, in the order of the levels c, a and b of `sg`.
-sg_special_rows <- function(ett, estimand, i, measure) {
+sg_special_rows <- function(ett, estimand, i) {
   all <- sg_special_plan()$get_subgroups()
   var <- if (i == 0L) "sg" else paste0("v", i)
   names <- if (i == 0L) c("c", "a", "b") else unname(sg_special_names(i))
@@ -2164,13 +2119,8 @@ sg_special_rows <- function(ett, estimand, i, measure) {
     all,
     all$ett_id == ett &
       all$estimand == estimand &
-      all$subgroup_var == var &
-      all$measure == measure
+      all$subgroup_var == var
   )
-  if (measure == "irr") {
-    stopifnot(x$subgroup_level[1] == "all")
-    x <- sg_rows(x, seq_len(nrow(x)) > 1L)
-  }
   stopifnot(setequal(x$subgroup_level, names), nrow(x) == 3L)
   return(lapply(as.list(x), `[`, match(names, x$subgroup_level)))
 }
@@ -2179,11 +2129,11 @@ SG_LEVEL_ESTIMATES <- c(SG_ROW, "interval_status", "rr_status")
 
 test_that("a level that fails the rule has no risk difference, whatever its name", {
   for (estimand in c("pp", "itt")) {
-    want <- sg_special_rows("ETT2", estimand, 0L, "rd")
+    want <- sg_special_rows("ETT2", estimand, 0L)
     expect_true(sg_missing(want, 1L, SG_ROW))
     expect_false(anyNA(want$rd[2:3]))
     for (i in seq_along(SG_SPECIAL)) {
-      got <- sg_special_rows("ETT2", estimand, i, "rd")
+      got <- sg_special_rows("ETT2", estimand, i)
       info <- sprintf("%s, failing level '%s'", estimand, SG_SPECIAL[i])
       expect_identical(
         got[c(SG_LEVEL_ESTIMATES, "horizon_status")],
@@ -2194,24 +2144,11 @@ test_that("a level that fails the rule has no risk difference, whatever its name
   }
 })
 
-test_that("a level that fails the rule has no rate ratio, whatever its name", {
-  for (estimand in c("pp", "itt")) {
-    want <- sg_special_rows("ETT2", estimand, 0L, "irr")
-    expect_identical(is.na(want$irr), c(TRUE, FALSE, FALSE))
-    for (i in seq_along(SG_SPECIAL)) {
-      got <- sg_special_rows("ETT2", estimand, i, "irr")
-      info <- sprintf("%s, failing level '%s'", estimand, SG_SPECIAL[i])
-      nm <- c("irr", "irr_lo", "irr_hi", "irr_pvalue", "horizon_status")
-      expect_identical(got[nm], want[nm], info = info)
-    }
-  }
-})
-
 test_that("the status of the test names the failing level, whatever its name", {
   shown <- SG_SPECIAL
   shown[1:2] <- c("\"\"", "\" \"")
   for (i in seq_along(SG_SPECIAL)) {
-    x <- sg_special_rows("ETT2", "pp", i, "rd")
+    x <- sg_special_rows("ETT2", "pp", i)
     why <- paste("below minimum-events rule: subgroup level", shown[i])
     expect_identical(x$em_rd_status, rep(why, 3), info = why)
     expect_true(sg_missing(x, 1:3, SG_EM), info = why)
@@ -2220,10 +2157,9 @@ test_that("the status of the test names the failing level, whatever its name", {
 
 test_that("every level is reported when it passes, whatever its name", {
   for (estimand in c("pp", "itt")) {
-    want <- sg_special_rows("ETT1", estimand, 0L, "rd")
-    ratio <- sg_special_rows("ETT1", estimand, 0L, "irr")
+    want <- sg_special_rows("ETT1", estimand, 0L)
     for (i in c(1L, 4L, 7L, 10L)) {
-      got <- sg_special_rows("ETT1", estimand, i, "rd")
+      got <- sg_special_rows("ETT1", estimand, i)
       info <- paste(estimand, i)
       expect_identical(
         got[SG_LEVEL_ESTIMATES],
@@ -2232,8 +2168,6 @@ test_that("every level is reported when it passes, whatever its name", {
       )
       expect_false(anyNA(got$rd), info = info)
       expect_identical(got$em_rd_status, rep("ok", 3), info = info)
-      irr <- sg_special_rows("ETT1", estimand, i, "irr")$irr
-      expect_identical(irr, ratio$irr, info = info)
     }
   }
 })
@@ -2288,11 +2222,9 @@ sg_results_text <- function(levels = c("men", "women"), var = "rd_sex") {
         next
       }
       names(res[[slot("sgrule")]]) <- levels
-      data.table::set(
-        res[[slot("subgroup")]],
-        j = "level",
-        value = c("all", levels)
-      )
+      if (data.table::is.data.table(res[[slot("rdsub")]])) {
+        data.table::set(res[[slot("rdsub")]], j = "level", value = levels)
+      }
     }
     names(res) <- sub("_rd_sex_", paste0("_", var, "_"), names(res))
     plan$results_ett[[id]] <- res
@@ -2381,14 +2313,20 @@ test_that("the name of the subgroup variable changes no s3 item", {
     }))
   }
   want <- items("sg")
-  expect_length(want, 12L)
+  expect_length(want, 4L)
   names <- sg_names_of(".s3_subgroup_calls")
   masked <- Filter(function(nm) !identical(items(nm), want), names)
   expect_identical(masked, character(0))
 })
 
 # The functions of the workbook sheet that read the rows of `$get_subgroups()`.
-SG_SHEET <- c(".em_collect_rows", ".em_cells", ".em_test_cells", ".rd_sheet_cells", ".rr_sheet_cells")
+SG_SHEET <- c(
+  ".em_collect_rows",
+  ".em_cells",
+  ".em_test_cells",
+  ".rd_sheet_cells",
+  ".rr_sheet_cells"
+)
 
 test_that("the name of the subgroup variable changes nothing in the sheet", {
   plan <- sg_plan()

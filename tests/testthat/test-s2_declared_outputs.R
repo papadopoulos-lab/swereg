@@ -10,7 +10,6 @@ skip_if_not_installed("data.table")
 
 test_that(".s2_worker returns list(analysis=) and writes no file", {
   skip_on_cran()
-  skip_if_not_installed("survey")
   skip_if_not_installed("qs2")
 
   dt <- tte_simulate(N = 2000, true_lor = -0.7, persist_coef = 8, seed = 11)

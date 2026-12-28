@@ -494,7 +494,6 @@ ADH_SHEET <- "Protocol adherence"
 test_that("the Protocol adherence sheet is identical in tables.xlsx and feasibility.xlsx of one plan", {
   skip_on_cran()
   skip_if_not_installed("openxlsx")
-  skip_if_not_installed("survey")
   # The real s1 -> s2 -> s3 run. The raw file of each enrollment comes from
   # `.s1e_worker()`, and the enrollment worker reads it.
   run <- spr_report_pipeline()

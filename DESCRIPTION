@@ -43,7 +43,6 @@ Imports:
     stats,
     stringi,
     stringr,
-    survey,
     utils,
     writeit (>= 2026.12.7),
     yaml
@@ -166,9 +165,7 @@ Collate:
     'tte_horizon_rule.R'
     'tte_horizon_rule_guard.R'
     'tte_ipcw_helpers.R'
-    'tte_irr_output.R'
     'tte_landmark_qualify.R'
-    'tte_mde.R'
     'tte_observed_var.R'
     'tte_rd_row.R'
     'tte_rd_subgroup.R'

@@ -499,7 +499,7 @@ test_that("imputation receives the entry-snapshot names", {
 #
 # An NA here is not a silent NA weight. `stats::predict()` returns NA for the
 # row, `cumprod()` carries it through the rest of the person-trial, and the NA
-# reaches the survey fit far from its cause.
+# reaches estimation far from its cause.
 
 # A trial-level panel, 60 person-trials over 3 enrollment periods.
 # `.tte_entry__age` is always present, so the entry snapshot cannot stand in for

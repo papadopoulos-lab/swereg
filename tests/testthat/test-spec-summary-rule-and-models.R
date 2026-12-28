@@ -6,7 +6,7 @@
 #
 # The Study Specification sheet and item 6g of the TARGET checklist say which
 # models the adjustment set enters. The treatment model adds the trial
-# index. The outcome model holds no confounder.
+# index.
 #
 # Every plan here is spr_report_fast_plan() of helper-sparse_report.R: a
 # hand-made decision with no s1 run. At min_n = 10 it excludes "Prior rare
@@ -24,8 +24,7 @@ SSM_MODELS <- paste0(
   "censoring models. The treatment model and the time-zero censoring model ",
   "add the trial index. ",
   "The loss and deviation censoring models add the time since time zero and ",
-  "the calendar period of follow-up. The outcome model holds no confounder: ",
-  "it holds the treatment, the time since time zero and the trial index."
+  "the calendar period of follow-up."
 )
 
 SSM_RULE <- paste0(
@@ -153,12 +152,7 @@ ssm_analysis_cell <- function(plan) {
   return(strsplit(pt$`Target trial emulation`[7], "\n", fixed = TRUE)[[1]])
 }
 
-SSM_OUTCOME_LINE <- paste0(
-  "Outcome model: survey-weighted quasi-Poisson regression on the ",
-  "treatment, the time since time zero and the trial index, with a ",
-  "person-time offset and person-level clustered standard errors. It holds ",
-  "no confounder"
-)
+SSM_RELATIVE_LINE <- "Relative effect: risk ratio at the end of follow-up"
 
 
 test_that("the protocol Analysis plan cell says which models adjust for each confounder", {
@@ -177,8 +171,7 @@ test_that("the protocol Analysis plan cell says which models adjust for each con
       )
     )
   )
-  # No confounder line follows the outcome model line.
-  at <- which(cell == SSM_OUTCOME_LINE)
+  at <- which(cell == SSM_RELATIVE_LINE)
   expect_length(at, 1L)
   expect_false(any(grepl("adjust for", cell[at:length(cell)], fixed = TRUE)))
   expect_false(any(startsWith(cell, "Adjust for ")))
@@ -197,7 +190,7 @@ test_that("the protocol Analysis plan cell keeps the order without a rare_condit
     "product of the treatment and censoring weights, at the 1st and 99th ",
     "percentiles"
   ))
-  expect_identical(cell[8], SSM_OUTCOME_LINE)
+  expect_identical(cell[8], SSM_RELATIVE_LINE)
 })
 
 
@@ -210,8 +203,7 @@ test_that("TARGET item 7 says which models the final adjustment set enters", {
     txt,
     paste0(
       "The final adjustment set of the treatment model and the censoring ",
-      "models was Age, Prior common condition. The outcome model held no ",
-      "confounder."
+      "models was Age, Prior common condition."
     ),
     fixed = TRUE
   )

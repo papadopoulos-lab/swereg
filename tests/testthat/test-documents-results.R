@@ -42,7 +42,7 @@ res_cells <- function(lines, id) {
   }))
 }
 
-RES_MAIN <- "## Incidence rate ratios and risk differences"
+RES_MAIN <- "## Risk differences and risk ratios"
 RES_UNTRUNCATED <- "## Sensitivity analysis with untruncated weights"
 RES_NOT <- "## Estimates that were not reported"
 RES_C1 <- "### Comparison 1 (Alpha versus Beta)"
@@ -59,8 +59,8 @@ test_that("the events, person-years and rates of the two arms are not swapped", 
   expect_identical(
     x[1L],
     paste(
-      "In the per-protocol analysis of Outcome A at 1 year, there were 11.3 events during 1,100 person-years in the intervention arm and 101.3 during 40,100 in the comparator arm, with rates of 102.24 and 25.25 per 10,000 person-years (IRR 0.55, 95% CI 0.35 to 0.85).",
-      "At 3 years, there were 21.3 events during 2,100 person-years and 201.3 during 80,100, respectively, with rates of 101.17 and 25.12 (IRR 0.59, 95% CI 0.39 to 0.89)."
+      "In the per-protocol analysis of Outcome A at 1 year, there were 11.3 events during 1,100 person-years in the intervention arm and 101.3 during 40,100 in the comparator arm, with rates of 102.24 and 25.25 per 10,000 person-years.",
+      "At 3 years, there were 21.3 events during 2,100 person-years and 201.3 during 80,100, respectively, with rates of 101.17 and 25.12."
     )
   )
 })
@@ -84,16 +84,16 @@ test_that("a horizon that is withheld, failed or has no estimate is named in its
   x <- res_section(res_lines(doc_full_plan()), RES_MAIN)
   for (text in c(
     "For Outcome B at 3 years, there were 41.3 events during 4,100 person-years in the intervention arm and 401.3",
-    "with rates of 100.60 and 25.06 per 10,000 person-years. The numbers of events and the IRR at 1 year were not computed. The IRR at 3 years was not computed.",
-    "The IRR at 3 years was withheld under the minimum-events rule.",
+    "with rates of 100.60 and 25.06 per 10,000 person-years. The numbers of events at 1 year were not computed.",
+    "The estimates at 3 years were withheld under the minimum-events rule.",
     "there were 0.0 events during 2,000 person-years in the intervention arm and 12.0 during 4,000 in the comparator arm, with rates of 0.00 and 30.00 per 10,000 person-years. At 3 years, ",
-    "(IRR 0.88, 95% CI not reported). The IRR at 1 year could not be estimated."
+    "0.88 (no CI)"
   )) {
     expect_true(res_has(x, text), info = text)
   }
 })
 
-test_that("a rate ratio without its counts is still printed", {
+test_that("a risk ratio without its counts stays in the table", {
   plan <- doc_full_plan()
   id <- doc_ett_id(plan, "01", "Outcome A", 52L)
   plan$results_ett[[id]]$rates_pp_trunc <- list(
@@ -103,11 +103,15 @@ test_that("a rate ratio without its counts is still printed", {
   x <- res_lines(plan)
   expect_true(res_has(
     x,
-    "at 1 year, the IRR was 0.55 (95% CI 0.35 to 0.85). At 3 years, there were 21.3 events during 2,100 person-years in the intervention arm"
+    "at 3 years, there were 21.3 events during 2,100 person-years in the intervention arm"
   ))
   expect_true(res_has(
     x,
-    "0.39 to 0.89). The numbers of events at 1 year were not computed."
+    "25.12 per 10,000 person-years. The numbers of events at 1 year were not computed."
+  ))
+  expect_true(res_has(
+    x,
+    "0.55 (0.35 to 0.85)"
   ))
   expect_true(res_has(
     x,
@@ -120,11 +124,6 @@ test_that("the horizons that lack the same result stand in one sentence", {
   x <- swereg:::.results_facts(doc_full_plan(), list(stage = "results"))
   row <- function(...) {
     r <- list(
-      irr_stored = TRUE,
-      irr = 0.5,
-      irr_lo = 0.4,
-      irr_hi = 0.6,
-      irr_estimable = TRUE,
       rates_stored = TRUE,
       events_int = 10,
       py_int = 1000,
@@ -155,12 +154,11 @@ test_that("the horizons that lack the same result stand in one sentence", {
   }
   all <- "6 months, 1 year and 2 years"
   ok <- row()
-  none <- row(irr_stored = FALSE, rates_stored = FALSE)
-  no_irr <- row(irr_stored = FALSE)
+  none <- row(rates_stored = FALSE)
   expect_identical(
     text(list(ok, ok, ok), c(TRUE, TRUE, TRUE)),
     paste0(
-      "For Schizophrenia, the IRRs at ",
+      "For Schizophrenia, the estimates at ",
       all,
       " were withheld under the minimum-events rule."
     )
@@ -168,7 +166,7 @@ test_that("the horizons that lack the same result stand in one sentence", {
   expect_identical(
     text(list(none, none, none)),
     paste0(
-      "For Schizophrenia, the numbers of events and the IRRs at ",
+      "For Schizophrenia, the numbers of events at ",
       all,
       " were not computed."
     )
@@ -177,13 +175,13 @@ test_that("the horizons that lack the same result stand in one sentence", {
   expect_match(mixed, "^For Schizophrenia at 6 months, there were 10.0 events")
   expect_match(
     mixed,
-    "0.60\\). The IRRs at 1 year and 2 years were withheld under the minimum-events rule.$"
+    "person-years. The estimates at 1 year and 2 years were withheld under the minimum-events rule.$"
   )
   expect_match(
-    text(list(no_irr, no_irr, ok), c(FALSE, FALSE, TRUE)),
+    text(list(none, none, ok), c(FALSE, FALSE, TRUE)),
     paste0(
-      "[^)]\\. The IRRs at 6 months and 1 year were not computed. ",
-      "The IRR at 2 years was withheld under the minimum-events rule.$"
+      "For Schizophrenia, the numbers of events at 6 months and 1 year were not computed. ",
+      "The estimates at 2 years were withheld under the minimum-events rule.$"
     )
   )
 })
@@ -269,11 +267,19 @@ test_that("a column of a table is at least as wide as its longest word", {
   )
   table_style <- regmatches(
     styles,
-    regexpr('<w:style [^>]*w:styleId="Table"[ >].*?</w:style>', styles, perl = TRUE)
+    regexpr(
+      '<w:style [^>]*w:styleId="Table"[ >].*?</w:style>',
+      styles,
+      perl = TRUE
+    )
   )
   expect_match(table_style, '<w:sz w:val="18" />', fixed = TRUE)
   for (edge in c("top", "left", "bottom", "right", "insideH", "insideV")) {
-    expect_match(table_style, paste0("<w:", edge, ' [^>]*w:val="single"'), info = edge)
+    expect_match(
+      table_style,
+      paste0("<w:", edge, ' [^>]*w:val="single"'),
+      info = edge
+    )
   }
   grids <- regmatches(
     xml,
@@ -316,16 +322,16 @@ test_that("per-protocol and intention-to-treat each keep their own estimates, on
   expect_identical(
     main[startsWith(main, paste0("| ", id))],
     c(
-      "| Outcome A | 3 years | Per-protocol | 0.75 (0.55 to 1.05) | -6.10 (-6.60 to -5.60) | NNTB 1,639 (1,515 to 1,786) |",
-      "| Outcome A | 3 years | Intention-to-treat | 0.77 (0.57 to 1.07) | -6.30 (-6.80 to -5.80) | NNTB 1,587 (1,471 to 1,724) |"
+      "| Outcome A | 3 years | Per-protocol | -6.10 (-6.60 to -5.60) | 0.75 (0.55 to 1.05) | NNTB 1,639 (1,515 to 1,786) |",
+      "| Outcome A | 3 years | Intention-to-treat | -6.30 (-6.80 to -5.80) | 0.77 (0.57 to 1.07) | NNTB 1,587 (1,471 to 1,724) |"
     )
   )
   other <- res_section(res_section(x, RES_UNTRUNCATED), RES_C2)
   expect_identical(
     other[startsWith(other, paste0("| ", id))],
     c(
-      "| Outcome A | 3 years | Per-protocol | 0.76 (0.56 to 1.06) | -6.20 (-6.70 to -5.70) | NNTB 1,613 (1,493 to 1,754) |",
-      "| Outcome A | 3 years | Intention-to-treat | 0.78 (0.58 to 1.08) | -6.40 (-6.90 to -5.90) | NNTB 1,562 (1,449 to 1,695) |"
+      "| Outcome A | 3 years | Per-protocol | -6.20 (-6.70 to -5.70) | 0.76 (0.56 to 1.06) | NNTB 1,613 (1,493 to 1,754) |",
+      "| Outcome A | 3 years | Intention-to-treat | -6.40 (-6.90 to -5.90) | 0.78 (0.58 to 1.08) | NNTB 1,562 (1,449 to 1,695) |"
     )
   )
 })
@@ -348,9 +354,9 @@ test_that("an estimate without a value or an interval is marked in the table", {
   x <- res_section(res_lines(doc_full_plan()), RES_MAIN)
   for (line in c(
     "| Outcome B | 1 year | Per-protocol | not computed | not computed | not computed |",
-    "| Outcome B | 1 year | Per-protocol | not estimable | not reported | not reported |",
-    "| Outcome B | 3 years | Per-protocol | 0.88 (CI not reported) | -12.10 (-12.60 to -11.60) | NNTB 826 (794 to 862) |",
-    "| Outcome A | 1 year | Per-protocol | 0.55 (0.35 to 0.85) | -1.10 (-1.60 to +10.00) | not reported |"
+    "| Outcome B | 1 year | Per-protocol | not reported | not estimable | not reported |",
+    "| Outcome B | 3 years | Per-protocol | -12.10 (-12.60 to -11.60) | 0.88 (no CI) | NNTB 826 (794 to 862) |",
+    "| Outcome A | 1 year | Per-protocol | -1.10 (-1.60 to +10.00) | 0.55 (0.35 to 0.85) | not reported |"
   )) {
     expect_true(line %in% x, info = line)
   }
@@ -400,7 +406,7 @@ test_that("an exempt comparison is called exempt, and its estimates are printed"
   # Outcome A, 1 year fails the rule in comparison 3.
   expect_true(res_has(
     res_section(res_section(x, RES_MAIN), RES_C3),
-    "| Outcome A | 1 year | Per-protocol | 0.87 (0.67 to 1.17) |"
+    "| Outcome A | 1 year | Per-protocol | -9.10 (-9.60 to +10.00) | 0.87 (0.67 to 1.17) |"
   ))
 })
 
@@ -412,7 +418,7 @@ test_that("a result that failed is named with its stored reason", {
     x[seq_along(x) > max(from, 0L)],
     c(
       "- Comparison 1 (Alpha versus Beta), Outcome B, 1 year (52 weeks): all per-protocol and intention-to-treat results. Reason: the analysis file \\<x> is empty.",
-      "- Comparison 1 (Alpha versus Beta), Outcome B, 3 years (156 weeks): per-protocol IRR with truncated weights. Reason: the model did not converge."
+      "- Comparison 1 (Alpha versus Beta), Outcome B, 3 years (156 weeks): per-protocol risk difference with truncated weights. Reason: the model did not converge."
     )
   )
 })
@@ -465,21 +471,20 @@ test_that("a study without withheld or failed results says so once", {
 
 # ---- the subgroups -----------------------------------------------------------
 
-test_that("the subgroup table holds each level, the interaction test and what is withheld", {
+test_that("the subgroup table holds each level, the joint test and what is withheld", {
   plan <- doc_subgroup_plan()
   x <- res_lines(plan)
   y <- res_section(res_section(x, "## Subgroups"), RES_C1)
   expect_identical(
     y[startsWith(y, "| Outcome A |")],
     c(
-      "| Outcome A | 1 year | Per-protocol | Sex: men | NE | NE | NE |",
-      "| Outcome A | 1 year | Per-protocol | Sex: women | 1.48 (1.31 to 1.74) |  |  |",
-      "| Outcome A | 1 year | Intention-to-treat | Sex: men | 0.71 (0.52 to 0.98) | not computed | not computed |",
-      "| Outcome A | 1 year | Intention-to-treat | Sex: women | 1.58 (1.41 to 1.84) |  |  |",
-      "| Outcome A | 3 years | Per-protocol | Sex: men | 0.61 (0.42 to 0.88) | \\<0.001 | 2.43 (1.90 to 3.10) |",
-      "| Outcome A | 3 years | Per-protocol | Sex: women | 1.48 (1.31 to 1.74) |  |  |",
-      "| Outcome A | 3 years | Intention-to-treat | Sex: men | 0.71 (0.52 to 0.98) | 0.420 | 2.43 (1.90 to 3.10) |",
-      "| Outcome A | 3 years | Intention-to-treat | Sex: women | 1.58 (1.41 to 1.84) |  |  |"
+      "| Outcome A | 1 year | Per-protocol | Sex: men | NE | NE |",
+      "| Outcome A | 1 year | Per-protocol | Sex: women | +300.00 (+290.00 to +310.00) | 1.03 (0.93 to 1.13) |",
+      "| Outcome A | 1 year | Intention-to-treat | Sex | not computed | not computed |",
+      "| Outcome A | 3 years | Per-protocol | Sex: men | -200.00 (-210.00 to -190.00) | 0.98 (0.88 to 1.08) |",
+      "| Outcome A | 3 years | Per-protocol | Sex: women | +300.00 (+290.00 to +310.00) | 1.03 (0.93 to 1.13) |",
+      "| Outcome A | 3 years | Intention-to-treat | Sex: men | -100.00 (-110.00 to -90.00) | 0.99 (0.89 to 1.09) |",
+      "| Outcome A | 3 years | Intention-to-treat | Sex: women | +400.00 (+390.00 to +410.00) | 1.04 (0.94 to 1.14) |"
     )
   )
   # The whole estimate is withheld, so every level is.
@@ -488,12 +493,10 @@ test_that("the subgroup table holds each level, the interaction test and what is
     grep("^\\| Outcome B \\| 3 years .* Sex: (men|women) \\| NE \\|", z),
     4L
   )
-  # The line of all persons repeats the main table.
-  expect_false(res_has(x, "9.91"))
   for (line in c(
     "The subgroup estimates of these analyses were also withheld.",
-    "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks), per-protocol. Sex: men; Sex, interaction test.",
-    "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks): intention-to-treat interaction test for Sex. Reason: singular fit."
+    "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks), per-protocol. Sex: men; Sex, joint test.",
+    "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks): intention-to-treat risk differences by Sex. Reason: singular fit."
   )) {
     expect_true(line %in% x, info = line)
   }
@@ -502,17 +505,17 @@ test_that("the subgroup table holds each level, the interaction test and what is
 test_that("a subgroup analysis that failed is named, and has a line in the table", {
   plan <- doc_subgroup_plan()
   id <- doc_ett_id(plan, "03", "Outcome A", 52L)
-  plan$results_ett[[id]]$subgroup_rd_sex_pp <- list(
+  plan$results_ett[[id]]$rdsub_rd_sex_pp <- list(
     skipped = TRUE,
     reason = "one level only"
   )
   x <- res_lines(plan)
   expect_true(
-    "| Outcome A | 1 year | Per-protocol | Sex | not computed | \\<0.001 | 2.43 (1.90 to 3.10) |" %in%
+    "| Outcome A | 1 year | Per-protocol | Sex | not computed | not computed |" %in%
       x
   )
   expect_true(
-    "- Comparison 3 (Eps versus Zeta), Outcome A, 1 year (52 weeks): per-protocol IRRs by Sex. Reason: one level only." %in%
+    "- Comparison 3 (Eps versus Zeta), Outcome A, 1 year (52 weeks): per-protocol risk differences by Sex. Reason: one level only." %in%
       x
   )
 })
@@ -602,7 +605,6 @@ test_that("$export_tables() writes the results, with the numbers of tables.xlsx"
   skip_on_cran()
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
   plan <- res_exported_plan()
   testthat::local_mocked_bindings(
     .tte_documents_pandoc = function(docs) "",
@@ -627,11 +629,11 @@ test_that("$export_tables() writes the results, with the numbers of tables.xlsx"
     for (i in seq_len(min(nrow(sheet), length(lines)))) {
       s <- sheet[i, ]
       expect_identical(
-        lines[[i]][4L],
-        paste0(s[["IRR"]], " (", s[["95% CI"]], ")")
+        lines[[i]][5L],
+        sprintf("%.2f (%s)", s[["Risk ratio"]], s[["Risk ratio 95% CI"]])
       )
       expect_identical(
-        lines[[i]][5L],
+        lines[[i]][4L],
         sprintf(
           "%+.2f (%s)",
           s[["Risk difference per 10,000"]],
@@ -683,7 +685,10 @@ test_that("the Word file holds the paragraphs and the table cells", {
   plan <- doc_subgroup_plan()
   x <- doc_word_text(plan$write_documents("results")[1L])
   expect_true("0.55 (0.35 to 0.85)" %in% x)
-  expect_true("<0.001" %in% x)
+  expect_true("+300.00 (+290.00 to +310.00)" %in% x)
   expect_true(res_has(x, "Reason: the analysis file <x> is empty."))
-  expect_true(res_has(x, "(IRR 0.55, 95% CI 0.35 to 0.85)."))
+  expect_true(res_has(
+    x,
+    "The estimates at 3 years were withheld under the minimum-events rule."
+  ))
 })

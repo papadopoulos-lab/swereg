@@ -1,10 +1,8 @@
-# Checks that more than one estimator reads: the columns of a subgroup
-# analysis, and the warning of `splines::ns()` that marks no fit problem.
+# Checks for subgroup estimates and weight models.
 
 #' Stop unless the data of a subgroup analysis carry its columns
 #'
-#' The column checks of `$rd_by_subgroup()` and `$effect_modification_test()`.
-#' They also refuse an IPW-only weight after per-protocol censoring.
+#' Reject an IPW-only weight after per-protocol censoring.
 #'
 #' @param self A `TTEEnrollment`.
 #' @param data `self$data`.
@@ -51,12 +49,6 @@
 #' A short panel holds a third or more of its rows at the first follow-up
 #' interval, so the lower tertile ties with the boundary knot. `ns()` then
 #' moves that knot just inside the boundary, and warns.
-#'
-#' The warning does not mark a fit problem. Measured on a panel with 4
-#' distinct values of `tstart`: the basis is full rank and the fit converges.
-#' The treatment coefficient and its standard error equal those of the
-#' `factor(tstart)` fit, because both terms span the same columns. On a panel
-#' with 8 values, the ratio differs from the `factor(tstart)` fit by 0.04%.
 #'
 #' @param w A warning condition.
 #' @return `TRUE` for the knot warning of `ns()`, `FALSE` otherwise.

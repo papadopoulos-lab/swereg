@@ -392,10 +392,10 @@ test_that("one ETT keeps the package versions of its PP and its ITT workers", {
     "analysis_itt_001.qs2",
     "analysis_itt_002.qs2"
   )
-  # The workers that read the PP file loaded another `survey` than the ones
+  # The workers that read the PP file loaded another `weights` than the ones
   # that read the ITT file, and each side loaded one package of its own.
-  pp <- c(survey = "4.4", onlypp = "1.0", shared = "3.0")
-  itt <- c(survey = "4.5", onlyitt = "2.0", shared = "3.0")
+  pp <- c(weights = "4.4", onlypp = "1.0", shared = "3.0")
+  itt <- c(weights = "4.5", onlyitt = "2.0", shared = "3.0")
   fake <- .sv_fake_batch_run(.sv_running())
   testthat::local_mocked_bindings(
     .batch_run = function(target, items, n_workers, ...) {
@@ -422,8 +422,8 @@ test_that("one ETT keeps the package versions of its PP and its ITT workers", {
         onlyitt = "2.0",
         onlypp = "1.0",
         shared = "3.0",
-        survey = "4.4",
-        survey = "4.5"
+        weights = "4.4",
+        weights = "4.5"
       ),
       label = eid
     )
@@ -516,7 +516,6 @@ test_that("a recompute re-stamps the s3 version and keeps the worker's s2 stamp"
 
 test_that("real s2 and s3 workers carry the s2 stamp to the stored results", {
   skip_on_cran()
-  skip_if_not_installed("survey")
   skip_if_not_installed("mgcv")
   skip_if_not_installed("yaml")
   dev_tree <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)

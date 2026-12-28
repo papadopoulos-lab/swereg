@@ -507,15 +507,9 @@ Loop 2 runs sequentially in the main process, and it is not
 parallelized. I/O usually dominates the cost of each ETT, and the
 outcome and IPCW-PP models are fast.
 
-## The analysis file: rates, IRRs, risk curves
+## The analysis file, rates and risks
 
-After Loop 2, each `file_analysis` is a trial-level panel with
-truncated combined weights ready for effect estimation. The
-`TTEEnrollment` R6 class provides eight estimation methods:
-`$rates()`, `$irr()`, `$survival_curve()`, `$risk_difference()`,
-`$heterogeneity_test()`, `$effect_modification_test()`,
-`$irr_by_subgroup()` and `$rd_by_subgroup()`. Each takes the weight column as its first
-argument.
+After Loop 2, each `file_analysis` holds the trial panel with truncated combined weights. The estimation methods of `TTEEnrollment` are `$rates()`, `$risk_difference()`, `$survival_curve()` and `$rd_by_subgroup()`. Each takes the weight column as its first argument.
 
 ```{r, eval = FALSE}
 enrollment <- swereg::qs2_read(x_file_analysis)
@@ -523,70 +517,19 @@ enrollment <- swereg::qs2_read(x_file_analysis)
 # Weighted rates (per person-year) by arm
 enrollment$rates(weight_col = "analysis_weight_pp_trunc")
 
-# Weighted incidence rate ratio via quasipoisson
-# (pooled logistic / IRR-as-HR approximation). The method adds the
-# trial-id term itself: natural splines for 5 or more trial ids, a
-# linear term for 2 to 4, and no term for 1.
-enrollment$irr(weight_col = "analysis_weight_pp_trunc")
+# Risk difference and risk ratio at each stop time
+enrollment$risk_difference(weight_col = "analysis_weight_pp_trunc")
 
 # Weighted risk of the outcome, with death as a competing event, one row
 # per arm and time
 enrollment$survival_curve(weight_col = "analysis_weight_pp_trunc")
 ```
 
-swereg uses the IRR approximation to the hazard ratio because the
-alternative, `survey::svycoxph()`, is computationally prohibitive
-at registry scale. For rare outcomes, which dominate TTE studies,
-the quasi-Poisson IRR is a close approximation to a flexible-baseline
-Cox model (Thompson 1977). Its time terms are flex(`tstart`), the
-time since time zero, and flex(`enrollment_period_id`), the trial.
-`vignette("tte-methodology")` section 1.8.9, "Time terms", defines flex().
-
-### Heterogeneity across trials
-
-```{r, eval = FALSE}
-res <- enrollment$heterogeneity_test(weight_col = "analysis_weight_pp_trunc")
-# res$p_value: Wald test p-value of the treatment x
-#   splines::ns(enrollment_period_id) interaction terms
-# res$n_trials: the number of trials
-# res$interaction_coefs: one row per interaction term
-```
-
-The test checks whether the treatment effect varies across the
-sequential trials. A significant result suggests calendar-time effect
-modification or changing selection on treatment initiation.
+The risk difference is the risk in the intervention arm minus the risk in the comparator arm. The risk ratio divides the first risk by the second. Both intervals use bootstrap samples of persons.
 
 ### Effect modification by a baseline subgroup
 
-Two methods answer whether a categorical baseline covariate
-*modifies* the rate ratio. `irr_by_subgroup()` gives the
-stratum-specific IRRs. `effect_modification_test()` gives the formal
-interaction test:
-
-```{r, eval = FALSE}
-enrollment$irr_by_subgroup(
-  weight_col   = "analysis_weight_pp_trunc",
-  subgroup_var = "rd_sex"
-)
-#>   level   IRR  IRR_lower IRR_upper
-#>   all    2.9      2.1       4.0
-#>   0      4.0      2.6       6.2
-#>   1      2.0      1.3       3.1
-#>   attr "em_pvalue"     = 0.018
-#>   attr "ratio_of_irrs" = 0.50   (IRR level 1 / IRR level 0)
-```
-
-The interaction term of the single combined model decides whether
-the stratum IRRs differ. That term is the `em_pvalue`. Do not decide
-it by comparing the per-stratum confidence intervals. Overlapping CIs
-do not imply equal stratum IRRs, and non-overlapping CIs are not the
-test either. The subgroup variable MUST be a confounder, so the
-marginal weights stay valid within each stratum.
-
-`rd_by_subgroup()` answers the question on the absolute scale. It gives the risks,
-the risk difference and the risk ratio in each level, from one bootstrap draw of
-persons. One joint Wald test of the differences between the risk differences is in
-`em_pvalue`, and `em_status` says why a test is withheld:
+`$rd_by_subgroup()` gives the risks, risk difference and risk ratio in each level. The subgroup variable MUST be a confounder. A joint Wald test assesses whether the risk differences are equal across levels. The column `em_pvalue` holds its p-value. The column `em_status` explains why a test was withheld.
 
 ```{r, eval = FALSE}
 enrollment$rd_by_subgroup(
@@ -596,10 +539,7 @@ enrollment$rd_by_subgroup(
 )
 ```
 
-In the spec-driven pipeline, add a top-level `subgroups:` block. The
-analyses of the three methods then run automatically per ETT for both estimands.
-`plan$get_subgroups()` returns them. The "Effect modification" sheet of the
-exported workbook shows the rate ratios and their test:
+Add a top-level `subgroups:` block to the specification. The pipeline runs the analysis for both estimands in each ETT. `plan$get_subgroups()` returns the estimates. The Effect modification sheet shows the risk differences, risk ratios and joint test.
 
 ```yaml
 subgroups:
@@ -639,8 +579,8 @@ for (i in seq_len(nrow(plan$ett))) {
 
   enrollment <- swereg::qs2_read(x_file_analysis)
 
-  irr_result <- enrollment$irr(weight_col = "analysis_weight_pp_trunc")
-  # save irr_result to results/, named by x_ett_id and x_outcome ...
+  rd_result <- enrollment$risk_difference(weight_col = "analysis_weight_pp_trunc")
+  # save rd_result to results/, named by x_ett_id and x_outcome ...
 }
 ```
 
@@ -648,9 +588,7 @@ The `x_` prefix on a loop-extracted variable is a swereg convention,
 so write `x_outcome` and not `outcome`. It keeps a loop scalar
 visually distinct from a dataset column inside the loop body.
 
-`$irr()` takes no outcome argument. `$s4_prepare_for_analysis()`
-already wrote the `event` column for the active outcome, and
-`file_analysis` carries it.
+`$risk_difference()` takes no outcome argument. `$s4_prepare_for_analysis()` already wrote the `event` column for the active outcome in `file_analysis`.
 
 ## Feasibility after s2: `$s3_feasibility()`
 
@@ -819,9 +757,7 @@ Commit the `spec_vNNN.yaml` file. Then
   not-lost, and deviation at time zero. `analysis_weight_pp` is not
   truncated. `analysis_weight_pp_trunc` is its copy truncated at the
   1st and 99th percentiles.
-- **Estimation**: quasi-Poisson IRR approximation to the hazard
-  ratio with flex(`tstart`) + flex(`enrollment_period_id`) as time
-  terms, and person-level clustered standard errors via `survey`.
+- **Estimation** uses weighted risks to compute risk differences and risk ratios. The intervals use bootstrap samples of persons.
 
 For further reading:
 

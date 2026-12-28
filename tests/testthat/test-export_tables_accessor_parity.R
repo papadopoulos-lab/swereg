@@ -23,7 +23,7 @@
 # `test_that("images match on inventory, dimensions and renderer input")`.
 #
 # TWO FIXTURES, because one hides half the export path. `legacy` is a
-# pre-risk-difference result: no stored curve, no stored `irr_estimable`.
+# pre-risk-difference result with no stored curve.
 # `new` is a current one. Three live projects still hold legacy results.
 #
 # FOUR PROJECT SHAPES, because `protocol_ett_id` changes which trial the
@@ -64,11 +64,22 @@ test_that("sheet cell content is unchanged", {
       want$sheet_names,
       info = paste0(case, ": sheet names")
     )
+    # Compare the retained cells of the original workbook in their new positions.
+    want$sheets$Provenance$C6 <- iri_provenance(want$sheets$Provenance$C6)
+    target <- "Target trial protocol"
+    want$sheets[[target]]$C3 <- iri_protocol(want$sheets[[target]]$C3)
+    remove <- list(
+      "Summary" = c(6, 8),
+      "PP results" = 12:17, "ITT results" = 12:17,
+      "Weight truncation (PP)" = c(12:14, 24:26),
+      "Weight truncation (ITT)" = c(12:14, 24:26)
+    )
+    for (sheet in names(remove)) {
+      x <- want$sheets[[sheet]][, -remove[[sheet]]]
+      names(x) <- paste0("C", seq_along(x))
+      want$sheets[[sheet]] <- x
+    }
     if ("Effect modification" %in% want$sheet_names) {
-      old <- "Stratified IRRs by subgroup (PP and ITT) + interaction test"
-      x <- want$sheets$Provenance
-      x[x == old] <- "Risk differences and risk ratios by subgroup (PP and ITT)"
-      want$sheets$Provenance <- x
       # This plan stores no subgroup risk differences. The four specified
       # variables each have only their whole comparison.
       old <- want$sheets[["Effect modification"]]
@@ -181,8 +192,6 @@ test_that("images match on inventory, dimensions and renderer input", {
   ".acc_matching" = "accessor module",
   ".acc_ett_labels" = "accessor module",
   ".acc_subgroups" = "accessor module",
-  # The rate ratio rows of `.acc_subgroups()`, until the rate ratio leaves.
-  ".irr_subgroup_rows" = "accessor module",
   ".acc_subgroup_decisions" = "accessor module",
   ".acc_subgroup_windows" = "accessor module",
   ".acc_horizon_windows" = "accessor module",
@@ -519,45 +528,6 @@ test_that("no consumer reads a result slot directly", {
 })
 
 
-test_that(".ff_irr_ci reads the stored estimability decision", {
-  # The stored decision wins. A ratio the producer called inestimable prints an
-  # empty cell whatever its value, and one it called estimable prints.
-  expect_identical(
-    swereg:::.ff_irr_ci(0.49, 0.30, 0.81, TRUE),
-    "0.49 (0.30 to 0.81)"
-  )
-  expect_identical(swereg:::.ff_irr_ci(0.49, 0.30, 0.81, FALSE), "")
-
-  # No stored decision. `.tte_irr_estimable()` answers, so a result cached
-  # before the column existed renders what it always did.
-  expect_identical(
-    swereg:::.ff_irr_ci(0.49, 0.30, 0.81, NA),
-    "0.49 (0.30 to 0.81)"
-  )
-  expect_identical(swereg:::.ff_irr_ci(0, 0, 0, NA), "")
-  # No ratio floor. A positive ratio below 0.01 is estimable, and it prints
-  # with two significant digits rather than as "0.00".
-  expect_identical(
-    swereg:::.ff_irr_ci(0.005, 0.001, 0.02, NA),
-    "0.0050 (0.0010 to 0.02)"
-  )
-
-  # The upper cap is a DISPLAY convention and is not the estimability
-  # decision. A ratio of 150 is estimable, and it prints as the cap.
-  expect_true(swereg:::.tte_irr_estimable(150))
-  expect_identical(swereg:::.ff_irr_ci(150, 21, 1071, TRUE), ">100")
-
-  # `.tte_irr_estimable()` holds the estimability rule, and `.ff_irr_ci()` does
-  # not repeat it. The 0.01 display cut-off lives in `.ff_irr_num()`. The scan
-  # also reads `.ff_irr_ci_bounds()`, the helper that formats the interval.
-  src <- unlist(lapply(
-    list(swereg:::.ff_irr_ci, swereg:::.ff_irr_ci_bounds),
-    function(f) deparse(utils::removeSource(f))
-  ))
-  expect_false(any(grepl("0\\.01", src)))
-})
-
-
 test_that("the cohort flow reads through the accessor", {
   # `.build_cohort_flow()` needs the per-trial attrition rows and the matching
   # block. `.plan_cohort_counts()` reads both through the accessors and renames
@@ -726,24 +696,15 @@ test_that("supported states keep their content", {
   expect_identical(cell(s[["Table 1"]], 3L, "C4"), "Untreated")
   expect_identical(cell(s[["Table 1"]], 3L, "C5"), "Treated")
 
-  # 3. A stored rate ratio whose four values are all NA. The arm counts are
-  # still reportable, so the row stays and only the ratio cells blank.
+  # 3. A missing risk difference leaves the arm totals intact.
   s <- export(function(plan) {
-    na_irr <- data.table::data.table(
-      IRR = NA_real_,
-      IRR_lower = NA_real_,
-      IRR_upper = NA_real_,
-      IRR_pvalue = NA_real_,
-      warn = FALSE
-    )
-    data.table::setattr(na_irr, "swereg_type", "irr")
-    plan$results_ett[["ETT00003"]]$irr_pp_trunc <- na_irr
+    plan$results_ett[["ETT00003"]]$rd_pp_trunc <- NULL
     plan
   })
   expect_identical(cell(s[["PP results"]], 6L, "C1"), "Enrollment two")
   expect_identical(cell(s[["PP results"]], 6L, "C6"), "10.4")
   expect_identical(cell(s[["PP results"]], 6L, "C7"), "62816")
-  expect_true(is.na(s[["PP results"]][["C12"]][6L]))
+  expect_true(is.na(s[["PP results"]][["C14"]][6L]))
 
   # 4. A stored result holding a summary and no estimate slot. The summary is a
   # stored slot, so the event count still reaches the `ETTs` sheet.
@@ -778,7 +739,7 @@ test_that("a stored all-NA shape keeps its row", {
   cell <- function(sheet, row, col) as.character(sheet[[col]][row])
 
   # 1. A rates table of the right shape whose six numbers are all NA, beside a
-  # valid rate ratio. The emulated trial keeps its identifiers and its ratio.
+  # valid risk difference. The emulated trial keeps both identifiers and the difference.
   s <- export(function(plan) {
     na_rates <- .xp_rates(
       NA_real_,
@@ -795,7 +756,7 @@ test_that("a stored all-NA shape keeps its row", {
   })
   expect_identical(cell(s[["PP results"]], 6L, "C1"), "Enrollment two")
   expect_identical(cell(s[["PP results"]], 6L, "C4"), "Outcome A")
-  expect_identical(cell(s[["PP results"]], 6L, "C12"), "0.81")
+  expect_identical(cell(s[["PP results"]], 6L, "C14"), "-20")
   expect_true(is.na(s[["PP results"]][["C6"]][6L]))
   expect_identical(cell(s[["ITT results"]], 6L, "C1"), "Enrollment two")
 

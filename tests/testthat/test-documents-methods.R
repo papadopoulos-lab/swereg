@@ -894,7 +894,7 @@ test_that("a part that the study lacks is left out", {
     return(s)
   }))
   expect_true(mth_has(y, "If the horizon was not a whole number of years"))
-  expect_true(mth_has(y, "effect modification by Age with Wald tests"))
+  expect_true(mth_has(y, "effect modification by Age on the risk difference scale"))
 })
 
 test_that("a condition that the rare-condition rule excluded is named, and is no confounder", {
@@ -952,14 +952,14 @@ test_that("a text ends with the references that it cites, and no other", {
   refs <- x[(which(x == "## References") + 1L):length(x)]
   all <- swereg:::.doc_template("methods")$references
   # The last two references are those of the article on the SAP.
-  expect_length(all, 11L)
-  expect_identical(refs, all[1:9])
+  expect_length(all, 10L)
+  expect_identical(refs, all[1:8])
   expect_identical(
     swereg:::.doc_cited(
       all,
-      "One (Hern\u00e1n and Robins 2016), two (Thompson 1977; Su et al. 2024)."
+      "One (Hern\u00e1n and Robins 2016), two (Altman 1998; Su et al. 2024)."
     ),
-    all[c(2L, 8L, 9L)]
+    all[c(2L, 5L, 8L)]
   )
 })
 
@@ -1097,7 +1097,6 @@ mth_skip_export <- function() {
   skip_on_cran()
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("qs2")
-  skip_if_not_installed("survey")
 }
 
 test_that("$export_tables() writes the methods and the form as Word files", {

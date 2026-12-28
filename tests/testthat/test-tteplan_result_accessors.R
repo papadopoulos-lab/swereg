@@ -8,7 +8,6 @@
 #   3. every schema column present, by name;
 #   4. effect and decision fields carry no formatting;
 #   5. a missing slot yields absent rows, and the accessors compute nothing;
-#   6. the two subgroup p-values are different quantities and never swap.
 #
 # Baseline CELL values are exempt from (4). `overall`, `comparator` and
 # `intervention` are display strings such as "12.3 (4.5)", stored that way by
@@ -30,21 +29,6 @@ skip_if_not_installed("data.table")
   data.table::setattr(dt, "swereg_type", "rates")
   data.table::setattr(dt, "treatment_var", "rd_tx")
   dt
-}
-
-# The shape `$irr()` returns. `stored = TRUE` runs it through the same
-# producer-side marker `$s3_analyze()` uses, so `irr_estimable` is a STORED
-# field. `stored = FALSE` is a result cached before that field existed.
-.acc_fix_irr <- function(stored = TRUE) {
-  dt <- data.table::data.table(
-    IRR = 0.54,
-    IRR_lower = 0.40,
-    IRR_upper = 0.71,
-    IRR_pvalue = 0.0000001,
-    warn = FALSE
-  )
-  data.table::setattr(dt, "swereg_type", "irr")
-  if (stored) swereg:::.s3_mark_irr_estimable(dt) else dt
 }
 
 # The same columns and the same attribute `.tte_rd_curve()` returns, so the
@@ -87,26 +71,6 @@ skip_if_not_installed("data.table")
   )
 }
 
-# The shape `$irr_by_subgroup()` returns. It attaches its OWN `em_pvalue` and
-# `ratio_of_irrs` attributes, from a second run of the interaction test. The
-# accessor MUST NOT read those attributes, so the fixture sets them to values
-# no `emtest_*` slot carries.
-.acc_fix_subgroup <- function(levels, irr, irr_lo, irr_hi, irr_p) {
-  dt <- data.table::data.table(
-    level = levels,
-    IRR = irr,
-    IRR_lower = irr_lo,
-    IRR_upper = irr_hi,
-    IRR_pvalue = irr_p,
-    warn = rep(FALSE, length(levels))
-  )
-  data.table::setattr(dt, "em_pvalue", 0.99)
-  data.table::setattr(dt, "ratio_of_irrs", 9.99)
-  data.table::setattr(dt, "n_na_subgroup", 3L)
-  data.table::setattr(dt, "swereg_type", "irr_by_subgroup")
-  dt
-}
-
 # The per-level records of the minimum-events rule that `$s3_analyze()`
 # stores as `sgrule_<variable>_<estimand>`, one per level. Every level passes.
 .acc_fix_hsub <- function(levels) {
@@ -121,60 +85,10 @@ skip_if_not_installed("data.table")
   return(recs)
 }
 
-# The shape `$effect_modification_test()` returns, which is what
-# `$s3_analyze()` stores in an `emtest_*` slot.
-.acc_fix_emtest <- function(p_value, ratio, ratio_lo, ratio_hi, subgroup_var) {
-  list(
-    p_value = p_value,
-    subgroup_var = subgroup_var,
-    n_levels = 2L,
-    interaction_coefs = data.table::data.table(
-      term = "x",
-      estimate = log(ratio),
-      se = 0.1,
-      p = p_value
-    ),
-    ratio_of_irrs = ratio,
-    ratio_lower = ratio_lo,
-    ratio_upper = ratio_hi
-  )
-}
-
 # ETT00001 carries every slot of all three combinations that swereg 27.3.9
 # stored. It holds no `rd_pp` and no `rd_curve_pp`, the two slots swereg#66
 # added. The test "per-protocol untruncated reads rd_pp and rd_curve_pp" adds
 # them.
-# ETT00002 deliberately carries fewer:
-#   - per-protocol truncated: rates and a LEGACY ratio with no stored
-#     `irr_estimable`;
-#   - per-protocol untruncated: NOTHING, so that combination gets no row;
-#   - intention-to-treat: the risk difference only, with a SKIP envelope in
-#     `irr_itt` and no rates.
-#
-# ETT00001 carries SIX subgroup variables, which sweeps all four permutations
-# of the two stored slot families across both estimands:
-#
-#   variable      estimand  subgroup_*      emtest_*   permutation
-#   rd_age_band   pp        table, 3 levels present    both stored
-#   rd_age_band   itt       table, 3 levels present    both stored
-#   rd_parity     pp        table, 3 levels present    both stored
-#   rd_bmi        pp        table, 3 levels ABSENT     stratified only
-#   rd_smoking    itt       table, 3 levels ABSENT     stratified only
-#   rd_bmi        itt       ABSENT          present    interaction only
-#   rd_smoking    pp        ABSENT          present    interaction only
-#   rd_skipped    pp        SKIP envelope   present    interaction only
-#   rd_absent     both      ABSENT          ABSENT     neither stored
-#
-# `rd_absent` appears in the ETT's `subgroup_vars` specification column and in
-# no slot at all. `.write_effect_modification()` emits one all-NA row for it.
-# The accessor emits none, because nothing was stored.
-#
-# EVERY stratified table carries poisoned `em_pvalue = 0.99` and
-# `ratio_of_irrs = 9.99` attributes, which `$irr_by_subgroup()` writes from its
-# own second run of the interaction test. No row may report either value.
-#
-# Every variable has an `"all"` row, so a key without `subgroup_var` duplicates.
-#
 # The enrollment deliberately carries no `table1_raw`.
 # The enrollment DOES carry `matching` counts and `n_baseline`, so a test can
 # show that `$get_attrition()` turns neither into a step.
@@ -260,87 +174,28 @@ skip_if_not_installed("data.table")
         rates_pp_trunc = rates,
         rates_pp = rates,
         rates_itt = rates,
-        irr_pp_trunc = .acc_fix_irr(),
-        irr_pp = .acc_fix_irr(),
-        irr_itt = .acc_fix_irr(),
-        subgroup_rd_age_band_pp = .acc_fix_subgroup(
-          c("all", "younger", "older"),
-          c(0.54, 0.61, 0.48),
-          c(0.40, 0.42, 0.31),
-          c(0.71, 0.88, 0.74),
-          c(0.0000001, 0.008, 0.001)
+        rdsub_rd_age_band_pp = .xp_rdsub(
+          c("younger", "older"),
+          c(-0.01, 0.02),
+          0.42
         ),
-        emtest_rd_age_band_pp = .acc_fix_emtest(
-          0.42,
-          0.79,
-          0.55,
-          1.14,
-          "rd_age_band"
+        rdsub_rd_age_band_itt = .xp_rdsub(
+          c("younger", "older"),
+          c(-0.02, 0.01),
+          0.61
         ),
-        subgroup_rd_age_band_itt = .acc_fix_subgroup(
-          c("all", "younger", "older"),
-          c(0.66, 0.70, 0.59),
-          c(0.50, 0.49, 0.39),
-          c(0.87, 1.00, 0.89),
-          c(0.003, 0.049, 0.012)
+        rdsub_rd_bmi_pp = .xp_rdsub(c("low", "high"), c(0.01, 0.03), NA_real_),
+        rdsub_rd_parity_pp = .xp_rdsub(
+          c("nulliparous", "parous"),
+          c(-0.02, 0.01),
+          0.07
         ),
-        emtest_rd_age_band_itt = .acc_fix_emtest(
-          0.61,
-          0.88,
-          0.60,
-          1.29,
-          "rd_age_band"
+        rdsub_rd_smoking_itt = .xp_rdsub(
+          c("never", "ever"),
+          c(0.04, 0.01),
+          0.32
         ),
-        subgroup_rd_parity_pp = .acc_fix_subgroup(
-          c("all", "nulliparous", "parous"),
-          c(0.54, 0.71, 0.45),
-          c(0.40, 0.50, 0.29),
-          c(0.71, 1.01, 0.70),
-          c(0.0000001, 0.056, 0.0004)
-        ),
-        emtest_rd_parity_pp = .acc_fix_emtest(
-          0.07,
-          1.35,
-          0.97,
-          1.88,
-          "rd_parity"
-        ),
-        # STRATIFIED ONLY. No `emtest_rd_bmi_pp`.
-        subgroup_rd_bmi_pp = .acc_fix_subgroup(
-          c("all", "low", "high"),
-          c(0.54, 0.52, 0.57),
-          c(0.40, 0.33, 0.38),
-          c(0.71, 0.81, 0.85),
-          c(0.0000001, 0.004, 0.006)
-        ),
-        # STRATIFIED ONLY, on the other estimand.
-        subgroup_rd_smoking_itt = .acc_fix_subgroup(
-          c("all", "never", "ever"),
-          c(0.72, 0.75, 0.68),
-          c(0.55, 0.54, 0.45),
-          c(0.94, 1.04, 1.03),
-          c(0.016, 0.084, 0.071)
-        ),
-        # INTERACTION ONLY. No `subgroup_rd_bmi_itt`.
-        emtest_rd_bmi_itt = .acc_fix_emtest(0.31, 1.12, 0.83, 1.51, "rd_bmi"),
-        # INTERACTION ONLY, on the other estimand.
-        emtest_rd_smoking_pp = .acc_fix_emtest(
-          0.88,
-          1.02,
-          0.76,
-          1.37,
-          "rd_smoking"
-        ),
-        # INTERACTION ONLY, because the stratified worker FAILED and stored a
-        # skip envelope rather than a table.
-        subgroup_rd_skipped_pp = list(skipped = TRUE, reason = "no events"),
-        emtest_rd_skipped_pp = .acc_fix_emtest(
-          0.05,
-          2.40,
-          1.01,
-          5.70,
-          "rd_skipped"
-        )
+        rdsub_rd_skipped_pp = list(skipped = TRUE, reason = "one level")
       ),
       rd_pp,
       rd_itt_1
@@ -351,8 +206,7 @@ skip_if_not_installed("data.table")
         description = "ETT00002",
         summary = list(n_events = 7L),
         rates_pp_trunc = rates,
-        irr_pp_trunc = .acc_fix_irr(stored = FALSE),
-        irr_itt = list(skipped = TRUE, reason = "no events")
+        rates_itt = list(skipped = TRUE, reason = "no events")
       ),
       rd_itt_2
     )
@@ -362,7 +216,7 @@ skip_if_not_installed("data.table")
   # both estimands, whatever the stratified worker returned.
   for (sv in plan$ett$subgroup_vars[[1L]]) {
     for (est in c("pp", "itt")) {
-      tab <- plan$results_ett$ETT00001[[paste0("subgroup_", sv, "_", est)]]
+      tab <- plan$results_ett$ETT00001[[paste0("rdsub_", sv, "_", est)]]
       lv <- if (data.table::is.data.table(tab)) {
         setdiff(tab$level, "all")
       } else {
@@ -480,13 +334,6 @@ skip_if_not_installed("data.table")
     "n_trials_deviated_time_zero_cmp",
     "persons_event_int",
     "persons_event_cmp",
-    "irr",
-    "irr_lo",
-    "irr_hi",
-    "irr_pvalue",
-    "irr_estimable",
-    "irr_stored",
-    "irr_interval_stored",
     "rd_stored",
     "rd",
     "rd_lo",
@@ -567,17 +414,7 @@ skip_if_not_installed("data.table")
     "weights",
     "subgroup_var",
     "subgroup_level",
-    "strata_stored",
-    "irr",
-    "irr_lo",
-    "irr_hi",
-    "irr_pvalue",
-    "em_pvalue",
-    "ratio_of_irrs",
-    "ratio_lo",
-    "ratio_hi",
     "horizon_status",
-    "measure",
     "persons_int",
     "persons_cmp",
     "events_int",
@@ -629,17 +466,12 @@ skip_if_not_installed("data.table")
   # the global row of each criterion, so a key without it duplicates.
   attrition = c("enrollment_id", "enrollment_period_id", "step_order"),
   matching = c("enrollment_id", "enrollment_period_id"),
-  # `subgroup_var` is in the key. Production allows several subgroup variables
-  # per ETT, and every variable has its own `"all"` row, so a key without it
-  # duplicates on correct data. `measure` separates the rate-ratio row of a level
-  # from its risk-difference row.
   subgroups = c(
     "ett_id",
     "estimand",
     "weights",
     "subgroup_var",
-    "subgroup_level",
-    "measure"
+    "subgroup_level"
   )
 )
 
@@ -737,8 +569,6 @@ test_that("get_estimates returns one row per ETT, estimand and weighting", {
   # `n_trials` of each arm, which the CONSORT flow reads on the ITT rows.
   expect_identical(first$n_trials_int, 3000)
   expect_identical(first$n_trials_cmp, 7000)
-  expect_identical(first$irr, 0.54)
-  expect_true(first$irr_estimable)
   expect_identical(first$rd, -0.010)
   expect_identical(first$nnt_direction, "benefit")
   expect_identical(first$n_boot, 500)
@@ -868,15 +698,8 @@ test_that("get_matching returns one row per enrollment and trial", {
 
 test_that("get_subgroups returns one row per variable, estimand and level", {
   sg <- .acc_fix_plan()$get_subgroups()
-  # Five stratified results of 3 levels each, plus three interaction-only
-  # results of one row each.
-  expect_identical(nrow(sg), 18L)
+  expect_identical(nrow(sg), 10L)
   expect_identical(unique(sg$ett_id), "ETT00001")
-  # The slot name is the only record of the variable and the estimand.
-  expect_setequal(
-    unique(sg$subgroup_var),
-    c("rd_age_band", "rd_parity", "rd_bmi", "rd_smoking", "rd_skipped")
-  )
   expect_setequal(
     unique(paste(sg$subgroup_var, sg$estimand, sg$weights)),
     c(
@@ -884,22 +707,15 @@ test_that("get_subgroups returns one row per variable, estimand and level", {
       "rd_age_band itt truncated",
       "rd_parity pp truncated",
       "rd_bmi pp truncated",
-      "rd_bmi itt truncated",
-      "rd_smoking pp truncated",
-      "rd_smoking itt truncated",
-      "rd_skipped pp truncated"
+      "rd_smoking itt truncated"
     )
   )
-  # Every variable and estimand has an "all" row. That is why `subgroup_var`
-  # is in the key.
-  expect_identical(sum(sg$subgroup_level == "all"), 8L)
-
   age_pp <- sg[subgroup_var == "rd_age_band" & estimand == "pp"]
-  expect_identical(age_pp$subgroup_level, c("all", "younger", "older"))
-  expect_identical(age_pp$irr, c(0.54, 0.61, 0.48))
-  expect_identical(age_pp$irr_lo, c(0.40, 0.42, 0.31))
-  expect_identical(age_pp$irr_hi, c(0.71, 0.88, 0.74))
-  expect_identical(age_pp$irr_pvalue, c(0.0000001, 0.008, 0.001))
+  expect_identical(age_pp$subgroup_level, c("younger", "older"))
+  expect_identical(age_pp$rd, c(-0.01, 0.02))
+  expect_equal(age_pp$rd_lo, c(-0.011, 0.019))
+  expect_equal(age_pp$rd_hi, c(-0.009, 0.021))
+  expect_identical(age_pp$em_rd_pvalue, c(0.42, 0.42))
 })
 
 
@@ -922,10 +738,6 @@ test_that("effect and decision fields carry no formatting", {
       "rate_cmp",
       "persons_event_int",
       "persons_event_cmp",
-      "irr",
-      "irr_lo",
-      "irr_hi",
-      "irr_pvalue",
       "rd",
       "rd_lo",
       "rd_hi",
@@ -938,14 +750,13 @@ test_that("effect and decision fields carry no formatting", {
     ),
     cv = c("follow_up_interval", "surv", "n_persons_at_risk"),
     sg = c(
-      "irr",
-      "irr_lo",
-      "irr_hi",
-      "irr_pvalue",
-      "em_pvalue",
-      "ratio_of_irrs",
-      "ratio_lo",
-      "ratio_hi"
+      "rd",
+      "rd_lo",
+      "rd_hi",
+      "rr",
+      "rr_lo",
+      "rr_hi",
+      "em_rd_pvalue"
     )
   )
   tabs <- list(e = e, cv = cv, sg = sg)
@@ -957,7 +768,6 @@ test_that("effect and decision fields carry no formatting", {
       )
     }
   }
-  expect_true(is.logical(e$irr_estimable))
 
   # The two decision columns are stored vocabulary, not rendered text. The
   # minimum-events rule writes a status that starts with its prefix.
@@ -974,7 +784,7 @@ test_that("effect and decision fields carry no formatting", {
   for (nm in c("interval_status", "nnt_direction")) {
     expect_false(any(grepl(formatted, e[[nm]])), info = nm)
   }
-  for (nm in c(numeric_cols$e, "irr_estimable")) {
+  for (nm in numeric_cols$e) {
     expect_false(
       any(grepl(formatted, format(e[[nm]], scientific = FALSE))),
       info = nm
@@ -1023,9 +833,9 @@ test_that("a missing slot yields absent rows", {
 
   # An ETT with no stratified result contributes no subgroup rows.
   sg <- plan$get_subgroups()
-  expect_identical(nrow(sg), 18L)
+  expect_identical(nrow(sg), 10L)
   expect_identical(nrow(sg[ett_id == "ETT00002"]), 0L)
-  # `rd_parity` stores neither family on intention-to-treat, so it contributes
+  # `rd_parity` stores no result on intention-to-treat, so it contributes
   # no intention-to-treat row.
   expect_identical(
     nrow(sg[subgroup_var == "rd_parity" & estimand == "itt"]),
@@ -1043,143 +853,13 @@ test_that("a missing slot yields absent rows", {
 })
 
 
-# --- (6) the two subgroup p-values are different quantities ------------------
-
-test_that("the interaction p-value is returned and is not the stratum p-value", {
-  sg <- .acc_fix_plan()$get_subgroups()
-
-  # `em_pvalue` is the interaction test: do the strata differ from each other?
-  # `irr_pvalue` is the stratum's own p-value: is this stratum's rate ratio
-  # distinguishable from the null? The fixture gives them disjoint values, so a
-  # substitution shows up as a WRONG NUMBER, not as a missing column.
-  age_pp <- sg[subgroup_var == "rd_age_band" & estimand == "pp"]
-  expect_identical(age_pp$em_pvalue, rep(0.42, 3L))
-  expect_identical(age_pp$irr_pvalue, c(0.0000001, 0.008, 0.001))
-  expect_identical(age_pp$ratio_of_irrs, rep(0.79, 3L))
-  expect_identical(age_pp$ratio_lo, rep(0.55, 3L))
-  expect_identical(age_pp$ratio_hi, rep(1.14, 3L))
-
-  # The interaction test is stored per estimand, so the two estimands report
-  # different interaction p-values for the same subgroup variable.
-  age_itt <- sg[subgroup_var == "rd_age_band" & estimand == "itt"]
-  expect_identical(age_itt$em_pvalue, rep(0.61, 3L))
-  expect_identical(age_itt$ratio_of_irrs, rep(0.88, 3L))
-
-  # A second variable carries its own interaction test.
-  parity <- sg[subgroup_var == "rd_parity"]
-  expect_identical(parity$em_pvalue, rep(0.07, 3L))
-  expect_identical(parity$ratio_of_irrs, rep(1.35, 3L))
-
-  # No row anywhere reports the stratum p-value as the interaction p-value.
-  expect_false(any(sg$em_pvalue == sg$irr_pvalue, na.rm = TRUE))
-
-  # `rd_bmi` on per-protocol has no stored interaction test. Its stratified
-  # table carries POISONED `em_pvalue` and `ratio_of_irrs` attributes, which
-  # `$irr_by_subgroup()` writes from its own second run of the test. The
-  # accessor reads the stored slot, never the attributes, so all four
-  # interaction columns are NA and neither 0.99 nor 9.99 appears.
-  bmi_pp <- sg[subgroup_var == "rd_bmi" & estimand == "pp"]
-  expect_identical(nrow(bmi_pp), 3L)
-  expect_true(all(is.na(bmi_pp$em_pvalue)))
-  expect_true(all(is.na(bmi_pp$ratio_of_irrs)))
-  expect_true(all(is.na(bmi_pp$ratio_lo)))
-  expect_true(all(is.na(bmi_pp$ratio_hi)))
-  expect_false(any(sg$em_pvalue == 0.99, na.rm = TRUE))
-  expect_false(any(sg$ratio_of_irrs == 9.99, na.rm = TRUE))
-  # The stratum columns are unaffected: they come from the stratified table.
-  expect_identical(bmi_pp$irr, c(0.54, 0.52, 0.57))
-})
-
-
-# --- (7) the union of the two stored slot families ---------------------------
-
-test_that("an interaction test survives without its stratified companion", {
-  plan <- .acc_fix_plan()
-  sg <- plan$get_subgroups()
-
-  # `$s3_analyze()` dispatches the stratified rate ratios and the interaction
-  # test as separate work items, in separate subprocesses. Either can fail
-  # alone, so the accessor iterates the UNION of the two slot families.
-  #
-  # PERMUTATION SWEEP. Each of the four states, over both estimands.
-  #
-  # 1. BOTH STORED. Three results, three levels each, every column populated.
-  both <- sg[!is.na(irr) & !is.na(em_pvalue)]
-  expect_identical(nrow(both), 9L)
-  expect_setequal(
-    unique(paste(both$subgroup_var, both$estimand)),
-    c("rd_age_band pp", "rd_age_band itt", "rd_parity pp")
-  )
-
-  # 2. STRATIFIED ONLY. Two results, three levels each, interaction all NA.
-  strata_only <- sg[!is.na(irr) & is.na(em_pvalue)]
-  expect_identical(nrow(strata_only), 6L)
-  expect_setequal(
-    unique(paste(strata_only$subgroup_var, strata_only$estimand)),
-    c("rd_bmi pp", "rd_smoking itt")
-  )
-  expect_true(all(is.na(strata_only$ratio_of_irrs)))
-
-  # 3. INTERACTION ONLY. This is the state the accessor used to drop.
-  only <- sg[is.na(irr) & !is.na(em_pvalue)]
-  expect_identical(nrow(only), 3L)
-  expect_identical(
-    paste(only$subgroup_var, only$estimand),
-    c("rd_bmi itt", "rd_smoking pp", "rd_skipped pp")
-  )
-  # ONE row each, and its level reads "all". No stored table names the levels,
-  # so the accessor invents no stratum row. This matches the single "all" row
-  # `.write_effect_modification()` emits in the same state.
-  expect_identical(only$subgroup_level, rep("all", 3L))
-  # The interaction result is returned BY VALUE, not merely by column.
-  expect_identical(only$em_pvalue, c(0.31, 0.88, 0.05))
-  expect_identical(only$ratio_of_irrs, c(1.12, 1.02, 2.40))
-  expect_identical(only$ratio_lo, c(0.83, 0.76, 1.01))
-  expect_identical(only$ratio_hi, c(1.51, 1.37, 5.70))
-  # Every stratum column is NA. Nothing invents a rate ratio.
-  expect_true(all(is.na(only$irr_lo)))
-  expect_true(all(is.na(only$irr_hi)))
-  expect_true(all(is.na(only$irr_pvalue)))
-  # A SKIPPED stratified worker reads as ABSENT, not as a table. `rd_skipped`
-  # stores `list(skipped = TRUE, reason = ...)` and its interaction test.
-  expect_true(isTRUE(
-    plan$results_ett[["ETT00001"]]$subgroup_rd_skipped_pp$skipped
-  ))
-  expect_identical(sg[subgroup_var == "rd_skipped"]$em_pvalue, 0.05)
-
-  # 4. NEITHER STORED. No rows, even though the specification names it.
-  expect_true("rd_absent" %in% plan$ett$subgroup_vars[[1L]])
-  expect_identical(nrow(sg[subgroup_var == "rd_absent"]), 0L)
-
-  # The sweep accounts for every row.
-  expect_identical(nrow(both) + nrow(strata_only) + nrow(only), nrow(sg))
-})
-
-
-# --- (5b) the accessors compute nothing --------------------------------------
-
 test_that("the accessors compute nothing", {
   plan <- .acc_fix_plan()
   e <- plan$get_estimates()
 
-  # ETT00002's per-protocol ratio predates the stored decision. Its `IRR` is
-  # 0.54, so the estimability RULE would return TRUE. The accessor applies no
-  # rule, so it reports NA.
-  pp2 <- e[ett_id == "ETT00002" & estimand == "pp" & weights == "truncated"]
-  expect_identical(pp2$irr, 0.54)
-  expect_true(is.na(pp2$irr_estimable))
-  # ETT00001 stored the decision, so the same column reports it.
-  expect_true(
-    e[
-      ett_id == "ETT00001" & estimand == "pp" & weights == "truncated"
-    ]$irr_estimable
-  )
-  # A skip envelope is a record of a failure, not a result. `irr_itt` on
-  # ETT00002 holds one, so the ITT row reports NA in every ratio column.
   itt2 <- e[ett_id == "ETT00002" & estimand == "itt"]
-  expect_true(is.na(itt2$irr))
-  expect_true(is.na(itt2$irr_lo))
-  expect_true(is.na(itt2$irr_estimable))
+  expect_false(itt2$rates_stored)
+  expect_true(is.na(itt2$rate_int))
 
   # `$get_attrition()` creates no step. The enrollment stores matching counts
   # and a baseline size, and neither becomes an attrition row. Building those
@@ -1294,53 +974,14 @@ test_that("a stored result with no estimate slot still yields a row", {
   # It names no estimand, so nothing measured is claimed for it.
   expect_true(is.na(row$estimand))
   expect_true(is.na(row$weights))
-  expect_true(is.na(row$irr))
-  expect_false(row$irr_stored)
+  expect_true(is.na(row$rd))
+  expect_false(row$rd_stored)
   # And a consumer that filters on an estimand never sees it.
   expect_identical(nrow(e[which(e$estimand == "pp")][ett_id == "ETT00002"]), 0L)
 
   # An emulated trial the plan stores NOTHING for still yields no row.
   plan$results_ett[["ETT00002"]] <- list()
   expect_identical(nrow(plan$get_estimates()[ett_id == "ETT00002"]), 0L)
-})
-
-test_that("the stored shape of a rate ratio is reported, not guessed", {
-  plan <- .acc_fix_plan()
-  e <- plan$get_estimates()
-  # ETT00001 stores a full ratio for every combination.
-  full <- e[ett_id == "ETT00001" & estimand == "pp" & weights == "truncated"]
-  expect_true(full$irr_stored)
-  expect_true(full$irr_interval_stored)
-
-  # ETT00002 stores a SKIP envelope under `irr_itt`, which reads as absent.
-  skipped <- e[ett_id == "ETT00002" & estimand == "itt"]
-  expect_false(skipped$irr_stored)
-  expect_false(skipped$irr_interval_stored)
-
-  # A stored ratio with no interval columns is stored, and has no interval.
-  plan$results_ett[["ETT00001"]]$irr_pp_trunc <- list(IRR = 1)
-  e2 <- plan$get_estimates()
-  partial <- e2[
-    ett_id == "ETT00001" & estimand == "pp" & weights == "truncated"
-  ]
-  expect_true(partial$irr_stored)
-  expect_false(partial$irr_interval_stored)
-
-  # A stored ratio whose VALUES are all NA is still stored, and still has its
-  # interval columns. Absence and a missing value are different facts.
-  na_irr <- data.table::data.table(
-    IRR = NA_real_,
-    IRR_lower = NA_real_,
-    IRR_upper = NA_real_,
-    IRR_pvalue = NA_real_,
-    warn = FALSE
-  )
-  plan$results_ett[["ETT00001"]]$irr_pp_trunc <- na_irr
-  e3 <- plan$get_estimates()
-  allna <- e3[ett_id == "ETT00001" & estimand == "pp" & weights == "truncated"]
-  expect_true(allna$irr_stored)
-  expect_true(allna$irr_interval_stored)
-  expect_true(is.na(allna$irr))
 })
 
 test_that("an enrollment with counts and no panel still reports its counts", {
@@ -1429,27 +1070,17 @@ test_that("a stored table with NA values is still a stored table", {
 
   # A stratified table is stored whatever its estimates hold.
   plan3 <- .acc_fix_plan()
-  plan3$results_ett[["ETT00001"]]$subgroup_rd_age_band_pp <- .acc_fix_subgroup(
-    c("all", "younger", "older"),
-    rep(NA_real_, 3L),
-    rep(NA_real_, 3L),
-    rep(NA_real_, 3L),
-    rep(NA_real_, 3L)
+  plan3$results_ett[["ETT00001"]]$rdsub_rd_age_band_pp <- .xp_rdsub(
+    c("younger", "older"),
+    rep(NA_real_, 2L),
+    NA_real_
   )
   sg <- plan3$get_subgroups()
   st <- sg[
     ett_id == "ETT00001" & subgroup_var == "rd_age_band" & estimand == "pp"
   ]
-  expect_identical(nrow(st), 3L)
-  expect_true(all(st$strata_stored))
-  expect_true(all(is.na(st$irr)))
-
-  # An interaction-only row names no stratum, so it is NOT a stored table.
-  io <- sg[
-    ett_id == "ETT00001" & subgroup_var == "rd_smoking" & estimand == "pp"
-  ]
-  expect_identical(nrow(io), 1L)
-  expect_false(io$strata_stored)
+  expect_identical(nrow(st), 2L)
+  expect_true(all(is.na(st$rd)))
 
   # A panel carries its SMD column whatever the values hold.
   plan4 <- .acc_fix_plan()
@@ -1545,8 +1176,6 @@ test_that("estimates carry four combinations", {
   rates <- .acc_fix_rates()
   data.table::set(rates, j = "events_weighted", value = c(11.5, 21.5))
   data.table::set(rates, j = "rate_per_100000py", value = c(18.3, 21.8))
-  irr <- .acc_fix_irr()
-  data.table::set(irr, j = "IRR", value = 0.84)
   cv <- .acc_fix_curve()
   data.table::set(cv, j = "surv_intervention", value = c(0.992, 0.984))
   data.table::set(cv, j = "rd", value = c(-0.002, -0.004))
@@ -1556,7 +1185,7 @@ test_that("estimates carry four combinations", {
   expect_named(stored, c("rd_itt_untrunc", "rd_curve_itt_untrunc"))
   plan$results_ett$ETT00001 <- c(
     plan$results_ett$ETT00001,
-    list(rates_itt_untrunc = rates, irr_itt_untrunc = irr),
+    list(rates_itt_untrunc = rates),
     stored
   )
 
@@ -1577,14 +1206,12 @@ test_that("estimates carry four combinations", {
   expect_true(u$rates_stored)
   expect_identical(u$events_int, 11.5)
   expect_identical(u$rate_cmp, 21.8)
-  expect_identical(u$irr, 0.84)
   expect_true(u$rd_stored)
   expect_identical(u$rd, -0.004)
   expect_identical(u$rd_lo, -0.008)
   expect_identical(u$rd_hi, 0.001)
   # The truncated row keeps its own values.
   tr <- e[ett_id == "ETT00001" & estimand == "itt" & weights == "truncated"]
-  expect_identical(tr$irr, 0.54)
   expect_identical(tr$rd, -0.010)
 
   curves <- plan$get_curves()[
@@ -1597,7 +1224,7 @@ test_that("estimates carry four combinations", {
   )
 
   # The slot translator of the forest data names the same combination.
-  for (s in c("rates_itt_untrunc", "irr_itt_untrunc", "rd_itt_untrunc")) {
+  for (s in c("rates_itt_untrunc", "rd_itt_untrunc")) {
     expect_identical(
       swereg:::.tte_slot_combo(s),
       c(estimand = "itt", weights = "untruncated"),
@@ -1605,7 +1232,7 @@ test_that("estimates carry four combinations", {
     )
   }
   expect_identical(
-    swereg:::.tte_slot_combo("irr_itt"),
+    swereg:::.tte_slot_combo("rates_itt"),
     c(estimand = "itt", weights = "truncated")
   )
 })
@@ -1615,7 +1242,6 @@ test_that("the slot translator names both intention-to-treat weightings", {
   # figure passes it the curve slots too.
   untrunc <- c(
     "rates_itt_untrunc",
-    "irr_itt_untrunc",
     "rd_itt_untrunc",
     "rd_curve_itt_untrunc"
   )
@@ -1626,7 +1252,7 @@ test_that("the slot translator names both intention-to-treat weightings", {
       info = s
     )
   }
-  for (s in c("rates_itt", "irr_itt", "rd_itt", "rd_curve_itt")) {
+  for (s in c("rates_itt", "rd_itt", "rd_curve_itt")) {
     expect_identical(
       swereg:::.tte_slot_combo(s),
       c(estimand = "itt", weights = "truncated"),

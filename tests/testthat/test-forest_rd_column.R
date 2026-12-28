@@ -73,13 +73,6 @@ rd_forest_df <- function() {
     list(
       enrollment_id = "01",
       description = eid,
-      irr_pp_trunc = list(
-        IRR = 1.5,
-        IRR_lower = 0.9,
-        IRR_upper = 2.5,
-        IRR_pvalue = 0.1,
-        skipped = FALSE
-      ),
       rates_pp_trunc = rt
     )
   }
@@ -255,13 +248,6 @@ rd_export_plan <- function(dir, weight_name = "analysis_weight_pp_trunc") {
     ETT00001 = list(
       enrollment_id = "01",
       description = "ETT00001",
-      irr_pp_trunc = list(
-        IRR = 1.5,
-        IRR_lower = 0.9,
-        IRR_upper = 2.5,
-        IRR_pvalue = 0.1,
-        skipped = FALSE
-      ),
       rates_pp_trunc = rt
     )
   )
@@ -1005,21 +991,7 @@ rd_results_plan <- function(rd_row = NULL) {
     enrollment_id = "01",
     description = "ETT00001",
     rates_pp_trunc = rates,
-    rates_itt = rates,
-    irr_pp_trunc = list(
-      IRR = 0.40,
-      IRR_lower = 0.20,
-      IRR_upper = 0.80,
-      IRR_pvalue = 0.01,
-      skipped = FALSE
-    ),
-    irr_itt = list(
-      IRR = 0.40,
-      IRR_lower = 0.20,
-      IRR_upper = 0.80,
-      IRR_pvalue = 0.01,
-      skipped = FALSE
-    )
+    rates_itt = rates
   )
   if (!is.null(rd_row)) {
     res[["rd_pp_trunc"]] <- rd_row
@@ -1031,14 +1003,13 @@ rd_results_plan <- function(rd_row = NULL) {
 
 # The written sheet, read back as raw cells. `read.xlsx()` with column names on
 # mangles every space to a dot, so the header row is read as data instead.
-rd_sheet_cells <- function(plan, sheet_name, rates_slot, irr_slot, rd_slot) {
+rd_sheet_cells <- function(plan, sheet_name, rates_slot, rd_slot) {
   wb <- openxlsx::createWorkbook()
   swereg:::.write_results_single(
     wb,
     sheet_name,
     plan,
     rates_slot = rates_slot,
-    irr_slot = irr_slot,
     rd_slot = rd_slot,
     title = sheet_name
   )
@@ -1063,14 +1034,11 @@ test_that("PP results carries the person counts and the signed risk difference",
     rd_results_plan(rd_results_row()),
     "PP results",
     "rates_pp_trunc",
-    "irr_pp_trunc",
     "rd_pp_trunc"
   )
 
-  # Columns 15 to 17 are the minimum detectable effect block, so the
-  # risk-difference block starts at column 18.
   expect_identical(
-    got$header[18:21],
+    got$header[12:15],
     c(
       "Persons with event (int)",
       "Persons with event (cmp)",
@@ -1079,10 +1047,10 @@ test_that("PP results carries the person counts and the signed risk difference",
     )
   )
   # Distinct PEOPLE, unweighted.
-  expect_identical(got$row[18:19], c("20", "200"))
+  expect_identical(got$row[12:13], c("20", "200"))
   # Signed, per 10,000, at the horizon the `Follow-up (weeks)` column states.
-  expect_identical(got$row[20], "-5.1234")
-  expect_identical(got$row[21], "-8.00 to -2.00")
+  expect_identical(got$row[14], "-5.1234")
+  expect_identical(got$row[15], "-8.00 to -2.00")
 })
 
 test_that("the decision columns add no column to the results sheet", {
@@ -1099,20 +1067,18 @@ test_that("the decision columns add no column to the results sheet", {
     rd_results_plan(without),
     "PP results",
     "rates_pp_trunc",
-    "irr_pp_trunc",
     "rd_pp_trunc"
   )
   got_with <- rd_sheet_cells(
     rd_results_plan(with),
     "PP results",
     "rates_pp_trunc",
-    "irr_pp_trunc",
     "rd_pp_trunc"
   )
 
   expect_identical(got_with$header, got_without$header)
   expect_identical(got_with$row, got_without$row)
-  expect_length(got_with$header, 21L)
+  expect_length(got_with$header, 15L)
   expect_false(any(grepl("NNT", got_with$header, fixed = TRUE)))
   expect_false(any(grepl("benefit", got_with$row, fixed = TRUE)))
 })
@@ -1123,7 +1089,6 @@ test_that("the sheet keeps the weighted events distinct from the person counts",
     rd_results_plan(rd_results_row()),
     "PP results",
     "rates_pp_trunc",
-    "irr_pp_trunc",
     "rd_pp_trunc"
   )
   # `Events (int)` is a WEIGHTED sum over event ROWS and reads 20.1234 on the
@@ -1132,9 +1097,9 @@ test_that("the sheet keeps the weighted events distinct from the person counts",
   # them.
   expect_identical(got$header[6], "Events (int)")
   expect_identical(got$row[6], "20.1234")
-  expect_identical(got$header[18], "Persons with event (int)")
-  expect_identical(got$row[18], "20")
-  expect_false(identical(got$row[6], got$row[18]))
+  expect_identical(got$header[12], "Persons with event (int)")
+  expect_identical(got$row[12], "20")
+  expect_false(identical(got$row[6], got$row[12]))
 })
 
 test_that("ITT results carries the same four columns from its own slot", {
@@ -1143,12 +1108,11 @@ test_that("ITT results carries the same four columns from its own slot", {
     rd_results_plan(rd_results_row()),
     "ITT results",
     "rates_itt",
-    "irr_itt",
     "rd_itt"
   )
-  expect_identical(got$header[18], "Persons with event (int)")
-  expect_identical(got$header[20], "Risk difference per 10,000")
-  expect_identical(got$row[20], "-5.1234")
+  expect_identical(got$header[12], "Persons with event (int)")
+  expect_identical(got$header[14], "Risk difference per 10,000")
+  expect_identical(got$row[14], "-5.1234")
 })
 
 test_that("a risk difference without an interval reads NE on both results sheets", {
@@ -1161,17 +1125,17 @@ test_that("a risk difference without an interval reads NE on both results sheets
   row[, interval_status := "zero-event arm"]
   plan <- rd_results_plan(row)
   for (s in list(
-    c("PP results", "rates_pp_trunc", "irr_pp_trunc", "rd_pp_trunc"),
-    c("ITT results", "rates_itt", "irr_itt", "rd_itt")
+    c("PP results", "rates_pp_trunc", "rd_pp_trunc"),
+    c("ITT results", "rates_itt", "rd_itt")
   )) {
-    got <- rd_sheet_cells(plan, s[1], s[2], s[3], s[4])
-    expect_identical(got$header[20], "Risk difference per 10,000", info = s[1])
-    expect_identical(got$row[18:19], c("20", "200"), info = s[1])
-    expect_identical(got$row[20:21], c("NE", "NE"), info = s[1])
+    got <- rd_sheet_cells(plan, s[1], s[2], s[3])
+    expect_identical(got$header[14], "Risk difference per 10,000", info = s[1])
+    expect_identical(got$row[12:13], c("20", "200"), info = s[1])
+    expect_identical(got$row[14:15], c("NE", "NE"), info = s[1])
   }
 })
 
-test_that("with no risk difference cached the sheet keeps its 17 columns", {
+test_that("with no risk difference cached the sheet keeps its 11 columns", {
   skip_if_not_installed("openxlsx")
   # Computing the risk difference costs minutes per ETT, so most exports have
   # none. Four empty columns would claim a quantity nobody computed.
@@ -1179,11 +1143,9 @@ test_that("with no risk difference cached the sheet keeps its 17 columns", {
     rd_results_plan(NULL),
     "PP results",
     "rates_pp_trunc",
-    "irr_pp_trunc",
     "rd_pp_trunc"
   )
-  # 14 measurement columns and the 3 minimum detectable effect columns.
-  expect_length(got$header, 17L)
+  expect_length(got$header, 11L)
   expect_false(any(grepl("Risk difference", got$header, fixed = TRUE)))
   expect_false(any(grepl("Persons with event", got$header, fixed = TRUE)))
 })
@@ -1196,10 +1158,9 @@ test_that("the interval header states the level the bounds were computed at", {
     rd_results_plan(rd90),
     "PP results",
     "rates_pp_trunc",
-    "irr_pp_trunc",
     "rd_pp_trunc"
   )
-  expect_identical(got$header[21], "Risk difference 90% CI")
+  expect_identical(got$header[15], "Risk difference 90% CI")
 
   # And two levels under one header is refused, not averaged or picked from.
   expect_error(
@@ -1332,55 +1293,4 @@ test_that("no ylim at all still renders, with no window applied", {
   out <- rd_export_survival(dir, list())
   expect_true(file.exists(out))
   expect_null(got_ylim)
-})
-
-# --- the results sheet and the figure must agree on an inestimable IRR -------
-#
-# An arm with no event gives an incidence rate ratio of exactly 0. That value is
-# FINITE, so a guard written as `is.finite(irr)` passes it through and the sheet
-# prints "0.00" beside "0.00 to 0.00" -- a point estimate of no risk, known
-# perfectly. The figure has always refused this via `.ff_irr_ci()`, so before
-# this test the two displays of the same result disagreed.
-
-test_that("an inestimable IRR is blank on the figure", {
-  expect_identical(swereg:::.ff_irr_ci(0, 0, 0), "")
-  # A positive ratio below 0.01 is estimable since 27.2.0, and it prints.
-  expect_identical(
-    swereg:::.ff_irr_ci(0.005, 0.001, 0.02),
-    "0.0050 (0.0010 to 0.02)"
-  )
-  # A real ratio is unaffected.
-  expect_identical(
-    swereg:::.ff_irr_ci(0.49, 0.30, 0.81),
-    "0.49 (0.30 to 0.81)"
-  )
-})
-
-test_that("an inestimable IRR is blank in the results sheet too", {
-  zero <- list(
-    events_intervention = 0,
-    py_intervention = 100,
-    rate_intervention = 0,
-    events_cmp = 8,
-    py_cmp = 100,
-    rate_cmp = 8,
-    irr = 0,
-    lo = 0,
-    hi = 0,
-    pvalue = NA_real_
-  )
-  cells <- swereg:::.sensitivity_row_fmt(zero, "")
-  irr_cell <- cells[[which(grepl("^IRR$", names(cells)))]]
-  ci_cell <- cells[[which(grepl("CI", names(cells)))]]
-  expect_true(is.na(irr_cell))
-  expect_true(is.na(ci_cell))
-
-  # A real ratio still renders, so the guard cannot be a blanket suppression.
-  ok <- utils::modifyList(zero, list(irr = 0.49, lo = 0.30, hi = 0.81))
-  cells_ok <- swereg:::.sensitivity_row_fmt(ok, "")
-  expect_identical(cells_ok[[which(grepl("^IRR$", names(cells_ok)))]], "0.49")
-  expect_identical(
-    cells_ok[[which(grepl("CI", names(cells_ok)))]],
-    "0.30 to 0.81"
-  )
 })

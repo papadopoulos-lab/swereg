@@ -1,4 +1,4 @@
-# Writes the fixture of tests/testthat/test-irr-independent.R: every output of
+# Writes the fixture of tests/testthat/test-no-rate-ratio.R: every output of
 # the plan of helper-irr_independent.R, as the package at commit a7d26aa7
 # (27.3.49) gives it. That is the last commit before the code that other
 # results use left the rate ratio code.

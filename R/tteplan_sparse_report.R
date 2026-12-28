@@ -26,9 +26,7 @@
 #' `$s2_ipw()` fits the treatment model on the adjustment set and
 #' `flex(enrollment_period_id)`, and the time-zero model of `s6_ipcw_pp()`
 #' holds the same terms. The loss and deviation censoring models add
-#' `flex(tstart)` and `flex(period_id)` to the adjustment set. The outcome
-#' model of `.tte_fit_irr()` holds the treatment, `flex(tstart)` and
-#' `flex(enrollment_period_id)`, and no confounder.
+#' `flex(tstart)` and `flex(period_id)` to the adjustment set.
 #' @noRd
 .TTE_ADJUSTMENT_SET_MODELS <- paste(
   "The adjustment set enters the treatment model and the per-protocol",
@@ -36,8 +34,7 @@
   "add the trial index.",
   "The loss and",
   "deviation censoring models add the time since time zero and the calendar",
-  "period of follow-up. The outcome model holds no confounder: it holds the",
-  "treatment, the time since time zero and the trial index."
+  "period of follow-up."
 )
 
 #' The reporting view of the frozen rare_condition_rule decision
@@ -567,7 +564,7 @@
     "The final adjustment set of the treatment model and the censoring ",
     "models was ",
     .tte_sparse_join(rpt$adjustment_set),
-    ". The outcome model held no confounder. "
+    ". "
   )
   return(paste0(
     "A pre-specified rare-condition rule was applied, with a threshold of ",

@@ -20,7 +20,7 @@ skip_if_not_installed("withr")
 
 .rm_skip <- function() {
   skip_on_cran()
-  skip_if_not_installed("survey")
+  skip_if_not_installed("qs2")
   skip_if_not_installed("mgcv")
   skip_if_not_installed("yaml")
   dev_tree <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
@@ -180,10 +180,10 @@ test_that("s3 stamps the spec, its files and its packages on each stored result"
       )
     }
   }
-  # `survey` fits the ratio.
+  # Each worker reads a qs2 file.
   expect_true(all(vapply(
     plan$results_ett,
-    function(r) "survey" %in% names(r[["packages_s3"]]),
+    function(r) "qs2" %in% names(r[["packages_s3"]]),
     logical(1)
   )))
 })
@@ -219,7 +219,7 @@ test_that("an s3 worker takes its package versions after the analysis", {
   )
   res <- swereg:::.s3_ett_worker(
     analysis_path = path,
-    method = "irr",
+    method = "rates",
     weight_col = "ipw",
     ett_id = "ETT00001",
     n_threads = 1L
@@ -253,7 +253,7 @@ test_that("the manifest names the spec, each file once and the packages", {
     m$packages_s3[["swereg"]],
     as.character(utils::packageVersion("swereg"))
   )
-  expect_true("survey" %in% names(m$packages_s3))
+  expect_true("qs2" %in% names(m$packages_s3))
   expect_identical(m$packages_skeleton, .rm_packages_s1)
   # A plan whose s1 froze no skeleton summary has none to name.
   m <- .rm_export(.xp_plan("new"))$manifest
@@ -491,13 +491,13 @@ test_that("two states of one file in two results stop the export", {
 
 test_that("the manifest keeps both versions of a package that s3 loaded in two", {
   plan <- .xp_plan("new")
-  plan$results_ett$ETT00001$packages_s3 <- c(survey = "4.5", swereg = "27.3.48")
-  plan$results_ett$ETT00002$packages_s3 <- c(survey = "4.4")
+  plan$results_ett$ETT00001$packages_s3 <- c(qs2 = "4.5", swereg = "27.3.48")
+  plan$results_ett$ETT00002$packages_s3 <- c(qs2 = "4.4")
   plan$results_ett$ETT00003$spec_md5_s3 <- strrep("a", 32L)
   m <- .rm_export(plan)$manifest
   expect_identical(
     m$packages_s3,
-    c(survey = "4.4", survey = "4.5", swereg = "27.3.48")
+    c(qs2 = "4.4", qs2 = "4.5", swereg = "27.3.48")
   )
   # A scoped s3 can leave results of two specs in one plan.
   expect_setequal(m$spec_md5_s3, c(.rm_digest(plan$spec), strrep("a", 32L)))

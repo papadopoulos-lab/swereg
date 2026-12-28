@@ -186,11 +186,7 @@
     all_items <- c(all_items, one$items)
     item_map <- c(item_map, one$map)
   }
-  # Stable ids: one per (ETT, analysis call), so a worker failure names
-  # the exact analysis ("e01_f32_104w_45__irr__analysis_weight_pp"), not
-  # "item 371". Unique by construction: weight_col separates the PP IRRs
-  # from each other and from ITT; subgroup_var separates the stratified
-  # calls. .batch_run stops on any collision rather than papering over it.
+  # The method, weight and subgroup identify each worker call within an ETT.
   names(all_items) <- vapply(
     all_items,
     function(it) {
@@ -303,29 +299,18 @@
     "summary_and_rates"
   ))
 
-  # The ratio and rate calls, one estimand at a time.
+  # The summary call already computed the per-protocol rates.
   for (est in est_s3) {
-    for (cl in est$ratio_calls) {
+    for (cl in est$rate_calls) {
       calls[[length(calls) + 1L]] <- .s3_call(
         est$path,
-        cl$method,
+        "rates",
         cl$weight_col,
         cl$slot
       )
     }
   }
 
-  # The absolute scale, for EVERY ETT and with nothing to switch it
-  # off. Four calls per ETT, one per `rd_calls` entry: each estimand on
-  # its truncated and on its untruncated weight. With the summary and
-  # the six ratio and rate calls, an ETT takes 11 items before its
-  # subgroup items.
-  #
-  # It used to be computed in the export path, behind a figure option.
-  # A production script that did not set the option drew every figure
-  # without it, with no error and no warning. A quantity a figure can
-  # switch off is a quantity a script can forget to ask for. So this
-  # stage computes it. The export path only formats it.
   for (est in est_s3) {
     for (cl in est$rd_calls) {
       calls[[length(calls) + 1L]] <- .s3_call(
@@ -340,14 +325,9 @@
   return(c(calls, .s3_subgroup_calls(est_s3, sg_vars)))
 }
 
-#' The effect-modification calls of a reported ETT
+#' The subgroup calls of a reported ETT
 #'
-#' Each subgroup variable takes three calls for every member of
-#' `.TTE_ESTIMANDS`: the stratified IRRs (irr_by_subgroup), the interaction
-#' test (effect_modification_test), and the risk differences by level with their
-#' test (rd_by_subgroup). Each call reads the analysis file and the
-#' baseline weight of its estimand. Old grids without subgroup_vars
-#' contribute nothing.
+#' Each subgroup variable takes one call per estimand on its truncated weight.
 #'
 #' @param est_s3 The estimands of the ETT, from `.tte_s3_resolve_ett()`.
 #' @param sg_vars The subgroup variables of the ETT.
@@ -357,7 +337,6 @@
   calls <- list()
   for (sv in sg_vars) {
     for (est in est_s3) {
-      calls <- c(calls, .irr_s3_subgroup_calls(est, sv))
       calls[[length(calls) + 1L]] <- .s3_call(
         est$path,
         "rd_by_subgroup",
@@ -480,15 +459,6 @@
 
 #' Run the s3 ETT loop and store its results
 #'
-#' Estimate health is read off the worker returns of THIS call. Both signals
-#' were invisible during a run. The `warning()` inside `.tte_fit_irr()` fires
-#' in a worker subprocess. The pool keeps that subprocess's output only when
-#' the item fails, so a warning from a successful fit reaches nobody. An NA
-#' ratio reached the operator only as an empty cell in a sheet opened days
-#' later. In one 30-batch run 1,232 of 1,710 stored ratios were NA and nothing
-#' said so. The Slurm log now names both, and the risk differences that are
-#' missing or have no interval.
-#'
 #' @param self The `TTEPlan`. The name is `self`, so the slot lines read as
 #'   they do in `$s3_analyze()`.
 #' @param ett_todo The ETT rows this call analyses.
@@ -496,8 +466,8 @@
 #' @param s3_version Character(1), the swereg version that runs s3.
 #' @param spec_stamps From `.s3_spec_stamps()`.
 #' @param n_workers,swereg_dev_path,p The pool settings and the progressor.
-#' @return A list of three fields, each with one element per worker return.
-#'   `ratio` comes from `.s3_irr_health()` and `rd` from `.s3_rd_health()`.
+#' @return A list with one entry per worker return in each field.
+#'   `rd` comes from `.s3_rd_health()`.
 #'   `s2_versions` is the s2 version of the return.
 #' @noRd
 .s3_run_ett_loop <- function(
@@ -512,7 +482,6 @@
   p
 ) {
   out <- list(
-    ratio = list(),
     rd = list(),
     s2_versions = character(0)
   )
@@ -545,7 +514,6 @@
       out$s2_versions,
       all_results[[j]][["swereg_version_s2"]] %||% NA_character_
     )
-    out$ratio[[j]] <- .s3_irr_health(all_results[[j]], eid)
     out$rd[[j]] <- .s3_rd_health(all_results[[j]], eid)
   }
   rm(all_results)
@@ -616,35 +584,6 @@
   self$results_ett[[eid]][["s2_run_id"]] <-
     .tte_s2_run_of(ett_todo)[m$ett_i]
   return(invisible(NULL))
-}
-
-#' The ratio health of one worker return
-#'
-#' @param res One worker return of the s3 ETT loop.
-#' @param eid Character(1), the ETT id.
-#' @return A list: `irr_id`, `irr_na` and `irr_warn`, one element per ratio
-#'   row of every `irr_*` slot of `res`.
-#' @noRd
-.s3_irr_health <- function(res, eid) {
-  irr_id <- character(0)
-  irr_na <- logical(0)
-  irr_warn <- logical(0)
-  for (slot in grep("^irr_", names(res), value = TRUE)) {
-    v <- res[[slot]]
-    if (!data.table::is.data.table(v) || !"IRR" %in% names(v)) {
-      next
-    }
-    is_na <- is.na(v$IRR)
-    w <- if ("warn" %in% names(v)) {
-      as.logical(v$warn)
-    } else {
-      rep(FALSE, nrow(v))
-    }
-    irr_id <- c(irr_id, rep(eid, nrow(v)))
-    irr_na <- c(irr_na, is_na)
-    irr_warn <- c(irr_warn, !is.na(w) & w & !is_na)
-  }
-  return(list(irr_id = irr_id, irr_na = irr_na, irr_warn = irr_warn))
 }
 
 #' Warn when s3 ran on analysis files of another swereg version
@@ -727,40 +666,6 @@
   }
   if (any(health$no_interval)) {
     line(health$no_interval, "have no interval")
-  }
-  return(invisible(NULL))
-}
-
-#' Print the two estimate-health lines of s3
-#'
-#' @param health A list of the returns of `.s3_irr_health()`.
-#' @return `NULL`, invisibly.
-#' @noRd
-.s3_report_estimate_health <- function(health) {
-  pick <- function(nm) return(unlist(lapply(health, function(h) h[[nm]])))
-  irr_id <- pick("irr_id")
-  irr_na <- pick("irr_na")
-  irr_warn <- pick("irr_warn")
-  n_irr <- length(irr_id)
-  if (any(irr_na)) {
-    cat(sprintf(
-      "s3: %d of %d ETT estimates are NA (no events in one arm): %s\n",
-      sum(irr_na),
-      n_irr,
-      paste(sort(unique(irr_id[irr_na])), collapse = ", ")
-    ))
-  } else {
-    cat(sprintf("s3: all %d ETT estimates are finite.\n", n_irr))
-  }
-  if (any(irr_warn)) {
-    cat(sprintf(
-      "s3: %d of %d ETT fits raised a warning: %s\n",
-      sum(irr_warn),
-      n_irr,
-      paste(sort(unique(irr_id[irr_warn])), collapse = ", ")
-    ))
-  } else {
-    cat("s3: no ETT fit raised a warning.\n")
   }
   return(invisible(NULL))
 }

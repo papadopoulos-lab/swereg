@@ -70,10 +70,8 @@ tteenrollment_fill_summary(raw, trial)
 \code{\link[=tteenrollment_fill_aggregates]{tteenrollment_fill_aggregates()}} for the input tables.
 
 Other tte_methods:
-\code{\link[=tteenrollment_combined_combine]{tteenrollment_combined_combine()}},
 \code{\link[=tteenrollment_fill_aggregates]{tteenrollment_fill_aggregates()}},
 \code{\link[=tteenrollment_fill_followup_confounders]{tteenrollment_fill_followup_confounders()}},
-\code{\link[=tteenrollment_irr_combine]{tteenrollment_irr_combine()}},
 \code{\link[=tteenrollment_rates_combine]{tteenrollment_rates_combine()}},
 \code{\link[=tteenrollment_rbind]{tteenrollment_rbind()}}
 }
