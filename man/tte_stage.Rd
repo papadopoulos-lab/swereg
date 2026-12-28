@@ -76,6 +76,7 @@ under Slurm: \code{tte_stage()}" of \code{vignette("tte-workflow")}.
 Other tte_plan:
 \code{\link[=registrystudy_load]{registrystudy_load()}},
 \code{\link[=tte_s0_flags]{tte_s0_flags()}},
+\code{\link[=tteplan_forest_plot]{tteplan_forest_plot()}},
 \code{\link[=tteplan_load]{tteplan_load()}},
 \code{\link[=tteplan_locate_and_load]{tteplan_locate_and_load()}}
 }

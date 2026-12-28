@@ -1,97 +1,87 @@
-# =============================================================================
-# Forest plot for IRR results (Table 3)
-# =============================================================================
-# Builds a long-format data.table from `plan$get_estimates()` and renders it as
-# a two-panel forest plot:
-#
-#   Left panel  : text table (description, arm events/PY, IRR (CI))
-#   Right panel : point + CI visualisation on a log10 x-axis
-#
-# The two panels are composed with `patchwork` when available; otherwise we
-# fall back to the legacy single-panel layout (IRR point + CI with a
-# right-hand IRR (CI) text column, no arm-level counts). High-resolution PNG
-# and vector PDF sidecars are saved next to the workbook; the same PNG is
-# embedded into the worksheet via `openxlsx::insertImage()`.
-#
-# No function in this file reads `plan$results_ett`. The accessor is the one
-# route to a stored result, and it returns the same numbers under fixed column
-# names, so a slot rename cannot reach a figure.
-# =============================================================================
-
-#' Write the Table 3 merged forest plot sheet.
+#' Plot risk differences and risk ratios
 #'
-#' Title row + treatment legend + embedded PNG. PNG and PDF sidecars are
-#' saved next to the workbook (`img_dir`). The PNG is reused as the
-#' `openxlsx::insertImage()` source.
+#' The forest plot shows signed risk differences per 10,000 people and risk ratios with their confidence intervals.
+#' Each arm contributes its weighted events and person-years.
 #'
-#' `rd_lookup` and `rd_conf_level` are passed straight through to
-#' `.render_combined_forest_plot()`; a NULL `rd_lookup` (default) renders no
-#' risk-difference columns.
-#'
-#' @noRd
-.write_forest_irr <- function(
-  wb,
-  sheet_name,
-  plan,
-  rates_slot,
-  irr_slot,
+#' @param data A data frame with one row per contrast, in plot order.
+#'   Use rows of `TTEPlan$get_estimates()` for one estimand and weighting.
+#'   Supply `enrollment_name`, `outcome_name`, `follow_up` in weeks, `intervention_name` and `comparator_name`.
+#'   Supply `events_int`, `py_int`, `events_cmp` and `py_cmp` for the intervention and comparator.
+#'   The estimates are `rd` (a probability difference), `rd_lo`, `rd_hi`, `rr`, `rr_lo` and `rr_hi`.
+#'   The stored decisions are `interval_status`, `rr_status` and `horizon_status`.
+#'   The optional columns `nnt`, `nnt_lo`, `nnt_hi` and `nnt_direction` give the number needed to treat.
+#'   The optional column `group_label` sets the group headings.
+#'   Each group MUST use one pair of arm names.
+#'   A trial identifier MAY occur in several contrasts.
+#' @param title Optional title.
+#' @param label_format Optional label template, for example `"{outcome_name} ({follow_up}w)"`.
+#'   A named vector sets the template by `ett_id`.
+#' @param desc_header Optional heading for the labels.
+#' @param role_headers Optional named vector of headings for `outcome_role` within groups.
+#' @param conf_level Confidence level of the intervals.
+#'   The default uses the stored `conf_level`, or 0.95 if absent.
+#' @return A patchwork plot. The function writes no file.
+#' @family tte_plan
+#' @seealso [TTEPlan], `vignette("tte-workflow")`.
+#' @examples
+#' d <- data.frame(
+#'   enrollment_name = "Treatment", outcome_name = "Admission", follow_up = 52,
+#'   intervention_name = "Treated", comparator_name = "Untreated",
+#'   events_int = 15, py_int = 992, events_cmp = 20, py_cmp = 989,
+#'   rd = -0.005, rd_lo = -0.017, rd_hi = 0.007,
+#'   rr = 0.75, rr_lo = 0.39, rr_hi = 1.46,
+#'   interval_status = "spans null", rr_status = "ok",
+#'   horizon_status = "all windows pass"
+#' )
+#' q <- tteplan_forest_plot(d)
+#' @export
+tteplan_forest_plot <- function(
+  data,
   title = NULL,
-  keep_ett_ids = NULL,
-  group_labels = NULL,
   label_format = NULL,
   desc_header = NULL,
   role_headers = NULL,
-  rd_lookup = NULL,
-  rd_conf_level = 0.95,
-  img_dir,
-  img_basename
+  conf_level = NULL
 ) {
-  openxlsx::addWorksheet(wb, sheet_name)
-  row_ptr <- 1L
-  if (!is.null(title)) {
-    openxlsx::writeData(wb, sheet_name, title, startRow = row_ptr)
-    openxlsx::addStyle(
-      wb,
-      sheet_name,
-      style = openxlsx::createStyle(textDecoration = "bold", fontSize = 12),
-      rows = row_ptr,
-      cols = 1L
-    )
-    row_ptr <- row_ptr + 2L
+  levels <- stats::na.omit(data[["conf_level"]])
+  if (is.null(conf_level)) {
+    conf_level <- if (length(levels)) levels[[1L]] else 0.95
   }
-
-  legend <- .build_treatment_legend(plan, keep_ett_ids)
-  row_ptr <- .write_treatment_legend(wb, sheet_name, legend, row_ptr)
-
-  df <- .build_forest_df(
-    plan,
-    rates_slot = rates_slot,
-    irr_slot = irr_slot,
-    keep_ett_ids = keep_ett_ids,
-    group_labels = group_labels
+  rendered <- .render_combined_forest_plot(
+    data.table::as.data.table(data),
+    title = title,
+    label_format = label_format,
+    desc_header = desc_header,
+    role_headers = role_headers,
+    rd_conf_level = conf_level
   )
-  if (is.null(df) || nrow(df) == 0L) {
-    openxlsx::writeData(
-      wb,
-      sheet_name,
-      "No valid IRR results to plot.",
-      startRow = row_ptr
-    )
+  q <- rendered$plot
+  attr(q, "figure_size") <- c(width = rendered$width, height = rendered$height)
+  return(q)
+}
+
+#' Save the same plot that a manuscript can draw from its table
+#' @noRd
+.write_forest <- function(
+  df,
+  spec,
+  label_format,
+  role_headers,
+  conf_level,
+  dir,
+  base
+) {
+  if (is.null(df)) {
     return(invisible(NULL))
   }
-
-  arm_labels <- .unique_arm_labels(legend)
-
-  rendered <- tryCatch(
-    .render_combined_forest_plot(
+  q <- tryCatch(
+    tteplan_forest_plot(
       df,
-      arm_labels = arm_labels,
-      title = NULL,
+      title = spec$title,
       label_format = label_format,
-      desc_header = desc_header,
+      desc_header = spec$desc_header,
       role_headers = role_headers,
-      rd_lookup = rd_lookup,
-      rd_conf_level = rd_conf_level
+      conf_level = conf_level
     ),
     error = function(e) {
       warning(
@@ -102,34 +92,15 @@
       return(NULL)
     }
   )
-  if (is.null(rendered)) {
-    openxlsx::writeData(
-      wb,
-      sheet_name,
-      "Forest plot could not be rendered. See the supplementary merged table.",
-      startRow = row_ptr
-    )
+  if (is.null(q)) {
     return(invisible(NULL))
   }
-
-  paths <- .save_plot_sidecars(
-    p = rendered$plot,
-    width = rendered$width,
-    height = rendered$height,
-    img_dir = img_dir,
-    basename = img_basename
-  )
-
-  openxlsx::insertImage(
-    wb,
-    sheet_name,
-    paths$png,
-    startRow = row_ptr,
-    startCol = 1L,
-    width = rendered$width,
-    height = rendered$height,
-    units = "in",
-    dpi = 300
-  )
-  return(invisible(paths))
+  size <- attr(q, "figure_size")
+  return(invisible(.save_plot_sidecars(
+    q,
+    size[["width"]],
+    size[["height"]],
+    dir,
+    base
+  )))
 }

@@ -75,10 +75,14 @@
 #' to the last stored week. An enrollment without an adherence table gets no
 #' row. When no enrollment has one, neither workbook holds such a sheet.
 #'
-#' The workbook carries no forest plot. The `PP results` and `ITT results`
-#' sheets already report every emulated trial with counts, rates, ratios,
-#' risk differences and intervals. A forest image repeated a subset of those
-#' numbers. `$export()` still draws one for a manuscript.
+#' The `PP results` and `ITT results` sheets show arm totals, rates,
+#' risk differences and risk ratios with intervals.
+#' The `Effect modification` sheet gives the risk difference and risk ratio
+#' for each subgroup level and estimand.
+#' The first row for each variable shows the whole comparison and
+#' the joint test of equal risk differences across levels.
+#' Each other row compares its risk ratio with the reference level's risk ratio.
+#' The workbook carries no forest plot. `$export()` draws one for a manuscript.
 #'
 #' The method also writes `results.qs2` to the directory of the workbook. A
 #' manuscript reads that file, and needs no plan for these fields. It is a
@@ -217,9 +221,6 @@ TTEPlan$set(
 #' Full per-type fields are documented on the `.plan_export_figure()` and
 #' `.plan_export_table()` producers in `R/tteplan_export_figure.R`.
 #'
-#' Two `"forest"` and `"survival"` fields carry a decision worth stating
-#' here, because both are silent when they go wrong.
-#'
 #' `"survival"` draws the risk of the outcome, with death as a competing event.
 #' A y-axis window is meaningless until it says which scale it is measured on,
 #' so `ylim` requires a companion `ylim_scale`. `"cumulative_failure"` is the
@@ -228,18 +229,19 @@ TTEPlan$set(
 #' becomes `c(0, 0.05)`. An undeclared window is an error, because applied as
 #' given it can clip the whole curve out of view with no warning.
 #'
-#' `"forest"` takes `risk_difference = TRUE` to SHOW the signed
-#' risk difference per 10,000 people, with its interval.
-#' The option computes nothing. `$s3_analyze()` computes the risk
-#' difference for every ETT and stores it, so this switch only decides
-#' whether the figure carries the two extra columns.
+#' `"forest"` uses [tteplan_forest_plot()] to draw the signed risk difference
+#' per 10,000 people with its interval.
+#' It shows the risk ratio and its interval beside the plot.
+#' The figure includes each stored subgroup level and shows the
+#' weighted events and person-years of both arms.
+#' Each group MUST use one pair of arm names.
 #'
-#' The minimum-events rule shows on both figures. A `"survival"` curve stops
-#' at the reportable horizon, and a grey band labelled "Not estimable" covers
-#' the rest of the follow-up. A `"forest"` cell that the rule withheld reads
-#' `NE`. The method stops, and names `$s3_analyze()`, when a stored result was
-#' judged with a `min_expected_events_per_arm_per_year` other than the one in
-#' the spec.
+#' The minimum-events rule applies to both figures.
+#' A `"survival"` curve stops at the reportable horizon.
+#' A grey band labelled "Not estimable" covers the rest of the follow-up.
+#' A withheld forest result names the rule and has no point or interval.
+#' The method stops when the threshold in the spec differs from the one
+#' that `$s3_analyze()` used.
 #'
 #' The `n_boot`, `seed` and `conf_level` fields are inert and warn.
 #' `$s3_analyze()` fixes `n_boot` and `seed`. It reads the confidence level

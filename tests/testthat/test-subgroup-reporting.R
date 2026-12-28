@@ -22,7 +22,7 @@ skip_if_not_installed("data.table")
   h <- which(apply(m, 1L, function(r) "Subgroup" %in% r))[1L]
   out <- m[-seq_len(h), , drop = FALSE]
   names(out) <- as.character(unlist(m[h, ]))
-  return(out[out$Enrollment == ett & out$Subgroup == "rd_sg", , drop = FALSE])
+  return(out[out$ETT == ett & out$Subgroup == "rd_sg", , drop = FALSE])
 }
 
 # One cell of the sheet, by level and column.
@@ -37,18 +37,18 @@ skip_if_not_installed("data.table")
   return(is.finite(suppressWarnings(as.numeric(x))))
 }
 
-# TRUE when the cell holds an interval "(lo, hi)" of two numbers.
+# TRUE when the cell holds a numeric confidence interval.
 .sr_ci <- function(x) {
-  return(!is.na(x) && grepl("^\\(-?[0-9.]+, -?[0-9.]+\\)$", x))
+  return(!is.na(x) && grepl("^[0-9.]+ to [0-9.]+$", x))
 }
 
 SR_RATIO <- list(
-  pp = c("PP IRR", "PP 95% CI"),
-  itt = c("ITT IRR", "ITT 95% CI")
+  pp = c("PP RR", "PP RR 95% CI"),
+  itt = c("ITT RR", "ITT RR 95% CI")
 )
 SR_EM <- list(
-  pp = c("EM p (PP)", "EM ratio (PP)"),
-  itt = c("EM p (ITT)", "EM ratio (ITT)")
+  pp = c("PP joint RD statistic", "PP joint RD df", "PP joint RD p"),
+  itt = c("ITT joint RD statistic", "ITT joint RD df", "ITT joint RD p")
 )
 
 test_that("(1) the thin level reads NE in its PP and ITT ratio and interval cells", {
@@ -88,7 +88,7 @@ test_that("(3) the \"all\" row reads NE in every interaction-test cell when a le
   }
 })
 
-test_that("(4) when both levels pass, every ratio and interaction-test cell holds a number", {
+test_that("(4) a passing level can still lack an interval and a joint test", {
   .hl_skip()
   fx <- .hl_fixture()
   r <- .sr_rows(fx$xlsx, "ETT00006")
@@ -97,12 +97,18 @@ test_that("(4) when both levels pass, every ratio and interaction-test cell hold
     for (est in names(SR_RATIO)) {
       cols <- SR_RATIO[[est]]
       expect_true(.sr_num(.sr_cell(r, lv, cols[1L])), info = paste(lv, est))
-      expect_true(.sr_ci(.sr_cell(r, lv, cols[2L])), info = paste(lv, est))
+      if (lv == "thin") {
+        expect_identical(.sr_cell(r, lv, cols[2L]), "no CI", info = est)
+      } else {
+        expect_true(.sr_ci(.sr_cell(r, lv, cols[2L])), info = paste(lv, est))
+      }
     }
   }
+  # The test has no estimate in this panel. Its cells are empty.
+  # Only the minimum-events rule puts NE in these cells.
   for (est in names(SR_EM)) {
     for (col in SR_EM[[est]]) {
-      expect_true(.sr_num(.sr_cell(r, "all", col)), info = col)
+      expect_true(is.na(.sr_cell(r, "all", col)), info = col)
     }
   }
 })

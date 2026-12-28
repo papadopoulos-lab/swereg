@@ -606,8 +606,7 @@
 #' reports an absent slot and a stored `NA` the same way, as `NA`, and two
 #' consumers must separate the two. `.sensitivity_row_measurements()` renders
 #' the arm counts of a combination whose ratio failed, and it renders nothing
-#' for a combination that has no ratio slot. `.build_forest_df()` drops a row
-#' whose stored ratio carries no `IRR_lower` and `IRR_upper` columns.
+#' for a combination that has no rates slot.
 #'
 #' A trial that stored a result and NO estimate slot gets ONE row, with
 #' `estimand` and `weights` both `NA`. `n_events` rides on that row, and the
@@ -1326,13 +1325,9 @@
 #' finding, so the two never share a name.
 #'
 #' `em_pvalue`, `ratio_of_irrs`, `ratio_lo` and `ratio_hi` all come from the
-#' `emtest_*` slot. That slot is what the Effect modification exhibit reads, so
-#' the accessor and the exhibit report one stored number rather than two
-#' separately computed ones. `$irr_by_subgroup()` runs the interaction test a
-#' SECOND time and attaches its own `em_pvalue` and `ratio_of_irrs` attributes
-#' to the stratified table. Those attributes are NOT read here. One of the two
-#' calls can fail while the other succeeds, and then the exhibit and the
-#' accessor would disagree.
+#' `emtest_*` slot. The results text reads this slot.
+#' The Effect modification sheet reads the risk differences and
+#' risk ratios from the subgroup rows with `measure = "rd"`.
 #'
 #' THE UNION OF TWO SLOT FAMILIES. `$s3_analyze()` dispatches
 #' `irr_by_subgroup` and `effect_modification_test` as separate work items, in
@@ -1552,6 +1547,17 @@
     withheld = unname(vapply(recs, .tte_horizon_level_withheld, logical(1))),
     test_withheld = .tte_horizon_withheld(status)
   ))
+}
+
+
+#' The windows of one subgroup level, including weighted events
+#'
+#' The feasibility sheets read stripped records that exclude events.
+#' @noRd
+.acc_subgroup_windows <- function(plan, ett_id, subgroup_var, level, estimand) {
+  slot <- .tte_horizon_subgroup_slot(subgroup_var, estimand)
+  records <- plan$results_ett[[ett_id]][[slot]]
+  return(.tte_horizon_level_of(records, level)[["windows"]])
 }
 
 

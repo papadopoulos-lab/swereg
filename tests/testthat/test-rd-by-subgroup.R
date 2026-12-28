@@ -1736,7 +1736,7 @@ test_that("s3 has one risk-difference item per variable and estimand", {
   expect_length(ids, 11L + 3L * 3L * 2L)
 })
 
-test_that("the workbook sheet and the results text read the rate-ratio rows only", {
+test_that("the sheet reads risk differences and the results text reads rate ratios", {
   plan <- sg_plan()
   read <- function() {
     sheet <- swereg:::.em_collect_rows(
@@ -1768,7 +1768,8 @@ test_that("the workbook sheet and the results text read the rate-ratio rows only
     .acc_rd_subgroup_rows = function(res, id) list(),
     .package = "swereg"
   )
-  expect_identical(now, read())
+  expect_identical(now$text, read()$text)
+  expect_false(identical(now$sheet, read()$sheet))
   expect_gt(length(now$sheet$rows), 20L)
 })
 
@@ -2237,7 +2238,7 @@ test_that("every level is reported when it passes, whatever its name", {
   }
 })
 
-test_that("the sheet shows each level with its own rate ratio, whatever its name", {
+test_that("the sheet shows each level with its own risk difference, whatever its name", {
   plan <- sg_special_plan()
   sheet <- function(var) {
     rows <- swereg:::.em_collect_rows(
@@ -2247,10 +2248,10 @@ test_that("the sheet shows each level with its own rate ratio, whatever its name
       plan$get_estimates()
     )
     all <- do.call(rbind, rows$rows)
-    keep <- which(all$Enrollment == "ETT2" & all$Subgroup == var)
+    keep <- which(all$ETT == "ETT2" & all$Subgroup == var)
     return(list(
       level = all$Level[keep],
-      irr = all[["PP IRR"]][keep],
+      rd = all[["PP RD per 10,000"]][keep],
       ne = rows$ne_rows[keep]
     ))
   }
@@ -2260,15 +2261,18 @@ test_that("the sheet shows each level with its own rate ratio, whatever its name
     names <- swereg:::.tte_level_text(unname(sg_special_names(i)))
     # The whole-cohort row is the first one.
     expect_identical(x$level[1], "all")
-    expect_identical(x$irr[1], base$irr[1], info = names[1])
+    expect_identical(x$rd[1], base$rd[1], info = names[1])
     at <- 1L + match(names, x$level[-1])
     want <- 1L + match(c("c", "a", "b"), base$level[-1])
-    expect_identical(x$irr[at], base$irr[want], info = names[1])
-    expect_identical(
-      x$ne[c(1L, at)],
-      base$ne[c(1L, want)],
-      info = names[1]
-    )
+    expect_identical(x$rd[at], base$rd[want], info = names[1])
+    # A renamed failing level can sort first and become the reference.
+    # Both ratios against that reference then read NE in each estimand.
+    expected <- base$ne[c(1L, want)]
+    raw <- unname(sg_special_names(i))
+    if (sort(raw)[1L] == raw[1L]) {
+      expected[3:4] <- list(c(12L, 21L))
+    }
+    expect_identical(x$ne[c(1L, at)], expected, info = names[1])
   }
 })
 
@@ -2384,14 +2388,7 @@ test_that("the name of the subgroup variable changes no s3 item", {
 })
 
 # The functions of the workbook sheet that read the rows of `$get_subgroups()`.
-SG_SHEET <- c(
-  ".em_collect_rows",
-  ".em_slot_rows",
-  ".em_hit",
-  ".em_irr_cell",
-  ".em_row_withheld",
-  ".em_level_row"
-)
+SG_SHEET <- c(".em_collect_rows", ".em_cells", ".em_test_cells", ".rd_sheet_cells", ".rr_sheet_cells")
 
 test_that("the name of the subgroup variable changes nothing in the sheet", {
   plan <- sg_plan()

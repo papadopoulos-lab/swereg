@@ -79,7 +79,7 @@
 #' @param x Numeric, finite.
 #' @return A character vector as long as `x`.
 #' @noRd
-.ff_irr_num <- function(x) {
+.ff_ratio_num <- function(x) {
   small <- x > 0 & x < 0.01
   return(ifelse(
     small,
@@ -88,6 +88,8 @@
   ))
 }
 
+
+.ff_irr_num <- .ff_ratio_num
 
 #' Format the IRR and interval cell for a single row. Returns a string.
 #'
@@ -195,40 +197,13 @@
 }
 
 
-#' Resolve the follow-up horizon the column headers state.
-#'
-#' Three headers name a time, and the distinction between them is the point.
-#' The incidence rate ratio is a PERIOD measure over `0` to the horizon. The
-#' risk difference is a POINT measure at the horizon. The number needed to
-#' treat inverts that risk difference, so it inherits the same instant.
-#'
-#' One number heads all three columns, so it must be true of every row. This is
-#' the sibling of `.forest_rd_conf_level()` and keeps the same contract. Read
-#' the value off the rows. Refuse rather than print a horizon that is true of
-#' only some of them.
-#'
-#' The value comes from `follow_up`, the horizon the ETT grid declares. It does
-#' NOT come from the last stop time of a risk-difference curve. A
-#' hand-built test panel can stop short of the declared horizon, and the header
-#' states what the study followed people for.
+#' The common follow-up horizon, if any
 #'
 #' @param df A data.table as built by `.build_forest_df()`, carrying
 #'   `follow_up`.
 #' @return Numeric(1), the horizon in the units `follow_up` uses (weeks).
 #' @noRd
 .forest_horizon <- function(df) {
-  # Returns NULL rather than raising when no single horizon governs the rows.
-  #
-  # The invariant is "never print a horizon true of only some rows", and NULL
-  # satisfies it: the caller omits the time reference and the headers read as
-  # they did before horizons were added. Raising instead would satisfy the same
-  # invariant by destroying the figure, which is out of proportion to a missing
-  # four-character label.
-  #
-  # This is not hypothetical. Two of the four production callers, projects 003
-  # and 008, call `$export_tables()` with no `featured_etts`, so their rows span
-  # 52, 156 and 260 weeks. An earlier version of this function raised, and their
-  # forest plots stopped rendering entirely.
   if (!"follow_up" %in% names(df)) {
     return(NULL)
   }
@@ -252,153 +227,62 @@
 }
 
 
-#' Map an `ett_id -> risk difference` lookup onto a vector of ETT ids.
-#'
-#' Every id gets a cell. An id the lookup does not carry gets an EMPTY one, and
-#' so does every id when `rd_lookup` is NULL. Computing the risk difference
-#' costs minutes per ETT, so it is opt-in, and a caller that skipped it must
-#' still render.
-#'
-#' The number needed to treat comes from the SAME three numbers as the risk
-#' difference, so the two columns can never disagree. A row whose interval does
-#' not strictly exclude the null gets an EMPTY number needed to treat, because
-#' `.tte_nntb()` returns `NA` there.
-#'
-#' The benefit-or-harm label is READ from `rd_lookup$nnt_direction` and is never
-#' rebuilt here. `.tte_rd_curve()` decides it, `.forest_rd_row()` copies it onto
-#' the row, and this function passes it to the cell builder. `.tte_nntb()`
-#' supplies the magnitude and the interval only, and reports no direction, so
-#' this path holds no second decision site.
-#'
-#' A legacy `rd_lookup` lacking the decision columns renders an EMPTY number
-#' needed to treat. See `.FOREST_RD_DECISION_COLS` for why that is the chosen
-#' behaviour rather than an error and rather than a re-derivation.
-#'
-#' A row whose `interval_status` starts with `"below minimum-events rule"` reads
-#' `NE` in both cells. The minimum-events rule withheld it. A lookup without
-#' `interval_status` withholds nothing.
-#'
-#' @param ett_ids Character vector of ETT ids, in row order.
-#' @param rd_lookup A data.table carrying `.FOREST_RD_COLS`, or NULL. The
-#'   columns in `.FOREST_RD_DECISION_COLS` MAY be absent. Every other column of
-#'   `.FOREST_RD_COLS` is required.
-#' @return A list of two character vectors, `txt_rd` and `txt_nnt`, each as
-#'   long as `ett_ids`.
+#' Format a risk ratio without a display cap
 #' @noRd
-.forest_rd_map <- function(ett_ids, rd_lookup) {
-  n <- length(ett_ids)
-  blank <- rep("", n)
-  if (is.null(rd_lookup) || nrow(rd_lookup) == 0L) {
-    return(list(txt_rd = blank, txt_nnt = blank))
+.ff_rr_ci <- function(rr, lo, hi) {
+  if (!is.finite(rr)) {
+    return("not estimable")
   }
-  # The decision columns are exempt from the requirement, deliberately, so a
-  # lookup cached before they existed still renders. See
-  # `.FOREST_RD_DECISION_COLS`.
-  required_cols <- setdiff(.FOREST_RD_COLS, .FOREST_RD_DECISION_COLS)
-  missing_cols <- setdiff(required_cols, names(rd_lookup))
-  if (length(missing_cols) > 0L) {
-    stop(
-      "rd_lookup is missing column(s): ",
-      paste(missing_cols, collapse = ", "),
-      call. = FALSE
-    )
+  if (!is.finite(lo) || !is.finite(hi)) {
+    return(paste(.ff_ratio_num(rr), "(no CI)"))
   }
-  hit <- match(as.character(ett_ids), as.character(rd_lookup$ett_id))
-  txt_rd <- blank
-  txt_nnt <- blank
-  ok <- !is.na(hit)
-  if (any(ok)) {
-    j <- hit[ok]
-    txt_rd[ok] <- mapply(
-      .ff_rd_ci,
-      rd_lookup$rd[j],
-      rd_lookup$rd_lo[j],
-      rd_lookup$rd_hi[j]
-    )
-    # Magnitude and interval only. `.tte_nntb()` reports no direction.
-    nn <- .tte_nntb(
-      rd_lookup$rd[j],
-      rd_lookup$rd_lo[j],
-      rd_lookup$rd_hi[j]
-    )
-    # The direction, READ from the lookup. A legacy lookup carries no such
-    # column, and every row then gets `NA`, which renders an empty cell. The
-    # sign of `rd` is NOT consulted, here or anywhere below.
-    nnt_direction <- if ("nnt_direction" %in% names(rd_lookup)) {
-      as.character(rd_lookup$nnt_direction[j])
-    } else {
-      rep(NA_character_, length(j))
-    }
-    # Pass the bounds, not the point estimate alone. A number needed to treat
-    # printed bare reads as precise, and this one is a reciprocal of a bootstrap
-    # interval. `.tte_nntb()` returns NA bounds when the interval spans the null
-    # or an arm carries no event, and the cell then renders empty.
-    txt_nnt[ok] <- .tte_nntb_cell(
-      nn$nntb,
-      nn$nntb_lo,
-      nn$nntb_hi,
-      nnt_direction
-    )
-    withheld <- which(ok)[.tte_horizon_withheld(rd_lookup$interval_status[j])]
-    txt_rd[withheld] <- "NE"
-    txt_nnt[withheld] <- "NE"
+  return(sprintf(
+    "%s (%s to %s)",
+    .ff_ratio_num(rr),
+    .ff_ratio_num(lo),
+    .ff_ratio_num(hi)
+  ))
+}
+
+#' The decisions that suppress the contrasts but leave the arm totals
+#' @noRd
+.forest_withheld <- function(d) {
+  return(
+    .tte_horizon_withheld(d$interval_status) |
+      .tte_horizon_withheld(d$horizon_status)
+  )
+}
+
+#' Read the number needed to treat and its direction from the same result
+#' @noRd
+.forest_nnt <- function(d) {
+  cols <- c("nnt", "nnt_lo", "nnt_hi", "nnt_direction")
+  if (!all(cols %in% names(d))) {
+    return(rep("", nrow(d)))
   }
-  return(list(txt_rd = txt_rd, txt_nnt = txt_nnt))
+  return(.tte_nntb_cell(d$nnt, d$nnt_lo, d$nnt_hi, d$nnt_direction))
 }
 
 
-#' Put `NE` in the ratio cells the minimum-events rule withheld
-#'
-#' @param txt Character vector, the ratio cells.
-#' @param status Character vector of `horizon_status`, or `NULL` for a panel
-#'   built by hand without it.
-#' @return `txt`, with `NE` on every withheld row.
+#' Check that the interval header agrees with the stored level
 #' @noRd
-.ff_irr_withheld <- function(txt, status) {
-  if (is.null(status)) {
-    return(txt)
-  }
-  txt[.tte_horizon_withheld(status)] <- "NE"
-  return(txt)
-}
-
-
-#' Resolve the confidence level the risk-difference header will state.
-#'
-#' The header and the interval must come from ONE value. `.forest_rd_row()`
-#' copies the level off the curve the bounds were computed on, so a lookup
-#' built by the export path carries the truth with it; this function refuses to
-#' print anything that contradicts it. A 90 percent interval headed "95 percent
-#' CI" is the defect this exists to make impossible, and it is worse than a
-#' wrong number: a wrong number gets questioned, a mislabelled one gets
-#' believed.
-#'
-#' A lookup with no `conf_level` column, or one whose values are all missing,
-#' falls back to `rd_conf_level`. That is the hand-built case; the production
-#' builder always records it.
-#'
-#' @param rd_lookup A data.table as passed to `.render_combined_forest_plot()`,
-#'   or NULL.
-#' @param rd_conf_level Numeric(1) strictly between 0 and 1.
-#' @return Numeric(1), the level to state in the header.
-#' @noRd
-.forest_rd_conf_level <- function(rd_lookup, rd_conf_level) {
+.forest_rd_conf_level <- function(data, rd_conf_level) {
   .ff_conf_pct(rd_conf_level) # validates rd_conf_level, discards the string
   if (
-    is.null(rd_lookup) ||
-      nrow(rd_lookup) == 0L ||
-      !"conf_level" %in% names(rd_lookup)
+    is.null(data) ||
+      nrow(data) == 0L ||
+      !"conf_level" %in% names(data)
   ) {
     return(rd_conf_level)
   }
-  seen <- unique(as.numeric(rd_lookup$conf_level))
+  seen <- unique(as.numeric(data$conf_level))
   seen <- seen[!is.na(seen)]
   if (length(seen) == 0L) {
     return(rd_conf_level)
   }
   if (length(seen) > 1L) {
     stop(
-      "rd_lookup mixes confidence levels (",
+      "data mixes confidence levels (",
       paste(seen, collapse = ", "),
       "); one column cannot carry two.",
       call. = FALSE

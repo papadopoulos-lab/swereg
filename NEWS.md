@@ -2,10 +2,14 @@
 
 ## Breaking changes
 
+* The forest plot switched from incidence rate ratios to signed risk differences per 10,000. It shows the risk ratio and its interval beside each comparison and subgroup level.
+* The Effect modification sheet switched to risk differences, risk ratios, their intervals, the joint test and ratios of risk ratios.
 * **`tteplan_load()` refuses a plan that an older swereg saved.** The plan schema is 7. The minimum-events records of the subgroup levels are in new slots, `sgrule_<variable>_<estimand>`. Rebuild the plan with s0 and re-run s1, then s2 and s3.
 
 ## Changes
 
+* Added `tteplan_forest_plot()` to draw a forest plot from a table.
+* Added risk ratios and their intervals to the PP and ITT results sheets.
 * The validation tests now compare risk differences with independent simulations. They check the effect of calendar time in the weights.
 * **A results row keeps its events, person-years and rates when its rate ratio failed.** The results sheets and the weight truncation sheets left out the row, or left its counts empty. The forest plot left out the row.
 * **The minimum-events rule judges the subgroup levels in the `$rd_by_subgroup()` step of `$s3_analyze()`.** The decisions do not change.

@@ -451,9 +451,10 @@ test_that("(c) the forest data shows numbers for the exempt ETT and NE for the o
     tx <- data.table::as.data.table(seen[[k]])
     x <- tx[ett_id == "ETT00002"]
     w <- tx[ett_id == "ETT00001"]
-    for (nm in c("txt_irr", "txt_rd", "txt_nnt")) {
-      expect_false(x[[nm]] %in% c("NE", NA, ""), info = paste(k, "exempt", nm))
-      expect_identical(w[[nm]], "NE", info = paste(k, "withheld", nm))
+    for (nm in c("txt_rr", "txt_rd", "txt_nnt")) {
+      expect_false(x[[nm]][1] %in% c("NE", NA, ""), info = paste(k, "exempt", nm))
+      expected <- if (nm == "txt_rd") "Withheld (minimum-events rule)" else "NE"
+      expect_identical(w[[nm]], rep(expected, nrow(w)), info = paste(k, "withheld", nm))
     }
   }
 })

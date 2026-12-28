@@ -73,51 +73,6 @@
 )
 
 
-#' Build the `rd_lookup` a forest figure draws its risk-difference columns
-#' from, out of `$get_estimates()`.
-#'
-#' `.forest_rd_map()` keys the lookup on `ett_id` and reads six required
-#' columns plus the two decision columns. `$get_estimates()` carries all eight
-#' under the accessor's own names, so this renames rather than computes.
-#' `interval_status` rides along, so a cell the minimum-events rule withheld
-#' reads `NE`.
-#'
-#' An emulated trial gets a row when the plan stored a risk difference for that
-#' estimand and weighting. Every risk-difference field `NA` means the plan
-#' stored none, and the trial then gets no row and renders an empty cell.
-#'
-#' @param plan A TTEPlan.
-#' @param rd_slot Character(1), the risk-difference slot naming the wanted
-#'   combination.
-#' @param keep_ett_ids Character vector of the identifiers the figure draws.
-#' @return A data.table, or `NULL` when nothing was stored.
-#' @noRd
-.tte_rd_lookup <- function(plan, rd_slot, keep_ett_ids) {
-  est <- .tte_estimates_for_slot(plan, rd_slot)
-  if (nrow(est) == 0L) {
-    return(NULL)
-  }
-  # The stored SHAPE. A risk-difference row whose values are `NA` still gets a
-  # lookup entry, as it did when this read the slot directly.
-  hit <- which(est$rd_stored & est$ett_id %in% keep_ett_ids)
-  if (length(hit) == 0L) {
-    return(NULL)
-  }
-  return(data.table::data.table(
-    ett_id = as.character(est$ett_id[hit]),
-    rd = est$rd[hit],
-    rd_lo = est$rd_lo[hit],
-    rd_hi = est$rd_hi[hit],
-    nnt = est$nnt[hit],
-    nnt_direction = est$nnt_direction[hit],
-    n_persons_with_event_intervention = est$persons_event_int[hit],
-    n_persons_with_event_comparator = est$persons_event_cmp[hit],
-    conf_level = est$conf_level[hit],
-    interval_status = est$interval_status[hit]
-  ))
-}
-
-
 #' Build the four risk-difference cells for one row of a results sheet.
 #'
 #' The two counts are distinct PEOPLE who had the outcome, unweighted. They are
@@ -169,6 +124,32 @@
       NA_character_
     }
   ))
+}
+
+
+#' Keep the risk ratio numeric and print its interval separately
+#' @noRd
+.rr_sheet_cells <- function(x) {
+  if (is.null(x) || !nrow(x)) {
+    return(list(NA_real_, NA_character_))
+  }
+  if (.forest_withheld(x) || .tte_horizon_withheld(x$rr_status)) {
+    return(list(NA_real_, "NE"))
+  }
+  if (!is.finite(x$rr)) {
+    return(list(NA_real_, NA_character_))
+  }
+  return(list(x$rr, .ratio_sheet_ci(x$rr_lo, x$rr_hi)))
+}
+
+
+#' Use the precision of the forest plot for a ratio interval
+#' @noRd
+.ratio_sheet_ci <- function(lo, hi) {
+  if (!is.finite(lo) || !is.finite(hi)) {
+    return("no CI")
+  }
+  return(paste(.ff_ratio_num(lo), "to", .ff_ratio_num(hi)))
 }
 
 
@@ -413,6 +394,8 @@
 ) {
   mde_names <- names(.MDE_SHEET_NUMFMT)
   rd_cells <- list()
+  rr_cells <- list()
+  has_rr <- FALSE
   rd_levels <- numeric(0)
   rows <- list()
   ne_irr <- logical(0)
@@ -432,7 +415,9 @@
       next
     }
     rd_cells[[length(rd_cells) + 1L]] <- .rd_sheet_cells(rd_row)
+    rr_cells[[length(rr_cells) + 1L]] <- .rr_sheet_cells(rd_row)
     if (!is.null(rd_row)) {
+      has_rr <- has_rr || is.finite(rd_row$rr) || !is.na(rd_row$rr_status)
       rd_levels <- c(rd_levels, as.numeric(rd_row[["conf_level"]])[1])
     }
     id_cols <- .results_id_cols(plan, ett, i)
@@ -451,6 +436,8 @@
   return(list(
     rows = rows,
     rd_cells = rd_cells,
+    rr_cells = rr_cells,
+    has_rr = has_rr,
     rd_levels = rd_levels,
     ne_irr = ne_irr
   ))
@@ -562,6 +549,41 @@
 }
 
 
+#' Add the stored risk differences and risk ratios and their interval headers
+#' @noRd
+.results_append_risks <- function(built, rd_slot) {
+  rows <- built$rows
+  rd_cells <- built$rd_cells
+  has_rd <- .results_has_rd(rd_cells)
+  if (has_rd) {
+    rd_headers <- c(
+      names(.RD_SHEET_NUMFMT),
+      paste0("Risk difference ", .rd_sheet_conf_pct(built$rd_levels), "% CI")
+    )
+    for (k in seq_along(rows)) {
+      rows[[k]] <- c(rows[[k]], setNames(rd_cells[[k]], rd_headers))
+    }
+  } else {
+    .results_note_no_rd(rd_slot, rd_cells)
+    rd_headers <- character(0)
+  }
+
+  if (built$has_rr) {
+    rr_headers <- c(
+      "Risk ratio",
+      paste0("Risk ratio ", .rd_sheet_conf_pct(built$rd_levels), "% CI")
+    )
+    for (k in seq_along(rows)) {
+      rows[[k]] <- c(rows[[k]], setNames(built$rr_cells[[k]], rr_headers))
+    }
+    rd_headers <- c(rd_headers, rr_headers)
+  }
+
+  dt <- data.table::rbindlist(rows, use.names = TRUE, fill = TRUE)
+  return(list(data = dt, headers = rd_headers, has_rd = has_rd))
+}
+
+
 #' Write a single-estimand results sheet: one row per ETT with the 5 identifier
 #' columns and one measurement block (events / PY / rate per arm + IRR + IRR
 #' interval + p-value). Numbers are real (Excel numFmt via
@@ -626,7 +648,6 @@
   mde_conf_level <- .s3_conf_level(plan$spec)
   display_names <- .measurement_headers(mde_conf_level)
   mde_names <- names(.MDE_SHEET_NUMFMT)
-  rd_names <- names(.RD_SHEET_NUMFMT)
   built <- .results_build_rows(
     plan,
     ett,
@@ -645,24 +666,9 @@
     return(invisible(NULL))
   }
 
-  # The four risk-difference columns are composed only when something populated
-  # them. A header over a block of empty cells claims a quantity that was never
-  # computed, and computing it costs minutes per ETT, so most exports have none.
-  has_rd <- .results_has_rd(rd_cells)
-  if (has_rd) {
-    rd_headers <- c(
-      rd_names,
-      paste0("Risk difference ", .rd_sheet_conf_pct(built$rd_levels), "% CI")
-    )
-    for (k in seq_along(rows)) {
-      rows[[k]] <- c(rows[[k]], setNames(rd_cells[[k]], rd_headers))
-    }
-  } else {
-    .results_note_no_rd(rd_slot, rd_cells)
-    rd_headers <- character(0)
-  }
-
-  dt <- data.table::rbindlist(rows, use.names = TRUE, fill = TRUE)
+  risks <- .results_append_risks(built, rd_slot)
+  dt <- risks$data
+  rd_headers <- risks$headers
   n_id <- 5L
   col_header_row <- row_ptr
   data_start_row <- row_ptr + 1L
@@ -710,13 +716,27 @@
       stack = TRUE
     )
   }
-  if (has_rd) {
+  if (risks$has_rd) {
     .results_format_rd(
       wb,
       sheet_name,
       rd_cells,
       data_start_row:data_end_row,
       mde_start + length(mde_names)
+    )
+  }
+
+  if (built$has_rr) {
+    ne <- vapply(
+      built$rr_cells,
+      function(x) return(identical(x[[2]], "NE")),
+      logical(1)
+    )
+    .sheet_write_ne(
+      wb,
+      sheet_name,
+      (data_start_row:data_end_row)[ne],
+      ncol(dt) - 1L
     )
   }
 

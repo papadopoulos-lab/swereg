@@ -517,10 +517,14 @@ one row per comparison and arm, with \code{N (ITT)}, \code{N (PP)} and \verb{\%}
 to the last stored week. An enrollment without an adherence table gets no
 row. When no enrollment has one, neither workbook holds such a sheet.
 
-The workbook carries no forest plot. The \verb{PP results} and \verb{ITT results}
-sheets already report every emulated trial with counts, rates, ratios,
-risk differences and intervals. A forest image repeated a subset of those
-numbers. \verb{$export()} still draws one for a manuscript.
+The \verb{PP results} and \verb{ITT results} sheets show arm totals, rates,
+risk differences and risk ratios with intervals.
+The \verb{Effect modification} sheet gives the risk difference and risk ratio
+for each subgroup level and estimand.
+The first row for each variable shows the whole comparison and
+the joint test of equal risk differences across levels.
+Each other row compares its risk ratio with the reference level's risk ratio.
+The workbook carries no forest plot. \verb{$export()} draws one for a manuscript.
 
 The method also writes \code{results.qs2} to the directory of the workbook. A
 manuscript reads that file, and needs no plan for these fields. It is a
@@ -660,9 +664,6 @@ written as CSV).}
 Full per-type fields are documented on the \code{.plan_export_figure()} and
 \code{.plan_export_table()} producers in \code{R/tteplan_export_figure.R}.
 
-Two \code{"forest"} and \code{"survival"} fields carry a decision worth stating
-here, because both are silent when they go wrong.
-
 \code{"survival"} draws the risk of the outcome, with death as a competing event.
 A y-axis window is meaningless until it says which scale it is measured on,
 so \code{ylim} requires a companion \code{ylim_scale}. \code{"cumulative_failure"} is the
@@ -671,18 +672,19 @@ window on the second scale is translated onto the plotted one: \code{c(0.95, 1)}
 becomes \code{c(0, 0.05)}. An undeclared window is an error, because applied as
 given it can clip the whole curve out of view with no warning.
 
-\code{"forest"} takes \code{risk_difference = TRUE} to SHOW the signed
-risk difference per 10,000 people, with its interval.
-The option computes nothing. \verb{$s3_analyze()} computes the risk
-difference for every ETT and stores it, so this switch only decides
-whether the figure carries the two extra columns.
+\code{"forest"} uses \code{\link[=tteplan_forest_plot]{tteplan_forest_plot()}} to draw the signed risk difference
+per 10,000 people with its interval.
+It shows the risk ratio and its interval beside the plot.
+The figure includes each stored subgroup level and shows the
+weighted events and person-years of both arms.
+Each group MUST use one pair of arm names.
 
-The minimum-events rule shows on both figures. A \code{"survival"} curve stops
-at the reportable horizon, and a grey band labelled "Not estimable" covers
-the rest of the follow-up. A \code{"forest"} cell that the rule withheld reads
-\code{NE}. The method stops, and names \verb{$s3_analyze()}, when a stored result was
-judged with a \code{min_expected_events_per_arm_per_year} other than the one in
-the spec.
+The minimum-events rule applies to both figures.
+A \code{"survival"} curve stops at the reportable horizon.
+A grey band labelled "Not estimable" covers the rest of the follow-up.
+A withheld forest result names the rule and has no point or interval.
+The method stops when the threshold in the spec differs from the one
+that \verb{$s3_analyze()} used.
 
 The \code{n_boot}, \code{seed} and \code{conf_level} fields are inert and warn.
 \verb{$s3_analyze()} fixes \code{n_boot} and \code{seed}. It reads the confidence level

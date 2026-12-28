@@ -408,21 +408,15 @@ test_that("tteenrollment_rates_combine() accepts old and new rates tables togeth
 })
 
 
-test_that("a forest figure draws an estimable ratio below 0.01", {
+test_that("a forest figure prints a risk ratio below 0.01", {
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("patchwork")
   plan <- .xp_plan("new")
-  plan$results_ett$ETT00001$irr_pp_trunc <- swereg:::.s3_mark_irr_estimable(
-    data.table::data.table(
-      IRR = 0.004,
-      IRR_lower = 0.002,
-      IRR_upper = 0.008,
-      IRR_pvalue = 1e-9,
-      warn = FALSE,
-      events_intervention = 3,
-      events_comparator = 500
-    )
-  )
+  d <- plan$results_ett$ETT00001$rd_pp_trunc
+  data.table::set(d, j = "rr", value = 0.004)
+  data.table::set(d, j = "rr_lo", value = 0.002)
+  data.table::set(d, j = "rr_hi", value = 0.008)
+  data.table::set(d, j = "rr_status", value = "ok")
   real_renderer <- swereg:::.render_combined_forest_plot
   got <- NULL
   testthat::local_mocked_bindings(
@@ -443,21 +437,21 @@ test_that("a forest figure draws an estimable ratio below 0.01", {
   expect_true(file.exists(out))
 
   # The forest panel is the last plot of the patchwork. Its layers are the
-  # reference line, the intervals and the points, on a log10 x scale.
+  # reference line, the intervals and the points, per 10,000.
   panel <- got$plot[[length(got$plot)]]
   built <- ggplot2::ggplot_build(panel)
   geoms <- vapply(panel$layers, function(l) class(l$geom)[1], character(1))
   pts <- built$data[[which(geoms == "GeomPoint")]]
   rng <- built$data[[which(geoms == "GeomLinerange")]]
-  expect_true(any(abs(pts$x - log10(0.004)) < 1e-9))
+  expect_true(any(abs(pts$x - (-100)) < 1e-9))
   expect_true(any(
-    abs(rng$xmin - log10(0.002)) < 1e-9 & abs(rng$xmax - log10(0.008)) < 1e-9
+    abs(rng$xmin - (-140)) < 1e-9 & abs(rng$xmax - (-60)) < 1e-9
   ))
   # The panel range holds the whole interval, so nothing is clipped.
   x_range <- built$layout$panel_params[[1]]$x.range
-  expect_lte(x_range[1], log10(0.002))
+  expect_lte(x_range[1], (-140))
   row <- got$text[got$text$ett_id %in% "ETT00001"]
-  expect_identical(row$txt_irr, "0.0040 (0.0020 to 0.0080)")
+  expect_identical(row$txt_rr, "0.0040 (0.0020 to 0.0080)")
 })
 
 

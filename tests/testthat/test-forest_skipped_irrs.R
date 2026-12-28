@@ -1,11 +1,4 @@
-# Pin behaviour when every IRR result is `skipped = TRUE` (the silent
-# failure mode produced by missing `survey` package, etc.). The forest
-# plot module must filter those rows out and emit a sentinel message
-# rather than crash, and must not produce empty PNG/PDF sidecars.
-#
-# This is the symptom that produced the "no figures in s4 output"
-# debugging session: 135/135 ETTs skipped -> .build_forest_df returns
-# NULL -> .write_forest_irr writes a "No valid IRR results" notice.
+# A skipped result with no rates or risk differences draws no image.
 
 skip_if_not_installed("data.table")
 
@@ -60,34 +53,25 @@ test_that(".build_forest_df: returns NULL when every IRR is skipped", {
   plan <- .fixture_plan_skipped()
   df <- swereg:::.build_forest_df(
     plan,
-    rates_slot = "rates_pp_trunc",
-    irr_slot   = "irr_pp_trunc"
+    rates_slot = "rates_pp_trunc"
   )
   expect_null(df,
               info = "with all-skipped IRRs, .build_forest_df should return NULL")
 })
 
-test_that(".build_forest_df: skips entries missing IRR/IRR_lower/IRR_upper", {
+test_that(".build_forest_df ignores rate ratios without RD or arm totals", {
   plan <- .fixture_plan_skipped()
-  # Even if `skipped` flag isn't set, missing CI bounds means the row
-  # cannot drive a forest plot. .build_forest_df must filter those.
   plan$results_ett[[1]]$irr_pp_trunc <- list(IRR = 1.0)  # missing lower/upper
   plan$results_ett[[2]]$irr_pp_trunc <- list(IRR = 1.0)
   df <- swereg:::.build_forest_df(
     plan,
-    rates_slot = "rates_pp_trunc",
-    irr_slot   = "irr_pp_trunc"
+    rates_slot = "rates_pp_trunc"
   )
   expect_null(df)
 })
 
-test_that(".build_forest_df: keeps a partial set when at least one IRR is valid", {
+test_that(".build_forest_df keeps the arm totals when the rate ratio is skipped", {
   plan <- .fixture_plan_skipped()
-  # Promote ETT00002 to a real IRR; keep ETT00001 skipped.
-  plan$results_ett[[2]]$irr_pp_trunc <- list(
-    IRR = 1.5, IRR_lower = 0.9, IRR_upper = 2.5,
-    IRR_pvalue = 0.1, skipped = FALSE
-  )
   rates_dt <- data.table::data.table(
     rd_tx = c(TRUE, FALSE),
     events_weighted = c(10, 20),
@@ -99,22 +83,17 @@ test_that(".build_forest_df: keeps a partial set when at least one IRR is valid"
 
   df <- swereg:::.build_forest_df(
     plan,
-    rates_slot = "rates_pp_trunc",
-    irr_slot   = "irr_pp_trunc"
+    rates_slot = "rates_pp_trunc"
   )
   expect_false(is.null(df))
   expect_equal(nrow(df), 1L)
   expect_equal(df$ett_id, "ETT00002")
 })
 
-test_that("source: warning helper exists for the empty-forest path", {
-  # The .write_forest_irr writer falls through to writeData() with the
-  # sentinel "No valid IRR results to plot." string when df is NULL.
-  # If that string is renamed without updating tests / docs, downstream
-  # consumers (and reviewers) lose the diagnostic. Pin the literal.
-  src_path <- testthat::test_path("..", "..", "R", "forest_plot.R")
-  skip_if_not(file.exists(src_path))
-  src <- readLines(src_path, warn = FALSE)
-  expect_true(any(grepl("No valid IRR results", src, fixed = TRUE)),
-              info = "sentinel 'No valid IRR results' message missing from forest_plot.R")
+test_that("an empty forest produces an error and no image", {
+  plan <- .fixture_plan_skipped()
+  dir <- withr::local_tempdir()
+  spec <- list(type = "forest", label = "empty", exposures = list(A = "ETT00001"))
+  expect_error(swereg:::.plan_export_figure(plan, spec, dir), "wrote no image")
+  expect_length(list.files(dir), 0L)
 })

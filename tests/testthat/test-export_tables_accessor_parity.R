@@ -64,7 +64,29 @@ test_that("sheet cell content is unchanged", {
       want$sheet_names,
       info = paste0(case, ": sheet names")
     )
-    for (sheet in want$sheet_names) {
+    if ("Effect modification" %in% want$sheet_names) {
+      old <- "Stratified IRRs by subgroup (PP and ITT) + interaction test"
+      x <- want$sheets$Provenance
+      x[x == old] <- "Risk differences and risk ratios by subgroup (PP and ITT)"
+      want$sheets$Provenance <- x
+      # This plan stores no subgroup risk differences. The four specified
+      # variables each have only their whole comparison.
+      old <- want$sheets[["Effect modification"]]
+      now <- got$sheets[["Effect modification"]]
+      expect_identical(dim(now), c(7L, 22L))
+      expect_identical(
+        unname(as.matrix(now[4:7, 1:4])),
+        unname(as.matrix(old[c(4, 7, 10, 11), 1:4]))
+      )
+      expect_true(all(is.na(now[4:7, c(7:13, 16:22)])))
+      if (startsWith(case, "new/")) {
+        expect_identical(now$C5[4:7], c("-100", "-100", "-100", "40"))
+        expect_identical(now$C14[4:7], c("-60", "-60", "-60", NA_character_))
+      } else {
+        expect_true(all(is.na(now[4:7, 5:22])))
+      }
+    }
+    for (sheet in setdiff(want$sheet_names, "Effect modification")) {
       expect_equal(
         got$sheets[[sheet]],
         want$sheets[[sheet]],
@@ -162,6 +184,7 @@ test_that("images match on inventory, dimensions and renderer input", {
   # The rate ratio rows of `.acc_subgroups()`, until the rate ratio leaves.
   ".irr_subgroup_rows" = "accessor module",
   ".acc_subgroup_decisions" = "accessor module",
+  ".acc_subgroup_windows" = "accessor module",
   ".acc_horizon_windows" = "accessor module",
   ".acc_horizon_records" = "accessor module",
   ".tteplan_fill_summary" = "accessor module",
@@ -780,18 +803,21 @@ test_that("a stored all-NA shape keeps its row", {
   # level stays, so the intention-to-treat result beside it survives. A real
   # finding MUST NOT disappear because a different estimand failed.
   s <- export(function(plan) {
-    plan$results_ett[["ETT00001"]]$subgroup_rd_age_band_pp <- .xp_subgroup(
-      c("all", "younger", "older"),
-      c(0.54, 0.61, NA_real_),
-      c(0.40, 0.42, NA_real_),
-      c(0.71, 0.88, NA_real_),
-      c(1e-7, 0.008, NA_real_)
-    )
+    x <- qs2::qs_read(test_path("fixtures", "forest-input.qs2"))[[
+      1L
+    ]]$rdsub_rd_sex_pp
+    data.table::set(x, j = "level", value = c("younger", "older"))
+    data.table::set(x, j = "rr", value = c(0.7, 0.59))
+    plan$results_ett[["ETT00001"]]$rdsub_rd_age_band_itt <- data.table::copy(x)
+    for (nm in c("rd", "rd_lo", "rd_hi", "rr", "rr_lo", "rr_hi")) {
+      data.table::set(x, i = 2L, j = nm, value = NA_real_)
+    }
+    plan$results_ett[["ETT00001"]]$rdsub_rd_age_band_pp <- x
     plan
   })
   expect_identical(cell(s[["Effect modification"]], 6L, "C4"), "older")
   expect_true(is.na(s[["Effect modification"]][["C5"]][6L]))
-  expect_identical(cell(s[["Effect modification"]], 6L, "C7"), "0.59")
+  expect_identical(cell(s[["Effect modification"]], 6L, "C16"), "0.59")
 
   # 3. A Table 1 panel that carries an SMD column whose every value is NA. The
   # column is part of the stored panel, so the sheet keeps it.
@@ -825,7 +851,7 @@ test_that("a stored all-NA shape keeps its row", {
 
 
 test_that("an all-NA risk difference survives to its consumer", {
-  # `.tte_rd_lookup()` feeds the risk-difference columns of a `$export()`
+  # `.build_forest_df()` feeds the risk-difference columns of a `$export()`
   # forest figure. It decides which emulated trials have a stored risk
   # difference, and it MUST decide that from the stored shape.
   plan <- .xp_plan("new")
@@ -844,7 +870,7 @@ test_that("an all-NA risk difference survives to its consumer", {
   # `conf_level` is stored metadata, not an estimate, so it stays.
   plan$results_ett[["ETT00001"]]$rd_pp_trunc <- rd
 
-  lookup <- swereg:::.tte_rd_lookup(plan, "rd_pp_trunc", "ETT00001")
+  lookup <- swereg:::.build_forest_df(plan, keep_ett_ids = "ETT00001")
   expect_false(is.null(lookup))
   expect_identical(nrow(lookup), 1L)
   expect_identical(lookup$ett_id, "ETT00001")

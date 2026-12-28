@@ -3,8 +3,8 @@
 
 # Item 2. The forest panel of a figure with the given rows. `breaks` and
 # `labels` are the ticks the panel shows, after the scale limits clip them.
-.i56_forest_axis <- function(irr, lo, hi) {
-  n <- length(irr)
+.i56_forest_axis <- function(rd, lo, hi) {
+  n <- length(rd)
   df <- data.table::data.table(
     ett_id = sprintf("ETT%05d", seq_len(n)),
     enrollment_id = "01",
@@ -16,17 +16,10 @@
     intervention_name = "Intervention",
     comparator_name = "Comparator",
     group_label = "Exposure A",
-    events_intervention = 10,
-    py_intervention = 1000,
-    rate_intervention = 1000,
-    events_comparator = 20,
-    py_comparator = 2000,
-    rate_comparator = 1000,
-    irr = irr,
-    lo = lo,
-    hi = hi,
-    pvalue = 0.1,
-    irr_estimable = TRUE
+    events_int = 10, py_int = 1000, events_cmp = 20, py_cmp = 2000,
+    rd = rd, rd_lo = lo, rd_hi = hi,
+    rr = 1.1, rr_lo = 0.6, rr_hi = 2,
+    interval_status = "ok", rr_status = "ok", horizon_status = "all windows pass"
   )
   r <- swereg:::.render_combined_forest_plot(
     df,
@@ -37,49 +30,25 @@
   b <- as.numeric(pp$x$get_breaks())
   shown <- !is.na(b)
   return(list(
-    breaks = 10^b[shown],
+    breaks = b[shown],
     labels = pp$x$get_labels()[shown],
-    range = 10^pp$x.range
+    range = pp$x.range
   ))
 }
 
-# A lower bound of 0.002 needs a labelled tick at or below it, inside the
-# drawn range. Before the fix, the first tick was 0.1. A first fix added 0.001
-# as a break, but the data range clipped it, so the first visible tick was
-# 0.003.
-test_that("the forest axis labels a tick at or below the smallest bound", {
-  skip_if_not_installed("ggplot2")
-  skip_if_not_installed("patchwork")
-  ax <- .i56_forest_axis(
-    irr = c(0.004, 1.5),
-    lo = c(0.002, 0.9),
-    hi = c(0.008, 2.5)
-  )
-  expect_lte(ax$breaks[[1L]], 0.002)
-  expect_gte(ax$breaks[[1L]], ax$range[[1L]])
-  expect_equal(
-    ax$breaks,
-    c(0.001, 0.003, 0.01, 0.03, 0.1, 0.25, 0.5, 1, 2)
-  )
-  expect_identical(
-    ax$labels,
-    c("0.001", "0.003", "0.01", "0.03", "0.1", "0.25", "0.5", "1", "2")
-  )
+test_that("the forest axis covers negative and positive risk differences", {
+  ax <- .i56_forest_axis(c(-0.005, 0.015), c(-0.008, 0.009), c(-0.002, 0.025))
+  expect_lte(ax$range[1L], -80)
+  expect_gte(ax$range[2L], 250)
+  expect_true(0 %in% ax$breaks)
+  expect_true("0" %in% ax$labels)
 })
 
-# Nothing below 0.1, so the axis is the one it was before item 2: the same
-# visible ticks and the same drawn range, measured on 27.2.1 before the change.
-test_that("the forest axis is unchanged when no bound is below 0.1", {
-  skip_if_not_installed("ggplot2")
-  skip_if_not_installed("patchwork")
-  ax <- .i56_forest_axis(
-    irr = c(0.95, 1.2),
-    lo = c(0.8, 0.9),
-    hi = c(1.1, 1.6)
-  )
-  expect_equal(ax$breaks, 1)
-  expect_identical(ax$labels, "1")
-  expect_equal(ax$range, c(0.773, 1.656), tolerance = 1e-3)
+test_that("the forest axis includes zero when both intervals are positive", {
+  ax <- .i56_forest_axis(c(0.009, 0.015), c(0.007, 0.009), c(0.012, 0.025))
+  expect_lte(ax$range[1L], 0)
+  expect_gte(ax$range[2L], 250)
+  expect_true(0 %in% ax$breaks)
 })
 
 # Item 3. A parenthesised group that starts with an empty field goes, for any

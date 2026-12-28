@@ -91,7 +91,6 @@ rd_forest_df <- function() {
   swereg:::.build_forest_df(
     plan,
     rates_slot = "rates_pp_trunc",
-    irr_slot = "irr_pp_trunc",
     keep_ett_ids = c("ETT00001", "ETT00002", "ETT00003"),
     group_labels = rep("Exposure A", 3)
   )
@@ -117,6 +116,8 @@ rd_lookup_fixture <- function() {
     rd_lo = c(-8.0e-4, 2.0e-4),
     rd_hi = c(-2.0e-4, 8.0e-4),
     nnt = c(2000, -2000),
+    nnt_lo = c(1250, -5000),
+    nnt_hi = c(5000, -1250),
     nnt_direction = c("benefit", "harm"),
     n_persons_with_event_intervention = c(12, 41),
     n_persons_with_event_comparator = c(30, 17)
@@ -129,13 +130,18 @@ rd_lookup_legacy <- function() {
   dt[]
 }
 
-rd_render <- function(rd_lookup = rd_lookup_fixture(), ...) {
-  swereg:::.render_combined_forest_plot(
-    rd_forest_df(),
+rd_render <- function(rd_lookup = rd_lookup_fixture(), ..., df = rd_forest_df()) {
+  if (!is.null(rd_lookup)) {
+    at <- match(df$ett_id, rd_lookup$ett_id)
+    for (nm in setdiff(names(rd_lookup), "ett_id")) {
+      data.table::set(df, j = nm, value = rd_lookup[[nm]][at])
+    }
+  }
+  return(swereg:::.render_combined_forest_plot(
+    df,
     arm_labels = c(comparator = "Comparator", intervention = "Intervention"),
-    rd_lookup = rd_lookup,
     ...
-  )
+  ))
 }
 
 # Every text label the composed figure actually draws, across every panel.
@@ -406,10 +412,7 @@ test_that("the figure hands the cell builder the stored direction", {
     .package = "swereg"
   )
 
-  swereg:::.forest_rd_map(
-    c("ETT00001", "ETT00002", "ETT00003"),
-    rd_lookup_fixture()
-  )
+  swereg:::.forest_nnt(rd_lookup_fixture())
 
   expect_length(seen, 1L)
   # ETT00001 is the benefit row and ETT00002 the mirror-image harm row.
@@ -419,7 +422,7 @@ test_that("the figure hands the cell builder the stored direction", {
 # --- the cached row carries the decision, and the map does not rebuild it ---
 #
 # `.tte_rd_curve()` decides the direction. `.forest_rd_row()` copies it onto the
-# cached row. `.forest_rd_map()` reads it. Nothing on that path decides again.
+# cached row. `.forest_nnt()` reads it. Nothing on that path decides again.
 #
 # The assertion that can see a rebuild is the one that feeds a row whose stored
 # direction DISAGREES with the sign of its own risk difference. Production never
@@ -431,7 +434,7 @@ test_that("the map reads the stored direction, never one rebuilt from rd", {
   # stores "harm"; row 2 has rd > 0 and now stores "benefit".
   lk[, nnt_direction := c("harm", "benefit")]
 
-  txt <- swereg:::.forest_rd_map(c("ETT00001", "ETT00002"), lk)$txt_nnt
+  txt <- swereg:::.forest_nnt(lk)
 
   expect_match(txt[1], "^NNTH ")
   expect_match(txt[2], "^NNTB ")
@@ -446,7 +449,9 @@ test_that("a legacy lookup without the decision columns renders no direction", {
   lk <- rd_lookup_legacy()
   expect_false(any(c("nnt", "nnt_direction") %in% names(lk)))
 
-  r <- expect_no_error(swereg:::.forest_rd_map(c("ETT00001", "ETT00002"), lk))
+  out <- expect_no_error(rd_render(lk))
+  .tte_data <- which(out$text$row_type == "data")[1:2]
+  r <- out$text[.tte_data]
 
   # The risk difference still renders. Only the decision is absent.
   expect_identical(r$txt_rd[1], "-5.00 (-8.00 to -2.00)")
@@ -459,24 +464,14 @@ test_that("a legacy lookup without the decision columns renders no direction", {
   expect_false(any(grepl("NNT", r$txt_nnt, fixed = TRUE)))
 })
 
-test_that("a lookup missing a required column is still an error", {
-  # The exemption covers the two decision columns and nothing else.
-  lk <- rd_lookup_fixture()
-  lk[, rd_lo := NULL]
-  expect_error(
-    swereg:::.forest_rd_map("ETT00001", lk),
-    "rd_lookup is missing column\\(s\\): rd_lo"
-  )
+test_that("a table missing a required column is still an error", {
+  df <- rd_forest_df()
+  data.table::set(df, j = "rd_lo", value = NULL)
+  expect_error(swereg::tteplan_forest_plot(df), "Missing forest columns: rd_lo")
 })
 
-test_that("the column contract names the decision columns and exempts only those", {
-  expect_true(all(
-    c("nnt", "nnt_direction") %in% swereg:::.FOREST_RD_COLS
-  ))
-  expect_identical(
-    swereg:::.FOREST_RD_DECISION_COLS,
-    c("nnt", "nnt_direction")
-  )
+test_that("the forest data includes the stored decision and both bounds", {
+  expect_true(all(c("nnt", "nnt_direction", "nnt_lo", "nnt_hi") %in% names(rd_forest_df())))
 })
 
 test_that("the cached row copies the decision off the curve", {
@@ -537,10 +532,10 @@ test_that("a non-default confidence level renders a matching header", {
   expect_true("Risk difference per 10,000\nat 52 wks (90% CI)" %in% drawn)
   expect_false("Risk difference per 10,000\nat 52 wks (95% CI)" %in% drawn)
 
-  # s3 computes the IRR interval at the same study level as the risk
-  # difference (swereg#51), so the IRR header follows it too.
-  expect_true("IRR over 52 wks\n(90% CI)" %in% drawn)
-  expect_false("IRR over 52 wks\n(95% CI)" %in% drawn)
+  # s3 computes the RR interval at the same study level as the risk
+  # difference (swereg#51), so the RR header follows it too.
+  expect_true("RR at 52 wks\n(90% CI)" %in% drawn)
+  expect_false("RR at 52 wks\n(95% CI)" %in% drawn)
 })
 
 test_that("the risk-difference header follows other non-default levels too", {
@@ -597,7 +592,7 @@ test_that("the weighted-events header still names its own quantity", {
 test_that("the columns are composed in the prescribed reading order", {
   # Order, left to right: description, each arm's contribution, the absolute
   # difference between them, how many people that difference is, the ratio,
-  # then the panel that draws the ratio. Two adjacent columns swapped still
+  # then the panel that draws the difference. Two adjacent columns swapped still
   # draws, and every label is still present, so only the ORDER catches it.
   expect_identical(
     rd_column_headers(rd_render()),
@@ -607,7 +602,7 @@ test_that("the columns are composed in the prescribed reading order", {
       "Comparator\nweighted events / PY",
       "Risk difference per 10,000\nat 52 wks (95% CI)",
       "Number needed to treat\nat 52 wks",
-      "IRR over 52 wks\n(95% CI)",
+      "RR at 52 wks\n(95% CI)",
       NA_character_
     )
   )
@@ -620,7 +615,7 @@ test_that("without a risk difference the remaining columns keep their order", {
       "",
       "Intervention\nweighted events / PY",
       "Comparator\nweighted events / PY",
-      "IRR over 52 wks\n(95% CI)",
+      "RR at 52 wks\n(95% CI)",
       NA_character_
     )
   )
@@ -632,7 +627,7 @@ test_that("the three time-referenced headers state the rows' own horizon", {
   # The fixture follows people for 52 weeks. A literal 156 would print a
   # horizon no row has, and the figure would still draw.
   hdr <- rd_column_headers(rd_render())
-  expect_true("IRR over 52 wks\n(95% CI)" %in% hdr)
+  expect_true("RR at 52 wks\n(95% CI)" %in% hdr)
   expect_true("Risk difference per 10,000\nat 52 wks (95% CI)" %in% hdr)
   expect_true("Number needed to treat\nat 52 wks" %in% hdr)
   expect_false(any(grepl("156", hdr[!is.na(hdr)], fixed = TRUE)))
@@ -643,13 +638,9 @@ test_that("a 156-week panel heads its columns 156, not 52", {
   # tests must fail for any literal, whichever number the literal is.
   df <- rd_forest_df()
   df$follow_up <- 156L
-  r <- swereg:::.render_combined_forest_plot(
-    df,
-    arm_labels = c(comparator = "Comparator", intervention = "Intervention"),
-    rd_lookup = rd_lookup_fixture()
-  )
+  r <- rd_render(df = df)
   hdr <- rd_column_headers(r)
-  expect_true("IRR over 156 wks\n(95% CI)" %in% hdr)
+  expect_true("RR at 156 wks\n(95% CI)" %in% hdr)
   expect_true("Risk difference per 10,000\nat 156 wks (95% CI)" %in% hdr)
   expect_true("Number needed to treat\nat 156 wks" %in% hdr)
   expect_false(any(grepl("52 wks", hdr[!is.na(hdr)], fixed = TRUE)))
@@ -666,11 +657,7 @@ test_that("rows that mix horizons still render, with no horizon in the headers",
   # satisfies the same invariant without destroying the exhibit.
   df <- rd_forest_df()
   df$follow_up <- c(52L, 156L, 52L)
-  r <- swereg:::.render_combined_forest_plot(
-    df,
-    arm_labels = c(comparator = "Comparator", intervention = "Intervention"),
-    rd_lookup = rd_lookup_fixture()
-  )
+  r <- rd_render(df = df)
   hdr <- rd_column_headers(r)
   hdr <- hdr[!is.na(hdr)]
 
@@ -681,7 +668,7 @@ test_that("rows that mix horizons still render, with no horizon in the headers",
   expect_false(any(grepl("156 wks", hdr, fixed = TRUE)))
   expect_false(any(grepl("wks", hdr, fixed = TRUE)))
   # The columns themselves are still there and still labelled.
-  expect_true(any(grepl("IRR", hdr, fixed = TRUE)))
+  expect_true(any(grepl("RR", hdr, fixed = TRUE)))
   expect_true(any(grepl("Risk difference", hdr, fixed = TRUE)))
   expect_true(any(grepl("Number needed to treat", hdr, fixed = TRUE)))
   # The risk-difference header keeps its confidence level, which does not
@@ -762,9 +749,9 @@ test_that("export path reads the cached risk difference and passes it to the ren
   got_rd <- NULL
   got_out <- NULL
   testthat::local_mocked_bindings(
-    .render_combined_forest_plot = function(..., rd_lookup = NULL) {
-      got_rd <<- rd_lookup
-      got_out <<- real_renderer(..., rd_lookup = rd_lookup)
+    .render_combined_forest_plot = function(df, ...) {
+      got_rd <<- df
+      got_out <<- real_renderer(df, ...)
       got_out
     },
     # The export path MUST NOT open an analysis file. This mock makes the
@@ -795,8 +782,8 @@ test_that("export path reads the cached risk difference and passes it to the ren
       "rd",
       "rd_lo",
       "rd_hi",
-      "n_persons_with_event_intervention",
-      "n_persons_with_event_comparator"
+      "persons_event_int",
+      "persons_event_cmp"
     ) %in%
       names(got_rd)
   ))
@@ -805,8 +792,8 @@ test_that("export path reads the cached risk difference and passes it to the ren
   expect_equal(got_rd$rd, 1 / 2 - 1 / 3)
   # Distinct PEOPLE with the event by follow-up interval 8: two exposed, one
   # unexposed.
-  expect_equal(got_rd$n_persons_with_event_intervention, 2)
-  expect_equal(got_rd$n_persons_with_event_comparator, 1)
+  expect_equal(got_rd$persons_event_int, 2)
+  expect_equal(got_rd$persons_event_cmp, 1)
 
   # And it survived the whole way into the rendered figure.
   row <- got_out$text$ett_id == "ETT00001" & !is.na(got_out$text$ett_id)
@@ -872,15 +859,15 @@ test_that("export path: the STUDY confidence level reaches the header, and a per
   got_out <- NULL
   testthat::local_mocked_bindings(
     .render_combined_forest_plot = function(
+      df,
       ...,
-      rd_lookup = NULL,
       rd_conf_level = 0.95
     ) {
-      got_rd <<- rd_lookup
+      got_rd <<- df
       got_level <<- rd_conf_level
       got_out <<- real_renderer(
+        df,
         ...,
-        rd_lookup = rd_lookup,
         rd_conf_level = rd_conf_level
       )
       got_out
@@ -922,19 +909,19 @@ test_that("export path: the STUDY confidence level reaches the header, and a per
   expect_equal(got_rd$rd_hi, 1)
 })
 
-test_that("the export path leaves the risk difference out unless it is asked for", {
+test_that("the export path shows the stored risk difference by default", {
   skip_if_not_installed("qs2")
   skip_if_not_installed("openxlsx")
 
   dir <- tempfile("rd_export_off")
   dir.create(dir)
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
-  plan <- rd_export_plan(dir)
+  plan <- rd_export_run_s3(rd_export_plan(dir), dir)
 
   asked <- "unset"
   testthat::local_mocked_bindings(
-    .render_combined_forest_plot = function(df, ..., rd_lookup = NULL) {
-      asked <<- rd_lookup
+    .render_combined_forest_plot = function(df, ...) {
+      asked <<- df$rd
       list(
         plot = ggplot2::ggplot(data.frame(x = 1, y = 1), ggplot2::aes(x, y)) +
           ggplot2::geom_point(),
@@ -952,8 +939,7 @@ test_that("the export path leaves the risk difference out unless it is asked for
     label = "forest"
   )
   swereg:::.plan_export_figure(plan, spec, file.path(dir, "fig"))
-  # Computing it costs minutes per ETT, so an existing caller must not pay.
-  expect_null(asked)
+  expect_equal(asked, 1 / 2 - 1 / 3)
 })
 
 # --- assertion 6: the workbook keeps what the figure stopped drawing -------

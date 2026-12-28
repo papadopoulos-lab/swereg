@@ -95,21 +95,21 @@ skip_if_not_installed("openxlsx")
   out
 }
 
-test_that("IRR interval labels state a non-default conf_level", {
+test_that("subgroup interval labels state a non-default conf_level", {
   plan <- .lbl_plan(conf_level = 0.9)
   wb <- openxlsx::createWorkbook()
   swereg:::.write_effect_modification(wb, "Effect modification", plan)
   cells <- .lbl_sheet_cells(wb, "Effect modification")[[1]]
-  expect_true(all(c("ITT 90% CI", "PP 90% CI") %in% cells))
+  expect_true(all(c("ITT RR 90% CI", "PP RR 90% CI", "PP RD 90% CI", "ITT RD 90% CI") %in% cells))
   expect_false(any(grepl("95% CI", cells, fixed = TRUE)))
 })
 
-test_that("IRR interval labels default to 95 when the study names no level", {
+test_that("subgroup interval labels default to 95 when the study names no level", {
   plan <- .lbl_plan()
   wb <- openxlsx::createWorkbook()
   swereg:::.write_effect_modification(wb, "Effect modification", plan)
   cells <- .lbl_sheet_cells(wb, "Effect modification")[[1]]
-  expect_true(all(c("ITT 95% CI", "PP 95% CI") %in% cells))
+  expect_true(all(c("ITT RR 95% CI", "PP RR 95% CI", "PP RD 95% CI", "ITT RD 95% CI") %in% cells))
 })
 
 test_that("the results and sensitivity sheets head the IRR interval at conf_level", {

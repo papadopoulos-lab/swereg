@@ -165,7 +165,7 @@ test_that("default panel labels are unchanged (regression)", {
   expect_true("Untruncated weights" %in% flat)
 })
 
-test_that(".write_effect_modification writes stratum IRRs + interaction test", {
+test_that(".write_effect_modification writes stratum risk differences and risk ratios", {
   ett <- data.table::data.table(
     enrollment_id = "01",
     ett_id = "ETT00001",
@@ -191,27 +191,16 @@ test_that(".write_effect_modification writes stratum IRRs + interaction test", {
     global_max_isoyearweek = "2020-52",
     ett = ett
   )
-  sub_tab <- function() {
-    data.table::data.table(
-      level = c("all", "0", "1"),
-      IRR = c(2, 2, 4),
-      IRR_lower = c(1.5, 1.5, 3),
-      IRR_upper = c(2.5, 2.5, 5),
-      IRR_pvalue = c(0.01, 0.02, 0.001),
-      warn = FALSE
-    )
-  }
-  emt <- list(p_value = 0.01, ratio_of_irrs = 2.0, n_levels = 2L)
+  sub_tab <- qs2::qs_read(test_path("fixtures", "forest-input.qs2"))[[1L]]$rdsub_rd_sex_pp
+  data.table::set(sub_tab, j = "level", value = c("0", "1"))
   pass <- list(withheld = FALSE, exempt = FALSE, status = "all windows pass")
   hsub <- list(`0` = pass, `1` = pass)
   plan$results_ett <- list(
     ETT00001 = list(
       enrollment_id = "01",
       description = "ETT00001",
-      subgroup_Z_pp = sub_tab(),
-      subgroup_Z_itt = sub_tab(),
-      emtest_Z_pp = emt,
-      emtest_Z_itt = emt,
+      rdsub_Z_pp = sub_tab,
+      rdsub_Z_itt = sub_tab,
       # The per-level records of the minimum-events rule that s3 stores.
       # Every level passes.
       sgrule_Z_pp = hsub,
@@ -239,8 +228,8 @@ test_that(".write_effect_modification writes stratum IRRs + interaction test", {
     use.names = FALSE
   )
 
-  expect_true("PP IRR" %in% flat)
-  expect_true("ITT IRR" %in% flat)
+  expect_true("PP RR" %in% flat)
+  expect_true("ITT RR" %in% flat)
   expect_true("Z" %in% flat) # subgroup variable
   expect_true(all(c("all", "0", "1") %in% flat)) # stratum levels
 })

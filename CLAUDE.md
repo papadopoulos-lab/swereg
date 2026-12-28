@@ -795,9 +795,9 @@ are in the slots `sgrule_<variable>_<estimand>`.
 
 `tests/testthat/test-irr-independent.R` pins both. It removes those slots from a stored plan and
 compares every other output. It also compares the plan with a fixture of 27.3.49. The test builds
-the plan through every stage, and takes 170 s on bench (20 cores, 2026-12-26). When a change of an
-output is intended, make the fixture again with `dev/generate_irr_independent_fixture.R`, and say
-in the commit what changed.
+the plan through every stage, and takes 170 s on bench (20 cores, 2026-12-26). Keep this fixture unchanged for #80.
+
+`tests/testthat/test-forest-rd-results.R` compares the forest layers and the changed workbook cells with the estimates in that fixture. It uses the stored s3 inputs in `forest-input.qs2`. The feasibility records omit the weighted events of subgroup levels. The test reads these totals from `forest-events.csv`, calculated separately from the synthetic s2 panels.
 
 ### 8. Generated manuscript prose carries methods claims no test reads
 

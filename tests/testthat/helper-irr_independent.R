@@ -509,7 +509,7 @@ IRI_SHEET_HEADERS <- list(
 
 # `outputs` without what belongs to the rate ratio alone:
 #   - its columns, and its rows of `$get_subgroups()`;
-#   - its cells in the results sheets, and the sheet "Effect modification";
+#   - its cells in the results sheets;
 #   - its words in the results text.
 # Everything else stays and is compared.
 iri_without_irr <- function(outputs) {
@@ -539,7 +539,6 @@ iri_without_irr <- function(outputs) {
       }
       outputs$tables[[sheet]] <- x
     }
-    outputs$tables[["Effect modification"]] <- NULL
   }
   outputs$printed$results_summary <- iri_summary_columns(
     outputs$printed$results_summary,

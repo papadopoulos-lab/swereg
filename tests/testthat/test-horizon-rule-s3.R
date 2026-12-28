@@ -851,12 +851,12 @@ test_that("(f) read-back matrix: Effect modification sheet", {
   .hz_skip()
   fx <- .hz_fixture()
   s <- .hz_sheet(fx$xlsx, "Effect modification", "Subgroup")
-  w <- s[s$Enrollment == "ETT00002", ]
-  r <- s[s$Enrollment == "ETT00001", ]
+  w <- s[s$ETT == "ETT00002", ]
+  r <- s[s$ETT == "ETT00001", ]
   expect_identical(sort(w$Level), c("a", "all", "b"))
   expect_identical(sort(r$Level), c("a", "all", "b"))
   # Every stratum row: the ratio and its interval, both estimands.
-  for (nm in c("PP IRR", "PP 95% CI", "ITT IRR", "ITT 95% CI")) {
+  for (nm in c("PP RR", "PP RR 95% CI", "ITT RR", "ITT RR 95% CI")) {
     expect_identical(w[[nm]], rep("NE", 3L), info = paste("withheld", nm))
     expect_false(
       any(r[[nm]] %in% c("NE", NA, "")),
@@ -864,7 +864,7 @@ test_that("(f) read-back matrix: Effect modification sheet", {
     )
   }
   # The interaction test sits on the "all" row.
-  for (nm in c("EM p (PP)", "EM ratio (PP)", "EM p (ITT)", "EM ratio (ITT)")) {
+  for (nm in c("PP joint RD p", "ITT joint RD p")) {
     expect_identical(
       w[w$Level == "all", nm],
       "NE",
@@ -925,10 +925,11 @@ test_that("(f) read-back matrix: forest plot data", {
     tx <- data.table::as.data.table(seen[[k]])
     w <- tx[ett_id == "ETT00002"]
     r <- tx[ett_id == "ETT00001"]
-    for (nm in c("txt_irr", "txt_rd", "txt_nnt")) {
-      expect_identical(w[[nm]], "NE", info = paste(k, "withheld", nm))
+    for (nm in c("txt_rr", "txt_rd", "txt_nnt")) {
+      expected <- if (nm == "txt_rd") "Withheld (minimum-events rule)" else "NE"
+      expect_identical(w[[nm]], rep(expected, nrow(w)), info = paste(k, "withheld", nm))
       expect_false(
-        r[[nm]] %in% c("NE", NA, ""),
+        r[[nm]][1] %in% c("NE", NA, ""),
         info = paste(k, "reported", nm)
       )
     }

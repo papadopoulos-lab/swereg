@@ -35,6 +35,7 @@ IRI_SHEETS <- c(
   "ITT results",
   "Weight truncation (PP)",
   "Weight truncation (ITT)",
+  "Effect modification",
   "Table S1 Missing data",
   "Table S2",
   "Table S3",
@@ -192,7 +193,6 @@ for (part in c(
   "writers",
   "documents",
   "document_files",
-  "tables",
   "feasibility",
   "spec",
   "results",
@@ -203,6 +203,27 @@ for (part in c(
     expect_same_output(iri$got, iri$fixture, part)
   })
 }
+
+# The subgroup sheet and the new risk ratio cells are compared with
+# the same fixture in test-forest-rd-results.R.
+test_that("27.3.49 gives the same cells outside the new subgroup and ratio outputs", {
+  want <- iri$fixture$tables
+  got <- iri$got$tables
+  for (sheet in c("PP results", "ITT results")) {
+    expect_identical(
+      got[[sheet]][3, 22:23],
+      c("Risk ratio", "Risk ratio 95% CI")
+    )
+    got[[sheet]] <- got[[sheet]][, -(22:23)]
+  }
+  old <- "Stratified IRRs by subgroup (PP and ITT) + interaction test"
+  want$Provenance[
+    want$Provenance == old
+  ] <- "Risk differences and risk ratios by subgroup (PP and ITT)"
+  want[["Effect modification"]] <- NULL
+  got[["Effect modification"]] <- NULL
+  expect_identical(iri_diff(got, want, IRI_TOL), character(0))
+})
 
 test_that("27.3.49 prints the same, apart from the status of the risk difference", {
   for (nm in setdiff(names(iri$fixture$printed), "results_summary")) {
@@ -280,7 +301,7 @@ for (nm in IRI_RESULTS_FIELDS) {
   })
 }
 
-for (nm in IRI_FIGURES) {
+for (nm in c(IRI_FIGURES, IRI_FORESTS)) {
   test_that(paste("the same without the rate ratio: figure", nm), {
     path <- file.path(iri$root, c("with", "without"), nm)
     expect_true(all(file.exists(path)))
@@ -290,10 +311,7 @@ for (nm in IRI_FIGURES) {
 }
 
 test_that("the lists above name every output", {
-  expect_identical(
-    setdiff(names(iri$got$tables), IRI_SHEETS),
-    "Effect modification"
-  )
+  expect_identical(names(iri$got$tables), IRI_SHEETS)
   expect_identical(names(iri$without$tables), IRI_SHEETS)
   expect_identical(names(iri$without$feasibility), IRI_FEASIBILITY_SHEETS)
   expect_identical(names(iri$without$spec), IRI_SPEC_SHEETS)
@@ -345,24 +363,13 @@ test_that("the results text names the withheld level and its test without the ra
 })
 
 test_that("a forest plot keeps its rows without the rate ratio", {
-  # The rate ratio is empty, so the plot is another image.
-  for (nm in IRI_FORESTS) {
-    expect_gt(file.size(file.path(iri$root, "without", nm)), 0)
-  }
   rows <- function(plan, est) {
-    slots <- list(pp = "_pp_trunc", itt = "_itt")[[est]]
-    x <- swereg:::.build_forest_df(
-      plan,
-      rates_slot = paste0("rates", slots),
-      irr_slot = paste0("irr", slots)
-    )
-    return(as.list(x)[
-      setdiff(names(x), c("irr", "lo", "hi", "pvalue", "irr_estimable"))
-    ])
+    slot <- list(pp = "rates_pp_trunc", itt = "rates_itt")[[est]]
+    return(as.list(swereg:::.build_forest_df(plan, rates_slot = slot)))
   }
   for (est in c("pp", "itt")) {
     want <- rows(iri$run$plan, est)
-    expect_length(want$ett_id, 8L)
+    expect_identical(want$ett_id, rep(sprintf("ETT%05d", 1:8), each = 5L))
     expect_identical(rows(iri$stripped, est), want)
   }
 })

@@ -521,14 +521,14 @@
       "Effect modification",
       plan,
       title = paste0(
-        "Effect modification: stratified IRRs (per-protocol | ",
-        "intention-to-treat) and interaction test"
+        "Effect modification by subgroup (per-protocol | ",
+        "intention-to-treat), joint test and ratios of risk ratios"
       )
     )
     toc_names <- c(toc_names, "Effect modification")
     toc_desc <- c(
       toc_desc,
-      "Stratified IRRs by subgroup (PP and ITT) + interaction test"
+      "Risk differences and risk ratios by subgroup (PP and ITT)"
     )
   }
   return(list(names = toc_names, desc = toc_desc))

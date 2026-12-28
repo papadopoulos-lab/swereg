@@ -181,7 +181,7 @@ test_that("#35 forest: a writer that draws nothing stops and leaves no stale PNG
   on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   stale <- ec_stale_png(dir, "01_forest_pp.png")
   testthat::local_mocked_bindings(
-    .write_forest_irr = function(...) invisible(NULL),
+    .write_forest = function(...) invisible(NULL),
     .package = "swereg"
   )
   spec <- list(type = "forest", exposures = ec_exposures, label = "forest")

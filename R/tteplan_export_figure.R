@@ -21,9 +21,8 @@
 #     `role_headers` (named role -> label map, e.g.
 #     c(primary = "Primary outcome", secondary = "Secondary outcomes")) adds
 #     role sub-headers within each exposure block (group_by = "exposure").
-#     `risk_difference = TRUE` SHOWS the signed risk
-#     difference per 10,000 with its interval, read from the results
-#     `$s3_analyze()` stored. It computes nothing. `n_boot`, `seed` and
+#     The figure shows the stored risk differences and risk ratios for
+#     each comparison and subgroup level. `n_boot`, `seed` and
 #     `conf_level` are inert and warn. The header states the level s3 used,
 #     which is `study$implementation$conf_level`, so the column cannot
 #     state a level the numbers do not have.
@@ -447,15 +446,6 @@
     NULL
   }
   estimands <- .plan_export_estimands(spec)
-  # `risk_difference` is a DISPLAY switch and computes nothing. s3 stores
-  # the risk difference for every ETT, so this option only decides
-  # whether the figure carries the two extra columns.
-  #
-  # It used to gate the computation as well. The quantity was rebuilt
-  # here from each featured ETT's analysis panel on disk. A script that
-  # left the option unset drew every figure without it. There was no
-  # error and no warning.
-  show_rd <- isTRUE(spec$risk_difference)
   # The level the HEADER states, read from the same study property s3
   # computed the interval at. One study, one level, one place to set it.
   rd_conf_level <- .s3_conf_level(plan$spec)
@@ -472,7 +462,6 @@
       keep_groups = keep_groups,
       default_label = default_label,
       role_headers_vec = role_headers_vec,
-      show_rd = show_rd,
       rd_conf_level = rd_conf_level
     )
     paths <- c(paths, out)
@@ -489,9 +478,6 @@
 #'   the reported ETT grid.
 #' @noRd
 .plan_export_forest_ids <- function(plan, spec) {
-  if (!requireNamespace("openxlsx", quietly = TRUE)) {
-    stop("Package 'openxlsx' is required for forest figures.", call. = FALSE)
-  }
   if (is.null(spec$exposures)) {
     stop(
       "forest figure requires 'exposures' (named list of label -> ett_id)",
@@ -506,7 +492,7 @@
     )
   }
   # Flatten to ett ids plus a PARALLEL vector of group labels, one per ett
-  # id (.write_forest_irr maps ett_id -> label by position). `group_by`
+  # id (.write_forest maps ett_id -> label by position). `group_by`
   # chooses the grouping: "exposure" groups by the exposure contrast with
   # outcomes as rows; "outcome" groups by outcome with exposures as rows.
   keep_ids <- unlist(spec$exposures, use.names = FALSE)
@@ -630,7 +616,6 @@
 #' @param keep_groups Character vector, the group label of each ETT id.
 #' @param default_label The default row label format.
 #' @param role_headers_vec `NULL`, or the named role sub-headers.
-#' @param show_rd Logical(1), whether the figure shows the risk difference.
 #' @param rd_conf_level Numeric(1), the study level s3 used.
 #' @return Character(1), the written image path.
 #' @noRd
@@ -644,67 +629,35 @@
   keep_groups,
   default_label,
   role_headers_vec,
-  show_rd,
   rd_conf_level
 ) {
-  # Three RESULT slots and no file name. The forest figure reads
-  # `plan$results_ett` only. It opened an analysis file to rebuild the
-  # risk difference before, and that read is gone.
-  slots <- if (identical(est, "pp")) {
-    list(
-      r = "rates_pp_trunc",
-      i = "irr_pp_trunc",
-      rd = "rd_pp_trunc"
-    )
-  } else if (identical(est, "itt")) {
-    list(
-      r = "rates_itt",
-      i = "irr_itt",
-      rd = "rd_itt"
-    )
-  } else {
+  slot <- switch(
+    est,
+    pp = "rates_pp_trunc",
+    itt = "rates_itt",
     stop(
       "forest estimand must be 'pp' or 'itt', got '",
       est,
       "'",
       call. = FALSE
     )
-  }
-  rd_lookup <- NULL
-  if (show_rd) {
-    # READ, never recompute. `$get_estimates()` carries the stored risk
-    # difference on the same row as the ratio it belongs to. A failed
-    # emulated trial stored a skip envelope, which the accessor reports
-    # as absent, and it renders an empty cell.
-    rd_lookup <- .tte_rd_lookup(plan, slots$rd, keep_ids)
-  }
+  )
   img_base <- paste0(base, "_", est)
   out <- file.path(dir, paste0(img_base, ".png"))
   .plan_export_clear_image(out)
-  .write_forest_irr(
-    openxlsx::createWorkbook(),
-    sheet_name = paste0("forest_", est),
-    plan = plan,
-    rates_slot = slots$r,
-    irr_slot = slots$i,
-    title = spec$title,
-    keep_ett_ids = keep_ids,
-    group_labels = keep_groups,
-    label_format = spec$label_format %||% default_label,
-    desc_header = spec$desc_header,
-    role_headers = role_headers_vec,
-    rd_lookup = rd_lookup,
-    # The SAME study property s3 computed the interval at, so the
-    # header cannot state a level the numbers do not have.
-    # `.write_forest_irr` checks it against each row's own
-    # `conf_level` and stops on a disagreement. That check now also
-    # catches a specification edited between s3 and the export.
-    rd_conf_level = rd_conf_level,
-    img_dir = dir,
-    img_basename = img_base
+  df <- .build_forest_df(plan, slot, keep_ids, keep_groups)
+  if (!is.null(df) && is.null(.forest_horizon(df))) {
+    default_label[] <- paste0(default_label, " ({follow_up}w)")
+  }
+  .write_forest(
+    df,
+    spec,
+    spec$label_format %||% default_label,
+    role_headers_vec,
+    rd_conf_level,
+    dir,
+    img_base
   )
-  # `.write_forest_irr()` returns NULL, and writes no image, when no row
-  # has a result or the renderer fails.
   .plan_export_require_image(out, spec)
   return(out)
 }

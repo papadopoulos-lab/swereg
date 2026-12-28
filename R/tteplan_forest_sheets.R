@@ -1,31 +1,7 @@
-# This writer produces the effect-modification sheet, which compares stratum
-# estimates side by side.
-
-#' Write an "Effect modification" sheet: per ETT x subgroup, the stratum IRRs
-#' (per-protocol and intention-to-treat side by side) and the interaction-test
-#' p-value / ratio of stratum IRRs.
+#' Write the subgroup results for both estimands
 #'
-#' Reads `$get_subgroups()`, which returns the union of the two stored slot
-#' families and reports a skipped result as absent.
-#'
-#' The sheet iterates the SPECIFICATION, `plan$ett$subgroup_vars`, and
-#' `$get_subgroups()` iterates what was stored. A variable the specification
-#' names and no worker stored therefore gets no accessor row, and this function
-#' emits the one all-`NA` row it always did. That row is the consumer's, and
-#' the accessor invents nothing.
-#'
-#' The two interval headers state the study level `.s3_conf_level()`, the
-#' level s3 computed the stratum intervals at.
-#'
-#' An estimand that the minimum-events rule withheld reads `NE` in its stratum
-#' ratio and interval cells, and in its interaction-test cells on the `"all"`
-#' row. The writer reads that decision from `horizon_status` in
-#' `$get_estimates()`.
-#'
-#' Each row also reads its own `horizon_status` in `$get_subgroups()`, per
-#' estimand. A withheld level row reads `NE` in its ratio and interval cells.
-#' A withheld `"all"` row reads `NE` in its interaction-test cells. That
-#' status names the failing levels.
+#' The whole comparison carries the joint test of the risk differences.
+#' Each other row compares one level with the reference level.
 #' @noRd
 .write_effect_modification <- function(wb, sheet_name, plan, title = NULL) {
   openxlsx::addWorksheet(wb, sheet_name)
@@ -56,9 +32,13 @@
   sg <- plan$get_subgroups()
   analysed <- .plan_analysed_ett_ids(plan)
   est <- plan$get_estimates()
-  ci_hdr <- paste0(.ff_conf_pct(.s3_conf_level(plan$spec)), "% CI")
+  level <- .s3_conf_level(plan$spec)
+  .tte_rd <- which(sg$measure == "rd")
+  .forest_rd_conf_level(sg[.tte_rd], level)
+  .tte_main <- which(est$rd_stored & est$weights == "truncated")
+  .forest_rd_conf_level(est[.tte_main], level)
 
-  collected <- .em_collect_rows(ett, analysed, sg, est)
+  collected <- .em_collect_rows(ett, analysed, sg, est, level)
   rows <- collected$rows
   ne_rows <- collected$ne_rows
 
@@ -73,8 +53,6 @@
   }
 
   df <- do.call(rbind, rows)
-  names(df)[match(c("pp_ci", "itt_ci"), names(df))] <-
-    paste(c("PP", "ITT"), ci_hdr)
   openxlsx::writeData(
     wb,
     sheet_name,
@@ -109,10 +87,23 @@
 #' @param analysed Character vector, the analysed ETT ids.
 #' @param sg The stored subgroup rows, from `$get_subgroups()`.
 #' @param est The stored estimates, from `$get_estimates()`.
+#' @param level Confidence level of the intervals.
 #' @return A list: `rows`, one data frame per sheet row, and `ne_rows`, the
 #'   `NE` columns of each sheet row.
 #' @noRd
-.em_collect_rows <- function(ett, analysed, sg, est) {
+.em_collect_rows <- function(ett, analysed, sg, est, level = 0.95) {
+  ci_hdr <- paste0(.ff_conf_pct(level), "% CI")
+  headers <- c(
+    "RD per 10,000",
+    paste("RD", ci_hdr),
+    "RR",
+    paste("RR", ci_hdr),
+    "joint RD statistic",
+    "joint RD df",
+    "joint RD p",
+    "ratio of RRs",
+    paste("ratio of RRs", ci_hdr)
+  )
   ne_rows <- list()
   rows <- list()
   for (i in seq_len(nrow(ett))) {
@@ -120,35 +111,36 @@
     if (!eid %in% analysed) {
       next
     }
-    sg_vars <- if (
-      "subgroup_vars" %in% names(ett) && !is.null(ett$subgroup_vars[[i]])
-    ) {
-      ett$subgroup_vars[[i]]
-    } else {
-      character(0)
-    }
-    ne_pp <- .em_withheld_of(est, eid, "pp")
-    ne_itt <- .em_withheld_of(est, eid, "itt")
-    for (sv in sg_vars) {
-      pp <- .em_slot_rows(sg, eid, sv, "pp")
-      itt <- .em_slot_rows(sg, eid, sv, "itt")
-      levels <- .em_levels(pp, itt)
-      whole <- seq_along(levels) == 1L & levels == "all"
+    .tte_main <- which(
+      est$ett_id == eid & est$weights == "truncated" & est$rd_stored
+    )
+    main <- est[.tte_main]
+    for (sv in ett$subgroup_vars[[i]]) {
+      .tte_levels <- which(
+        sg$ett_id == eid &
+          sg$subgroup_var == sv &
+          sg$measure == "rd" &
+          sg$weights == "truncated"
+      )
+      sub <- sg[.tte_levels]
+      levels <- c("all", unique(sub$subgroup_level))
       for (k in seq_along(levels)) {
-        row <- .em_level_row(
-          eid = eid,
-          outcome_name = ett$outcome_name[i],
-          sv = sv,
-          lvl = levels[k],
-          pp = pp,
-          itt = itt,
-          ne_pp = ne_pp,
-          ne_itt = ne_itt,
-          whole = whole[k]
+        lvl <- levels[k]
+        pp <- .em_cells(main, sub, lvl, k == 1L, "pp")
+        itt <- .em_cells(main, sub, lvl, k == 1L, "itt")
+        ids <- list(
+          ETT = eid,
+          Outcome = ett$outcome_name[i],
+          Subgroup = sv,
+          Level = .tte_level_text(lvl)
         )
-        # `[<-` with `list()`, so a row with nothing withheld keeps its slot.
-        ne_rows[length(ne_rows) + 1L] <- list(row$ne)
-        rows[[length(rows) + 1L]] <- row$row
+        cells <- c(
+          ids,
+          setNames(pp$cells, paste("PP", headers)),
+          setNames(itt$cells, paste("ITT", headers))
+        )
+        rows[[length(rows) + 1L]] <- as.data.frame(cells, check.names = FALSE)
+        ne_rows[[length(rows)]] <- c(4L + pp$ne, 4L + length(pp$cells) + itt$ne)
       }
     }
   }
@@ -156,29 +148,66 @@
 }
 
 
-#' Whether the minimum-events rule withheld one estimand of one ETT
-#'
-#' @param est The stored estimates, from `$get_estimates()`.
-#' @param eid Character(1), the ETT id.
-#' @param want_estimand Character(1), `"pp"` or `"itt"`.
-#' @return Logical(1).
+#' Read one estimand without conflating a literal "all" with the whole comparison
 #' @noRd
-.em_withheld_of <- function(est, eid, want_estimand) {
-  hit <- which(est$ett_id == eid & est$estimand == want_estimand)
-  return(any(.tte_horizon_withheld(est$horizon_status[hit])))
+.em_cells <- function(main, sub, lvl, whole, estimand) {
+  .tte_sub <- which(sub$estimand == estimand)
+  sub <- sub[.tte_sub]
+  if (whole) {
+    .tte_main <- which(main$estimand == estimand)
+    x <- main[.tte_main]
+  } else {
+    .tte_hit <- which(sub$subgroup_level == lvl)
+    x <- sub[.tte_hit]
+  }
+  rd <- .rd_sheet_cells(x)[3:4]
+  rr <- .rr_sheet_cells(x)
+  ne <- integer(0)
+  withheld <- nrow(x) > 0L && .forest_withheld(x)
+  if (withheld) {
+    rd <- list(NA_real_, "Withheld (minimum-events rule)")
+    ne <- c(1L, 3L)
+  } else if (is.finite(rd[[1]]) && is.na(rd[[2]])) {
+    rd <- list(NA_real_, "NE")
+    ne <- 1L
+  }
+  tests <- .em_test_cells(x, sub, whole, withheld)
+  return(list(cells = c(rd, rr, tests$cells), ne = c(ne, 4L + tests$ne)))
 }
 
 
-#' The stored rate-ratio rows of one ETT, subgroup variable and estimand
-#'
-#' The rows of the risk differences are left out, because no sheet and no text
-#' shows them.
-#'
-#' @param sg The stored subgroup rows, from `$get_subgroups()`.
-#' @param eid Character(1), the ETT id.
-#' @param sv Character(1), the subgroup variable.
-#' @param want_estimand Character(1), `"pp"` or `"itt"`.
-#' @return The matching rows of `sg`.
+#' The joint test belongs to the whole comparison and each ratio to its level
+#' @noRd
+.em_test_cells <- function(x, sub, whole, withheld) {
+  ne <- integer(0)
+  joint <- list(NA_real_, NA_real_, NA_real_)
+  ratio <- list(NA_real_, NA_character_)
+  if (whole && nrow(sub)) {
+    if (withheld || .tte_horizon_withheld(sub$em_rd_status[1L])) {
+      ne <- 1:3
+    } else {
+      joint <- list(
+        sub$em_rd_statistic[1L],
+        sub$em_rd_df[1L],
+        sub$em_rd_pvalue[1L]
+      )
+    }
+  }
+  if (!whole && nrow(x)) {
+    if (withheld || .tte_horizon_withheld(x$rr_ratio_status)) {
+      ne <- 4L
+      ratio[[2L]] <- "NE"
+    } else if (identical(x$rr_ratio_status, "reference level")) {
+      ratio[[2L]] <- "reference"
+    } else if (is.finite(x$rr_ratio)) {
+      ratio <- list(x$rr_ratio, .ratio_sheet_ci(x$rr_ratio_lo, x$rr_ratio_hi))
+    }
+  }
+  return(list(cells = c(joint, ratio), ne = ne))
+}
+
+
+#' Read rate ratios only for the separate results text
 #' @noRd
 .em_slot_rows <- function(sg, eid, sv, want_estimand) {
   # `which()` runs OUTSIDE the data.table subset, so `want_estimand` is the
@@ -219,27 +248,6 @@
 }
 
 
-#' The sheet levels of one ETT and subgroup variable
-#'
-#' @param pp Per-protocol subgroup rows.
-#' @param itt Intention-to-treat subgroup rows.
-#' @return Character vector: the per-protocol strata levels, else the
-#'   intention-to-treat ones, else `"all"`.
-#' @noRd
-.em_levels <- function(pp, itt) {
-  pp_levels <- .em_strata_levels(pp)
-  itt_levels <- .em_strata_levels(itt)
-  levels <- if (length(pp_levels) > 0L) {
-    pp_levels
-  } else if (length(itt_levels) > 0L) {
-    itt_levels
-  } else {
-    "all"
-  }
-  return(levels)
-}
-
-
 #' The row of one level
 #'
 #' The whole-cohort row is the first row, and it reads `"all"`. A subgroup can
@@ -257,30 +265,6 @@
     hit <- if (whole) hit[hit == 1L] else hit[hit > 1L]
   }
   return(hit)
-}
-
-
-#' The rate ratio and interval cells of one level
-#'
-#' @param rows Subgroup rows of one ETT, subgroup variable and estimand.
-#' @param lvl Character(1), the level.
-#' @param whole As for `.em_hit()`.
-#' @return A list: `irr` and `ci`.
-#' @noRd
-.em_irr_cell <- function(rows, lvl, whole = identical(lvl, "all")) {
-  hit <- .em_hit(rows, lvl, whole)
-  if (nrow(rows) == 0L || length(hit) == 0L) {
-    return(list(irr = NA_real_, ci = NA_character_))
-  }
-  irr <- rows$irr[hit[1L]]
-  return(list(
-    irr = irr,
-    ci = if (is.na(irr)) {
-      NA_character_
-    } else {
-      sprintf("(%.2f, %.2f)", rows$irr_lo[hit[1L]], rows$irr_hi[hit[1L]])
-    }
-  ))
 }
 
 
@@ -315,88 +299,4 @@
     return(NA_real_)
   }
   return(as.numeric(rows[[field]][1L]))
-}
-
-
-#' Build one row of the effect-modification sheet
-#'
-#' @param eid Character(1), the ETT id.
-#' @param outcome_name Character(1), the outcome name of the ETT.
-#' @param sv Character(1), the subgroup variable.
-#' @param lvl Character(1), the level.
-#' @param pp Per-protocol subgroup rows.
-#' @param itt Intention-to-treat subgroup rows.
-#' @param ne_pp Logical(1), whether the rule withheld the per-protocol ETT.
-#' @param ne_itt Logical(1), whether the rule withheld the
-#'   intention-to-treat ETT.
-#' @param whole Logical(1), whether the row is the whole-cohort row.
-#' @return A list: `ne`, the `NE` columns, and `row`, a one-row data frame.
-#' @noRd
-.em_level_row <- function(
-  eid,
-  outcome_name,
-  sv,
-  lvl,
-  pp,
-  itt,
-  ne_pp,
-  ne_itt,
-  whole = identical(lvl, "all")
-) {
-  pc <- .em_irr_cell(pp, lvl, whole)
-  ic <- .em_irr_cell(itt, lvl, whole)
-  is_all <- whole
-  row_pp <- .em_row_withheld(pp, lvl, whole)
-  row_itt <- .em_row_withheld(itt, lvl, whole)
-  ne <- .em_ne_cols(is_all, ne_pp, ne_itt, row_pp, row_itt)
-  row <- data.frame(
-    Enrollment = eid,
-    Outcome = outcome_name,
-    Subgroup = sv,
-    Level = .tte_level_text(as.character(lvl)),
-    `PP IRR` = pc$irr,
-    pp_ci = pc$ci,
-    `ITT IRR` = ic$irr,
-    itt_ci = ic$ci,
-    `EM p (PP)` = if (is_all) .em_val(pp, "em_pvalue") else NA_real_,
-    `EM ratio (PP)` = if (is_all) {
-      .em_val(pp, "ratio_of_irrs")
-    } else {
-      NA_real_
-    },
-    `EM p (ITT)` = if (is_all) .em_val(itt, "em_pvalue") else NA_real_,
-    `EM ratio (ITT)` = if (is_all) {
-      .em_val(itt, "ratio_of_irrs")
-    } else {
-      NA_real_
-    },
-    check.names = FALSE,
-    stringsAsFactors = FALSE
-  )
-  return(list(ne = ne, row = row))
-}
-
-
-#' The `NE` columns of one row of the effect-modification sheet
-#'
-#' @param is_all Logical(1), whether the row is the `"all"` row.
-#' @param ne_pp,ne_itt Logical(1), the ETT-level decision of each estimand.
-#' @param row_pp,row_itt Logical(1), the row's own decision of each estimand.
-#' @return Integer vector of sheet columns, or `NULL`.
-#' @noRd
-.em_ne_cols <- function(is_all, ne_pp, ne_itt, row_pp, row_itt) {
-  # The ETT-level decision withholds the whole row. The row's own
-  # status withholds the ratio cells of a level row, and the
-  # interaction-test cells of the "all" row. The ratio cells of the
-  # "all" row follow the ETT-level decision only.
-  ratio_pp <- ne_pp || (!is_all && row_pp)
-  ratio_itt <- ne_itt || (!is_all && row_itt)
-  em_pp <- is_all && (ne_pp || row_pp)
-  em_itt <- is_all && (ne_itt || row_itt)
-  return(c(
-    if (ratio_pp) c(5L, 6L),
-    if (em_pp) c(9L, 10L),
-    if (ratio_itt) c(7L, 8L),
-    if (em_itt) c(11L, 12L)
-  ))
 }
