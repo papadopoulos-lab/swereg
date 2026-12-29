@@ -335,7 +335,7 @@ rsi_full_spec <- function(variant = "sentinel") {
     list(sentinel = "row_presence")
   }
   washout_first <- identical(variant, "washout")
-  return(list(
+  spec <- list(
     study = list(
       title = "Full fixture",
       description = "Study description",
@@ -495,7 +495,19 @@ rsi_full_spec <- function(variant = "sentinel") {
     admin_censoring_isoyearweek = "2016-52",
     death_var = "rd_death_any_cause",
     open_questions = c(12L, 15L)
+  )
+  spec <- doc_study(spec)
+  spec$outcomes[[2L]] <- list(
+    name = "Event B",
+    implementation = list(variable = "osd_b")
+  )
+  spec$study$reporting$comparisons <- list("01" = "main")
+  spec$study$reporting$omissions <- list(list(
+    type = "outcome",
+    id = "osd_b",
+    reason = "Outside the question."
   ))
+  return(spec)
 }
 
 # Every consumed and metadata path the schema declares.
@@ -544,6 +556,10 @@ rsi_set <- function(node, segs, value) {
 }
 
 rsi_perturb <- function(x) {
+  if (is.list(x)) {
+    x[[1L]] <- "sensitivity"
+    return(x)
+  }
   if (is.character(x)) {
     return(paste0(x, "_changed"))
   }
@@ -704,6 +720,26 @@ RSI_LEAF_SIDE <- c(
   # Study. `conf_level` is the level s3 computed every interval at.
   # `project_prefix` names every cached file in `plan$ett`. `version` selects
   # `plan$dir_results`. The rest is a label or metadata.
+  "$/study/background" = "cosmetic",
+  "$/study/primary_result/enrollment" = "cosmetic",
+  "$/study/primary_result/estimand" = "cosmetic",
+  "$/study/primary_result/outcome" = "cosmetic",
+  "$/study/primary_result/weeks" = "cosmetic",
+  "$/study/registration/contributors" = "cosmetic",
+  "$/study/registration/ethics" = "cosmetic",
+  "$/study/registration/license" = "cosmetic",
+  "$/study/registration/prior_access" = "cosmetic",
+  "$/study/registration/prior_decisions" = "cosmetic",
+  "$/study/registration/statement" = "cosmetic",
+  "$/study/registration/status" = "cosmetic",
+  "$/study/registration/subjects" = "cosmetic",
+  "$/study/registration/tags" = "cosmetic",
+  "$/study/reporting/comparisons" = "cosmetic",
+  "$/study/reporting/omissions[]/id" = "cosmetic",
+  "$/study/reporting/omissions[]/reason" = "cosmetic",
+  "$/study/reporting/omissions[]/type" = "cosmetic",
+  "$/study/reporting/outcomes" = "cosmetic",
+  "$/study/research_question" = "cosmetic",
   "$/study/description" = "cosmetic",
   "$/study/design" = "cosmetic",
   "$/study/principal_investigator" = "cosmetic",
@@ -855,8 +891,8 @@ test_that(".ds_residual reports a key the schema does not declare", {
 # The old spec, the new spec, and a plan reloaded from the new one. Every
 # display field differs, and `study$implementation$conf_level` differs.
 rsi_full_reloaded <- function() {
-  spec_old <- rsi_full_spec()
-  spec_new <- rsi_full_spec()
+  spec_old <- swereg:::.tte_spec_normalize_outcomes(rsi_full_spec())
+  spec_new <- spec_old
   spec_new$study$design <- "Design new"
   spec_new$study$implementation$conf_level <- 0.9
   spec_new$study$implementation$date <- "2026-02-02"

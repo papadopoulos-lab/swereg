@@ -17,6 +17,11 @@
 #'   `window_weeks` fields added to exclusion criteria and confounders.
 #'
 #' @details
+#' Study documents use the background, research question, primary result,
+#' reporting choices and registration answers under `study`. The reader
+#' checks supplied choices against the design. See the study example in
+#' `vignette("tte-spec-schema")`.
+#'
 #' Window conversion rules:
 #' \itemize{
 #'   \item `"lifetime_before_baseline"` -> `Inf`
@@ -280,6 +285,7 @@ tteplan_read_spec <- function(spec_path) {
   # checked after the confounders.
   spec <- .tte_check_sparse_rule(spec)
   spec <- .tte_spec_check_last(spec)
+  .tte_validate_study(spec)
   .tte_spec_warn_open_questions(spec)
 
   return(spec)
@@ -465,6 +471,14 @@ tteplan_read_spec <- function(spec_path) {
     }
     # Normalize variable (may be a YAML list for multi-source outcomes)
     v <- spec$outcomes[[i]]$implementation$variable
+    if ("reporting" %in% names(spec$study) && !.tte_study_strings(v)) {
+      stop(
+        "outcomes[",
+        i,
+        "].implementation.variable MUST contain column names.",
+        call. = FALSE
+      )
+    }
     if (is.list(v)) {
       v <- unlist(v)
     }

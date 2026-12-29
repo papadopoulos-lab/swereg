@@ -242,11 +242,38 @@
   # --- study -----------------------------------------------------------------
   "$/study" = list(
     consumed = c(
+      "background",
       "description",
       "design",
       "implementation",
+      "primary_result",
       "principal_investigator",
+      "registration",
+      "reporting",
+      "research_question",
       "title"
+    )
+  ),
+  "$/study/primary_result" = list(
+    consumed = c("enrollment", "estimand", "outcome", "weeks")
+  ),
+  "$/study/reporting" = list(
+    consumed = c("comparisons", "omissions", "outcomes")
+  ),
+  "$/study/reporting/omissions[]" = list(
+    consumed = c("id", "reason", "type")
+  ),
+  "$/study/registration" = list(
+    consumed = c(
+      "contributors",
+      "ethics",
+      "license",
+      "prior_access",
+      "prior_decisions",
+      "statement",
+      "status",
+      "subjects",
+      "tags"
     )
   ),
   "$/study/implementation" = list(
@@ -388,7 +415,8 @@
 #' @return A character vector of normalised key paths.
 #' @noRd
 .tte_spec_walk_keys <- function(x, path = "$") {
-  if (!is.list(x)) {
+  # The comparison keys are enrollment IDs. The reader checks them against the design.
+  if (!is.list(x) || path == "$/study/reporting/comparisons") {
     return(character(0))
   }
   keys <- names(x)

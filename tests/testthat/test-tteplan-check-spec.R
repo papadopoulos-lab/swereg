@@ -54,8 +54,9 @@ test_that("every undeclared key path is a row, not only the first", {
         "accepts: conf_level, date, project_prefix, status, version."
       ),
       paste0(
-        "Unknown key 'bogus_study_key'. $/study accepts: description, ",
-        "design, implementation, principal_investigator, title."
+        "Unknown key 'bogus_study_key'. $/study accepts: background, ",
+        "description, design, implementation, primary_result, ",
+        "principal_investigator, registration, reporting, research_question, title."
       )
     )
   )

@@ -27,6 +27,9 @@ warns on the soft issues and stops on the hard issues.
 \section{The checks}{
 
 
+The validator checks supplied study text and reporting choices before
+it checks the skeleton. A design alone suffices for computation.
+
 A hard issue is an error, and a soft issue is a warning. Each issue below
 is an error, except a declared category absent from the batch.
 \itemize{

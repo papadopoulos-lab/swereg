@@ -19,6 +19,11 @@ Parses a YAML study specification file, converts human-readable windows
 fields are present.
 }
 \details{
+Study documents use the background, research question, primary result,
+reporting choices and registration answers under \code{study}. The reader
+checks supplied choices against the design. See the study example in
+\code{vignette("tte-spec-schema")}.
+
 Window conversion rules:
 \itemize{
 \item \code{"lifetime_before_baseline"} -> \code{Inf}

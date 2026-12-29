@@ -331,3 +331,13 @@ test_that("tteplan_validate_spec: a skeleton without `id` stops by name", {
   expect_match(msg, "osd_typo", fixed = TRUE)
   expect_false(grepl("has no `id` column", msg, fixed = TRUE))
 })
+
+test_that("the skeleton validator checks study choices on a parsed spec", {
+  pair <- .valid_pair()
+  pair$spec$study$research_question <- "   "
+  expect_error(
+    tteplan_validate_spec(pair$spec, pair$skeleton),
+    "study.research_question",
+    fixed = TRUE
+  )
+})

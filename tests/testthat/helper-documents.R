@@ -490,3 +490,34 @@ doc_run_stage <- function() {
   )
   return(list(plan = plan, dir = plan$dir_results, warnings = warned))
 }
+
+doc_study <- function(s) {
+  s$study$background <- "A fictional comparison."
+  s$study$research_question <- "Which strategy has lower risk?"
+  s$study$primary_result <- list(
+    enrollment = "01",
+    outcome = "osd_a",
+    weeks = 52L,
+    estimand = "pp"
+  )
+  s$study$reporting <- list(
+    comparisons = list(
+      "01" = "main",
+      "02" = "sensitivity",
+      "03" = "negative_control"
+    ),
+    outcomes = c("osd_a", "osd_b")
+  )
+  s$study$registration <- list(
+    status = "Unregistered",
+    statement = "We did not register this study.",
+    contributors = c("A. Author", "B. Author"),
+    ethics = "No participants. Approval does not apply.",
+    license = "CC BY",
+    subjects = "Epidemiology",
+    tags = c("Synthetic", "Example"),
+    prior_access = "No prior access.",
+    prior_decisions = "No prior decisions."
+  )
+  return(s)
+}

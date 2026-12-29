@@ -34,6 +34,7 @@ Imports:
     mgcv,
     openxlsx,
     optparse,
+    org (>= 2026.12.26),
     patchwork,
     progressr,
     qs2,
@@ -229,6 +230,7 @@ Collate:
     'tteplan_spec_forms.R'
     'tteplan_spec_schema.R'
     'tteplan_spec_summary_sheet.R'
+    'tteplan_study_text.R'
     'tteplan_summary_sheet.R'
     'tteplan_table1.R'
     'tteplan_validate_spec.R'

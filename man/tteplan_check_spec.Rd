@@ -84,7 +84,8 @@ without the leading file path. The checker then writes no
 \code{undeclared_key} row under \verb{$/open_questions}. A missing or bad design
 key still gives its \code{read_error} row.}
 \item{\code{read_error}}{\code{\link[=tteplan_read_spec]{tteplan_read_spec()}} stops after its key gate. The
-message is the message of that error. A missing or bad design key
+message repeats the reader error, including the field name for invalid
+study text and reporting choices. A missing or bad design key
 gives one row of this kind on the path \code{$}, also when the key gate
 fails. The two design keys are \code{period_width} and
 \code{admin_censoring_isoyearweek}, and the message names both.}

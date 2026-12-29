@@ -97,7 +97,8 @@
   return(vapply(
     lst %||% list(),
     function(x) {
-      v <- x$implementation$variable
+      v <- x$implementation[["variable_combined"]] %||%
+        x$implementation[["variable"]]
       if (is.null(v)) {
         return(NA_character_)
       }
@@ -131,6 +132,18 @@
 }
 
 
+.DS_STUDY_FIELDS <- c(
+  "title",
+  "description",
+  "principal_investigator",
+  "design",
+  "background",
+  "research_question",
+  "registration",
+  "reporting",
+  "primary_result"
+)
+
 #' Classify the `study` block.
 #'
 #' `title`, `description`, `principal_investigator` and `design` are labels.
@@ -150,7 +163,7 @@
 #'
 #' @noRd
 .ds_diff_study <- function(old, new, pc, ps) {
-  for (k in c("title", "description", "principal_investigator", "design")) {
+  for (k in .DS_STUDY_FIELDS) {
     if (!identical(old$study[[k]], new$study[[k]])) {
       pc(paste0("study$", k), old$study[[k]], new$study[[k]])
     }
@@ -179,13 +192,7 @@
   .ds_residual(
     old$study,
     new$study,
-    c(
-      "title",
-      "description",
-      "principal_investigator",
-      "design",
-      "implementation"
-    ),
+    c(.DS_STUDY_FIELDS, "implementation"),
     "study$",
     ps
   )
@@ -256,8 +263,8 @@
 #' `plan$ett` carries a copy of all three.
 #' `implementation` names the analysis column, so it is a definition.
 #'
-#' The block matches by position. An outcome that only one spec holds is
-#' structural, and so is a change in the number of outcomes.
+#' The design fixes the order of the outcomes. Labels follow the combined
+#' variable even when the new spec changes that order.
 #'
 #' @noRd
 .ds_diff_outcomes <- function(old, new, pc, ps) {
@@ -273,11 +280,6 @@
     if (!identical(o_old$implementation, o_new$implementation)) {
       ps(sprintf("outcomes[[%d]]$implementation", i), "<changed>", "<changed>")
     }
-    for (k in c("name", "description", "role")) {
-      if (!identical(o_old[[k]], o_new[[k]])) {
-        pc(sprintf("outcomes[[%d]]$%s", i, k), o_old[[k]], o_new[[k]])
-      }
-    }
     .ds_residual(
       o_old,
       o_new,
@@ -286,12 +288,31 @@
       ps
     )
   }
+  .ds_diff_outcome_labels(old_out, new_out, pc)
   if (length(old_out) > length(new_out)) {
     ps(
       "outcomes",
       sprintf("%d outcomes", length(old_out)),
       sprintf("%d outcomes", length(new_out))
     )
+  }
+  return(invisible(NULL))
+}
+
+
+.ds_diff_outcome_labels <- function(old_out, new_out, pc) {
+  previous <- match(.ds_var_ids(new_out), .ds_var_ids(old_out))
+  for (i in which(!is.na(previous))) {
+    j <- previous[i]
+    for (k in c("name", "description", "role")) {
+      if (!identical(old_out[[j]][[k]], new_out[[i]][[k]])) {
+        pc(
+          sprintf("outcomes[[%d]]$%s", j, k),
+          old_out[[j]][[k]],
+          new_out[[i]][[k]]
+        )
+      }
+    }
   }
   return(invisible(NULL))
 }
@@ -818,8 +839,7 @@
 #'
 #' The cosmetic paths are the ones `.diff_specs()` reports through `push_c()`:
 #'
-#' 1. `study$title`, `study$description`, `study$principal_investigator` and
-#'    `study$design`
+#' 1. The study fields in `.DS_STUDY_FIELDS`
 #' 2. `study$implementation$date` and `study$implementation$status`
 #' 3. `outcomes[[i]]$name`, `$description` and `$role`
 #' 4. `confounders[<var>]$name`, `$categories`, `$codes` and `$rationale`
@@ -831,7 +851,7 @@
 #' 10. `min_expected_events_per_arm_per_year`. A plan saved before
 #'     swereg 27.2.14 holds no value, and this function writes one into it.
 #'
-#' It matches an outcome by position, a confounder and a subgroup by
+#' It matches an outcome by combined variable, a confounder and a subgroup by
 #' implementation variable, and an enrollment by `id`. That is how
 #' `.diff_specs()` matches them, so the two agree on which pair to compare. An
 #' entry that only one spec holds is a structural change, so this function
@@ -841,7 +861,11 @@
 #' @noRd
 .copy_cosmetic_spec_fields <- function(old, new) {
   old <- .copy_cosmetic_study_fields(old, new)
-  old <- .copy_cosmetic_outcome_fields(old, new)
+  old$outcomes <- .copy_by_var(
+    old$outcomes,
+    new$outcomes,
+    c("name", "description", "role")
+  )
 
   old$confounders <- .copy_by_var(
     old$confounders,
@@ -875,7 +899,7 @@
 #' @return `old`, with the cosmetic `study` fields replaced.
 #' @noRd
 .copy_cosmetic_study_fields <- function(old, new) {
-  for (k in c("title", "description", "principal_investigator", "design")) {
+  for (k in .DS_STUDY_FIELDS) {
     if (!identical(old$study[[k]], new$study[[k]])) {
       old$study[[k]] <- new$study[[k]]
     }
@@ -885,27 +909,6 @@
     b <- new$study$implementation[[k]]
     if (!identical(a, b)) {
       old$study$implementation[[k]] <- b
-    }
-  }
-  return(old)
-}
-
-
-#' Copy the cosmetic outcome fields of `new` into `old`
-#'
-#' This is path 3 of `.copy_cosmetic_spec_fields()`. It matches an outcome
-#' by position.
-#'
-#' @return `old`, with the cosmetic outcome fields replaced.
-#' @noRd
-.copy_cosmetic_outcome_fields <- function(old, new) {
-  old_out <- old$outcomes %||% list()
-  new_out <- new$outcomes %||% list()
-  for (i in seq_len(min(length(old_out), length(new_out)))) {
-    for (k in c("name", "description", "role")) {
-      if (!identical(old_out[[i]][[k]], new_out[[i]][[k]])) {
-        old$outcomes[[i]][[k]] <- new_out[[i]][[k]]
-      }
     }
   }
   return(old)
@@ -950,6 +953,8 @@
       call. = FALSE
     )
   }
+  # A primary can be valid only under the rejected design.
+  .tte_validate_study(candidate)
   plan$spec <- candidate
 
   # Refresh outcome_name and outcome_description on plan$ett by re-joining

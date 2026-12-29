@@ -1919,6 +1919,9 @@ the plan does not hold warns and falls back to the first ETT.}
 arm labels, outcome names, ETT descriptions) on a cached plan without
 re-running the upstream pipeline.
 
+The reload checks the study text and reporting choices against the saved
+design before updating them. Outcome labels follow the combined variable.
+
 It also copies \code{min_expected_events_per_arm_per_year}, the threshold of the
 minimum-events rule. A changed threshold needs no rerun of s1 or s2. The
 writers stop until \verb{$s3_analyze()} reruns.

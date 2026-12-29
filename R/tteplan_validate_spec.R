@@ -10,6 +10,9 @@
 #'
 #' @section The checks:
 #'
+#' The validator checks supplied study text and reporting choices before
+#' it checks the skeleton. A design alone suffices for computation.
+#'
 #' A hard issue is an error, and a soft issue is a warning. Each issue below
 #' is an error, except a declared category absent from the batch.
 #'
@@ -122,6 +125,7 @@ tteplan_validate_spec <- function(spec, skeleton, skeleton_batch = 1L) {
       call. = FALSE
     )
   }
+  .tte_validate_study(spec)
   skel_cols <- names(skeleton)
 
   # Every check returns its errors, its soft warnings and its count of

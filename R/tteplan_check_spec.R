@@ -78,7 +78,8 @@
 #'     `undeclared_key` row under `$/open_questions`. A missing or bad design
 #'     key still gives its `read_error` row.}
 #'   \item{`read_error`}{[tteplan_read_spec()] stops after its key gate. The
-#'     message is the message of that error. A missing or bad design key
+#'     message repeats the reader error, including the field name for invalid
+#'     study text and reporting choices. A missing or bad design key
 #'     gives one row of this kind on the path `$`, also when the key gate
 #'     fails. The two design keys are `period_width` and
 #'     `admin_censoring_isoyearweek`, and the message names both.}
@@ -289,7 +290,7 @@ tteplan_check_spec <- function(spec_path) {
   # reads the enrollments. It stops on the outcome-selecting exclusions,
   # then on the enrollment families, then on the bad exemption values, then
   # on a bad feasibility_follow_up_weeks, then on a bad only_enrollments,
-  # then on the repeated enrollment ids, as its last six stops. The rows of
+  # then on the repeated enrollment ids, before it checks the study text. The rows of
   # `found` already report each finding.
   known <- .tte_check_spec_known_messages(spec, found)
   # `tteplan_read_spec()` stops on the first washout on the window
