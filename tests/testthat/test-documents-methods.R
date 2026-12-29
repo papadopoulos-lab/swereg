@@ -966,6 +966,18 @@ test_that("a text ends with the references that it cites, and no other", {
   )
 })
 
+test_that("the methods match complete citation keys for papers from the same year", {
+  refs <- swereg:::.doc_template("methods")$references
+  cited <- function(text) return(swereg:::.doc_cited(refs, text))
+  cole <- "(Cole and Hern\u00e1n 2008)"
+  hernan <- "(Hern\u00e1n et al. 2008)"
+  expect_identical(cited(cole), refs[4L])
+  expect_identical(cited(hernan), refs[1L])
+  expect_identical(cited(paste(cole, hernan)), refs[c(1L, 4L)])
+  expect_identical(cited("No citations."), character(0))
+  expect_identical(cited("(Cole et al. 2008)"), character(0))
+})
+
 test_that("a template mark without a rule or a value stops", {
   fill <- swereg:::.doc_fill
   expect_identical(

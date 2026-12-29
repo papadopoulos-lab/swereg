@@ -812,6 +812,7 @@
   finite <- unique(look_back[is.finite(look_back)])
   ratio <- unlist(.methods_setting(x, "ratio"))
   tolerance <- .methods_setting(x, "tolerance")
+  weeks <- .methods_setting(x, "weeks")
   horizons <- function(weeks) {
     return(.osf_and(vapply(
       weeks,
@@ -864,7 +865,8 @@
     horizon_names = horizons(x$weeks),
     horizon_list = .methods_items(
       x,
-      vapply(.methods_setting(x, "weeks"), horizons, character(1))
+      vapply(weeks, horizons, character(1)),
+      keep = lengths(weeks) > 0L
     )
   ))
 }

@@ -900,31 +900,20 @@
 
 #' The references that a text cites
 #'
-#' A citation is the family name of the first author and the year, as in
-#' "Cole and Robins 2008" or "Danaei et al. 2013". "et al." stands for three
-#' or more authors.
+#' Match complete citation keys within parentheses. Semicolons separate keys.
 #'
 #' @param references Character vector, one Markdown list item per reference.
 #' @param text Character(1).
 #' @return The elements of `references` that `text` cites.
 #' @noRd
 .doc_cited <- function(references, text) {
-  cited <- vapply(
-    references,
-    function(ref) {
-      author <- sub("^- (\\S+) .*$", "\\1", ref)
-      year <- regmatches(
-        ref,
-        regexpr("\\b(19|20)[0-9]{2}(?=[;.])", ref, perl = TRUE)
-      )
-      return(grepl(
-        paste0(author, "( et al\\.| and \\S+)? ", year),
-        text
-      ))
-    },
-    logical(1)
+  keys <- vapply(references, .doc_reference_key, character(1))
+  groups <- regmatches(
+    text,
+    gregexpr("(?<=\\()[^()]+(?=\\))", text, perl = TRUE)
   )
-  return(references[cited])
+  cited <- trimws(unlist(strsplit(groups[[1L]], ";", fixed = TRUE)))
+  return(references[keys %in% cited])
 }
 
 
