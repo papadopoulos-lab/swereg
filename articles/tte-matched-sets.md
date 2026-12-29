@@ -1,20 +1,12 @@
-# Target trial emulation on a matched-set study
+# Matched sets
 
-This vignette explains what a target trial emulation (TTE) does when one
-person has more than one copy in the skeleton files. That happens on a
-study built with `$set_matched_sets()`, and on a study built with
-`$set_batches()` that puts one ID in two batches.
+How does target trial emulation (TTE) count a person who appears in
+several matched sets? The enrollment stage (s1) keeps one copy before it
+checks eligibility. A person can enter once per enrollment period and
+can return in later periods. All their person-trials belong to one
+cluster.
 
-The short version:
-
-- The TTE enrolls a person at most once per enrollment period. A person
-  MAY be enrolled in many periods.
-- All the enrollments of one person are clustered on that person.
-- To get both, s1 reads one copy of each person and drops the other
-  copies before it computes anything.
-
-Every number below comes from running swereg on a small study that this
-vignette builds.
+The same rule applies when `$set_batches()` puts one ID in two batches.
 
 ## Memberships and copies
 
@@ -23,13 +15,13 @@ A **matched set** is one case and the controls matched to it. The
 row per **membership**, which is one person in one matched set. A person
 who is a control in two sets has two memberships.
 
-Each membership has its own **skeleton ID**. `$save_rawbatch()` writes
-the person’s whole registry history once per skeleton ID, with the
-skeleton ID in the ID column. So a person with two memberships has two
-**copies** in the skeleton files. A copy is the rows of one membership:
-one (batch, skeleton ID).
+Within a batch, each membership has its own **skeleton ID**.
+`$save_rawbatch()` writes the person’s whole registry history once per
+skeleton ID, with the skeleton ID in the ID column. So a person with two
+memberships has two **copies** in the skeleton files. A copy consists of
+the rows with one (batch, skeleton ID) combination.
 
-There are two ways to get a second copy:
+The memberships can occur in the same batch or in different batches.
 
 - Two memberships in one batch. The person has two skeleton IDs in one
   skeleton file.
@@ -43,36 +35,28 @@ is written from the same rawbatch rows.
 
 ## How the TTE enrolls
 
-The TTE is a sequence of trials, one per enrollment period of
-`period_width` weeks. In each period:
+The [assignment
+rule](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#assignment-procedures)
+and [comparator
+draw](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#comparator-draw)
+apply to people, independent of the original matched sets. The bootstrap
+resamples people and keeps all person-trials of one ID together.
 
-1.  Every eligible person who starts the intervention is enrolled.
-2.  Comparators are sampled from the eligible comparators of that
-    period, `comparator_to_intervention_ratio` times the number of
-    interventions, with the spec’s `seed`.
+Keeping an extra copy would distort enrollment or clustering.
 
-A comparator who stays eligible can be sampled again in a later period.
-So one person can be enrolled in several periods. Each enrollment is a
-**person-trial**, with its own time zero. The analysis clusters on the
-person: `survey::svydesign(ids = ~id)` puts all the person-trials of one
-ID in one cluster.
-
-Both rules need the ID to be the person. A second copy breaks them:
-
-- Each copy is eligible on its own, so a person is enrolled twice in one
-  period, or is in the comparator pool twice.
+- An eligible person could enter a trial twice or appear twice in its
+  comparator pool.
 - Two skeleton IDs of one person are two clusters, so the analysis
   treats one person as two independent persons.
 
 ## One copy per person
 
 s1 keeps the first copy of each person by (batch, skeleton ID), among
-the skeleton files the run reads. s1a drops the rows of every other copy
-straight after it loads a skeleton, before the eligibility rules run.
-Then:
+the skeleton files the run reads. After loading each skeleton, s1a drops
+all other copies before it applies the eligibility rules.
 
-- The attrition counts, the tuples, the rare-condition counts, the
-  comparator draw and the panels hold each person once.
+- The attrition counts, tuples, rare-condition counts, comparator draw
+  and panels use only the retained copy.
 - Each person is left with one skeleton ID, the one of the kept copy. A
   skeleton ID belongs to one person, so the clustering on `id` is a
   clustering on the person. The kept ID need not equal the person ID.
@@ -81,18 +65,17 @@ A copy that is dropped is not an exclusion. The person is still there,
 as the kept copy. So no attrition or CONSORT step counts the dropped
 copies. The s1 log prints their number.
 
-On a study where no person has two copies, s1 drops nothing and runs as
-it did before.
+If each person has one copy, s1 drops none.
 
 ## A worked example
 
 The study below has 24 persons in two batches. Persons 1 to 4 start the
-intervention in different periods. Everyone else is a comparator in
-every week.
+intervention in different periods. Everyone else has the comparator
+value in every week.
 
 ``` r
 library(swereg)
-#> swereg 27.3.49
+#> swereg 27.3.50
 #> https://papadopoulos-lab.github.io/swereg/
 library(data.table)
 #> 
@@ -106,10 +89,12 @@ sk <- create_skeleton(1:24, isoyear_min = 2019, isoyearweek_max = "2019-52")
 sk <- sk[is_isoyear == FALSE]
 weeks <- sort(unique(sk$isoyearweek))
 start <- c(5L, 13L, 21L, 29L)
-sk[, week := match(isoyearweek, weeks)]
+set(sk, j = "week", value = match(sk$isoyearweek, weeks))
 sk[, rd_tx := "control"]
 for (p in 1:4) {
-  sk[id == p, rd_tx := fifelse(week >= start[p], "treated", "none")]
+  .tte_rows <- which(sk$id == p)
+  tx <- fifelse(sk$week[.tte_rows] >= start[p], "treated", "none")
+  set(sk, i = .tte_rows, j = "rd_tx", value = tx)
 }
 sk[, rd_age_continuous := 50 + id / 2]
 sk[, osd_a := rbinom(.N, 1L, 0.005)]
@@ -118,7 +103,7 @@ sk[, week := NULL]
 setkey(sk, id, isoyearweek)
 ```
 
-The roster gives three persons a second copy:
+Three people have a second copy.
 
 - Person 1, who starts the intervention, has a second membership in
   batch 1, under skeleton ID 101.
@@ -149,8 +134,9 @@ writes the same skeleton files by hand. The second study holds the same
 
 ``` r
 copy_of <- function(p, sid) {
-  x <- copy(sk[id == p])
-  x[, id := sid]
+  .tte_rows <- which(sk$id == p)
+  x <- copy(sk[.tte_rows])
+  set(x, j = "id", value = sid)
   return(x)
 }
 write_study <- function(dir, with_copies) {
@@ -183,9 +169,9 @@ write_study <- function(dir, with_copies) {
 }
 ```
 
-A real study is a `RegistryStudy`. The plan reads three of its fields:
-`skeleton_files`, `matched_set_roster` and `id_col`. This example passes
-them in a list.
+A real study is a `RegistryStudy`. The example uses a list with
+`skeleton_files`, `matched_set_roster` and `id_col` to represent the
+study with copies.
 
 The spec has one enrollment, treated against control, with a new-user
 rule and an age range.
@@ -243,27 +229,30 @@ Person 6 keeps the copy in batch 1, because batch 1 comes first.
 
 ### One enrollment per person per period
 
-The study with copies gives exactly the result of the study without
-them: the same attrition, the same comparator draw and the same panels.
+Compare attrition, the comparator draw and the panels. Each comparison
+returns `TRUE`.
 
 ``` r
-identical(with_copies$plan$get_attrition(), without$plan$get_attrition())
-#> [1] TRUE
-identical(with_copies$plan$get_matching(), without$plan$get_matching())
-#> [1] TRUE
-identical(with_copies$panel, without$panel)
-#> [1] TRUE
+same <- c(
+  attrition = identical(with_copies$plan$get_attrition(), without$plan$get_attrition()),
+  draw = identical(with_copies$plan$get_matching(), without$plan$get_matching()),
+  panel = identical(with_copies$panel, without$panel)
+)
+stopifnot(all(same))
+same
+#> attrition      draw     panel 
+#>      TRUE      TRUE      TRUE
 ```
 
-No skeleton ID of a dropped copy is in the panel:
+IDs 101 and 105 belong only to dropped copies. ID 6 still identifies the
+retained copy in batch 1.
 
 ``` r
 intersect(c(101L, 105L), with_copies$panel$id)
 #> integer(0)
 ```
 
-The attrition counts each person once. The first step counts 24 persons,
-not 27:
+The first attrition step counts 24 people across 27 memberships.
 
 ``` r
 att <- with_copies$plan$get_attrition()
@@ -278,8 +267,7 @@ att[is.na(enrollment_period_id), .(step_name, n_persons, n_person_trials)][1:3]
 ### Several periods, one cluster
 
 Person 5 is a comparator in every week, so the draw can pick them in
-more than one period. Each enrollment is one person-trial, and every one
-carries the ID 5:
+more than one period. Each person-trial for this person carries ID 5.
 
 ``` r
 trials <- unique(with_copies$panel[,
@@ -291,8 +279,7 @@ trials[id == 5L]
 #> 1:     5                 1555                  01.5.1555                 FALSE
 ```
 
-Clustering on `id` gives one cluster per person, so the number of
-clusters is the number of enrolled persons:
+Count distinct IDs to get the number of clusters and enrolled persons.
 
 ``` r
 trials[, .(person_trials = .N, clusters = uniqueN(id))]
@@ -301,8 +288,8 @@ trials[, .(person_trials = .N, clusters = uniqueN(id))]
 #> 1:            12       12
 ```
 
-Person 1 starts the intervention once, and is enrolled once as an
-intervention:
+Person 1 starts the intervention once and enters the intervention arm
+once.
 
 ``` r
 trials[id == 1L]
@@ -318,9 +305,8 @@ spec reads. They do when every column comes from the rawbatch rows. A
 phase function can break that, because it reads `batch_data[["roster"]]`
 and can give each membership its own values.
 
-So
 [`tteplan_from_spec_and_registrystudy()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_from_spec_and_registrystudy.md)
-checks the copies before s1:
+checks the copies before s1.
 
 - It loads the skeleton files that hold the first person with more than
   one copy.
@@ -329,8 +315,8 @@ checks the copies before s1:
 - Every column the spec reads MUST hold the same value in every copy,
   week by week.
 
-Otherwise it stops and names the column. Here the second copy of person
-5 gets another age, and the spec reads the age:
+If the values disagree, the check stops and names the column. Change the
+age of the second copy of person 5. The specification uses age.
 
 ``` r
 dir <- tempfile("ms_bad_")
@@ -357,15 +343,15 @@ writeLines(strwrap(msg, 60))
 #> column the spec reads MUST be the same in every copy.
 ```
 
-What the check does not prove:
+The check has two limits.
 
 - It reads only the files that hold the first person with two copies.
   Copies in other batches are not compared.
 - A column the spec does not read MAY differ between copies. The TTE
   never sees it, because s1a keeps only the columns the spec reads.
 
-The check runs in s0 and takes seconds. It runs before s1 for that
-reason: s1 to s3 run for days, and they never stop on a copy.
+The check runs in s0 because it can finish in seconds. Stages s1 to s3
+can take days and do not check for disagreements between copies.
 
 ## Counts
 

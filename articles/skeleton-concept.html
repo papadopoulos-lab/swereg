@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Skeleton concept • swereg</title>
+<title>Create and analyse a skeleton • swereg</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -17,7 +17,7 @@
 <link href="../deps/Newsreader-0.4.10/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Skeleton concept">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Create and analyse a skeleton">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,38 +40,39 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Skeleton concept</a></li>
+<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Create and analyse a skeleton</a></li>
     <li><a class="dropdown-item" href="../articles/r6-class-overview.html">R6 class overview: who does what</a></li>
-    <li><a class="dropdown-item" href="../articles/rowdep-rowind-concept.html">Variable types: rd vs ri</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Pipeline</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow: from skeleton to results</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE design</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-eligibility.html">Eligibility and enrollment</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-follow-up.html">Follow-up</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Matched sets</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE methods</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-weights.html">Weights</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-risks.html">Risks, RD and RR</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-reporting.html">What is reported</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE terms</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-validation.html">Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-comparison.html">Comparison with papers and packages</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-analyze.html">Analysing the skeleton</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">SAP, OSF form and manuscript methods</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>add_*</h6></li>
     <li><a class="dropdown-item" href="../articles/builtin-add-functions.html">Built-in add_* functions</a></li>
     <li><a class="dropdown-item" href="../articles/custom-add-functions.html">Writing your own add_* function</a></li>
     <li><a class="dropdown-item" href="../articles/rxpre2dup.html">PRE2DUP drug use periods: add_rxpre2dup()</a></li>
     <li><a class="dropdown-item" href="../articles/charlson.html">Charlson comorbidity index: Swedish adaptation</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Cookbooks</h6></li>
-    <li><a class="dropdown-item" href="../articles/cookbook-survival-analysis.html">Survival analysis with time-varying covariates</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -93,7 +94,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Skeleton concept</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Create and analyse a skeleton</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/vignettes/skeleton-concept.Rmd" class="external-link"><code>vignettes/skeleton-concept.Rmd</code></a></small>
@@ -102,59 +103,31 @@
 
     
     
+<p>Use a skeleton to align registry data by person and time. This
+example builds one by hand, then compares weekly, yearly and
+person-level summaries. A second example uses changing income in a
+survival model.</p>
 <div class="section level2">
-<h2 id="a-structured-approach-to-registry-data-integration">A structured approach to registry data integration<a class="anchor" aria-label="anchor" href="#a-structured-approach-to-registry-data-integration"></a>
+<h2 id="choose-the-time-unit">Choose the time unit<a class="anchor" aria-label="anchor" href="#choose-the-time-unit"></a>
 </h2>
-<p>Health and social registries hold data in many different structures.
-Research questions and operational definitions also change during a
-project. This vignette describes a modular framework that makes
-analysis-ready datasets simpler to build and to reproduce. It works for
-cross-sectional summaries and for high-frequency longitudinal
-analyses.</p>
-<div class="section level3">
-<h3 id="the-challenge">The challenge<a class="anchor" aria-label="anchor" href="#the-challenge"></a>
-</h3>
-<p>Most epidemiological analyses involve more than two variables. A
-typical research question is:</p>
-<blockquote>
-<p>“Estimate the effect of X on Y, adjusted for education, income, sex,
-birth country, comorbidity, and time since diagnosis.”</p>
-</blockquote>
-<p>The question is simple to state. Each adjustment variable needs its
-own data work:</p>
+<p>A wide table with one record per person can suffice for static
+summaries. Consider estimating the effect of X on Y with adjustment for
+education, income, sex, birth country, comorbidity and time since
+diagnosis.</p>
 <ul>
-<li>
-<em>Education</em> is recorded yearly in administrative databases,
-but you want the level “on the date of diagnosis.”</li>
-<li>
-<em>Comorbidity</em> can need a scan of all inpatient and outpatient
-ICD codes across 10 or more years to build a Charlson index.</li>
-<li>
-<em>Time since diagnosis</em> needs the first occurrence of a
-disease, and all other data aligned to that date.</li>
-<li>
-<em>Income</em> needs adjustment for inflation and weighting by
-household.</li>
+<li>Education updates annually, but you need its value at
+diagnosis.</li>
+<li>Income can require inflation adjustment and household
+weighting.</li>
+<li>A Charlson index can require ten or more years of inpatient and
+outpatient ICD codes.</li>
+<li>Time since diagnosis requires a first occurrence and alignment of
+other records to it.</li>
 </ul>
-<p>Each variable needs several joins, filters, date comparisons and
-aggregations.</p>
-<p>A common approach builds a wide person-level dataset with
-pre-calculated variables (one record per person). This works for static
-analyses. It fails when the research question changes, for example to
-stratify by calendar year, add time-varying covariates or lag an
-exposure.</p>
-<p>Each such change often means that you rebuild much of the
-dataset.</p>
-</div>
-<div class="section level3">
-<h3 id="the-skeleton-framework">The skeleton framework<a class="anchor" aria-label="anchor" href="#the-skeleton-framework"></a>
-</h3>
-<p>This approach starts with a structural <em>skeleton</em>, not with
-the complete dataset.</p>
-<p>The skeleton is a long-format table that defines the unit of
-analysis. It has one row per person per time period, for example one row
-per person per week. All later data attach to this time structure. For
-example:</p>
+<p>A change to calendar-year strata, a time-varying covariate or an
+exposure lag can require rebuilding that wide table. Keep a long grid
+instead. Start with one row per person and period, without exposures,
+outcomes or covariates.</p>
 <table class="table">
 <thead><tr class="header">
 <th>id</th>
@@ -189,181 +162,664 @@ example:</p>
 </tr>
 </tbody>
 </table>
-<p>The skeleton contains:</p>
-<ul>
-<li>One row per person and time period within the analysis window</li>
-<li>No exposure, outcome, or covariate data at the start</li>
-<li>Weekly rows (isoyearweek) in the analysis window, and yearly rows
-(isoyear) for the years before it</li>
-</ul>
-<p><code><a href="../reference/create_skeleton.html">create_skeleton()</a></code> builds weekly rows from week 01 of
-<code>isoyear_min</code> to <code>isoyearweek_max</code>. Each ISO year
-from 1900 to <code>isoyear_min - 1</code> gets one yearly row. swereg
-has no monthly or daily skeleton.</p>
-<p>After you build the skeleton, you add the data to it one step at a
-time. The data are:</p>
-<ul>
-<li>Outcomes: binary indicators for events of interest (e.g., myocardial
-infarction occurrence)</li>
-<li>Exposures: treatment or intervention status (e.g., vaccination,
-hospitalization, benefit receipt)</li>
-<li>Covariates: time-fixed (e.g., sex), semi-time-varying (e.g., annual
-income), or high-resolution (e.g., new diagnoses)</li>
-</ul>
-<p>Each step is a separate operation with standard joins and
-transformations. This gives three advantages:</p>
-<ul>
-<li>You can run, debug, or change one step without the others</li>
-<li>The source of each variable stays visible</li>
-<li>The original time structure stays intact</li>
-</ul>
-<p>When an analysis needs one row per person (e.g., logistic regression,
-baseline tables), you collapse the skeleton at the last stage.</p>
+<p>Attach data in separate steps. Inspect the joins, filters, dates and
+aggregations for each variable. A change to one definition then leaves
+the grid and unrelated definitions intact. Missing weeks can reveal gaps
+or the end of follow-up. One skeleton can support several outcomes.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Source</th>
+<th align="left">Where the value belongs</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Fixed characteristics such as sex at birth, birth
+country or genetic markers</td>
+<td align="left">Every row of the person</td>
+</tr>
+<tr class="even">
+<td align="left">Annual tax income, education, employment, marital
+status or family composition</td>
+<td align="left">Every row in the relevant year</td>
+</tr>
+<tr class="odd">
+<td align="left">Admissions, diagnoses, surgery, dispensings and causes
+of death</td>
+<td align="left">The period of the event. Use treatment duration for
+active prescriptions.</td>
+</tr>
+</tbody>
+</table>
+<p>For example, to study sickness absence after COVID-19, follow
+person-weeks from March 2020 through December 2022. Add positive
+laboratory tests, inpatient diagnoses, sickness benefits, income and
+education. Derive age at each date and a weekly binary absence outcome.
+Other weekly exposures could represent vaccination, hospitalisation or
+benefit receipt. Aggregation and coding determine whether to use
+survival models, generalised estimating equations, fixed effects or
+conditional logistic regression.</p>
+</div>
+<div class="section level2">
+<h2 id="create-the-skeleton">Create the skeleton<a class="anchor" aria-label="anchor" href="#create-the-skeleton"></a>
+</h2>
+<p>Use the synthetic data that come with swereg. The grid runs weekly
+from week 01 of <code>isoyear_min</code> through
+<code>isoyearweek_max</code>. Each earlier ISO year from 1900 has one
+annual row. swereg supports neither daily nor monthly grids.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/create_skeleton.html">create_skeleton</a></span><span class="op">(</span><span class="fu">swereg</span><span class="fu">::</span><span class="va"><a href="../reference/fake_data.html">fake_person_ids</a></span>, <span class="fl">2015</span>, <span class="st">"2020-53"</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">is_isoyear</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    is_isoyear      N</span></span>
+<span><span class="co">#&gt;        &lt;lgcl&gt;  &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:       TRUE 115000</span></span>
+<span><span class="co">#&gt; 2:      FALSE 314000</span></span>
+<span><span class="va">d</span><span class="op">[</span><span class="va">id</span> <span class="op">==</span> <span class="fl">1</span> <span class="op">&amp;</span> <span class="va">isoyearweek</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2014-**"</span>, <span class="st">"2015-01"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;       id isoyear isoyearweek is_isoyear isoyearweeksun personyears</span></span>
+<span><span class="co">#&gt;    &lt;int&gt;   &lt;int&gt;      &lt;char&gt;     &lt;lgcl&gt;         &lt;Date&gt;       &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:     1    2014     2014-**       TRUE     2014-06-29  1.00000000</span></span>
+<span><span class="co">#&gt; 2:     1    2015     2015-01      FALSE     2015-01-04  0.01913876</span></span></code></pre></div>
+<p><code>id</code> identifies people. <code>isoyear</code> gives the ISO
+year. For annual rows <code>is_isoyear</code> is TRUE and
+<code>isoyearweek</code> ends in <code>-**</code>. The date
+<code>isoyearweeksun</code> is the Sunday of week 26 for annual rows and
+of the specified week otherwise. <code>personyears</code> records the
+time contribution.</p>
+<div class="section level3">
+<h3 id="add-registry-data">Add registry data<a class="anchor" aria-label="anchor" href="#add-registry-data"></a>
+</h3>
+<p>After each import, use <code><a href="../reference/make_lowercase_names.html">make_lowercase_names()</a></code> with the
+date columns in lowercase. Work on copies because the functions modify
+data by reference. Add demographics once per person and family status
+for 2015 only.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">demo</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_lowercase_names.html">make_lowercase_names</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="fu">swereg</span><span class="fu">::</span><span class="va"><a href="../reference/fake_data.html">fake_demographics</a></span><span class="op">)</span>, date_columns <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fodelseman"</span>, <span class="st">"doddatum"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">family</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_lowercase_names.html">make_lowercase_names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="fu">swereg</span><span class="fu">::</span><span class="va"><a href="../reference/fake_data.html">fake_annual_family</a></span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/add_onetime.html">add_onetime</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">demo</span>, <span class="st">"lopnr"</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/add_annual.html">add_annual</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">family</span>, <span class="st">"lopnr"</span>, isoyear <span class="op">=</span> <span class="fl">2015</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">[</span><span class="va">isoyear</span> <span class="op">&gt;=</span> <span class="fl">2015</span>, <span class="fu">.</span><span class="op">(</span>family_weeks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">famtyp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">isoyear</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    isoyear family_weeks</span></span>
+<span><span class="co">#&gt;      &lt;int&gt;        &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:    2015        53000</span></span>
+<span><span class="co">#&gt; 2:    2016            0</span></span>
+<span><span class="co">#&gt; 3:    2017            0</span></span>
+<span><span class="co">#&gt; 4:    2018            0</span></span>
+<span><span class="co">#&gt; 5:    2019            0</span></span>
+<span><span class="co">#&gt; 6:    2020            0</span></span></code></pre></div>
+<p>Use literal ICD and ATC prefixes. <code>F32</code> matches every code
+starting with F32. <code>^F32</code> matches none. Add hospital
+diagnoses, prescriptions with treatment durations, the default
+gender-affirming surgery codes and selected causes of death.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">diagnoses</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_lowercase_names.html">make_lowercase_names</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="fu">swereg</span><span class="fu">::</span><span class="va"><a href="../reference/fake_data.html">fake_diagnoses</a></span><span class="op">)</span>, date_columns <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"indatum"</span>, <span class="st">"utdatum"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">drugs</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_lowercase_names.html">make_lowercase_names</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="fu">swereg</span><span class="fu">::</span><span class="va"><a href="../reference/fake_data.html">fake_prescriptions</a></span><span class="op">)</span>, date_columns <span class="op">=</span> <span class="st">"edatum"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">deaths</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_lowercase_names.html">make_lowercase_names</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="fu">swereg</span><span class="fu">::</span><span class="va"><a href="../reference/fake_data.html">fake_cod</a></span><span class="op">)</span>, date_columns <span class="op">=</span> <span class="st">"dodsdat"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">conditions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  depression <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"F32"</span>, <span class="st">"F33"</span><span class="op">)</span>, anxiety <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"F40"</span>, <span class="st">"F41"</span><span class="op">)</span>,</span>
+<span>  gender_dysphoria <span class="op">=</span> <span class="st">"F64"</span>, diabetes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"E10"</span>, <span class="st">"E11"</span><span class="op">)</span>,</span>
+<span>  cardiovascular <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"I10"</span>, <span class="st">"I20"</span>, <span class="st">"I21"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">treatments</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  antidepressants <span class="op">=</span> <span class="st">"N06A"</span>, lipid_lowering <span class="op">=</span> <span class="st">"C10AA"</span>,</span>
+<span>  hormones <span class="op">=</span> <span class="st">"G03"</span>, cardiovascular_drugs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"C07"</span>, <span class="st">"C08"</span>, <span class="st">"C09"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">causes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>cardiovascular_death <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"I21"</span>, <span class="st">"I22"</span><span class="op">)</span>,</span>
+<span>               external_causes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"X60"</span>, <span class="st">"X70"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/add_diagnoses.html">add_diagnoses</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">diagnoses</span>, <span class="st">"lopnr"</span>, codes <span class="op">=</span> <span class="va">conditions</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/add_rx.html">add_rx</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">drugs</span>, <span class="st">"p444_lopnr_personnr"</span>, codes <span class="op">=</span> <span class="va">treatments</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/add_operations.html">add_operations</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">diagnoses</span>, <span class="st">"lopnr"</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/add_cods.html">add_cods</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">deaths</span>, <span class="st">"lopnr"</span>, codes <span class="op">=</span> <span class="va">causes</span><span class="op">)</span></span>
+<span><span class="va">operations</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^op_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">columns</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">conditions</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">treatments</span><span class="op">)</span>, <span class="va">operations</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">causes</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">.SD</span>, <span class="va">sum</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>, .SDcols <span class="op">=</span> <span class="va">columns</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    depression anxiety gender_dysphoria diabetes cardiovascular antidepressants</span></span>
+<span><span class="co">#&gt;         &lt;int&gt;   &lt;int&gt;            &lt;int&gt;    &lt;int&gt;          &lt;int&gt;           &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:        338     318              472      210            218            4328</span></span>
+<span><span class="co">#&gt;    lipid_lowering hormones cardiovascular_drugs op_afab_mastectomy</span></span>
+<span><span class="co">#&gt;             &lt;int&gt;    &lt;int&gt;                &lt;int&gt;              &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:           3466    16681                 2397                253</span></span>
+<span><span class="co">#&gt;    op_afab_breast_reconst_and_other_breast_ops op_afab_penis_test_prosth</span></span>
+<span><span class="co">#&gt;                                          &lt;int&gt;                     &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:                                           0                         0</span></span>
+<span><span class="co">#&gt;    op_afab_internal_genital op_afab_colpectomy</span></span>
+<span><span class="co">#&gt;                       &lt;int&gt;              &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:                        0                  0</span></span>
+<span><span class="co">#&gt;    op_amab_breast_reconst_and_other_breast_ops op_amab_reconst_vag</span></span>
+<span><span class="co">#&gt;                                          &lt;int&gt;               &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:                                           0                   0</span></span>
+<span><span class="co">#&gt;    op_amab_penis_amp op_amab_larynx cardiovascular_death external_causes</span></span>
+<span><span class="co">#&gt;                &lt;int&gt;          &lt;int&gt;                &lt;int&gt;           &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:                 0              0                    9              12</span></span></code></pre></div>
+<p>These totals count positive rows. Multiple diagnoses in a week can
+give one positive week. A prescription can cover several weeks.</p>
 </div>
 <div class="section level3">
-<h3 id="temporal-data-classification">Temporal data classification<a class="anchor" aria-label="anchor" href="#temporal-data-classification"></a>
+<h3 id="derive-variables">Derive variables<a class="anchor" aria-label="anchor" href="#derive-variables"></a>
 </h3>
-<p>Registry data change over time in three ways, and the skeleton
-handles each of them:</p>
-<div class="section level4">
-<h4 id="time-invariant-data-demographics-baseline-characteristics">1. Time-invariant data (demographics, baseline characteristics)<a class="anchor" aria-label="anchor" href="#time-invariant-data-demographics-baseline-characteristics"></a>
-</h4>
-<p>A variable that does not change gets the same value on <strong>all
-rows</strong> for the person:</p>
-<ul>
-<li>Sex assigned at birth, birth country, genetic markers</li>
-</ul>
+<p>Use only data already on the skeleton. Approximate age by year
+difference. Combine indicators for mental health, cardiometabolic
+disease, concurrent treatment and selected deaths. The two death groups
+do not cover all causes.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">d</span><span class="op">[</span>, <span class="va">birth_year</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="va">fodelseman</span>, <span class="fl">1</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="va">age</span> <span class="op">:=</span> <span class="va">isoyear</span> <span class="op">-</span> <span class="va">birth_year</span><span class="op">]</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="va">any_mental_health</span> <span class="op">:=</span> <span class="va">depression</span> <span class="op">|</span> <span class="va">anxiety</span><span class="op">]</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="va">cardiometabolic</span> <span class="op">:=</span> <span class="va">diabetes</span> <span class="op">|</span> <span class="va">cardiovascular</span><span class="op">]</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="va">depression_treated</span> <span class="op">:=</span> <span class="va">depression</span> <span class="op">&amp;</span> <span class="va">antidepressants</span><span class="op">]</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="va">cardiovascular_treated</span> <span class="op">:=</span> <span class="va">cardiovascular</span> <span class="op">&amp;</span> <span class="va">lipid_lowering</span><span class="op">]</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="va">selected_death</span> <span class="op">:=</span> <span class="va">external_causes</span> <span class="op">|</span> <span class="va">cardiovascular_death</span><span class="op">]</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="va">life_stage</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fcase.html" class="external-link">fcase</a></span><span class="op">(</span></span>
+<span>  <span class="va">age</span> <span class="op">&lt;</span> <span class="fl">18</span>, <span class="st">"child"</span>, <span class="va">age</span> <span class="op">&lt;</span> <span class="fl">65</span>, <span class="st">"adult"</span>, <span class="va">age</span> <span class="op">&gt;=</span> <span class="fl">65</span>, <span class="st">"elderly"</span>,</span>
+<span>  default <span class="op">=</span> <span class="st">"unknown"</span></span>
+<span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">life_stage</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    life_stage      N</span></span>
+<span><span class="co">#&gt;        &lt;char&gt;  &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:      child 121642</span></span>
+<span><span class="co">#&gt; 2:      adult 285283</span></span>
+<span><span class="co">#&gt; 3:    elderly  22075</span></span></code></pre></div>
 </div>
-<div class="section level4">
-<h4 id="periodically-updated-data-socioeconomic-status-family-structure">2. Periodically updated data (socioeconomic status, family
-structure)<a class="anchor" aria-label="anchor" href="#periodically-updated-data-socioeconomic-status-family-structure"></a>
-</h4>
-<p>A variable with a regular update cycle gets its value on <strong>all
-rows within the period it covers</strong>:</p>
+<div class="section level3">
+<h3 id="variable-prefixes">Variable prefixes<a class="anchor" aria-label="anchor" href="#variable-prefixes"></a>
+</h3>
 <ul>
-<li>Annual income from tax records</li>
-<li>Family composition, marital status</li>
-<li>Education level, which can change from year to year</li>
-<li>Employment status</li>
+<li>Row-dependent (<code>rd_</code>, rowdep) variables can change within
+a person. Examples include <code>rd_education</code>,
+<code>rd_income_inflation_adjusted</code>,
+<code>rd_age_continuous</code>, <code>rd_intervention</code>,
+<code>rd_civil_status</code> and <code>rd_region</code>. A move can
+change region. Marriage, divorce or bereavement can change civil
+status.</li>
+<li>Code indicators like <code>e11_diag</code> also vary by period. Keep
+source prefixes such as <code>ov_</code>, <code>sv_</code>,
+<code>os_</code>, <code>osd_</code>, <code>rx_</code> and
+<code>op_</code>.</li>
+<li>Row-independent (<code>ri_</code>, rowind) values stay fixed across
+a person’s rows. Examples include <code>ri_age_first_dx</code>,
+<code>ri_isoyear_first_dx</code>, <code>ri_age_death</code>,
+<code>ri_sex</code>, <code>ri_birthcountry</code> and
+<code>ri_register_tag</code> (case, control or sibling).</li>
 </ul>
+<p>For an already constant variable, rename <code>dob</code> to
+<code>ri_dob</code> or <code>birth_country</code> to
+<code>ri_birthcountry</code> with <code><a href="https://rdrr.io/pkg/data.table/man/setattr.html" class="external-link">setnames()</a></code>. If values
+differ, fix the join first.</p>
 </div>
-<div class="section level4">
-<h4 id="event-based-data-diagnoses-prescriptions-deaths">3. Event-based data (diagnoses, prescriptions, deaths)<a class="anchor" aria-label="anchor" href="#event-based-data-diagnoses-prescriptions-deaths"></a>
-</h4>
-<p>A variable tied to an event gets its value on <strong>the rows for
-the periods when the event occurred</strong>:</p>
-<ul>
-<li>Hospital admissions and diagnoses</li>
-<li>Prescription dispensing dates</li>
-<li>Surgical procedures</li>
-<li>Death dates and causes</li>
-</ul>
+<div class="section level3">
+<h3 id="first-occurrences">First occurrences<a class="anchor" aria-label="anchor" href="#first-occurrences"></a>
+</h3>
+<p>Sort chronologically within person.
+<code><a href="../reference/make_rowind_first_occurrence.html">make_rowind_first_occurrence()</a></code> records the first nonmissing
+value on rows satisfying a condition. For example, capture age and year
+at first depression or the first prescription date. The helper removes
+its temporary column.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">id</span>, <span class="va">isoyearweek</span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_rowind_first_occurrence.html">make_rowind_first_occurrence</a></span><span class="op">(</span></span>
+<span>  <span class="va">d</span>, <span class="st">"depression == TRUE"</span>, <span class="st">"isoyear"</span>, <span class="st">"ri_isoyear_first_depression"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_rowind_first_occurrence.html">make_rowind_first_occurrence</a></span><span class="op">(</span></span>
+<span>  <span class="va">d</span>, <span class="st">"depression == TRUE"</span>, <span class="st">"age"</span>, <span class="st">"ri_age_first_depression"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_rowind_first_occurrence.html">make_rowind_first_occurrence</a></span><span class="op">(</span></span>
+<span>  <span class="va">d</span>, <span class="st">"gender_dysphoria == TRUE"</span>, <span class="st">"isoyear"</span>, <span class="st">"ri_isoyear_first_f64"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_rowind_first_occurrence.html">make_rowind_first_occurrence</a></span><span class="op">(</span></span>
+<span>  <span class="va">d</span>, <span class="st">"gender_dysphoria == TRUE"</span>, <span class="st">"isoyearweek"</span>, <span class="st">"ri_isoyearweek_first_f64"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">check</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/duplicated.html" class="external-link">uniqueN</a></span><span class="op">(</span><span class="va">ri_isoyear_first_f64</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">check</span><span class="op">$</span><span class="va">values</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">d</span><span class="op">[</span><span class="va">gender_dysphoria</span> <span class="op">==</span> <span class="cn">TRUE</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, <span class="va">isoyearweek</span>, <span class="va">ri_isoyearweek_first_f64</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span></span>
+<span><span class="co">#&gt;       id isoyearweek ri_isoyearweek_first_f64</span></span>
+<span><span class="co">#&gt;    &lt;int&gt;      &lt;char&gt;                   &lt;char&gt;</span></span>
+<span><span class="co">#&gt; 1:     1     2000-**                  2000-**</span></span>
+<span><span class="co">#&gt; 2:     1     2010-**                  2000-**</span></span>
+<span><span class="co">#&gt; 3:     3     2017-16                  2017-16</span></span>
+<span><span class="co">#&gt; 4:     4     1997-**                  1997-**</span></span>
+<span><span class="co">#&gt; 5:     6     2008-**                  2008-**</span></span></code></pre></div>
+<p>An annual diagnosis identifies a year only. For a weekly example,
+take a person first diagnosed in week 2. Which education value applies
+if education changes in week 3?</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">visits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/data.table.html" class="external-link">data.table</a></span><span class="op">(</span></span>
+<span>  id <span class="op">=</span> <span class="fl">1L</span>, isoyearweek <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2020-01"</span>, <span class="st">"2020-02"</span>, <span class="st">"2020-03"</span><span class="op">)</span>,</span>
+<span>  f64_diag <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span><span class="op">)</span>, ri_is_amab <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  rd_age_continuous <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">20.02</span>, <span class="fl">20.04</span><span class="op">)</span>,</span>
+<span>  rd_education <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"secondary"</span>, <span class="st">"secondary"</span>, <span class="st">"tertiary"</span><span class="op">)</span>,</span>
+<span>  ri_isoyearweek_first_dx <span class="op">=</span> <span class="st">"2020-02"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">visits</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_rowind_first_occurrence.html">make_rowind_first_occurrence</a></span><span class="op">(</span></span>
+<span>  <span class="va">visits</span>, <span class="st">"isoyearweek == ri_isoyearweek_first_dx"</span>,</span>
+<span>  <span class="st">"rd_education"</span>, <span class="st">"ri_education_at_first_dx"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">visits</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/make_rowind_first_occurrence.html">make_rowind_first_occurrence</a></span><span class="op">(</span></span>
+<span>  <span class="va">visits</span>, <span class="st">"f64_diag == TRUE &amp; ri_is_amab == FALSE"</span>,</span>
+<span>  <span class="st">"rd_age_continuous"</span>, <span class="st">"ri_age_first_f64_afab"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">visits</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">isoyearweek</span>, <span class="va">rd_education</span>, <span class="va">ri_education_at_first_dx</span>,</span>
+<span>           <span class="va">ri_age_first_f64_afab</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    isoyearweek rd_education ri_education_at_first_dx ri_age_first_f64_afab</span></span>
+<span><span class="co">#&gt;         &lt;char&gt;       &lt;char&gt;                   &lt;char&gt;                 &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:     2020-01    secondary                secondary                 20.02</span></span>
+<span><span class="co">#&gt; 2:     2020-02    secondary                secondary                 20.02</span></span>
+<span><span class="co">#&gt; 3:     2020-03     tertiary                secondary                 20.02</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">visits</span><span class="op">$</span><span class="va">ri_education_at_first_dx</span> <span class="op">==</span> <span class="st">"secondary"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>The education value stays secondary. The age condition combines
+diagnosis with assignment as female at birth. Check the manual
+equivalent and remove temporary columns.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">visits</span><span class="op">[</span><span class="va">f64_diag</span> <span class="op">==</span> <span class="cn">TRUE</span> <span class="op">&amp;</span> <span class="va">ri_is_amab</span> <span class="op">==</span> <span class="cn">FALSE</span>, <span class="va">temp</span> <span class="op">:=</span> <span class="va">rd_age_continuous</span><span class="op">]</span></span>
+<span><span class="va">visits</span><span class="op">[</span>, <span class="va">manual</span> <span class="op">:=</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/first_non_na.html">first_non_na</a></span><span class="op">(</span><span class="va">temp</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">visits</span><span class="op">$</span><span class="va">manual</span> <span class="op">==</span> <span class="fl">20.02</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">visits</span><span class="op">$</span><span class="va">manual</span>, <span class="va">visits</span><span class="op">$</span><span class="va">ri_age_first_f64_afab</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">visits</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"temp"</span>, <span class="st">"manual"</span><span class="op">)</span> <span class="op">:=</span> <span class="cn">NULL</span><span class="op">]</span></span></code></pre></div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="analyse-the-skeleton">Analyse the skeleton<a class="anchor" aria-label="anchor" href="#analyse-the-skeleton"></a>
+</h2>
+<p>Apply the age and year filters and remove temporary columns. Use
+weekly rows for lags and event timing.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 429000</span></span>
+<span><span class="va">d</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">[</span><span class="va">age</span> <span class="op">&gt;=</span> <span class="fl">0</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&lt;=</span> <span class="fl">100</span> <span class="op">&amp;</span> <span class="va">isoyear</span> <span class="op">&gt;=</span> <span class="fl">2015</span><span class="op">]</span></span>
+<span><span class="va">d</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fodelseman"</span>, <span class="st">"birth_year"</span><span class="op">)</span> <span class="op">:=</span> <span class="cn">NULL</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 314000     39</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">d</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  [1] "id"                                         </span></span>
+<span><span class="co">#&gt;  [2] "isoyear"                                    </span></span>
+<span><span class="co">#&gt;  [3] "isoyearweek"                                </span></span>
+<span><span class="co">#&gt;  [4] "is_isoyear"                                 </span></span>
+<span><span class="co">#&gt;  [5] "isoyearweeksun"                             </span></span>
+<span><span class="co">#&gt;  [6] "personyears"                                </span></span>
+<span><span class="co">#&gt;  [7] "doddatum"                                   </span></span>
+<span><span class="co">#&gt;  [8] "famtyp"                                     </span></span>
+<span><span class="co">#&gt;  [9] "depression"                                 </span></span>
+<span><span class="co">#&gt; [10] "anxiety"                                    </span></span>
+<span><span class="co">#&gt; [11] "gender_dysphoria"                           </span></span>
+<span><span class="co">#&gt; [12] "diabetes"                                   </span></span>
+<span><span class="co">#&gt; [13] "cardiovascular"                             </span></span>
+<span><span class="co">#&gt; [14] "antidepressants"                            </span></span>
+<span><span class="co">#&gt; [15] "lipid_lowering"                             </span></span>
+<span><span class="co">#&gt; [16] "hormones"                                   </span></span>
+<span><span class="co">#&gt; [17] "cardiovascular_drugs"                       </span></span>
+<span><span class="co">#&gt; [18] "op_afab_mastectomy"                         </span></span>
+<span><span class="co">#&gt; [19] "op_afab_breast_reconst_and_other_breast_ops"</span></span>
+<span><span class="co">#&gt; [20] "op_afab_penis_test_prosth"                  </span></span>
+<span><span class="co">#&gt; [21] "op_afab_internal_genital"                   </span></span>
+<span><span class="co">#&gt; [22] "op_afab_colpectomy"                         </span></span>
+<span><span class="co">#&gt; [23] "op_amab_breast_reconst_and_other_breast_ops"</span></span>
+<span><span class="co">#&gt; [24] "op_amab_reconst_vag"                        </span></span>
+<span><span class="co">#&gt; [25] "op_amab_penis_amp"                          </span></span>
+<span><span class="co">#&gt; [26] "op_amab_larynx"                             </span></span>
+<span><span class="co">#&gt; [27] "cardiovascular_death"                       </span></span>
+<span><span class="co">#&gt; [28] "external_causes"                            </span></span>
+<span><span class="co">#&gt; [29] "age"                                        </span></span>
+<span><span class="co">#&gt; [30] "any_mental_health"                          </span></span>
+<span><span class="co">#&gt; [31] "cardiometabolic"                            </span></span>
+<span><span class="co">#&gt; [32] "depression_treated"                         </span></span>
+<span><span class="co">#&gt; [33] "cardiovascular_treated"                     </span></span>
+<span><span class="co">#&gt; [34] "selected_death"                             </span></span>
+<span><span class="co">#&gt; [35] "life_stage"                                 </span></span>
+<span><span class="co">#&gt; [36] "ri_isoyear_first_depression"                </span></span>
+<span><span class="co">#&gt; [37] "ri_age_first_depression"                    </span></span>
+<span><span class="co">#&gt; [38] "ri_isoyear_first_f64"                       </span></span>
+<span><span class="co">#&gt; [39] "ri_isoyearweek_first_f64"</span></span>
+<span><span class="va">d</span><span class="op">[</span><span class="va">is_isoyear</span> <span class="op">==</span> <span class="cn">FALSE</span>, <span class="fu">.</span><span class="op">(</span>weeks <span class="op">=</span> <span class="va">.N</span>, treated <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">antidepressants</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;     weeks treated</span></span>
+<span><span class="co">#&gt;     &lt;int&gt;   &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1: 314000    3774</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="person-years">Person-years<a class="anchor" aria-label="anchor" href="#person-years"></a>
+</h3>
+<p>No annual rows remain because the weekly grid begins in 2015. To
+estimate annual prevalence, collapse weekly indicators by person and ISO
+year. <code><a href="../reference/max_with_infinite_as_na.html">max_with_infinite_as_na()</a></code> gives 1 for any TRUE, 0 for
+all FALSE and NA for all missing. A year with depression and medication
+in different weeks need not contain concurrent treatment. Aggregate the
+weekly conjunction for that question.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">indicators</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">conditions</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">treatments</span><span class="op">)</span>, <span class="st">"any_mental_health"</span>,</span>
+<span>                <span class="st">"depression_treated"</span>, <span class="st">"selected_death"</span><span class="op">)</span></span>
+<span><span class="va">years</span> <span class="op">&lt;-</span> <span class="va">d</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>age <span class="op">=</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/first_non_na.html">first_non_na</a></span><span class="op">(</span><span class="va">age</span><span class="op">)</span>, life_stage <span class="op">=</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/first_non_na.html">first_non_na</a></span><span class="op">(</span><span class="va">life_stage</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">.SD</span>, <span class="fu">swereg</span><span class="fu">::</span><span class="va"><a href="../reference/max_with_infinite_as_na.html">max_with_infinite_as_na</a></span><span class="op">)</span></span>
+<span><span class="op">)</span>, by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, <span class="va">isoyear</span><span class="op">)</span>, .SDcols <span class="op">=</span> <span class="va">indicators</span><span class="op">]</span></span>
+<span><span class="va">years</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, <span class="va">isoyear</span>, <span class="va">age</span>, <span class="va">depression</span>, <span class="va">antidepressants</span>, <span class="va">depression_treated</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;       id isoyear   age depression antidepressants depression_treated</span></span>
+<span><span class="co">#&gt;    &lt;int&gt;   &lt;int&gt; &lt;num&gt;      &lt;int&gt;           &lt;int&gt;              &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:     1    2015    59          0               0                  0</span></span>
+<span><span class="co">#&gt; 2:     1    2016    60          0               0                  0</span></span>
+<span><span class="co">#&gt; 3:     1    2017    61          0               0                  0</span></span>
+<span><span class="co">#&gt; 4:     1    2018    62          0               0                  0</span></span>
+<span><span class="co">#&gt; 5:     1    2019    63          0               0                  0</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">years</span><span class="op">)</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/duplicated.html" class="external-link">uniqueN</a></span><span class="op">(</span><span class="va">d</span>, by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"isoyear"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>Compare annual diagnosis and treatment prevalence by year and life
+stage. For medication use among people with mental health diagnoses,
+select affected person-years first.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">years</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>  n <span class="op">=</span> <span class="va">.N</span>,</span>
+<span>  depression_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">depression</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  anxiety_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">anxiety</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  treated <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">depression</span> <span class="op">==</span> <span class="fl">1</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">depression_treated</span><span class="op">[</span><span class="va">depression</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>  <span class="op">}</span> <span class="kw">else</span> <span class="cn">NA_real_</span></span>
+<span><span class="op">)</span>, by <span class="op">=</span> <span class="va">isoyear</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">isoyear</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    isoyear     n depression_prev anxiety_prev treated</span></span>
+<span><span class="co">#&gt;      &lt;int&gt; &lt;int&gt;           &lt;num&gt;        &lt;num&gt;   &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:    2015  1000           0.010        0.009       0</span></span>
+<span><span class="co">#&gt; 2:    2016  1000           0.010        0.007       0</span></span>
+<span><span class="co">#&gt; 3:    2017  1000           0.004        0.009       0</span></span>
+<span><span class="co">#&gt; 4:    2018  1000           0.010        0.003       0</span></span>
+<span><span class="co">#&gt; 5:    2019  1000           0.008        0.007       0</span></span>
+<span><span class="co">#&gt; 6:    2020  1000           0.004        0.007       0</span></span>
+<span><span class="va">years</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>  n <span class="op">=</span> <span class="va">.N</span>,</span>
+<span>  depression_prev <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">depression</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  antidepressant_use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">antidepressants</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  treated <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">depression</span> <span class="op">==</span> <span class="fl">1</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">depression_treated</span><span class="op">[</span><span class="va">depression</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>  <span class="op">}</span> <span class="kw">else</span> <span class="cn">NA_real_</span>,</span>
+<span>  mean_age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">age</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="op">)</span>, by <span class="op">=</span> <span class="va">life_stage</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    life_stage     n depression_prev antidepressant_use treated mean_age</span></span>
+<span><span class="co">#&gt;        &lt;char&gt; &lt;int&gt;           &lt;num&gt;              &lt;num&gt;   &lt;num&gt;    &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:      adult  5062     0.008297116         0.07506914       0 40.70802</span></span>
+<span><span class="co">#&gt; 2:    elderly   422     0.000000000         0.06161137      NA 66.76303</span></span>
+<span><span class="co">#&gt; 3:      child   516     0.007751938         0.09108527       0 14.70155</span></span>
+<span><span class="va">years</span><span class="op">[</span><span class="va">any_mental_health</span> <span class="op">==</span> <span class="fl">1</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>  antidepressant_use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">antidepressants</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  lipid_lowering_use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">lipid_lowering</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  hormone_use <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">hormones</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  mean_age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">age</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  n <span class="op">=</span> <span class="va">.N</span></span>
+<span><span class="op">)</span>, by <span class="op">=</span> <span class="va">isoyear</span><span class="op">]</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">isoyear</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    isoyear antidepressant_use lipid_lowering_use hormone_use mean_age     n</span></span>
+<span><span class="co">#&gt;      &lt;int&gt;              &lt;num&gt;              &lt;num&gt;       &lt;num&gt;    &lt;num&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:    2015         0.16666667          0.0000000   0.2222222 38.88889    18</span></span>
+<span><span class="co">#&gt; 2:    2016         0.00000000          0.0625000   0.1250000 34.68750    16</span></span>
+<span><span class="co">#&gt; 3:    2017         0.07692308          0.0000000   0.2307692 36.92308    13</span></span>
+<span><span class="co">#&gt; 4:    2018         0.23076923          0.0000000   0.1538462 40.76923    13</span></span>
+<span><span class="co">#&gt; 5:    2019         0.00000000          0.0000000   0.3571429 43.92857    14</span></span>
+<span><span class="co">#&gt; 6:    2020         0.09090909          0.2727273   0.2727273 38.45455    11</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="one-row-per-person">One row per person<a class="anchor" aria-label="anchor" href="#one-row-per-person"></a>
+</h3>
+<p>For logistic regression or a baseline table, collapse last. Keep
+baseline values separate from later outcomes. These ever indicators use
+the whole observation period.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">people</span> <span class="op">&lt;-</span> <span class="va">years</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span></span>
+<span>  first_year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">isoyear</span><span class="op">)</span>, last_year <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">isoyear</span><span class="op">)</span>, follow_up_years <span class="op">=</span> <span class="va">.N</span>,</span>
+<span>  ever_depression <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">depression</span> <span class="op">==</span> <span class="fl">1</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  ever_anxiety <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">anxiety</span> <span class="op">==</span> <span class="fl">1</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  ever_gd <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">gender_dysphoria</span> <span class="op">==</span> <span class="fl">1</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>  died_selected <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">selected_death</span> <span class="op">==</span> <span class="fl">1</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">people</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span></span>
+<span><span class="co">#&gt;       id first_year last_year follow_up_years ever_depression ever_anxiety</span></span>
+<span><span class="co">#&gt;    &lt;int&gt;      &lt;int&gt;     &lt;int&gt;           &lt;int&gt;          &lt;lgcl&gt;       &lt;lgcl&gt;</span></span>
+<span><span class="co">#&gt; 1:     1       2015      2020               6           FALSE        FALSE</span></span>
+<span><span class="co">#&gt; 2:     2       2015      2020               6           FALSE        FALSE</span></span>
+<span><span class="co">#&gt; 3:     3       2015      2020               6           FALSE        FALSE</span></span>
+<span><span class="co">#&gt; 4:     4       2015      2020               6           FALSE        FALSE</span></span>
+<span><span class="co">#&gt; 5:     5       2015      2020               6           FALSE        FALSE</span></span>
+<span><span class="co">#&gt;    ever_gd died_selected</span></span>
+<span><span class="co">#&gt;     &lt;lgcl&gt;        &lt;lgcl&gt;</span></span>
+<span><span class="co">#&gt; 1:   FALSE         FALSE</span></span>
+<span><span class="co">#&gt; 2:   FALSE         FALSE</span></span>
+<span><span class="co">#&gt; 3:    TRUE         FALSE</span></span>
+<span><span class="co">#&gt; 4:   FALSE         FALSE</span></span>
+<span><span class="co">#&gt; 5:   FALSE         FALSE</span></span></code></pre></div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="survival-analysis-with-changing-income">Survival analysis with changing income<a class="anchor" aria-label="anchor" href="#survival-analysis-with-changing-income"></a>
+</h2>
+<p>Estimate the association of annual income with first heart attack
+during 1995 to 2005. Baseline income alone can misclassify later
+exposure and lose power by ignoring within-person variation. Assigning
+later exposure retrospectively can introduce immortal time bias.</p>
+<p>Use the first 500 synthetic ids and the cleaned inputs from <a href="#add-registry-data">Add registry data</a>. Simulate annual income
+in Swedish kronor (SEK) using the same family file each year. The model
+assumes income for the year is available at its start. In a study use
+the tax file for each year.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/therneau/survival" class="external-link">survival</a></span><span class="op">)</span></span>
+<span><span class="va">ids</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="va"><a href="../reference/fake_data.html">fake_person_ids</a></span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">500</span><span class="op">]</span></span>
+<span><span class="va">sk</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/create_skeleton.html">create_skeleton</a></span><span class="op">(</span><span class="va">ids</span>, <span class="fl">1995</span>, <span class="st">"2005-52"</span><span class="op">)</span></span>
+<span><span class="va">sk</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/add_onetime.html">add_onetime</a></span><span class="op">(</span><span class="va">sk</span>, <span class="va">demo</span>, <span class="st">"lopnr"</span><span class="op">)</span></span>
+<span><span class="va">sk</span><span class="op">[</span>, <span class="va">age</span> <span class="op">:=</span> <span class="fu">lubridate</span><span class="fu">::</span><span class="fu"><a href="https://lubridate.tidyverse.org/reference/year.html" class="external-link">year</a></span><span class="op">(</span><span class="va">isoyearweeksun</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr</a></span><span class="op">(</span><span class="va">fodelseman</span>, <span class="fl">1</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">yr</span> <span class="kw">in</span> <span class="fl">1995</span><span class="op">:</span><span class="fl">2005</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">annual</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">family</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/assign.html" class="external-link">set</a></span><span class="op">(</span><span class="va">annual</span>, j <span class="op">=</span> <span class="st">"income"</span>, value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">annual</span><span class="op">)</span>, <span class="fl">150000</span>, <span class="fl">600000</span><span class="op">)</span> <span class="op">*</span> <span class="op">(</span><span class="va">yr</span> <span class="op">-</span> <span class="fl">1994</span><span class="op">)</span> <span class="op">/</span> <span class="fl">11</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">sk</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/add_annual.html">add_annual</a></span><span class="op">(</span><span class="va">sk</span>, <span class="va">annual</span>, <span class="st">"lopnr"</span>, isoyear <span class="op">=</span> <span class="va">yr</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">sk</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/add_diagnoses.html">add_diagnoses</a></span><span class="op">(</span></span>
+<span>  <span class="va">sk</span>, <span class="va">diagnoses</span>, <span class="st">"lopnr"</span>, diag_type <span class="op">=</span> <span class="st">"both"</span>,</span>
+<span>  codes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>heart_attack <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"I21"</span>, <span class="st">"I22"</span><span class="op">)</span>, stroke <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"I63"</span>, <span class="st">"I64"</span><span class="op">)</span>,</span>
+<span>               diabetes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"E10"</span>, <span class="st">"E11"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">sk</span><span class="op">[</span><span class="va">is_isoyear</span> <span class="op">==</span> <span class="cn">FALSE</span>, <span class="fu">.</span><span class="op">(</span>weeks <span class="op">=</span> <span class="va">.N</span>, positive <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">heart_attack</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;     weeks positive</span></span>
+<span><span class="co">#&gt;     &lt;int&gt;    &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1: 287000       20</span></span></code></pre></div>
+<p>Assume no prevalent cases. For an incident cohort check pre-1995
+history and exclude previous heart attacks. Use left truncation when
+entry into observation occurs after the risk period begins.</p>
+<p>Assess ages 18 through 90 over weekly records only. Annual history
+would wrongly disqualify participants. Keep people within bounds
+throughout, then remove weeks with missing income.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">income_data</span> <span class="op">&lt;-</span> <span class="va">sk</span><span class="op">[</span><span class="va">is_isoyear</span> <span class="op">==</span> <span class="cn">FALSE</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, <span class="va">isoyear</span>, <span class="va">isoyearweek</span>, <span class="va">income</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">weekly</span> <span class="op">&lt;-</span> <span class="va">sk</span><span class="op">[</span><span class="va">is_isoyear</span> <span class="op">==</span> <span class="cn">FALSE</span><span class="op">]</span></span>
+<span><span class="va">eligible</span> <span class="op">&lt;-</span> <span class="va">weekly</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>keep <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">age</span> <span class="op">&gt;=</span> <span class="fl">18</span> <span class="op">&amp;</span> <span class="va">age</span> <span class="op">&lt;=</span> <span class="fl">90</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">cohort</span> <span class="op">&lt;-</span> <span class="va">weekly</span><span class="op">[</span><span class="va">id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">eligible</span><span class="op">[</span><span class="va">keep</span> <span class="op">==</span> <span class="cn">TRUE</span>, <span class="va">id</span><span class="op">]</span> <span class="op">&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">income</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">cohort</span><span class="op">[</span>, <span class="va">group</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fcase.html" class="external-link">fcase</a></span><span class="op">(</span></span>
+<span>  <span class="va">income</span> <span class="op">&lt;</span> <span class="fl">300000</span>, <span class="st">"Low"</span>, <span class="va">income</span> <span class="op">&lt;</span> <span class="fl">500000</span>, <span class="st">"Medium"</span>,</span>
+<span>  <span class="va">income</span> <span class="op">&gt;=</span> <span class="fl">500000</span>, <span class="st">"High"</span>, default <span class="op">=</span> <span class="st">"Unknown"</span></span>
+<span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">cohort</span>, <span class="va">id</span>, <span class="va">isoyearweeksun</span><span class="op">)</span></span>
+<span><span class="va">baseline</span> <span class="op">&lt;-</span> <span class="va">cohort</span><span class="op">[</span>, <span class="va">.SD</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">baseline</span><span class="op">)</span> <span class="op">==</span> <span class="fl">242L</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">baseline</span><span class="op">$</span><span class="va">group</span> <span class="op">==</span> <span class="st">"Low"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">baseline</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>n <span class="op">=</span> <span class="va">.N</span>, age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">age</span><span class="op">)</span>, income <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">income</span><span class="op">)</span>,</span>
+<span>             diabetes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">diabetes</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">group</span><span class="op">]</span></span>
+<span><span class="co">#&gt;     group     n      age   income diabetes</span></span>
+<span><span class="co">#&gt;    &lt;char&gt; &lt;int&gt;    &lt;num&gt;    &lt;num&gt;    &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:    Low   242 31.65289 34956.78        0</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="first-event-and-person-time">First event and person-time<a class="anchor" aria-label="anchor" href="#first-event-and-person-time"></a>
+</h3>
+<p>Use Sunday dates through 31 December 2005. Stop at the first heart
+attack or competing stroke. Count heart attack first in a tied week. The
+cause-specific model censors stroke.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">first_date</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">date</span>, <span class="va">flag</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">flag</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">date</span><span class="op">[</span><span class="va">flag</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="cn">TRUE</span><span class="op">]</span><span class="op">)</span> <span class="kw">else</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="cn">NA</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="va">cohort</span><span class="op">[</span>, <span class="va">attack</span> <span class="op">:=</span> <span class="fu">first_date</span><span class="op">(</span><span class="va">isoyearweeksun</span>, <span class="va">heart_attack</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">cohort</span><span class="op">[</span>, <span class="va">competing</span> <span class="op">:=</span> <span class="fu">first_date</span><span class="op">(</span><span class="va">isoyearweeksun</span>, <span class="va">stroke</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="va">cohort</span><span class="op">[</span><span class="va">isoyearweeksun</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">attack</span>, <span class="va">competing</span>, <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2005-12-31"</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="va">event</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fcase.html" class="external-link">fcase</a></span><span class="op">(</span><span class="va">isoyearweeksun</span> <span class="op">==</span> <span class="va">attack</span>, <span class="fl">1L</span>,</span>
+<span>                       <span class="va">isoyearweeksun</span> <span class="op">==</span> <span class="va">competing</span>, <span class="fl">2L</span>, default <span class="op">=</span> <span class="fl">0L</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="va">end</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">isoyearweeksun</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"1995-01-01"</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="fl">365.25</span><span class="op">]</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="va">start</span> <span class="op">:=</span> <span class="va">end</span> <span class="op">-</span> <span class="fl">7</span> <span class="op">/</span> <span class="fl">365.25</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">panel</span><span class="op">$</span><span class="va">event</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="op">==</span> <span class="fl">12L</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">panel</span><span class="op">$</span><span class="va">event</span> <span class="op">==</span> <span class="fl">2</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0L</span><span class="op">)</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>weeks <span class="op">=</span> <span class="va">.N</span>, attacks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">event</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span>, strokes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">event</span> <span class="op">==</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;     weeks attacks strokes</span></span>
+<span><span class="co">#&gt;     &lt;int&gt;   &lt;int&gt;   &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1: 135698      12       0</span></span>
+<span><span class="va">panel</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>person_years <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">personyears</span><span class="op">)</span>, attacks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">event</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>          per_1000 <span class="op">=</span> <span class="fl">1000</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">event</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">personyears</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">group</span><span class="op">]</span></span>
+<span><span class="co">#&gt;     group person_years attacks per_1000</span></span>
+<span><span class="co">#&gt;    &lt;char&gt;        &lt;num&gt;   &lt;int&gt;    &lt;num&gt;</span></span>
+<span><span class="co">#&gt; 1:    Low   1944.91866      10 5.141603</span></span>
+<span><span class="co">#&gt; 2: Medium    588.89952       2 3.396165</span></span>
+<span><span class="co">#&gt; 3:   High     63.27273       0 0.000000</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="cox-model">Cox model<a class="anchor" aria-label="anchor" href="#cox-model"></a>
+</h3>
+<p>Use complete weeks, update log income, age and diabetes, and cluster
+by person. With insufficient events, check completeness, sample size and
+follow-up. The sample cannot estimate the diabetes coefficient. Read the
+missing coefficient as a limitation of this illustration.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">analysis</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">panel</span>, cols <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"id"</span>, <span class="st">"start"</span>, <span class="st">"end"</span>, <span class="st">"event"</span>, <span class="st">"income"</span>, <span class="st">"age"</span>, <span class="st">"diabetes"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">analysis</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>weeks <span class="op">=</span> <span class="va">.N</span>, attacks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">event</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span>, people <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/duplicated.html" class="external-link">uniqueN</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;     weeks attacks people</span></span>
+<span><span class="co">#&gt;     &lt;int&gt;   &lt;int&gt;  &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1: 135698      12    242</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survival/man/coxph.html" class="external-link">coxph</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">start</span>, <span class="va">end</span>, <span class="va">event</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">income</span><span class="op">)</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">diabetes</span>,</span>
+<span>             cluster <span class="op">=</span> <span class="va">id</span>, data <span class="op">=</span> <span class="va">analysis</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Call:</span></span>
+<span><span class="co">#&gt; coxph(formula = Surv(start, end, event == 1) ~ log(income) + </span></span>
+<span><span class="co">#&gt;     age + diabetes, data = analysis, cluster = id)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   n= 135698, number of events= 12 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;                  coef exp(coef) se(coef) robust se      z Pr(&gt;|z|)  </span></span>
+<span><span class="co">#&gt; log(income)  -0.01666   0.98348  0.75730   0.70896 -0.023   0.9813  </span></span>
+<span><span class="co">#&gt; age           0.07097   1.07355  0.03886   0.03996  1.776   0.0757 .</span></span>
+<span><span class="co">#&gt; diabetesTRUE       NA        NA  0.00000   0.00000     NA       NA  </span></span>
+<span><span class="co">#&gt; ---</span></span>
+<span><span class="co">#&gt; Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;              exp(coef) exp(-coef) lower .95 upper .95</span></span>
+<span><span class="co">#&gt; log(income)     0.9835     1.0168    0.2451     3.947</span></span>
+<span><span class="co">#&gt; age             1.0735     0.9315    0.9927     1.161</span></span>
+<span><span class="co">#&gt; diabetesTRUE        NA         NA        NA        NA</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Concordance= 0.657  (se = 0.08 )</span></span>
+<span><span class="co">#&gt; Likelihood ratio test= 3.67  on 2 df,   p=0.2</span></span>
+<span><span class="co">#&gt; Wald test            = 3.17  on 2 df,   p=0.2</span></span>
+<span><span class="co">#&gt; Score (logrank) test = 3.56  on 2 df,   p=0.2,   Robust = 3.01  p=0.2</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;   (Note: the likelihood ratio and score tests assume independence of</span></span>
+<span><span class="co">#&gt;      observations within a cluster, the Wald and robust score tests do not).</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                            2.5 %   97.5 %</span></span>
+<span><span class="co">#&gt; log(income)  0.9834806 0.2450742 3.946699</span></span>
+<span><span class="co">#&gt; age          1.0735454 0.9926735 1.161006</span></span>
+<span><span class="co">#&gt; diabetesTRUE        NA        NA       NA</span></span></code></pre></div>
+<p>The rates use the skeleton convention of 52.25 weeks per person-year.
+Cox model times use elapsed days divided by 365.25.</p>
+<p>A 10% income increase changes log income by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>log</mi><mo>⁡</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>1.1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\log(1.1)</annotation></semantics></math>.
+Scale the coefficient and both 95% confidence limits before
+exponentiation. Inspect the proportional hazards test for departures,
+including p-values below 0.05.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">limits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">limits</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">1.1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; log(income)       2.5 %      97.5 % </span></span>
+<span><span class="co">#&gt;   0.9984136   0.8745685   1.1397961</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/cox.zph.html" class="external-link">cox.zph</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt;             chisq df    p</span></span>
+<span><span class="co">#&gt; log(income) 1.846  1 0.17</span></span>
+<span><span class="co">#&gt; age         0.109  1 0.74</span></span>
+<span><span class="co">#&gt; GLOBAL      1.920  2 0.38</span></span></code></pre></div>
+<p>Baseline groups stay fixed for Kaplan-Meier curves. The simulation
+puts everyone in the low group at entry, so only one curve can appear.
+The dashed lines show its confidence interval.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">analysis</span><span class="op">[</span>, <span class="va">baseline_group</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/last.html" class="external-link">first</a></span><span class="op">(</span><span class="va">group</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">km</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/survival/man/survfit.html" class="external-link">survfit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/survival/man/Surv.html" class="external-link">Surv</a></span><span class="op">(</span><span class="va">start</span>, <span class="va">end</span>, <span class="va">event</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span> <span class="op">~</span> <span class="va">baseline_group</span>, data <span class="op">=</span> <span class="va">analysis</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">km</span>, conf.int <span class="op">=</span> <span class="cn">TRUE</span>, xlab <span class="op">=</span> <span class="st">"Years since 1 January 1995"</span>,</span>
+<span>     ylab <span class="op">=</span> <span class="st">"Heart attack-free survival"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure">
+<img src="skeleton-concept_files/figure-html/curve-1.png" class="r-plt" alt="One Kaplan-Meier curve with confidence limits for the low baseline income group. No participant enters with higher income." width="700"><p class="caption">
+Figure 1. Heart attack-free survival for baseline income below SEK
+300,000, with stroke censored.
+</p>
 </div>
 </div>
 <div class="section level3">
-<h3 id="methodological-advantages">Methodological advantages<a class="anchor" aria-label="anchor" href="#methodological-advantages"></a>
+<h3 id="missing-income-and-repeated-events">Missing income and repeated events<a class="anchor" aria-label="anchor" href="#missing-income-and-repeated-events"></a>
 </h3>
-<p>The skeleton gives these practical benefits:</p>
-<ul>
-<li>Data quality checks: missing rows show where follow-up stops.</li>
-<li>Changes to the analysis: to redefine an exposure or add a lag, you
-change only the step that makes that variable.</li>
-<li>Time-varying covariates: variables with different time resolutions
-(annual income, daily prescriptions) join on the matching time
-unit.</li>
-<li>Multiple outcomes: one skeleton supports the analysis of several
-endpoints at the same time.</li>
-</ul>
-<p>Example: a model of sickness absence after COVID-19 infection. The
-skeleton spans person-weeks from March 2020 to December 2022. You add
-these data in sequence:</p>
-<ul>
-<li>Positive COVID-19 test dates from laboratory databases</li>
-<li>Inpatient diagnoses from hospital registers</li>
-<li>Sickness absence benefits from social insurance records</li>
-<li>Income and education from administrative data</li>
-<li>Age, calculated for each follow-up date</li>
-<li>Outcome variable: weekly sickness absence status (binary)</li>
-</ul>
-<p>The result supports time-to-event models, generalized estimating
-equations, fixed-effects regressions, or conditional logistic
-regression. The choice depends on how you aggregate time and how you
-encode the variables.</p>
-</div>
-<div class="section level3">
-<h3 id="the-two-step-swereg-workflow">The two-step swereg workflow<a class="anchor" aria-label="anchor" href="#the-two-step-swereg-workflow"></a>
-</h3>
-<p>swereg implements this skeleton concept through two steps:</p>
-<div class="section level4">
-<h4 id="step-1-create-the-skeleton">Step 1: create the skeleton<a class="anchor" aria-label="anchor" href="#step-1-create-the-skeleton"></a>
-</h4>
-<ul>
-<li>Create the time-structured skeleton</li>
-<li>Add raw registry data in sequence (demographics, diagnoses,
-prescriptions, etc.)</li>
-<li>Derive analysis-ready variables (composites, first-occurrence
-markers, quality filters)</li>
-<li>Result: a complete skeleton with all data and derived variables</li>
-</ul>
-</div>
-<div class="section level4">
-<h4 id="step-2-analyse-the-skeleton">Step 2: analyse the skeleton<a class="anchor" aria-label="anchor" href="#step-2-analyse-the-skeleton"></a>
-</h4>
-<ul>
-<li>Collapse weekly data to yearly (or other time units) as needed</li>
-<li>Create analysis datasets for specific research questions</li>
-<li>Run descriptive statistics, regression models, or survival
-analyses</li>
-<li>Result: final analysis outputs</li>
-</ul>
-<p>You can debug, change, or rerun each step on its own.</p>
+<p>Before filtering, remove income from 10% of person-years. Compare
+missing person-weeks by year. Carry values forward within person, then
+backfill remaining gaps. Backfilling uses future information. This
+illustration does not enter the model.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">records</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">income_data</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, <span class="va">isoyear</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">missing</span> <span class="op">&lt;-</span> <span class="va">records</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="va">.N</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">0.1</span> <span class="op">*</span> <span class="va">.N</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">income_data</span><span class="op">[</span><span class="va">missing</span>, <span class="va">income</span> <span class="op">:=</span> <span class="cn">NA_real_</span>, on <span class="op">=</span> <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, <span class="va">isoyear</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">income_data</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>weeks <span class="op">=</span> <span class="va">.N</span>, missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">income</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                percent <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">income</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">isoyear</span><span class="op">]</span></span>
+<span><span class="co">#&gt;     isoyear weeks missing percent</span></span>
+<span><span class="co">#&gt;       &lt;int&gt; &lt;int&gt;   &lt;int&gt;   &lt;num&gt;</span></span>
+<span><span class="co">#&gt;  1:    1995 26000    2132     8.2</span></span>
+<span><span class="co">#&gt;  2:    1996 26000    2496     9.6</span></span>
+<span><span class="co">#&gt;  3:    1997 26000    2756    10.6</span></span>
+<span><span class="co">#&gt;  4:    1998 26500    2968    11.2</span></span>
+<span><span class="co">#&gt;  5:    1999 26000    2964    11.4</span></span>
+<span><span class="co">#&gt;  6:    2000 26000    2652    10.2</span></span>
+<span><span class="co">#&gt;  7:    2001 26000    2340     9.0</span></span>
+<span><span class="co">#&gt;  8:    2002 26000    2600    10.0</span></span>
+<span><span class="co">#&gt;  9:    2003 26000    1976     7.6</span></span>
+<span><span class="co">#&gt; 10:    2004 26500    3021    11.4</span></span>
+<span><span class="co">#&gt; 11:    2005 26000    2808    10.8</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setorder.html" class="external-link">setorder</a></span><span class="op">(</span><span class="va">income_data</span>, <span class="va">id</span>, <span class="va">isoyearweek</span><span class="op">)</span></span>
+<span><span class="va">income_data</span><span class="op">[</span>, <span class="va">filled</span> <span class="op">:=</span> <span class="fu">zoo</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/zoo/man/na.locf.html" class="external-link">na.locf</a></span><span class="op">(</span><span class="va">income</span>, na.rm <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">income_data</span><span class="op">[</span>, <span class="va">filled</span> <span class="op">:=</span> <span class="fu">zoo</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/zoo/man/na.locf.html" class="external-link">na.locf</a></span><span class="op">(</span><span class="va">filled</span>, fromLast <span class="op">=</span> <span class="cn">TRUE</span>, na.rm <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">income_data</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>before <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">income</span><span class="op">)</span><span class="op">)</span>, after <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">filled</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    before after</span></span>
+<span><span class="co">#&gt;     &lt;int&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:  28713     0</span></span></code></pre></div>
+<p>Count repeated positive weeks before the first-event restriction. For
+recurrent events, define distinct episodes and use a recurrent-event
+model.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">events</span> <span class="op">&lt;-</span> <span class="va">cohort</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>positive_weeks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">heart_attack</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>, by <span class="op">=</span> <span class="va">id</span><span class="op">]</span></span>
+<span><span class="va">events</span><span class="op">[</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="fu">.</span><span class="op">(</span>frequency <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fcase.html" class="external-link">fcase</a></span><span class="op">(</span></span>
+<span>  <span class="va">positive_weeks</span> <span class="op">==</span> <span class="fl">0</span>, <span class="st">"None"</span>, <span class="va">positive_weeks</span> <span class="op">==</span> <span class="fl">1</span>, <span class="st">"One"</span>, default <span class="op">=</span> <span class="st">"Multiple"</span></span>
+<span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    frequency     N</span></span>
+<span><span class="co">#&gt;       &lt;char&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:      None   230</span></span>
+<span><span class="co">#&gt; 2:       One    11</span></span>
+<span><span class="co">#&gt; 3:  Multiple     1</span></span></code></pre></div>
 </div>
 </div>
-<div class="section level3">
-<h3 id="software-implementation">Software implementation<a class="anchor" aria-label="anchor" href="#software-implementation"></a>
-</h3>
-<p>The <code>swereg</code> package has functions to:</p>
-<ul>
-<li>Define skeletons for populations with given follow-up periods</li>
-<li>Add and aggregate registry data in the skeleton</li>
-<li>Calculate exposures and outcomes from ICD, ATC, and other medical
-classification codes</li>
-<li>Align data in time (e.g., find the income or education closest to a
-diagnosis date)</li>
-<li>Handle time relationships and links to calendar years</li>
-</ul>
-<p>The package gives:</p>
-<ul>
-<li>Consistent time handling (ISO week standards, rules for partial
-overlap)</li>
-<li>Operational definitions that you can read in the code (e.g., the
-criteria for “hospital admission”)</li>
-<li>Reproducible methods across research projects and teams</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="getting-started">Getting started<a class="anchor" aria-label="anchor" href="#getting-started"></a>
-</h3>
-<p>To learn swereg, read the vignettes in this order:</p>
+<div class="section level2">
+<h2 id="production-studies">Production studies<a class="anchor" aria-label="anchor" href="#production-studies"></a>
+</h2>
+<p>For hundreds of thousands of people, use the <a href="skeleton-pipeline.html">skeleton pipeline</a> for batching and
+incremental rebuilds. <code>RegistryStudy$process_skeletons()</code>
+uses four phases.</p>
 <ol style="list-style-type: decimal">
-<li>
-<strong>“Creating the skeleton”</strong>: build the time grid, add
-registry data, and derive variables</li>
-<li>
-<strong>“Analysing the skeleton”</strong>: collapse to the right
-granularity and run analyses</li>
+<li>Framework builds the grid and can derive
+<code>rd_age_continuous</code> from <code>isoyearweeksun</code> and
+birth date.</li>
+<li>Only trim (1b) MAY delete rows.</li>
+<li>Codes adds indicators such as <code>os_e11</code>,
+<code>osd_i21_to_i24</code> and <code>rx_c10aa</code>.</li>
+<li>Randvars adds annual LISA variables and fixed first-occurrence
+values.</li>
 </ol>
-<p>For production-scale pipelines with incremental rebuilds, see
-<strong>“The skeleton pipeline”</strong>.</p>
-</div>
-<div class="section level3">
-<h3 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
-</h3>
-<p>Most registry-based variables come from deliberate transformations,
-not from direct extraction. The skeleton makes each transformation a
-separate step that you can maintain and debug. The <code>swereg</code>
-package has functions for the common steps.</p>
-</div>
+<p>The <a href="tte-workflow.html">TTE workflow</a> can use fixed
+characteristics available at baseline. It reads time-varying baseline
+confounders at recruitment for each trial. Do not use a later diagnosis
+as a baseline characteristic.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

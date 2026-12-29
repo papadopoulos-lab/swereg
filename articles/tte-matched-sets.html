@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Target trial emulation on a matched-set study • swereg</title>
+<title>Matched sets • swereg</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -17,7 +17,7 @@
 <link href="../deps/Newsreader-0.4.10/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Target trial emulation on a matched-set study">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Matched sets">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,38 +40,39 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Skeleton concept</a></li>
+<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Create and analyse a skeleton</a></li>
     <li><a class="dropdown-item" href="../articles/r6-class-overview.html">R6 class overview: who does what</a></li>
-    <li><a class="dropdown-item" href="../articles/rowdep-rowind-concept.html">Variable types: rd vs ri</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Pipeline</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow: from skeleton to results</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE design</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-eligibility.html">Eligibility and enrollment</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-follow-up.html">Follow-up</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Matched sets</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE methods</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-weights.html">Weights</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-risks.html">Risks, RD and RR</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-reporting.html">What is reported</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE terms</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-validation.html">Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-comparison.html">Comparison with papers and packages</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-analyze.html">Analysing the skeleton</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">SAP, OSF form and manuscript methods</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>add_*</h6></li>
     <li><a class="dropdown-item" href="../articles/builtin-add-functions.html">Built-in add_* functions</a></li>
     <li><a class="dropdown-item" href="../articles/custom-add-functions.html">Writing your own add_* function</a></li>
     <li><a class="dropdown-item" href="../articles/rxpre2dup.html">PRE2DUP drug use periods: add_rxpre2dup()</a></li>
     <li><a class="dropdown-item" href="../articles/charlson.html">Charlson comorbidity index: Swedish adaptation</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Cookbooks</h6></li>
-    <li><a class="dropdown-item" href="../articles/cookbook-survival-analysis.html">Survival analysis with time-varying covariates</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -93,7 +94,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Target trial emulation on a matched-set study</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>Matched sets</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/vignettes/tte-matched-sets.Rmd" class="external-link"><code>vignettes/tte-matched-sets.Rmd</code></a></small>
@@ -102,21 +103,13 @@
 
     
     
-<p>This vignette explains what a target trial emulation (TTE) does when
-one person has more than one copy in the skeleton files. That happens on
-a study built with <code>$set_matched_sets()</code>, and on a study
-built with <code>$set_batches()</code> that puts one ID in two
-batches.</p>
-<p>The short version:</p>
-<ul>
-<li>The TTE enrolls a person at most once per enrollment period. A
-person MAY be enrolled in many periods.</li>
-<li>All the enrollments of one person are clustered on that person.</li>
-<li>To get both, s1 reads one copy of each person and drops the other
-copies before it computes anything.</li>
-</ul>
-<p>Every number below comes from running swereg on a small study that
-this vignette builds.</p>
+<p>How does target trial emulation (TTE) count a person who appears in
+several matched sets? The enrollment stage (s1) keeps one copy before it
+checks eligibility. A person can enter once per enrollment period and
+can return in later periods. All their person-trials belong to one
+cluster.</p>
+<p>The same rule applies when <code>$set_batches()</code> puts one ID in
+two batches.</p>
 <div class="section level2">
 <h2 id="memberships-and-copies">Memberships and copies<a class="anchor" aria-label="anchor" href="#memberships-and-copies"></a>
 </h2>
@@ -125,13 +118,14 @@ to it. The <strong>roster</strong> is the table you give to
 <code>$set_matched_sets()</code>. It has one row per
 <strong>membership</strong>, which is one person in one matched set. A
 person who is a control in two sets has two memberships.</p>
-<p>Each membership has its own <strong>skeleton ID</strong>.
-<code>$save_rawbatch()</code> writes the person’s whole registry history
-once per skeleton ID, with the skeleton ID in the ID column. So a person
-with two memberships has two <strong>copies</strong> in the skeleton
-files. A copy is the rows of one membership: one (batch, skeleton
-ID).</p>
-<p>There are two ways to get a second copy:</p>
+<p>Within a batch, each membership has its own <strong>skeleton
+ID</strong>. <code>$save_rawbatch()</code> writes the person’s whole
+registry history once per skeleton ID, with the skeleton ID in the ID
+column. So a person with two memberships has two <strong>copies</strong>
+in the skeleton files. A copy consists of the rows with one (batch,
+skeleton ID) combination.</p>
+<p>The memberships can occur in the same batch or in different
+batches.</p>
 <ul>
 <li>Two memberships in one batch. The person has two skeleton IDs in one
 skeleton file.</li>
@@ -146,25 +140,15 @@ one is written from the same rawbatch rows.</p>
 <div class="section level2">
 <h2 id="how-the-tte-enrolls">How the TTE enrolls<a class="anchor" aria-label="anchor" href="#how-the-tte-enrolls"></a>
 </h2>
-<p>The TTE is a sequence of trials, one per enrollment period of
-<code>period_width</code> weeks. In each period:</p>
-<ol style="list-style-type: decimal">
-<li>Every eligible person who starts the intervention is enrolled.</li>
-<li>Comparators are sampled from the eligible comparators of that
-period, <code>comparator_to_intervention_ratio</code> times the number
-of interventions, with the spec’s <code>seed</code>.</li>
-</ol>
-<p>A comparator who stays eligible can be sampled again in a later
-period. So one person can be enrolled in several periods. Each
-enrollment is a <strong>person-trial</strong>, with its own time zero.
-The analysis clusters on the person:
-<code>survey::svydesign(ids = ~id)</code> puts all the person-trials of
-one ID in one cluster.</p>
-<p>Both rules need the ID to be the person. A second copy breaks
-them:</p>
+<p>The <a href="tte-eligibility.html#assignment-procedures">assignment
+rule</a> and <a href="tte-eligibility.html#comparator-draw">comparator
+draw</a> apply to people, independent of the original matched sets. The
+bootstrap resamples people and keeps all person-trials of one ID
+together.</p>
+<p>Keeping an extra copy would distort enrollment or clustering.</p>
 <ul>
-<li>Each copy is eligible on its own, so a person is enrolled twice in
-one period, or is in the comparator pool twice.</li>
+<li>An eligible person could enter a trial twice or appear twice in its
+comparator pool.</li>
 <li>Two skeleton IDs of one person are two clusters, so the analysis
 treats one person as two independent persons.</li>
 </ul>
@@ -173,12 +157,11 @@ treats one person as two independent persons.</li>
 <h2 id="one-copy-per-person">One copy per person<a class="anchor" aria-label="anchor" href="#one-copy-per-person"></a>
 </h2>
 <p>s1 keeps the first copy of each person by (batch, skeleton ID), among
-the skeleton files the run reads. s1a drops the rows of every other copy
-straight after it loads a skeleton, before the eligibility rules run.
-Then:</p>
+the skeleton files the run reads. After loading each skeleton, s1a drops
+all other copies before it applies the eligibility rules.</p>
 <ul>
-<li>The attrition counts, the tuples, the rare-condition counts, the
-comparator draw and the panels hold each person once.</li>
+<li>The attrition counts, tuples, rare-condition counts, comparator draw
+and panels use only the retained copy.</li>
 <li>Each person is left with one skeleton ID, the one of the kept copy.
 A skeleton ID belongs to one person, so the clustering on
 <code>id</code> is a clustering on the person. The kept ID need not
@@ -187,18 +170,17 @@ equal the person ID.</li>
 <p>A copy that is dropped is not an exclusion. The person is still
 there, as the kept copy. So no attrition or CONSORT step counts the
 dropped copies. The s1 log prints their number.</p>
-<p>On a study where no person has two copies, s1 drops nothing and runs
-as it did before.</p>
+<p>If each person has one copy, s1 drops none.</p>
 </div>
 <div class="section level2">
 <h2 id="a-worked-example">A worked example<a class="anchor" aria-label="anchor" href="#a-worked-example"></a>
 </h2>
 <p>The study below has 24 persons in two batches. Persons 1 to 4 start
-the intervention in different periods. Everyone else is a comparator in
-every week.</p>
+the intervention in different periods. Everyone else has the comparator
+value in every week.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/papadopoulos-lab/swereg" class="external-link">swereg</a></span><span class="op">)</span></span>
-<span><span class="co">#&gt; swereg 27.3.49</span></span>
+<span><span class="co">#&gt; swereg 27.3.50</span></span>
 <span><span class="co">#&gt; https://papadopoulos-lab.github.io/swereg/</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -212,17 +194,19 @@ every week.</p>
 <span><span class="va">sk</span> <span class="op">&lt;-</span> <span class="va">sk</span><span class="op">[</span><span class="va">is_isoyear</span> <span class="op">==</span> <span class="cn">FALSE</span><span class="op">]</span></span>
 <span><span class="va">weeks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">sk</span><span class="op">$</span><span class="va">isoyearweek</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">start</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5L</span>, <span class="fl">13L</span>, <span class="fl">21L</span>, <span class="fl">29L</span><span class="op">)</span></span>
-<span><span class="va">sk</span><span class="op">[</span>, <span class="va">week</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">isoyearweek</span>, <span class="va">weeks</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/assign.html" class="external-link">set</a></span><span class="op">(</span><span class="va">sk</span>, j <span class="op">=</span> <span class="st">"week"</span>, value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">sk</span><span class="op">$</span><span class="va">isoyearweek</span>, <span class="va">weeks</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sk</span><span class="op">[</span>, <span class="va">rd_tx</span> <span class="op">:=</span> <span class="st">"control"</span><span class="op">]</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">p</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">sk</span><span class="op">[</span><span class="va">id</span> <span class="op">==</span> <span class="va">p</span>, <span class="va">rd_tx</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fifelse.html" class="external-link">fifelse</a></span><span class="op">(</span><span class="va">week</span> <span class="op">&gt;=</span> <span class="va">start</span><span class="op">[</span><span class="va">p</span><span class="op">]</span>, <span class="st">"treated"</span>, <span class="st">"none"</span><span class="op">)</span><span class="op">]</span></span>
+<span>  <span class="va">.tte_rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">sk</span><span class="op">$</span><span class="va">id</span> <span class="op">==</span> <span class="va">p</span><span class="op">)</span></span>
+<span>  <span class="va">tx</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/fifelse.html" class="external-link">fifelse</a></span><span class="op">(</span><span class="va">sk</span><span class="op">$</span><span class="va">week</span><span class="op">[</span><span class="va">.tte_rows</span><span class="op">]</span> <span class="op">&gt;=</span> <span class="va">start</span><span class="op">[</span><span class="va">p</span><span class="op">]</span>, <span class="st">"treated"</span>, <span class="st">"none"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/assign.html" class="external-link">set</a></span><span class="op">(</span><span class="va">sk</span>, i <span class="op">=</span> <span class="va">.tte_rows</span>, j <span class="op">=</span> <span class="st">"rd_tx"</span>, value <span class="op">=</span> <span class="va">tx</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">sk</span><span class="op">[</span>, <span class="va">rd_age_continuous</span> <span class="op">:=</span> <span class="fl">50</span> <span class="op">+</span> <span class="va">id</span> <span class="op">/</span> <span class="fl">2</span><span class="op">]</span></span>
 <span><span class="va">sk</span><span class="op">[</span>, <span class="va">osd_a</span> <span class="op">:=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">.N</span>, <span class="fl">1L</span>, <span class="fl">0.005</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">sk</span><span class="op">[</span>, <span class="va">rd_death_any_cause</span> <span class="op">:=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
 <span><span class="va">sk</span><span class="op">[</span>, <span class="va">week</span> <span class="op">:=</span> <span class="cn">NULL</span><span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/setkey.html" class="external-link">setkey</a></span><span class="op">(</span><span class="va">sk</span>, <span class="va">id</span>, <span class="va">isoyearweek</span><span class="op">)</span></span></code></pre></div>
-<p>The roster gives three persons a second copy:</p>
+<p>Three people have a second copy.</p>
 <ul>
 <li>Person 1, who starts the intervention, has a second membership in
 batch 1, under skeleton ID 101.</li>
@@ -250,8 +234,9 @@ code below writes the same skeleton files by hand. The second study
 holds the same 24 persons once each.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">copy_of</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">p</span>, <span class="va">sid</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">sk</span><span class="op">[</span><span class="va">id</span> <span class="op">==</span> <span class="va">p</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="va">x</span><span class="op">[</span>, <span class="va">id</span> <span class="op">:=</span> <span class="va">sid</span><span class="op">]</span></span>
+<span>  <span class="va">.tte_rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/which.html" class="external-link">which</a></span><span class="op">(</span><span class="va">sk</span><span class="op">$</span><span class="va">id</span> <span class="op">==</span> <span class="va">p</span><span class="op">)</span></span>
+<span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/copy.html" class="external-link">copy</a></span><span class="op">(</span><span class="va">sk</span><span class="op">[</span><span class="va">.tte_rows</span><span class="op">]</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/assign.html" class="external-link">set</a></span><span class="op">(</span><span class="va">x</span>, j <span class="op">=</span> <span class="st">"id"</span>, value <span class="op">=</span> <span class="va">sid</span><span class="op">)</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">write_study</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">dir</span>, <span class="va">with_copies</span><span class="op">)</span> <span class="op">{</span></span>
@@ -282,9 +267,9 @@ holds the same 24 persons once each.</p>
 <span>  <span class="op">}</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">study</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>A real study is a <code>RegistryStudy</code>. The plan reads three of
-its fields: <code>skeleton_files</code>, <code>matched_set_roster</code>
-and <code>id_col</code>. This example passes them in a list.</p>
+<p>A real study is a <code>RegistryStudy</code>. The example uses a list
+with <code>skeleton_files</code>, <code>matched_set_roster</code> and
+<code>id_col</code> to represent the study with copies.</p>
 <p>The spec has one enrollment, treated against control, with a new-user
 rule and an age range.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -338,22 +323,24 @@ rule and an age range.</p>
 <div class="section level3">
 <h3 id="one-enrollment-per-person-per-period">One enrollment per person per period<a class="anchor" aria-label="anchor" href="#one-enrollment-per-person-per-period"></a>
 </h3>
-<p>The study with copies gives exactly the result of the study without
-them: the same attrition, the same comparator draw and the same
-panels.</p>
+<p>Compare attrition, the comparator draw and the panels. Each
+comparison returns <code>TRUE</code>.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">with_copies</span><span class="op">$</span><span class="va">plan</span><span class="op">$</span><span class="fu">get_attrition</span><span class="op">(</span><span class="op">)</span>, <span class="va">without</span><span class="op">$</span><span class="va">plan</span><span class="op">$</span><span class="fu">get_attrition</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">with_copies</span><span class="op">$</span><span class="va">plan</span><span class="op">$</span><span class="fu">get_matching</span><span class="op">(</span><span class="op">)</span>, <span class="va">without</span><span class="op">$</span><span class="va">plan</span><span class="op">$</span><span class="fu">get_matching</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">with_copies</span><span class="op">$</span><span class="va">panel</span>, <span class="va">without</span><span class="op">$</span><span class="va">panel</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>No skeleton ID of a dropped copy is in the panel:</p>
+<code class="sourceCode R"><span><span class="va">same</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  attrition <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">with_copies</span><span class="op">$</span><span class="va">plan</span><span class="op">$</span><span class="fu">get_attrition</span><span class="op">(</span><span class="op">)</span>, <span class="va">without</span><span class="op">$</span><span class="va">plan</span><span class="op">$</span><span class="fu">get_attrition</span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  draw <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">with_copies</span><span class="op">$</span><span class="va">plan</span><span class="op">$</span><span class="fu">get_matching</span><span class="op">(</span><span class="op">)</span>, <span class="va">without</span><span class="op">$</span><span class="va">plan</span><span class="op">$</span><span class="fu">get_matching</span><span class="op">(</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  panel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">with_copies</span><span class="op">$</span><span class="va">panel</span>, <span class="va">without</span><span class="op">$</span><span class="va">panel</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">same</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">same</span></span>
+<span><span class="co">#&gt; attrition      draw     panel </span></span>
+<span><span class="co">#&gt;      TRUE      TRUE      TRUE</span></span></code></pre></div>
+<p>IDs 101 and 105 belong only to dropped copies. ID 6 still identifies
+the retained copy in batch 1.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">101L</span>, <span class="fl">105L</span><span class="op">)</span>, <span class="va">with_copies</span><span class="op">$</span><span class="va">panel</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
 <span><span class="co">#&gt; integer(0)</span></span></code></pre></div>
-<p>The attrition counts each person once. The first step counts 24
-persons, not 27:</p>
+<p>The first attrition step counts 24 people across 27 memberships.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">att</span> <span class="op">&lt;-</span> <span class="va">with_copies</span><span class="op">$</span><span class="va">plan</span><span class="op">$</span><span class="fu">get_attrition</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">att</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">enrollment_period_id</span><span class="op">)</span>, <span class="fu">.</span><span class="op">(</span><span class="va">step_name</span>, <span class="va">n_persons</span>, <span class="va">n_person_trials</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span></span>
@@ -367,8 +354,8 @@ persons, not 27:</p>
 <h3 id="several-periods-one-cluster">Several periods, one cluster<a class="anchor" aria-label="anchor" href="#several-periods-one-cluster"></a>
 </h3>
 <p>Person 5 is a comparator in every week, so the draw can pick them in
-more than one period. Each enrollment is one person-trial, and every one
-carries the ID 5:</p>
+more than one period. Each person-trial for this person carries ID
+5.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">trials</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">with_copies</span><span class="op">$</span><span class="va">panel</span><span class="op">[</span>,</span>
 <span>  <span class="fu">.</span><span class="op">(</span><span class="va">id</span>, <span class="va">enrollment_period_id</span>, <span class="va">enrollment_person_trial_id</span>, <span class="va">baseline_intervention</span><span class="op">)</span></span>
@@ -377,15 +364,15 @@ carries the ID 5:</p>
 <span><span class="co">#&gt;       id enrollment_period_id enrollment_person_trial_id baseline_intervention</span></span>
 <span><span class="co">#&gt;    &lt;int&gt;                &lt;int&gt;                     &lt;char&gt;                &lt;lgcl&gt;</span></span>
 <span><span class="co">#&gt; 1:     5                 1555                  01.5.1555                 FALSE</span></span></code></pre></div>
-<p>Clustering on <code>id</code> gives one cluster per person, so the
-number of clusters is the number of enrolled persons:</p>
+<p>Count distinct IDs to get the number of clusters and enrolled
+persons.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">trials</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span>person_trials <span class="op">=</span> <span class="va">.N</span>, clusters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/duplicated.html" class="external-link">uniqueN</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;    person_trials clusters</span></span>
 <span><span class="co">#&gt;            &lt;int&gt;    &lt;int&gt;</span></span>
 <span><span class="co">#&gt; 1:            12       12</span></span></code></pre></div>
-<p>Person 1 starts the intervention once, and is enrolled once as an
-intervention:</p>
+<p>Person 1 starts the intervention once and enters the intervention arm
+once.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">trials</span><span class="op">[</span><span class="va">id</span> <span class="op">==</span> <span class="fl">1L</span><span class="op">]</span></span>
 <span><span class="co">#&gt;       id enrollment_period_id enrollment_person_trial_id baseline_intervention</span></span>
@@ -401,8 +388,8 @@ spec reads. They do when every column comes from the rawbatch rows. A
 phase function can break that, because it reads
 <code>batch_data[["roster"]]</code> and can give each membership its own
 values.</p>
-<p>So <code><a href="../reference/tteplan_from_spec_and_registrystudy.html">tteplan_from_spec_and_registrystudy()</a></code> checks the
-copies before s1:</p>
+<p><code><a href="../reference/tteplan_from_spec_and_registrystudy.html">tteplan_from_spec_and_registrystudy()</a></code> checks the copies
+before s1.</p>
 <ul>
 <li>It loads the skeleton files that hold the first person with more
 than one copy.</li>
@@ -411,8 +398,8 @@ MUST hold the same weeks.</li>
 <li>Every column the spec reads MUST hold the same value in every copy,
 week by week.</li>
 </ul>
-<p>Otherwise it stops and names the column. Here the second copy of
-person 5 gets another age, and the spec reads the age:</p>
+<p>If the values disagree, the check stops and names the column. Change
+the age of the second copy of person 5. The specification uses age.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dir</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="st">"ms_bad_"</span><span class="op">)</span></span>
 <span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu">write_study</span><span class="op">(</span><span class="va">dir</span>, <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -436,15 +423,15 @@ person 5 gets another age, and the spec reads the age:</p>
 <span><span class="co">#&gt; column 'rd_age_continuous', and the copies of person 5 hold</span></span>
 <span><span class="co">#&gt; different values in it. s1 reads one copy per person, so a</span></span>
 <span><span class="co">#&gt; column the spec reads MUST be the same in every copy.</span></span></code></pre></div>
-<p>What the check does not prove:</p>
+<p>The check has two limits.</p>
 <ul>
 <li>It reads only the files that hold the first person with two copies.
 Copies in other batches are not compared.</li>
 <li>A column the spec does not read MAY differ between copies. The TTE
 never sees it, because s1a keeps only the columns the spec reads.</li>
 </ul>
-<p>The check runs in s0 and takes seconds. It runs before s1 for that
-reason: s1 to s3 run for days, and they never stop on a copy.</p>
+<p>The check runs in s0 because it can finish in seconds. Stages s1 to
+s3 can take days and do not check for disagreements between copies.</p>
 </div>
 <div class="section level2">
 <h2 id="counts">Counts<a class="anchor" aria-label="anchor" href="#counts"></a>

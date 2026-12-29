@@ -1,65 +1,367 @@
-# TTE methods and SAP: manuscript methods and the statistical analysis plan
+# SAP, OSF form and manuscript methods
 
-This vignette gives two texts for a target trial emulation (TTE) study
-that uses swereg.
-[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
-specifies the estimators that both texts describe.
+Prepare a statistical analysis plan (SAP), an Open Science Framework
+(OSF) registration and a manuscript from the same [study
+specification](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.md).
 
-- **Manuscript methods**. Short past-tense text for the methods section
-  of a journal article, in the order of Section 1 of
-  [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md).
-- **Statistical analysis plan**. The values that each study states, and
-  the checklist of what each study statistical analysis plan (SAP)
-  states.
+## When to register
 
-swereg also writes both texts for a study, with the values of the plan
-filled in. See “The files that swereg writes”.
+Register on [OSF](https://osf.io/registries) once the YAML is final and
+shared skeletons exist. Choose the point in the
+[workflow](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md)
+that matches the intended foreknowledge.
+
+- **After s0, before s1.** There are no study counts. Use
+  `spec_vNNN.yaml`, `spec_vNNN.xlsx` and the OSF field texts. For sample
+  size, cite external information such as published incidence or a
+  documented earlier extraction. See [planning and
+  feasibility](https://papadopoulos-lab.github.io/swereg/articles/tte-reporting.html#planning-and-feasibility).
+- **After feasibility, before s3.** Run s1, s2 and feasibility. The
+  authors then know the eligibility counts and the decisions of the
+  minimum-events rule. The generated form gives eligibility counts and
+  lists estimates withheld by the minimum-events rule. Its foreknowledge
+  field states the date and decisions of the feasibility run.
+
+### Foreknowledge
+
+After s0 alone, report [what s0
+inspected](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.html#s0--build-the-plan)
+under “Explanation of foreknowledge”. The outcome check uses names
+alone. If an outcome column also serves a validation check that reads
+values, disclose that use.
+
+s1 reads outcomes. An outcome during enrollment prevents entry. Counts
+depend on outcomes from “Event in the enrollment period” onwards, or
+earlier if an eligibility criterion reads an outcome. Both `file_raw`
+and `file_imp` contain follow-up outcomes. Do not open them before
+analysis. Record any early access to outcome-dependent results in the
+deviations log. After feasibility, state what each author saw.
+
+## Produce the Excel specification
+
+Check the YAML with
+[`tteplan_check_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
+before
+[s0](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.html#s0--build-the-plan).
+The checker reads no data. Use this plan to create the workbook and
+inspect the TARGET checklist.
+
+``` r
+plan$excel_spec_summary()
+plan$print_target_checklist()
+```
+
+The workbook contains Study Specification and Target trial protocol. The
+latter documents the first reported ETT unless `protocol_ett_id` selects
+another. With a current s1 rare-condition decision, Rare conditions
+follows Study Specification.
+
+Before s0,
+[`tteplan_excel_spec_summary()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_excel_spec_summary.md)
+gives identical cells for the same YAML, code registry and protocol ETT.
+Pass the `RegistryStudy` or its `$summary_table()` for code annotations.
+Neither the workbook function nor
+[`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md)
+needs skeletons. They can use newly registered codes before a rebuild.
+
+Update the YAML and regenerate the workbook. Do not edit cells by hand.
+
+## Write the OSF text before s1
+
+For a study of women, use the singular and plural below. Substitute your
+specification and registry directories.
+
+``` r
+spec_path <- "/path/to/spec/spec_v001.yaml"
+study <- swereg::registrystudy_load("/path/to/meta")
+swereg::tteplan_excel_spec_summary(
+  spec_path, file.path(tempdir(), "spec_v001.xlsx"), code_registry = study
+)
+osf <- swereg::tteplan_osf_text(
+  spec_path, code_registry = study, people = c("woman", "women")
+)
+cat(osf[["Data inclusion and exclusion"]])
+```
+
+The named character vector contains Markdown by field. Call the function
+in a `.qmd` so changes reach the registration. Manual copies can become
+stale.
+
+Write criterion, confounder and outcome names, outcome and treatment
+descriptions and arm labels for public use. Omit variable names and
+internal version or approach numbers. Confounder categories appear only
+in the code list. Supply the title, research question, primary result,
+foreknowledge, data sources and ethics approval.
 
 ## The files that swereg writes
 
-swereg writes four Word files to `plan$dir_results`:
+The following documents go to `plan$dir_results`. Without pandoc on
+`PATH`, swereg warns and writes `.md` files instead.
 
-| File | Content | `tte_stage("feasibility")` | `$export_tables()` |
+| File | Content | `tte_stage("feasibility", dir_tteplan)` | `$export_tables()` |
 |----|----|----|----|
-| `osf_autogenerated.docx` | the OSF form, see [`vignette("tte-preregistration")`](https://papadopoulos-lab.github.io/swereg/articles/tte-preregistration.md) | replaces it | writes it only when there is none |
+| `osf_autogenerated.docx` | the OSF form | replaces it | writes it only when there is none |
 | `sap_autogenerated.docx` | the SAP | replaces it | writes it only when there is none |
 | `methods_autogenerated.docx` | the manuscript methods | replaces it | replaces it |
 | `results_autogenerated.docx` | the manuscript results | n/a | replaces it |
 
-**Do not edit a file whose name ends with `_autogenerated`.** The next
-run of the same specification version overwrites it. The principal
-investigator (PI) works in a copy without that suffix, for example
-`sap.docx`.
-
-The documents print the names, labels and codes of the specification.
-They print no `description`, because it can be an internal note.
-Comparisons with the same arm labels are named by the `name` of their
-enrollment.
-
-The PI writes the texts that the plan does not hold, such as the
-background and the registration number. Each place is marked in red, for
-example **\[PI: contributors and their roles\]**.
-
-Below the title of the OSF form and of the SAP, two red blanks give the
-two preregistration statements. The PI keeps the true one and deletes
-the other.
-
-`$write_documents()` writes the documents from a saved plan, and no
-stage runs again:
+A results export preserves an existing SAP and OSF form in either
+format, even if settings changed. To regenerate from a saved plan
+without rerunning stages, choose the call matching its stored results.
 
 ``` r
 plan <- swereg::tteplan_load("/path/to/plans/my_study/tteplan.qs2")
-plan$write_documents("feasibility")
-plan$write_documents("results")
+plan$write_documents("feasibility")  # requires stored feasibility
+plan$write_documents("results")      # requires stored s3 results
 ```
 
-The `pandoc` program makes the Word files. Without it on the `PATH`,
-swereg gives a warning and writes Markdown files that end with `.md`.
+The documents use specification names, labels and codes. The enrollment
+name distinguishes identical arm labels. Descriptions can contain
+internal notes, so generated documents omit them. The OSF form follows
+OSF section order. It includes outcome codes, eligible and enrolled
+person-trials by arm and space for the treatment definition.
+
+1.  Copy each file without `_autogenerated`, for example to `sap.docx`
+    or `osf.docx`. Reruns of the same version can overwrite originals.
+2.  As principal investigator (PI), complete the red fields, including
+    contributors, research question, background and registration number
+    where applicable.
+3.  Below the OSF and SAP titles, keep the true preregistration
+    statement and delete the other.
+4.  Submit the copy on OSF. swereg submits nothing.
+
+[`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md)
+describes default censoring settings. The workbook gives defaults before
+s2. It then uses the recorded s3 settings per ETT, or current s2
+settings for an ETT awaiting s3. Missing settings in an existing result
+stay unknown. An SAP requires feasibility or results.
+
+## The OSF sections, field by field
+
+See [YAML
+keys](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.html#every-declared-key-path).
+Excel entries refer to Study Specification unless stated otherwise. Use
+the same plan for TARGET items.
+
+| OSF section | YAML key | Excel specification |
+|:---|:---|:---|
+| Research questions or hypotheses | `study$description`, `outcomes[]`, `enrollments[]$treatment$arms` | Outcomes; Enrollments, rows “Treatment:” and “Comparator:” |
+| Foreknowledge of data or evidence | n/a | n/a. See “Foreknowledge”. |
+| Study type | Non-randomized study. Adjustment or control-based design: the treatment and censoring weights. | n/a |
+| Intention for causal interpretation | The estimands of TARGET item 6f | n/a |
+| Blinding of experimental treatments | No blinding is involved. | n/a |
+| Additional blinding during research or analysis | n/a | n/a. See “Foreknowledge”. |
+| Study design | `target_trial`, `enrollments[]`, `follow_up[]` | Study, row “Design:”; Follow-up; Enrollments; the Target trial protocol sheet. TARGET items 6a to 6h and 7. |
+| Randomization | Not applicable. The comparator draw is seeded sampling, with `enrollments[]$treatment$implementation$seed`. | n/a |
+| Data collection procedures | `inclusion_criteria`, `exclusion_criteria`, `enrollments[]$additional_inclusion`, `enrollments[]$additional_exclusion`, `enrollments[]$observed_var` | Inclusion criteria (global); Exclusion criteria (global); Enrollments, rows “Additional inclusion:” and “Additional exclusion:” |
+| Sample size | n/a | n/a. See [When to register](#when-to-register). |
+| Sample size rationale | `enrollments[]$treatment$implementation$comparator_to_intervention_ratio` | Enrollments, row “Comparator-to-intervention ratio:”. See [When to register](#when-to-register). |
+| Starting and stopping rules | `inclusion_criteria$isoyears`, `follow_up[]$weeks`, `admin_censoring_isoyearweek`, `death_var` | Inclusion criteria (global), row “Isoyears:”; Follow-up; Study, rows “Admin censoring:” and “Death column:” |
+| Manipulated variables | None | n/a |
+| Measured variables | `enrollments[]$treatment`, `outcomes[]`, `confounders[]`, the criteria, `subgroups[]` | Enrollments; Outcomes; Confounders; the criteria sections. The sheet does not list `subgroups[]`. |
+| Indices | `confounders[]` with `implementation$computed: true`, and their `source_variable` and `window` | Confounders, rows “Variable:” and “Window:” |
+| Statistical models | swereg models and recorded settings | [Weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.md) and [weighted risks](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#weighted-risks). TARGET item 6h. |
+| Transformations | n/a | See “Transformations”. |
+| Inference criteria | `study$implementation$conf_level`, default 0.95, and `min_expected_events_per_arm_per_year` | [Inference](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#inference) and [reporting](https://papadopoulos-lab.github.io/swereg/articles/tte-reporting.html#minimum-events-rule). [`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md) writes the minimum-events rule as the `Inference criteria` field. |
+| Data inclusion and exclusion | The criteria of “Data collection procedures”, and `rare_condition_rule` | Confounders, rows of “Rare-condition rule (rare_condition_rule)”. TARGET items 6a and 7. See “The rare-condition rule”. |
+| Missing data | Fixed rules, and the `impute_fn` argument of s1 | [Missing data](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#missing-data). TARGET item 11. |
+| Other planned analyses | `subgroups[]`, the untruncated weights of both estimands, and the intention-to-treat estimand beside the per-protocol one | [Subgroups](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#heterogeneity-and-subgroups) and [sensitivity analyses](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#sensitivity-analyses) |
+| Context and additional information | `study$implementation$version` | Study, row “Version:”. See “Deviations after registration”. |
+
+### Statistical models
+
+Copy the [weight
+models](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.md)
+and [risk
+estimators](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.md)
+unchanged to match the code. State the [protocol
+values](#values-your-protocol-must-state).
+
+### Transformations
+
+The treatment and censoring models use untransformed confounder main
+effects without interactions or splines. Numeric values enter linearly.
+Logical columns have a term for TRUE. For characters and unordered
+factors, default R treatment coding uses the first level as reference.
+Derive and register other coding in the skeleton. See [time
+terms](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#time-terms).
+
+### Inference criteria
+
+The intervals for the risk ratio and risk difference use
+`study$implementation$conf_level`. The
+[bootstrap](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#inference)
+resamples persons. No correction is made for multiple comparisons,
+outcomes or horizons. State your rule in the form.
+
+## The rare-condition rule
+
+Specify `rare_condition_rule` before s1. Each candidate confounder held
+by fewer than `min_n` persons in at least one arm of the driving
+comparisons becomes an exclusion criterion of every comparison. The
+other candidates stay confounders. Each candidate MUST name a computed
+confounder `rd_no_<source_variable>_<window>`.
+
+Use `everbefore` for `lifetime_before_baseline` and `<N>wk` for N weeks.
+A window of N years gives the weeks, so `2 years` gives `104wk`. Two or
+more source variables are joined with `__`.
+[`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
+stops on a candidate that is not the variable of a computed confounder.
+
+``` yaml
+confounders:
+  - name: "Prior ischaemic stroke"
+    implementation:
+      source_variable: osd_i63
+      window: lifetime_before_baseline
+      computed: true
+
+rare_condition_rule:
+  min_n: 100
+  decided_by: ["01"]
+  candidates: [rd_no_osd_i63_everbefore]
+```
+
+`decided_by` names the driving comparisons. The rule is decided from
+baseline counts in the eligible population, before the comparator draw
+and without follow-up outcomes. s1 makes that decision.
+
+Register the threshold, driving comparisons and candidates. Before s1
+the exclusions are unknown. Excel shows the rule with “Decision: not
+decided yet (s1 has not run)”. Paste TARGET item 6a into “Data inclusion
+and exclusion”.
+
+## Statistical analysis plan
+
+### Values your protocol must state
+
+- The specification MUST state the width of the enrollment period
+  (`period_width`). This width also sets the planned follow-up interval
+  ([follow-up
+  intervals](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html#follow-up-intervals)).
+- The new-user washout window. The default is no washout. swereg then
+  warns that no washout covers the intervention
+  ([washout](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#washout)).
+- The sampling ratio for comparators. The specification MUST give it,
+  for example 2:1, or swereg stops ([comparator
+  draw](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#comparator-draw)).
+- The specification MUST list the analysis horizons and state the
+  administrative end of study (`admin_censoring_isoyearweek`). Neither
+  has a default ([administrative
+  end](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html#administrative-end)).
+- The tolerance for each arm. Each arm defaults to zero weeks. The first
+  discordant week then marks deviation ([tolerance by
+  arm](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html#tolerance-by-arm)).
+- State one list of confounders for the
+  [treatment](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#treatment-weights)
+  and
+  [censoring](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#censoring-weights)
+  models. There is no default.
+- The pipeline fixes
+  [truncation](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#truncation)
+  at the default 1st and 99th percentiles.
+- The default is no subgroups. Within each level, the subgroup analyses
+  estimate the risk in each arm, the risk difference and the risk ratio
+  at each horizon. One joint Wald test assesses whether the risk
+  difference is the same in all levels of a subgroup, on the additive
+  scale. It tests the differences between the risk difference of each
+  level and that of the first level, with their covariance over the
+  bootstrap replicates. The ratio of the risk ratios of two levels is a
+  secondary measure, on the multiplicative scale. It is reported with a
+  confidence interval and without a test. See
+  [subgroups](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#heterogeneity-and-subgroups).
+- The default [missing data
+  rules](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#missing-data)
+  include a single hot-deck imputation of a missing confounder value at
+  entry.
+- State the [minimum expected
+  events](https://papadopoulos-lab.github.io/swereg/articles/tte-reporting.html#minimum-events-rule)
+  per arm in each follow-up year under the null, for example 5. There is
+  no default. Without the threshold swereg stops.
+
+### What each study SAP states
+
+The numbers refer to [Gamble et
+al. (2017)](https://doi.org/10.1001/jama.2017.18556) for clinical
+trials. [Hiemstra et
+al. (2019)](https://doi.org/10.1186/s12874-019-0879-5) recommend an SAP
+before analysis for observational studies too. Each item has a section
+with plan text or a PI field.
+
+- The title (1a).
+- The registration, or “The study was not preregistered.” (1b).
+- The version and the date of the SAP (2).
+- The protocol, which is the target trial table (3).
+- The contributors and their roles (5).
+- The background and the objectives (7, 8).
+- The design ([eligibility
+  criteria](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#eligibility-criteria)
+  and [treatment
+  strategies](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#treatment-strategies)).
+- The assignment ([arm
+  classification](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#assignment-procedures)
+  and [comparator
+  draw](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#comparator-draw)).
+- The follow-up
+  ([intervals](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html#follow-up-intervals)
+  and [stops and
+  ties](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html#stops-and-ties)).
+- The outcomes ([weekly
+  indicators](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html#outcomes)).
+- The weights
+  ([treatment](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#treatment-weights),
+  [censoring](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#censoring-weights)
+  and
+  [truncation](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#truncation)).
+- The models ([time
+  terms](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#time-terms)
+  and [risk
+  estimation](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#weighted-risks)).
+- The missing data
+  ([rules](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#missing-data)).
+- The sensitivity analyses ([untruncated
+  weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#sensitivity-analyses)).
+- The negative control exposures
+  ([analysis](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#negative-control-exposures)).
+- The software ([R
+  packages](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#software)).
+- The estimation framework, the confidence level, the significance
+  threshold and the multiplicity adjustment (12, 16 to 18). See
+  [Inference](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#inference).
+- The flow diagram (23).
+- The subgroups (27f).
+
+Seven items of the guideline need no entry of their own. Randomization
+(10) is the [assignment
+procedure](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#assignment-procedures).
+Adherence (19) defines the per-protocol estimand ([causal
+contrasts](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#causal-contrasts)).
+Interim analyses (13), screening (21), separate harms (30) and
+signatures (6) do not apply. A study with one SAP version has no
+revision history (4).
 
 ## Manuscript methods
 
-`methods_autogenerated.docx` holds the text below with the values of the
-study. To write the text by hand, replace each placeholder.
+`methods_autogenerated.docx` fills the [methods template and
+references](https://github.com/papadopoulos-lab/swereg/blob/main/inst/templates/methods.md)
+with the study values. It uses [shared
+paragraphs](https://github.com/papadopoulos-lab/swereg/blob/main/inst/templates/paragraphs.md)
+in the past tense, in target trial protocol order.
+
+To inspect the installed template without a plan, use this internal
+reader. Use `$write_documents()` for study analyses.
+
+``` r
+template <- swereg:::.doc_template("methods")
+methods <- gsub("(?s)<!--.*?-->", "", template$text, perl = TRUE)
+```
+
+Print the generic text and references in R. For manual use replace each
+placeholder.
+
+``` r
+cat(methods, template$references, sep = "\n")
+```
 
 | Placeholder | Value |
 |----|----|
@@ -67,6 +369,7 @@ study. To write the text by hand, replace each placeholder.
 | `[comparator]` | the comparator strategy |
 | `[outcome]` | the outcome |
 | `[confounders]` | the confounders |
+| `[censoring_settings]` | how the censoring models were fitted, separately or pooled, and whether the follow-up models were additive or linear |
 | `[width]` | the width of the enrollment period, in weeks |
 | `[data_start]` | the start of the data that record use of `[intervention]` |
 | `[washout]` | the new-user washout window |
@@ -76,393 +379,19 @@ study. To write the text by hand, replace each placeholder.
 | `[end]` | the administrative end of study |
 | `[tolerance]` | the tolerance of each arm, in weeks |
 | `[subgroups]` | the subgroups |
-| `[denominator]` | the denominator of the rates and the risk differences, for example 10,000. The text MUST use one denominator for both. Rescale the rate column of swereg to it |
+| `[denominator]` | Rates and risk differences MUST share one denominator, for example 10,000. You MUST [rescale the stored rates](https://papadopoulos-lab.github.io/swereg/articles/tte-reporting.html#counts-and-rates) to match. |
 | `[nce]` | the negative control exposure |
 
-We emulated a sequence of target trials of `[intervention]` versus
-`[comparator]` for `[outcome]` (Hernán et al. 2008; Hernán and Robins
-2016; Cashin et al. 2025). The data came from the Swedish national
-health registers.
+## Deviations after registration
 
-### Eligibility, treatment strategies and assignment
+Keep the registered version intact.
 
-Persons could become eligible at many calendar times, so we emulated a
-sequence of trials (Hernán et al. 2008; Danaei et al. 2013; Caniglia et
-al. 2023). Each trial had an enrollment period of `[width]` weeks, and a
-new enrollment period started every `[width]` weeks. We used enrollment
-periods of `[width]` weeks instead of 1 week to reduce the number of
-trials and the computation. The trials were numbered in calendar order,
-and this number is called the trial index. A person could enter several
-trials, and each entry was counted as a person-trial. The data were
-weekly, and all eligibility criteria were assessed in every week of the
-enrollment period. Look-back windows were counted in calendar weeks. A
-comparison could have additional eligibility criteria, including a range
-of calendar years for trial entry.
+1.  Copy `spec_vNNN.yaml` to the next version number.
+2.  Make the change and update `study$implementation$version` and
+    `date`.
+3.  Rebuild from s0 and regenerate the Excel specification.
+4.  Log the date, change and reason. Include the log with the paper.
 
-We applied a new-user criterion, under which a week was ineligible if
-the person had used `[intervention]` in the preceding `[washout]`. With
-a lifetime washout, a person could start treatment in at most one trial.
-Earlier use of `[intervention]` could be identified only from the start
-of the data (`[data_start]`), so the lifetime look-back was shortest in
-the first trial and became longer with calendar time. With a finite
-washout, a person could start treatment again in a later trial after
-`[washout]` without treatment.
-
-Persons were assigned to an arm based on the weeks of the enrollment
-period in which they were eligible and were on one of the two treatment
-strategies. They were assigned to the intervention arm if they were on
-`[intervention]` in at least one of these weeks, and to the comparator
-arm if they were on `[comparator]` in all of them. Persons without any
-such week were not eligible for that trial.
-
-All eligible intervention person-trials were enrolled. To limit the
-computation, we selected comparators by incidence density sampling
-within each trial, at a ratio of `[k]`:1 and with a fixed random seed.
-The number of comparator person-trials sampled was `[k]` times the
-number of intervention person-trials in that trial, or all eligible
-comparator person-trials if there were fewer. Sampling was stratified by
-enrollment period and by no other variable. No matched sets were formed,
-and none were used in the analysis.
-
-### Follow-up and outcomes
-
-Time zero was a landmark, defined as the first week after the end of the
-enrollment period. Persons entered the trial only if they were still
-under observation at time zero and had none of the study outcomes during
-the enrollment period. The enrollment period therefore contributed no
-follow-up and no immortal time (Hernán and Robins 2016; Caniglia et
-al. 2023). Persons with an outcome before the enrollment period were
-excluded only if this was an eligibility criterion.
-
-Follow-up ended at the earliest of `[outcome]`, death, loss of
-observation, the administrative end of study (`[end]`) and the horizon
-of `[horizon]`. Loss of observation was defined as the first week after
-time zero in which the person was not under observation, either because
-of a gap or because the record had ended. No tolerance was applied to
-gaps in observation, and outcomes in that week or later were not
-counted. The end of follow-up was determined to the week. Death without
-the outcome was a competing event, and loss of observation was treated
-as censoring. The risk of an outcome was its cumulative incidence, so a
-person who died without the outcome never had it.
-
-In the per-protocol analysis, follow-up also ended at deviation from the
-assigned treatment, defined as more than `[tolerance]` consecutive weeks
-off that treatment. Weeks with missing treatment status were counted as
-weeks off the assigned treatment. Follow-up ended at the start of the
-first week beyond the tolerance, and `[outcome]` events in that week or
-later were not counted (Danaei et al. 2013). In the intention-to-treat
-analysis, deviation did not end follow-up.
-
-### Causal contrasts and identifying assumptions
-
-We considered two estimands (Danaei et al. 2013). The observational
-analogue of the intention-to-treat effect compared the arms as assigned,
-regardless of later changes in treatment. The per-protocol effect
-compared sustained `[intervention]` with sustained `[comparator]`. Both
-effects were conditional on being under observation at time zero of each
-trial and on having no study outcome during the enrollment period.
-
-For both estimands, we reported marginal incidence rate ratios (IRRs),
-together with weighted event counts and rates per `[denominator]`
-person-years in each arm. We also reported the risk difference at the
-end of follow-up per `[denominator]` persons, and the corresponding
-number needed to treat for benefit (NNTB) or for harm (NNTH) (Altman
-1998). The risk difference was the total effect of the treatment on the
-outcome. The total effect includes an effect through death, because a
-treatment that changes mortality also changes how many persons can have
-the outcome.
-
-Identification relied on consistency, positivity and no unmeasured
-confounding of treatment assignment given `[confounders]`. For the
-per-protocol effect, it also relied on the inclusion of the common
-causes of deviation, loss of observation and the outcome in the models
-for the censoring weights.
-
-### Statistical analysis
-
-We adjusted for `[confounders]` using stabilised inverse probability of
-treatment weights (Hernán et al. 2008). The treatment weights were
-estimated with a logistic regression of the assigned arm on
-`[confounders]` and the trial index, fitted once to all trials pooled
-and separately for each comparison. The values of the confounders were
-those at the recruiting week, defined as the first week of the
-enrollment period in which the person was eligible and on one of the two
-treatment strategies. The weights standardised both arms to the
-distribution of the confounders and the trial index in the enrolled
-person-trials, which were all intervention person-trials and the sampled
-comparator person-trials of each trial. Both estimands are therefore
-marginal effects in that population, which differs from the population
-of all eligible persons and from the treated population.
-
-For the per-protocol effect, we also used stabilised inverse probability
-of censoring weights, estimated separately in each arm. The censoring
-weight was the product of three factors, one each for loss of
-observation, deviation during follow-up and deviation at time zero.
-Follow-up was divided into intervals. An interval ended early when the
-value of a confounder differed from the week before, and a new one
-started in that week. The confounders were therefore constant within
-each interval. A deviation at the start of a week was modelled with
-their values up to the week before. Values recorded in the week of the
-deviation itself were not used, because weekly data do not show which
-came first. Loss of observation was modelled with a discrete-time model
-fitted to the intervals without an outcome or a death. Deviation during
-follow-up was modelled with a discrete-time model fitted to the
-intervals without an outcome, a death or loss of observation. Both
-models included the values of `[confounders]` in the interval, the time
-since time zero and the calendar period of follow-up (Danaei et
-al. 2013), and their numerator models included only the time since time
-zero. Each time term was a penalised spline if there were enough
-distinct values, and a simpler term otherwise. Deviation at time zero
-was modelled with a logistic regression on `[confounders]` in the last
-week before time zero and the trial index. This model was fitted to all
-person-trials, including those without any follow-up because of a
-deviation at time zero, and its numerator was the proportion of
-person-trials that deviated at time zero.
-
-The weights were truncated at the 1st and 99th percentiles, so that a
-weight outside this range was set to the nearer of the two percentiles
-(Cole and Hernán 2008). We assessed the balance of `[confounders]`
-between the arms with standardised mean differences, before weighting
-and with the truncated treatment weights.
-
-The outcome model was a weighted quasi-Poisson marginal structural model
-of the event indicator on the assigned arm, with log person-time as the
-offset. It also included the trial index and the time since time zero at
-the start of each interval (Danaei et al. 2013; Su et al. 2024), each as
-a natural spline with 3 degrees of freedom if it had 4 or more distinct
-values and as a factor if it had 2 or 3. The exponentiated coefficient
-of the arm was the estimate of the marginal IRR, pooled across trials.
-
-Calendar time was included as the calendar period in the models for loss
-of observation and deviation during follow-up. It was included as the
-trial index in the outcome model, the treatment model and the model for
-deviation at time zero. The form of the trial index followed the rule
-above for the outcome model in all three, with one exception. In the
-treatment model and the model for deviation at time zero, the spline
-could not be used if both of its interior knots, at the tertiles, were
-at the first trial or both were at the last trial. The trial index was
-then included as a factor if there were 4 to 9 trials, and as a linear
-term if there were 10 or more.
-
-When events are rare, the IRR approximates the marginal hazard ratio
-(Thompson 1977). Because persons contributed several observations within
-and across trials, confidence intervals were based on survey-linearised
-(sandwich) standard errors clustered on the person (Hernán et al. 2008;
-Danaei et al. 2013).
-
-The risk in each arm was estimated with a weighted Aalen-Johansen
-estimator on the weekly grid of stop times. Death was a competing event,
-and the weights were those of the IRR. The risk difference was the risk
-in the intervention arm minus the risk in the comparator arm. Its
-confidence interval, at the pre-specified level, was the percentile
-interval of 500 bootstrap replicates. In each replicate, persons and not
-person-trials were resampled, and the same resample was used for both
-arms. The weights were not re-estimated in the bootstrap.
-
-Confidence intervals were not reported at times by which either arm had
-no weighted event. The number needed to treat was the negative
-reciprocal of the risk difference, so positive values indicated benefit.
-Its confidence interval was reported only when the interval of the risk
-difference excluded zero.
-
-Effect estimates were reported only if at least `[m]` events were
-expected in each arm in each year of follow-up (the minimum-events
-rule). The expected number of events of an arm in a 52-week year was
-calculated under the null hypothesis, as its weighted person-time
-multiplied by the pooled weighted event rate of both arms. If either arm
-had fewer expected events in any year up to `[horizon]`, we did not
-report the IRR, risk difference or number needed to treat. If the
-horizon was not a whole number of years, the estimate was reported only
-if the estimate at the next whole year met the rule. Whether a year met
-the rule depended on the observed events, because they determined the
-pooled event rate.
-
-Missing confounder values at the recruiting week were imputed once, with
-a hot-deck draw. A later missing weekly value was replaced by the last
-observed value of the same person from the recruiting week on, before
-follow-up was divided into intervals. We assessed effect modification by
-`[subgroups]` with Wald tests of the interaction between treatment and
-subgroup, and estimated the IRR within each subgroup level.
-
-Within each subgroup level, we also estimated the risk in each arm, the
-risk difference and the risk ratio at each horizon. One joint Wald test
-assessed whether the risk difference was the same in all levels of a
-subgroup, on the additive scale. It tested the differences between the
-risk difference of each level and that of the first level, with their
-covariance over the bootstrap replicates. All levels used the same
-resamples of persons. The ratio of the risk ratios of two levels was a
-secondary measure, on the multiplicative scale. It was reported with a
-confidence interval and without a test. The minimum-events rule was
-applied to each subgroup level. A level that the rule withheld had no
-IRR, risk, risk difference or risk ratio. The comparisons with that
-level and both tests of effect modification of its subgroup were then
-withheld too.
-
-### Sensitivity analyses
-
-As a pre-specified sensitivity analysis, we repeated the per-protocol
-and the intention-to-treat analyses with untruncated weights (Cole and
-Hernán 2008). A difference between the truncated and untruncated
-estimates of an estimand was taken to indicate unstable weights.
-
-### Negative control exposures
-
-We used `[nce]` as a negative control exposure, which is an exposure
-that shares the confounding of `[intervention]` but is not expected to
-affect `[outcome]`. The trials of `[nce]` had their own population and
-eligibility criteria, and the same weights and analysis as the trials of
-`[intervention]`. They therefore tested whether the design and the
-confounders controlled this type of confounding, although not in the
-same persons. An association of `[nce]` with `[outcome]` may indicate
-residual confounding or other bias.
-
-### Software
-
-The analyses were done in R with the swereg package, which was used for
-the trial emulation, the weighting and the estimation. The models for
-loss of observation and deviation during follow-up were fitted with the
-mgcv package, and the outcome model with the survey package. The swereg
-package has been validated against simulated data with known true
-effects and against the TrialEmulation package (Su et al. 2024).
-
-## Statistical analysis plan
-
-### Values your protocol must state
-
-Each study states the values below in its protocol. Each item names the
-value that swereg uses when the specification is silent, or says that
-there is none.
-
-- The width of each trial’s enrollment period. Default: 4 weeks. The
-  same width sets each follow-up interval
-  ([1.4](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#follow-up)).
-- The new-user washout window. Default: no washout. swereg then warns
-  that no washout covers the intervention
-  ([1.1](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#eligibility-criteria)).
-- The sampling ratio for comparators. No default: the specification
-  states it, for example 2:1, or swereg stops
-  ([1.3](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#assignment-procedures)).
-- The analysis horizon and the administrative end of study. No default
-  horizon: the specification lists each one. The administrative end
-  defaults to the last week in the first batch of the data
-  ([1.4](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#follow-up)).
-- The tolerance for each arm. Default: 0 weeks in each arm, so the first
-  discordant week is a deviation
-  ([1.4](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#follow-up)).
-- The confounders in the treatment weight model and in the censoring
-  weight model. No default. One list of confounders serves both models
-  ([1.8.1](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#treatment-weights),
-  [1.8.2](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#censoring-weights)).
-- The truncation percentiles. Default: the 1st and 99th percentiles,
-  which the pipeline holds fixed
-  ([1.8.3](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#truncation)).
-- Subgroups, and how heterogeneity is tested. Default: no subgroups.
-  Each subgroup gets rate ratios within its levels and a Wald test of
-  its interaction with treatment
-  ([1.8.8](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#heterogeneity-and-subgroups)).
-- Missing data, and how it is handled. Default: the rules of
-  [1.8.7](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#missing-data).
-  They include a single hot-deck imputation of a missing confounder
-  value at entry.
-- The threshold of the minimum-events rule: the minimum expected events
-  per arm in each year of follow-up, computed under the null. No
-  default: the specification states it, for example 5, or swereg stops
-  ([1.8.6](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#inference)).
-
-### What each study SAP states
-
-Each study SAP states the items below. The numbers in parentheses are
-the items of the SAP guideline for clinical trials (Gamble et al. 2017).
-Hiemstra et al. (2019) argue that an observational study also needs an
-SAP, written before the analysis. Each section link goes to Section 1 of
-[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md).
-`sap_autogenerated.docx` has one section for each item, with text from
-the plan or a marked place for the PI.
-
-- The title (1a).
-- The registration, or “The study was not preregistered.” (1b).
-- The version and the date of the SAP (2).
-- The protocol, which is the target trial table (3).
-- The contributors and their roles (5).
-- The background and the objectives (7, 8).
-- The design: the eligibility criteria and the treatment strategies
-  (sections
-  [1.1](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#eligibility-criteria)
-  and
-  [1.2](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#treatment-strategies)).
-- The assignment (section
-  [1.3](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#assignment-procedures)).
-- The follow-up (section
-  [1.4](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#follow-up)).
-- The outcomes (section
-  [1.5](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#outcomes)).
-- The weights (sections
-  [1.8.1](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#treatment-weights),
-  [1.8.2](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#censoring-weights)
-  and
-  [1.8.3](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#truncation)).
-- The models: the outcome model and its time terms (sections
-  [1.8.4](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#outcome-model)
-  and
-  [1.8.9](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#time-terms)).
-- The missing data (section
-  [1.8.7](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#missing-data)).
-- The sensitivity analyses (section
-  [1.9](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#sensitivity-analyses)).
-- The negative control exposures (section
-  [1.11](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#negative-control-exposures)).
-- The software (section
-  [1.12](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#software)).
-- The estimation framework, the confidence level, the significance
-  threshold and the multiplicity adjustment (12, 16 to 18).
-- The flow diagram (23).
-- The subgroups (27f).
-
-Seven items of the guideline need no entry of their own. Randomization
-(10) is the assignment of section
-[1.3](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#assignment-procedures).
-Adherence (19) defines the per-protocol estimand (section
-[1.6](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html#causal-contrasts)).
-Interim analyses (13), screening (21), separate harms (30) and
-signatures (6) do not apply. A study with one SAP version has no
-revision history (4).
-
-### References
-
-- Hernán MA, Alonso A, Logan R, Grodstein F, Michels KB, Willett WC,
-  Manson JE, Robins JM. Observational studies analyzed like randomized
-  experiments: an application to postmenopausal hormone therapy and
-  coronary heart disease. *Epidemiology* 2008;19(6):766–779. DOI
-  10.1097/EDE.0b013e3181875e61.
-- Hernán MA, Robins JM. Using big data to emulate a target trial when a
-  randomized trial is not available. *Am J Epidemiol*
-  2016;183(8):758–764. DOI 10.1093/aje/kwv254.
-- Danaei G, García Rodríguez LA, Cantero OF, Logan R, Hernán MA.
-  Observational data for comparative effectiveness research: an
-  emulation of randomised trials of statins and primary prevention of
-  coronary heart disease. *Stat Methods Med Res* 2013;22(1):70–96. DOI
-  10.1177/0962280211403603.
-- Cole SR, Hernán MA. Constructing inverse probability weights for
-  marginal structural models. *Am J Epidemiol* 2008;168(6):656–664. DOI
-  10.1093/aje/kwn164.
-- Altman DG. Confidence intervals for the number needed to treat. *BMJ*
-  1998;317(7168):1309–1312. DOI 10.1136/bmj.317.7168.1309.
-- Caniglia EC, Zash R, Fennell C, et al. Emulating target trials to
-  avoid immortal time bias: an application to antibiotic initiation and
-  preterm delivery. *Epidemiology* 2023;34(3):430–438. DOI
-  10.1097/EDE.0000000000001601.
-- Cashin AG, Hansford HJ, Hernán MA, et al. Transparent Reporting of
-  Observational Studies Emulating a Target Trial: the TARGET Statement.
-  *JAMA* 2025;334(12):1084–1093. DOI 10.1001/jama.2025.13350. Also *BMJ*
-  2025;390:e087179.
-- Thompson WA Jr. On the treatment of grouped observations in life
-  studies. *Biometrics* 1977;33(3):463–470.
-- Su L, Rezvani R, Seaman SR, Starr C, Gravestock I. TrialEmulation: An
-  R Package to Emulate Target Trials for Causal Analysis of
-  Observational Time-to-event Data. arXiv:2402.12083, 2024.
-- Gamble C, Krishan A, Stocken D, et al. Guidelines for the content of
-  statistical analysis plans in clinical trials. *JAMA*
-  2017;318(23):2337–2343. DOI 10.1001/jama.2017.18556.
-- Hiemstra B, Keus F, Wetterslev J, Gluud C, van der Horst ICC.
-  DEBATE-statistical analysis plans for observational studies. *BMC Med
-  Res Methodol* 2019;19:233. DOI 10.1186/s12874-019-0879-5.
+s0 stops if `study$implementation$version` differs from `spec_version`.
+The plan appends the version to `dir_results`. Compare YAML files with
+`git diff --no-index`.

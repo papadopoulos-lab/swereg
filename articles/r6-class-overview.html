@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,38 +40,39 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Skeleton concept</a></li>
+<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Create and analyse a skeleton</a></li>
     <li><a class="dropdown-item" href="../articles/r6-class-overview.html">R6 class overview: who does what</a></li>
-    <li><a class="dropdown-item" href="../articles/rowdep-rowind-concept.html">Variable types: rd vs ri</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Pipeline</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow: from skeleton to results</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE design</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-eligibility.html">Eligibility and enrollment</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-follow-up.html">Follow-up</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Matched sets</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE methods</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-weights.html">Weights</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-risks.html">Risks, RD and RR</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-reporting.html">What is reported</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE terms</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-validation.html">Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-comparison.html">Comparison with papers and packages</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-analyze.html">Analysing the skeleton</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">SAP, OSF form and manuscript methods</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>add_*</h6></li>
     <li><a class="dropdown-item" href="../articles/builtin-add-functions.html">Built-in add_* functions</a></li>
     <li><a class="dropdown-item" href="../articles/custom-add-functions.html">Writing your own add_* function</a></li>
     <li><a class="dropdown-item" href="../articles/rxpre2dup.html">PRE2DUP drug use periods: add_rxpre2dup()</a></li>
     <li><a class="dropdown-item" href="../articles/charlson.html">Charlson comorbidity index: Swedish adaptation</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Cookbooks</h6></li>
-    <li><a class="dropdown-item" href="../articles/cookbook-survival-analysis.html">Survival analysis with time-varying covariates</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -393,15 +394,14 @@ column, fits IPCW-PP, combines weights, and saves the result as
 </h4>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">enrollment</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/qs2_read.html">qs2_read</a></span><span class="op">(</span><span class="va">x_file_analysis</span><span class="op">)</span></span>
-<span><span class="va">enrollment</span><span class="op">$</span><span class="fu">irr</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span>
+<span><span class="va">enrollment</span><span class="op">$</span><span class="fu">risk_difference</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span>
 <span><span class="va">enrollment</span><span class="op">$</span><span class="fu">rates</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span>
 <span><span class="va">enrollment</span><span class="op">$</span><span class="fu">survival_curve</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span></code></pre></div>
-<p><code>$irr()</code>/<code>$rates()</code> wrap
-<code><a href="https://rdrr.io/pkg/survey/man/svyglm.html" class="external-link">survey::svyglm</a></code> and <code>$survival_curve()</code> computes
-the weighted risk of the outcome over follow-up. All three apply the
-weight column. <code>$irr()</code> also includes the trial-as-covariate
-term and returns effect estimates with person-level clustered standard
-errors.</p>
+<p>All three methods use the specified weights.
+<code>$risk_difference()</code> returns risk differences and risk ratios
+over follow-up. <code>$rates()</code> gives event rates by arm.
+<code>$survival_curve()</code> gives the risk of the outcome in each arm
+over time.</p>
 </div>
 </div>
 <div class="section level3">
@@ -507,11 +507,11 @@ time variables (<code>time_treatment_var</code>,
 <p>Enrollment data passes through many methods
 (<code>$s1_impute_confounders</code>, <code>$s2_ipw</code>,
 <code>$s4_prepare_for_analysis</code>, <code>$rates</code>,
-<code>$irr</code>, <code>$survival_curve</code>), and every one of them
-needs the same schema. The design travels as a single R6 field on each
-<code>TTEEnrollment</code>. Nobody has to pass column names around as
-arguments, and a column rename is a one-line edit on the shared
-<code>TTEDesign</code>.</p>
+<code>$risk_difference</code>, <code>$survival_curve</code>), and every
+one of them needs the same schema. The design travels as a single R6
+field on each <code>TTEEnrollment</code>. Nobody has to pass column
+names around as arguments, and a column rename is a one-line edit on the
+shared <code>TTEDesign</code>.</p>
 <p><code>TTEDesign</code> is constructed inside
 <code><a href="../reference/tteplan_from_spec_and_registrystudy.html">tteplan_from_spec_and_registrystudy()</a></code> from the spec YAML,
 not by end users. A plan stores one <code>TTEDesign</code> per distinct
@@ -564,9 +564,9 @@ and leaves <code>ipw</code> as <code>NA</code> on the rest.
 stages in their numbered order.</p>
 <p>Estimation methods at the end:</p>
 <div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="sc">$</span><span class="fu">rates</span>(<span class="at">weight_col =</span> ...)</span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="sc">$</span><span class="fu">irr</span>(<span class="at">weight_col =</span> ...)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="sc">$</span><span class="fu">risk_difference</span>(<span class="at">weight_col =</span> ...)</span>
 <span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="sc">$</span><span class="fu">survival_curve</span>(<span class="at">weight_col =</span> ...)</span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="sc">$</span><span class="fu">heterogeneity_test</span>(<span class="at">weight_col =</span> ...)</span></code></pre></div>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="sc">$</span><span class="fu">rd_by_subgroup</span>(<span class="at">weight_col =</span> ..., <span class="at">subgroup_var =</span> <span class="st">"rd_sex"</span>)</span></code></pre></div>
 <p>Each returns an estimate object, a <code>data.table</code> or a list,
 and mutates nothing. <code>$survival_curve()</code> also saves a plot
 when <code>save_path</code> is given.</p>
@@ -664,7 +664,7 @@ ipcw_pp()                                // and estimand, n_workers at a time;
        [file_analysis per ETT]
               |
               v
-enrollment$irr(weight_col = ...)         // TTEEnrollment estimation
+enrollment$risk_difference(weight_col = ...) // TTEEnrollment estimation
 enrollment$rates(weight_col = ...)       // methods, one weight column
 enrollment$survival_curve(weight_col = ...)
               |
@@ -757,8 +757,11 @@ during <code>$process_skeletons()</code>.</li>
 <code>TTEEnrollment</code>, and <code>TTEPlan</code> work together
 during Loop 1 and Loop 2.</li>
 <li>
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>: estimators, reference
-papers and validation.</li>
+<a href="tte-weights.html">Weights</a>, <a href="tte-risks.html">Risks, RD and RR</a> and <a href="tte-reporting.html">reporting</a> describe estimation.</li>
+<li>
+<a href="https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html">Comparison
+with papers and packages</a> and <a href="https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html">Validation</a>
+cover the reference papers and simulations.</li>
 <li>
 <code><a href="../reference/CandidatePath.html">?CandidatePath</a></code>, <code><a href="../reference/RegistryStudy.html">?RegistryStudy</a></code>,
 <code><a href="../reference/Skeleton.html">?Skeleton</a></code>, <code><a href="../reference/TTEDesign.html">?TTEDesign</a></code>,

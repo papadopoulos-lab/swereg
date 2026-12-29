@@ -23,7 +23,7 @@ follow_up + age_group), design params must match."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,38 +34,39 @@ follow_up + age_group), design params must match."><meta property="og:image" con
       <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/skeleton-concept.html">Skeleton concept</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/skeleton-concept.html">Create and analyse a skeleton</a></li>
     <li><a class="dropdown-item" href="../articles/r6-class-overview.html">R6 class overview: who does what</a></li>
-    <li><a class="dropdown-item" href="../articles/rowdep-rowind-concept.html">Variable types: rd vs ri</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Pipeline</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow: from skeleton to results</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE design</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-eligibility.html">Eligibility and enrollment</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-follow-up.html">Follow-up</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Matched sets</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE methods</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-weights.html">Weights</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-risks.html">Risks, RD and RR</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-reporting.html">What is reported</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE terms</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-validation.html">Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-comparison.html">Comparison with papers and packages</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-analyze.html">Analysing the skeleton</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">SAP, OSF form and manuscript methods</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>add_*</h6></li>
     <li><a class="dropdown-item" href="../articles/builtin-add-functions.html">Built-in add_* functions</a></li>
     <li><a class="dropdown-item" href="../articles/custom-add-functions.html">Writing your own add_* function</a></li>
     <li><a class="dropdown-item" href="../articles/rxpre2dup.html">PRE2DUP drug use periods: add_rxpre2dup()</a></li>
     <li><a class="dropdown-item" href="../articles/charlson.html">Charlson comorbidity index: Swedish adaptation</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Cookbooks</h6></li>
-    <li><a class="dropdown-item" href="../articles/cookbook-survival-analysis.html">Survival analysis with time-varying covariates</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -137,11 +138,7 @@ Returns <code>NA</code> when no ETTs have been added.</p></dd>
 
 
 
-<p>Time zero is a landmark: the first week after the enrollment period closes.
-A person enters the trial only if they reach that week under observation
-and have no enrollment outcome inside the enrollment period. An outcome
-before the enrollment period excludes the person only where an eligibility
-criterion says so. Follow-up starts there.</p>
+<p>Time zero is a landmark: the first week after the end of the enrollment period. A person enters the trial only if they reach that week under observation and have no enrollment outcome inside the enrollment period. An outcome before the enrollment period excludes the person only where an eligibility criterion says so. Follow-up starts there.</p>
 <p>Every interval is <code>[tstart, tstop)</code>. The stop is exclusive. The person
 leaves the risk set at <code>tstop</code>, and the row holds no part of that week.</p>
 <p>Every duration is <code>tstop - tstart</code>. It never adds one. Three complete
@@ -298,8 +295,7 @@ data.table with one row per candidate, in the order of
 <dd><p>The
 count of persons who hold the condition at baseline, per driving
 enrollment and arm. A person holds it when one of her eligible
-person-trials in that arm holds it at the recruiting week. The
-same person can count in both arms.</p></dd>
+person-trials in that arm holds it at the recruiting week. The same person can count in both arms.</p></dd>
 
 <dt>smallest, smallest_enrollment, smallest_arm</dt>
 <dd><p>The smallest of
@@ -545,8 +541,8 @@ minimum-events rule come from <code>self$feasibility</code>.</p><ul><li><p><code
 has one section for each item of the SAP checklist in
 <code><a href="../articles/tte-methods-sap.html">vignette("tte-methods-sap")</a></code>, and a table of the eligibility steps for
 each comparison. It holds no person-years, event count or estimate.</p></li>
-<li><p><code>methods_autogenerated.docx</code>, the methods section of a manuscript:
-the text of <code><a href="../articles/tte-methods-sap.html">vignette("tte-methods-sap")</a></code> with the values of the study.
+<li><p><code>methods_autogenerated.docx</code>, the manuscript methods from the
+installed template with the values of the study.
 It holds no person-years, event count or estimate.</p></li>
 </ul><p>The stage <code>"results"</code> writes two documents. Their decisions of the
 minimum-events rule come from the stored results of <code>$s3_analyze()</code>.</p><ul><li><p><code>results_autogenerated.docx</code>, the results section of a manuscript.
@@ -558,6 +554,10 @@ reason. A risk difference without an interval reads "not reported".</p></li>
 </ul><p>The stage also writes <code>osf_autogenerated.docx</code> and <code>sap_autogenerated.docx</code>,
 each only when the directory holds no Word file and no Markdown file of that
 name. It never replaces or removes one.</p>
+<p>The SAP shows a timeline for each distinct schedule.
+Its flow diagram shows persons and person-trials through enrollment for the first reported comparison.
+Without DiagrammeR, DiagrammeRsvg or rsvg, the SAP omits the flow diagram and gives one message.
+The Markdown version links to PNG files in the same directory.</p>
 <p>The documents mark in red, as <code>[PI: &lt;what to write&gt;]</code>, each text that the
 plan does not hold. Below the title of the OSF form and of the SAP, two
 such blanks give the two preregistration statements: the PI keeps the one
@@ -591,7 +591,6 @@ refreshed in-process via <code>$recompute_baselines()</code> using the analysis
 files in <code>output_dir</code>.</p>
 <p>The second sheet, <code>Summary</code>, holds one row per ETT. It shows these values
 from the <code>ITT results</code> and <code>PP results</code> sheets:</p><ul><li><p>the persons with an event in each arm, for each estimand;</p></li>
-<li><p>the incidence rate ratio and its interval, for each estimand;</p></li>
 <li><p>the per-protocol person-years of each arm, as a percentage of the
 intention-to-treat person-years;</p></li>
 <li><p>the per-protocol risk difference per 10,000 and its interval.</p></li>
@@ -639,10 +638,14 @@ one row per comparison and arm, with <code>N (ITT)</code>, <code>N (PP)</code> a
 <code>$get_adherence()</code>. It shows weeks 13 and 26 and every multiple of 52 up
 to the last stored week. An enrollment without an adherence table gets no
 row. When no enrollment has one, neither workbook holds such a sheet.</p>
-<p>The workbook carries no forest plot. The <code>PP results</code> and <code>ITT results</code>
-sheets already report every emulated trial with counts, rates, ratios,
-risk differences and intervals. A forest image repeated a subset of those
-numbers. <code>$export()</code> still draws one for a manuscript.</p>
+<p>The <code>PP results</code> and <code>ITT results</code> sheets show arm totals, rates,
+risk differences and risk ratios with intervals.
+The <code>Effect modification</code> sheet gives the risk difference and risk ratio
+for each subgroup level and estimand.
+The first row for each variable shows the whole comparison and
+the joint test of equal risk differences across levels.
+Each other row compares its risk ratio with the reference level's risk ratio.
+The workbook carries no forest plot. <code>$export()</code> draws one for a manuscript.</p>
 <p>The method also writes <code>results.qs2</code> to the directory of the workbook. A
 manuscript reads that file, and needs no plan for these fields. It is a
 named list of 21 fields:</p><dl><dt><code>estimates</code></dt>
@@ -768,8 +771,7 @@ export still returns.</p><div class="section">
 <span>  path <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  table1_enrollment <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  protocol_ett_id <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  output_dir <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  power <span class="op">=</span> <span class="fl">0.8</span></span>
+<span>  output_dir <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
@@ -793,18 +795,6 @@ enrollment, and otherwise the first ETT in the grid.</p></dd>
 <dd><p>Optional directory holding the cached <code>.qs2</code> files.
 Used by the lazy <code>recompute_baselines()</code> refresh. Defaults to
 <code>self$output_dir</code>.</p></dd>
-
-      <dt><code>power</code></dt>
-<dd><p>Numeric(1), at least 0.5 and below 1, default 0.8. The power
-of the minimum detectable effect (MDE) on the <code>PP results</code> and
-<code>ITT results</code> sheets. Each sheet reports the expected intervention events
-under the null and the protective and harmful MDE incidence rate ratio.
-The MDE is a naive Poisson calculation at the study confidence level.
-Under the null, each arm expects the pooled weighted rate of both arms
-times its weighted person-years. The calculation ignores the repeated
-contributions of one person. So it can differ from the detectable effect
-of the weighted estimator with person-clustered standard errors. It is not
-observed power (Hoenig and Heisey 2001).</p></dd>
 
 
 </dl><p></p></div>
@@ -832,8 +822,6 @@ written as CSV).</p></dd>
 
 </dl><p>Full per-type fields are documented on the <code>.plan_export_figure()</code> and
 <code>.plan_export_table()</code> producers in <code>R/tteplan_export_figure.R</code>.</p>
-<p>Two <code>"forest"</code> and <code>"survival"</code> fields carry a decision worth stating
-here, because both are silent when they go wrong.</p>
 <p><code>"survival"</code> draws the risk of the outcome, with death as a competing event.
 A y-axis window is meaningless until it says which scale it is measured on,
 so <code>ylim</code> requires a companion <code>ylim_scale</code>. <code>"cumulative_failure"</code> is the
@@ -841,17 +829,18 @@ risk. <code>"survival"</code> is 1 minus the risk, the share without the outcome
 window on the second scale is translated onto the plotted one: <code>c(0.95, 1)</code>
 becomes <code>c(0, 0.05)</code>. An undeclared window is an error, because applied as
 given it can clip the whole curve out of view with no warning.</p>
-<p><code>"forest"</code> takes <code>risk_difference = TRUE</code> to SHOW the signed
-risk difference per 10,000 people, with its interval.
-The option computes nothing. <code>$s3_analyze()</code> computes the risk
-difference for every ETT and stores it, so this switch only decides
-whether the figure carries the two extra columns.</p>
-<p>The minimum-events rule shows on both figures. A <code>"survival"</code> curve stops
-at the reportable horizon, and a grey band labelled "Not estimable" covers
-the rest of the follow-up. A <code>"forest"</code> cell that the rule withheld reads
-<code>NE</code>. The method stops, and names <code>$s3_analyze()</code>, when a stored result was
-judged with a <code>min_expected_events_per_arm_per_year</code> other than the one in
-the spec.</p>
+<p><code>"forest"</code> uses <code><a href="tteplan_forest_plot.html">tteplan_forest_plot()</a></code> to draw the signed risk difference
+per 10,000 people with its interval.
+It shows the risk ratio and its interval beside the plot.
+The figure includes each stored subgroup level and shows the
+weighted events and person-years of both arms.
+Each group MUST use one pair of arm names.</p>
+<p>The minimum-events rule applies to both figures.
+A <code>"survival"</code> curve stops at the reportable horizon.
+A grey band labelled "Not estimable" covers the rest of the follow-up.
+A withheld forest result names the rule and has no point or interval.
+The method stops when the threshold in the spec differs from the one
+that <code>$s3_analyze()</code> used.</p>
 <p>The <code>n_boot</code>, <code>seed</code> and <code>conf_level</code> fields are inert and warn.
 <code>$s3_analyze()</code> fixes <code>n_boot</code> and <code>seed</code>. It reads the confidence level
 from <code>study$implementation$conf_level</code>, so a study sets its level once
@@ -977,9 +966,9 @@ before the comparator draw.</p></dd>
 <dt>Rare conditions by comparison</dt>
 <dd><p>One row per candidate of the
 rare-condition rule. <code>Decision</code> holds the decision of s1: adjusted or
-excluded. One column per comparison holds the persons in the smaller
-arm who hold the condition at baseline. The sheet is absent when the
-spec has no <code>rare_condition_rule</code>.</p></dd>
+excluded. For each condition, the column of each comparison gives the
+lower of the two arm counts of persons with that condition at baseline.
+The sheet is absent when the spec has no <code>rare_condition_rule</code>.</p></dd>
 
 <dt>Minimum events</dt>
 <dd><p>One row per comparison, and one column per outcome
@@ -1154,8 +1143,7 @@ where analysis files are saved. If <code>NULL</code> (default), uses
       <dt><code>estimate_ipcw_pp_separately_by_treatment</code></dt>
 <dd><p>Logical, estimate IPCW-PP
 separately by treatment group (default: TRUE). s2 records the value on
-each per-protocol analysis file, and item 6h of the TARGET checklist
-states it.</p></dd>
+each per-protocol analysis file and on the plan for the study documents.</p></dd>
 
       <dt><code>estimate_ipcw_pp_with_gam</code></dt>
 <dd><p>Logical, use GAM for IPCW-PP estimation
@@ -1178,10 +1166,8 @@ states it.</p></dd>
 <p>Loop 3: Compute all analysis results and store on the plan.</p>
 <p>For each enrollment: loads one analysis file and the raw file, computes
 baseline characteristics (raw, unweighted, IPW, IPW truncated).
-For each ETT: loads the analysis file, then computes the rates and the IRR
-of each estimand with both truncated and untruncated weights. For each
-subgroup the spec names, it also computes the stratified IRRs and the
-effect-modification test, on the truncated weight only.</p>
+For each ETT, the method computes rates with truncated and untruncated weights.
+It estimates subgroup risks and contrasts with truncated weights.</p>
 <p>Every ETT also gets the ABSOLUTE scale, and nothing switches it off. Four
 estimand and weight combinations carry it:</p><ul><li><p>per-protocol on <code>analysis_weight_pp_trunc</code>, stored under
 <code>rd_pp_trunc</code>;</p></li>
@@ -1195,8 +1181,8 @@ risk difference for death without the outcome.
 Each also stores the full curve, one row per stop time, under
 <code>rd_curve_pp_trunc</code>, <code>rd_curve_pp</code>, <code>rd_curve_itt</code> or
 <code>rd_curve_itt_untrunc</code>, with the risks of each arm beside the risk
-difference and the risk ratio. Death is a competing event in every risk. The rates and the IRR on <code>ipw</code> are stored under
-<code>rates_itt_untrunc</code> and <code>irr_itt_untrunc</code>.</p>
+difference and the risk ratio. Death is a competing event in every risk.
+The rates on <code>ipw</code> are stored under <code>rates_itt_untrunc</code>.</p>
 <p>The curve also carries <code>n_persons_at_risk_comparator</code> and
 <code>n_persons_at_risk_intervention</code>. Each is a head count of distinct people in
 that arm at that stop time. It is the count a numbers-at-risk row
@@ -1205,16 +1191,14 @@ reports. The figure reads it rather than opening the analysis file again.</p>
 The confidence level is a STUDY property, read from
 <code>spec$study$implementation$conf_level</code> and defaulting to 0.95. All three
 are recorded on every stored risk-difference row. The export path formats
-those numbers and never recomputes them. The IRR intervals and the
-interval of the ratio of stratum IRRs use the same level.</p>
+those numbers and never recomputes them.</p>
 <p>The minimum-events rule. The RD item on the truncated weight of each
 estimand also cuts follow-up into 52-week windows. In each window it
 computes the expected events of each arm under the null. They are the pooled weighted rate of both arms
 times the weighted person-years of that arm. A window passes when both arms
 reach <code>spec$min_expected_events_per_arm_per_year</code>. When a window fails, the
-method withholds the estimates of that estimand. It sets these to <code>NA</code>:</p><ul><li><p>the incidence rate ratios and the subgroup ratios;</p></li>
-<li><p>the risk differences, the risk ratios and the numbers needed to treat;</p></li>
-<li><p>the interaction tests.</p></li>
+method withholds the estimates of that estimand. It sets these to <code>NA</code>:</p><ul><li><p>the risk differences, the risk ratios and the numbers needed to treat</p></li>
+<li><p>the subgroup contrasts and joint tests</p></li>
 </ul><p>Their <code>interval_status</code>, <code>rr_status</code> and <code>horizon_status</code> then read
 <code>"below minimum-events rule: &lt;arm&gt; arm, weeks &lt;lo&gt;-&lt;hi&gt;"</code>, which names the
 first failing window. Events, person-years, rates and the risk curves
@@ -1259,15 +1243,9 @@ and raw file that its workers read;</p></li>
 <p>Results are stored in <code>self$results_enrollment</code> and <code>self$results_ett</code>.
 Every targeted result is recomputed on each call (no skip cache). Use
 <code>plan$save()</code> to persist.</p>
-<p>The method ends with two lines on stdout. The first names every ETT whose
-incidence rate ratio is <code>NA</code>, which means one arm held no event. The
-second names every ETT whose fit raised a warning and still produced an
-estimate. An ETT with no event in one arm appears on the first line only,
-because its fit returns <code>NA</code> and raises a warning. Both counts read the
-<code>irr_*</code> slots this call stored. The fit runs in a worker subprocess. The
-pool keeps that subprocess's output only when the item fails, so a warning
-from a successful fit reaches nobody. The driver is the only place a reader
-of the job log meets either signal.</p><div class="section">
+<p>The log names every ETT with a missing risk difference. One more line
+names every ETT whose risk difference has no interval, when there is one. An
+arm without an event gives no interval.</p><div class="section">
 <h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEPlan</span><span class="op">$</span><span class="fu">s3_analyze</span><span class="op">(</span></span>
 <span>  enrollment_ids <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -1356,8 +1334,9 @@ prints that year under the follow-up, and names the horizon-only ETT.</p><div cl
 <p></p><hr><a id="method-TTEPlan-results_summary"></a><div class="section">
 <h3 id="tteplan-results-summary-"><code>TTEPlan$results_summary()</code><a class="anchor" aria-label="anchor" href="#tteplan-results-summary-"></a></h3>
 <p>Print a diagnostic summary of stored results.</p>
-<p>Shows one row per ETT with enrollment, event count, and whether
-IRR/rates computed successfully.</p>
+<p>Shows one row per ETT with enrollment, event count, and the status of the
+stored rates and risk difference. Both estimates refer to the
+per-protocol estimand with truncated weights.</p>
 <p>This method reads <code>self$results_ett</code> directly, and it is the one
 DIAGNOSTIC exception to the rule that every consumer reads an accessor.
 A tool that reports ABSENCE cannot read through an interface that hides
@@ -1384,22 +1363,13 @@ as in <code>$get_estimates()</code>.</p><div class="section">
 names the weight of the estimate. Four combinations occur: each estimand
 with each weight. The intention-to-treat estimates use the baseline
 inverse-probability weight, <code>ipw_trunc</code> truncated and <code>ipw</code> untruncated.</p>
-<p>Four rows per emulated trial is an UPPER BOUND, not a promise. A
-combination gets a row when the plan holds at least one of its rates,
-incidence rate ratio and risk-difference slots. A combination the plan
-holds nothing for gets no row. So a complete 540-trial grid returns 2,160
-rows, and a partial one returns fewer. A result that swereg 27.3.14 or
-earlier stored has no intention-to-treat untruncated row.</p>
+<p>A combination gets a row if the plan holds its rates or risk differences.
+A complete grid has four rows per emulated trial.</p>
 <p>The method computes nothing. It reads <code>plan$results_ett</code>, and it joins
 the labels from <code>plan$ett</code> and <code>plan$spec</code>. A slot the plan does not
 carry gives <code>NA</code> in that slot's columns. The method MUST NOT fill the
 gap from a neighbouring slot.</p>
-<p><code>irr_estimable</code> is READ, not decided. <code>$s3_analyze()</code> decides it beside
-the ratio and stores it. A result stored before that column existed gives
-<code>NA</code>, and the method MUST NOT apply the rule to fill the gap.</p>
-<p>Every number is a bare number. <code>irr_pvalue</code> is a probability, not
-<code>"&lt;0.001"</code>. <code>rd</code> is a proportion, not a rate per 10,000. The consumer
-formats it.</p>
+<p>Every number is unformatted. <code>rd</code> is a proportion.</p>
 <p>Six sibling methods return the other stored results in the same shape:
 <code>$get_curves()</code>, <code>$get_baselines()</code>, <code>$get_attrition()</code>,
 <code>$get_matching()</code>, <code>$get_subgroups()</code> and <code>$get_horizon_windows()</code>. Each
@@ -1414,7 +1384,7 @@ of <code>$export_tables()</code> are the only output that shows its decision.</p
 minimum-events rule that <code>$s3_analyze()</code> stored for the estimand. Both
 weightings of an estimand share one decision. A
 <code>horizon_status</code> that starts with <code>"below minimum-events rule"</code> marks a
-withheld estimand. Its ratios, risk difference and number needed to treat are
+withheld estimand. Its risk difference, risk ratio and number needed to treat are
 <code>NA</code>, and <code>interval_status</code> and <code>rr_status</code> hold the same text. The risks and
 the risk difference for death stay, because the rule judges the outcome only. A result stored before the
 rule gives <code>NA</code> in both columns.</p>
@@ -1448,9 +1418,9 @@ these columns existed gives <code>NA</code>.</p><div class="section">
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEPlan</span><span class="op">$</span><span class="fu">get_estimates</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-5">Returns<a class="anchor" aria-label="anchor" href="#returns-5"></a></h4>
-<p>A data.table with 63 columns. The identifiers come first, then
-the weighted counts and the person-trials of each arm. The incidence rate
-ratio follows, then the risk difference and the number needed to treat.
+<p>A data.table with 56 columns. The identifiers come first, then
+the weighted counts and the person-trials of each arm. The risk difference,
+number needed to treat and risk ratio follow.
 <code>n_boot</code>, <code>seed</code> and <code>conf_level</code> record what produced the
 risk-difference interval.</p>
 </div>
@@ -1629,57 +1599,9 @@ counts to build its comparator-draw step, and that sum is a renderer's.</p>
 <p></p><hr><a id="method-TTEPlan-get_subgroups"></a><div class="section">
 <h3 id="tteplan-get-subgroups-"><code>TTEPlan$get_subgroups()</code><a class="anchor" aria-label="anchor" href="#tteplan-get-subgroups-"></a></h3>
 <p>Every stored stratified estimate, as one flat table.</p>
-<p>The column <code>measure</code> separates two families of rows. <code>"irr"</code> marks the rate
-ratios, which come first. <code>"rd"</code> marks the risk differences of
-<code>$rd_by_subgroup()</code>. Each family has one row per emulated trial, estimand,
-weighting, subgroup variable and subgroup level. In the <code>"irr"</code> rows,
-<code>subgroup_level</code> reads <code>"all"</code> on the whole-cohort row, and the level label on
-every other row. The <code>"rd"</code> rows have no <code>"all"</code> row. The columns of the other
-family are <code>NA</code>.</p>
-<p><code>subgroup_var</code> is part of the KEY, not a label. One emulated trial MAY
-carry several subgroup variables, and each one has its own <code>"all"</code> row.</p>
-<p>TWO p-values, and they answer different questions.</p><ul><li><p><code>irr_pvalue</code> is the stratum's own p-value. Is this stratum's rate
-ratio distinguishable from the null?</p></li>
-<li><p><code>em_pvalue</code> is the interaction test. Do the strata differ from
-each other?</p></li>
-</ul><p>A consumer that renders one where the other belongs reports a different
-finding. The two never share a name.</p>
-<p><code>em_pvalue</code>, <code>ratio_of_irrs</code>, <code>ratio_lo</code> and <code>ratio_hi</code> come from the
-interaction test that <code>$s3_analyze()</code> stores. Each is one number for the
-whole stratified result, so each repeats on every row of that result. A
-renderer that wants them once shows them on the <code>"all"</code> row.</p>
-<p><code>ratio_of_irrs</code> is the ratio of the two stratum rate ratios. It is <code>NA</code>
-unless the subgroup variable has exactly two levels.</p>
-<p>The method reads the UNION of two stored families. <code>$s3_analyze()</code>
-dispatches the stratified rate ratios and the interaction test as
-separate work items, in separate subprocesses, so either can fail alone.
-Four states occur.</p><ul><li><p>Both stored. Full rows.</p></li>
-<li><p>Stratified only. One row per stored level, with all four
-interaction columns <code>NA</code>.</p></li>
-<li><p>Interaction only. ONE row, with <code>subgroup_level</code> reading <code>"all"</code>
-and the four stratum columns <code>NA</code>. No stored table names the levels,
-so the method MUST NOT invent a stratum row.</p></li>
-<li><p>Neither stored. No rows, even when the specification names the
-variable.</p></li>
-</ul><p>A skipped stratified result reads as absent.</p>
-<p><code>$s3_analyze()</code> judges each subgroup level by the minimum-events rule on
-its own, with its own pooled rate. A level that fails has <code>NA</code> in <code>irr</code>,
-<code>irr_lo</code>, <code>irr_hi</code> and <code>irr_pvalue</code>. When any level fails, the four
-interaction columns are <code>NA</code> on every row of that result. The <code>"all"</code> row
-follows the rule of the whole emulated trial only.</p>
-<p><code>horizon_status</code> is the status of the rule. A level row carries the
-status of its own level. The <code>"all"</code> row carries the status of the
-interaction test, which is one of these:</p><ul><li><p>the status of the whole trial, when the trial is withheld;</p></li>
-<li><p>a status that starts with "below minimum-events rule" and names
-the failing levels, when a level fails;</p></li>
-<li><p>"all windows pass", when no level fails;</p></li>
-<li><p>"exempt from minimum-events rule", when the enrollment is exempt.</p></li>
-</ul><p>The method stops when a stored result holds no per-level decision, as a
-result from before the per-level rule does. Rerun <code>$s3_analyze()</code>.</p>
-<p>Coverage. Study 002 runs no stratified analysis, so this method is
-tested against a fixture. Other studies in the fleet do configure
-subgroups, so treat the schema as production.</p>
-<p>The <code>"rd"</code> rows hold the numbers that <code>$rd_by_subgroup()</code> describes, at the end
+<p>Each row describes one trial, estimand, weighting, subgroup variable and level.
+A skipped subgroup result gives no rows. The method stops when a stored result lacks a per-level decision.</p>
+<p>The rows hold the numbers that <code>$rd_by_subgroup()</code> describes, at the end
 of follow-up. <code>em_rd_statistic</code>, <code>em_rd_df</code>, <code>em_rd_pvalue</code> and <code>em_rd_status</code>
 are the Wald test of the risk differences, on the additive scale. They repeat
 on every row of a result. A level that fails the minimum-events rule has no
@@ -1689,15 +1611,15 @@ so. The test is then withheld. The persons, the events and the balance stay.</p>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEPlan</span><span class="op">$</span><span class="fu">get_subgroups</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="returns-11">Returns<a class="anchor" aria-label="anchor" href="#returns-11"></a></h4>
-<p>A data.table with 48 columns. The first 15 are <code>ett_id</code>, <code>estimand</code>,
-<code>weights</code>, <code>subgroup_var</code>, <code>subgroup_level</code>, <code>strata_stored</code>, <code>irr</code>,
-<code>irr_lo</code>, <code>irr_hi</code>, <code>irr_pvalue</code>, <code>em_pvalue</code>, <code>ratio_of_irrs</code>, <code>ratio_lo</code>,
-<code>ratio_hi</code> and <code>horizon_status</code>. Then come <code>measure</code>, <code>persons_int</code>,
-<code>persons_cmp</code>, <code>events_int</code>, <code>events_cmp</code>, <code>risk_int</code>, <code>risk_cmp</code>, <code>rd</code>,
-<code>rd_lo</code>, <code>rd_hi</code>, <code>interval_status</code>, <code>rr</code>, <code>rr_lo</code>, <code>rr_hi</code>, <code>rr_status</code>,
-<code>rd_diff</code>, <code>rd_diff_lo</code>, <code>rd_diff_hi</code>, <code>rd_diff_status</code>, <code>rr_ratio</code>,
-<code>rr_ratio_lo</code>, <code>rr_ratio_hi</code>, <code>rr_ratio_status</code>, <code>em_rd_statistic</code>,
-<code>em_rd_df</code>, <code>em_rd_pvalue</code>, <code>em_rd_status</code>, <code>smd_max</code>, <code>smd_max_variable</code>,
+<p>A data.table with <code>ett_id</code>, <code>estimand</code>, <code>weights</code>, <code>subgroup_var</code>,
+<code>subgroup_level</code> and <code>horizon_status</code>.
+The arm totals are <code>persons_int</code>, <code>persons_cmp</code>, <code>events_int</code> and <code>events_cmp</code>.
+The estimates are <code>risk_int</code>, <code>risk_cmp</code>, <code>rd</code>, <code>rd_lo</code>, <code>rd_hi</code>,
+<code>interval_status</code>, <code>rr</code>, <code>rr_lo</code>, <code>rr_hi</code> and <code>rr_status</code>.
+The contrasts are <code>rd_diff</code>, <code>rd_diff_lo</code>, <code>rd_diff_hi</code>, <code>rd_diff_status</code>,
+<code>rr_ratio</code>, <code>rr_ratio_lo</code>, <code>rr_ratio_hi</code> and <code>rr_ratio_status</code>.
+The joint test gives <code>em_rd_statistic</code>, <code>em_rd_df</code>, <code>em_rd_pvalue</code> and <code>em_rd_status</code>.
+The remaining fields are <code>smd_max</code>, <code>smd_max_variable</code>,
 <code>person_trials_missing</code>, <code>n_boot</code>, <code>seed</code> and <code>conf_level</code>.</p>
 </div>
 
@@ -1756,8 +1678,12 @@ prose under <code>target_trial</code>. The emulation column states the rules of 
 level shows as its <code>name</code> or arm label in the spec. A variable that the
 spec does not name shows as its column name.</p>
 <p>The method reads <code>plan$spec</code> and <code>plan$ett</code>, and the rare-condition
-decision when the plan holds one. It reads no s2 or s3 result, so it
-works from s0 on.</p><div class="section">
+decision when the plan holds one. It works from s0 on.
+It gives default censoring settings only when the plan has no current
+s2 stamp, stored s3 result or feasibility result.
+Otherwise it uses the chosen ETT's s3 result, or its current s2
+settings if that ETT has no result. Missing settings appear as
+"not recorded", including those absent from an existing result.</p><div class="section">
 <h4 id="usage-19">Usage<a class="anchor" aria-label="anchor" href="#usage-19"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEPlan</span><span class="op">$</span><span class="fu">get_protocol_table</span><span class="op">(</span>ett_id <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
@@ -2104,10 +2030,12 @@ is written only when the plan holds a current sparse decision: the rule in
 <code>$spec</code> still hashes to <code>$sparse_rule_hash</code>, and s1 completed for it.
 Without one, the Study Specification sheet reads the rule as not decided
 yet.
-Each sheet holds the same cells as the sheet of that name that
-<code>$export_tables()</code> writes for the same plan state and the same
-<code>protocol_ett_id</code>. No sheet reads an s2 or s3 result, so the method runs
-straight after s0.</p><div class="section">
+The workbook is available from s0. For the same plan state and
+<code>protocol_ett_id</code>, the Study Specification and Target trial protocol
+sheets match those of <code>$export_tables()</code>. The former describes the
+censoring settings of the reported ETTs, the latter those of one ETT.
+See <code>$get_protocol_table()</code> for the source of these settings.
+The export reports rare conditions by comparison.</p><div class="section">
 <h4 id="usage-24">Usage<a class="anchor" aria-label="anchor" href="#usage-24"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">TTEPlan</span><span class="op">$</span><span class="fu">excel_spec_summary</span><span class="op">(</span>path <span class="op">=</span> <span class="cn">NULL</span>, protocol_ett_id <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">

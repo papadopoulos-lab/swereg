@@ -1,5 +1,75 @@
 # Changelog
 
+## swereg 27.3.50
+
+### Breaking changes
+
+- Removed incidence rate ratios, the tests of interaction and
+  heterogeneity on that scale, and the minimum detectable effect. Use
+  `$risk_difference()` and `$rd_by_subgroup()` for risk differences and
+  risk ratios.
+- Removed `$irr()`, `$irr_by_subgroup()`, `$heterogeneity_test()`,
+  `$effect_modification_test()`, `tteenrollment_irr_combine()` and
+  `tteenrollment_combined_combine()`.
+- Removed the `power` argument of `$export_tables()` and the `measure`
+  column of `$get_subgroups()`. The subgroup table has one row per level
+  and reports the joint test in `em_rd_pvalue`.
+- The forest plot switched from incidence rate ratios to signed risk
+  differences per 10,000. It shows the risk ratio and its interval
+  beside each comparison and subgroup level.
+- The Effect modification sheet switched to risk differences, risk
+  ratios, their intervals, the joint test and ratios of risk ratios.
+- **[`tteplan_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_load.md)
+  refuses a plan that an older swereg saved.** The plan schema is 8 and
+  the enrollment schema is 11. The minimum-events records of the
+  subgroup levels are in new slots, `sgrule_<variable>_<estimand>`.
+  Rebuild the plan with s0 and re-run s1, then s2 and s3.
+
+### Changes
+
+- Moved validation and comparisons with papers and packages to the
+  website. Redirected the former methods and timing pages.
+- Combined the manual skeleton examples and the study writing guides.
+  Updated the TTE workflow, terminology, YAML reference and workbook
+  documentation.
+- Separated the articles on method choice, weights, risks and minimum
+  events. Updated the OSF form to link to the methods by topic.
+- Split the trial design examples into Eligibility and enrollment,
+  Follow-up and Matched sets. Corrected the description of missing
+  treatment during washout.
+- Added timelines and a flow diagram to the SAP. The articles
+  illustrated enrollment, follow-up, comparator sampling and the files
+  of each stage.
+- The study documents used the recorded censoring settings. Before s2
+  the specification workbook and
+  [`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md)
+  gave the defaults. The SAP still required a feasibility or results
+  run. The methods and registration texts described the subgroup
+  reporting rule.
+- The results text switched to observed event counts per arm, with at
+  most one event per person-trial. Person-years and rates kept their
+  weights.
+- Corrected the guides to enrollment, follow-up, competing death, time
+  terms and subgroup analyses.
+- Moved the shared methods text of study documents, worksheets and
+  articles to `inst/templates/paragraphs.md`.
+- Added
+  [`tteplan_forest_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_forest_plot.md)
+  to draw a forest plot from a table.
+- Added risk ratios and their intervals to the PP and ITT results
+  sheets.
+- The validation tests now compare risk differences with independent
+  simulations. They check the effect of calendar time in the weights.
+- Removed the dependency on survey. The results and weight truncation
+  sheets kept the weighted events, person-years and rates.
+- **The minimum-events rule judges the subgroup levels in the
+  `$rd_by_subgroup()` step of `$s3_analyze()`.** The decisions do not
+  change.
+- **`$results_summary()` has the new column `rd`, the status of the
+  stored risk difference.**
+- **The log of `$s3_analyze()` counts the risk differences that are
+  missing or have no interval.**
+
 ## swereg 27.3.49
 
 ### Breaking changes
@@ -348,18 +418,13 @@
 
 - **The TTE articles have a new layout.** The “TTE reference” menu holds
   [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md),
-  [`vignette("tte-timing")`](https://papadopoulos-lab.github.io/swereg/articles/tte-timing.md)
-  and
-  [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md).
-  The new “TTE writing” menu holds
-  [`vignette("tte-preregistration")`](https://papadopoulos-lab.github.io/swereg/articles/tte-preregistration.md)
-  and
+  `vignette("tte-timing")` and `vignette("tte-methodology")`. The new
+  “TTE writing” menu holds `vignette("tte-preregistration")` and
   [`vignette("tte-methods-sap")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.md).
-- **[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
-  replaces `vignette("tte-methods")`.** It holds the estimator
-  specification, the mapping to the reference papers, the validation
-  evidence and the implementation mapping. The site redirects
-  `articles/tte-methods.html` to it.
+- **`vignette("tte-methodology")` replaces `vignette("tte-methods")`.**
+  It holds the estimator specification, the mapping to the reference
+  papers, the validation evidence and the implementation mapping. The
+  site redirects `articles/tte-methods.html` to it.
 - **The new
   [`vignette("tte-methods-sap")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.md)
   holds the manuscript methods and the statistical analysis plan
@@ -416,8 +481,8 @@
   ids”. It now states that global criteria apply to every enrollment,
   and “The feasibility horizon” became a subsection of “A horizon for
   some comparisons only”.
-- [`vignette("tte-preregistration")`](https://papadopoulos-lab.github.io/swereg/articles/tte-preregistration.md)
-  now states how the name of a rare-condition candidate is derived.
+- `vignette("tte-preregistration")` now states how the name of a
+  rare-condition candidate is derived.
   [`vignette("tte-workflow")`](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md)
   links to `tte-spec-schema` for the required enrollment keys and the
   outcome-window rule, instead of a second copy.
@@ -843,12 +908,10 @@ treatment weight. A plan gets the new rows on its next rerun of
 - **The vignettes and
   [`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md)
   describe both estimands on both weights.** `vignette("tte-methods")`,
-  [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md),
+  `vignette("tte-methodology")`,
   [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md)
-  and
-  [`vignette("tte-preregistration")`](https://papadopoulos-lab.github.io/swereg/articles/tte-preregistration.md)
-  no longer state that only the per-protocol analysis is repeated with
-  untruncated weights.
+  and `vignette("tte-preregistration")` no longer state that only the
+  per-protocol analysis is repeated with untruncated weights.
 
 ## swereg 27.3.15
 
@@ -1677,9 +1740,8 @@ only on the next `$s3_feasibility()`.
 
 ### Documentation
 
-- **`vignette("tte-methods")` and
-  [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
-  cite Cole and Hernán (2008) for the truncation at the 1st and 99th
+- **`vignette("tte-methods")` and `vignette("tte-methodology")` cite
+  Cole and Hernán (2008) for the truncation at the 1st and 99th
   percentiles.** Both cited Danaei et al. (2013), who truncated the
   stabilised weights at a maximum of 10.
 
@@ -1789,8 +1851,7 @@ only on the next `$s3_feasibility()`.
 ### Documentation
 
 - **The `$get_baselines()`, `$get_matching()` and `$get_estimates()`
-  help pages, `vignette("tte-methods")` and
-  [`vignette("tte-timing")`](https://papadopoulos-lab.github.io/swereg/articles/tte-timing.md)
+  help pages, `vignette("tte-methods")` and `vignette("tte-timing")`
   state that the per-protocol analysis set omits the person-trials that
   deviate at time zero.** The intention-to-treat analysis keeps them,
   and the time-zero censoring factor is fitted on them.
@@ -1905,8 +1966,8 @@ only on the next `$s3_feasibility()`.
   does not add or change any column of the caller’s `data`
   ([\#56](https://github.com/papadopoulos-lab/swereg/issues/56)).**
   Before, it wrote `isoyear` into `data`.
-- **[`tteenrollment_irr_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_irr_combine.md)
-  pads every value of a column to one width
+- **`tteenrollment_irr_combine()` pads every value of a column to one
+  width
   ([\#56](https://github.com/papadopoulos-lab/swereg/issues/56)).**
   Before, `0.0040` stood beside `1.23`.
 - **The MDE columns accept two ratios that round to 1
@@ -1945,9 +2006,8 @@ only on the next `$s3_feasibility()`.
 
 ### Documentation
 
-- **A new article,
-  [`vignette("tte-preregistration")`](https://papadopoulos-lab.github.io/swereg/articles/tte-preregistration.md),
-  “TTE preregistration: the OSF form”, maps each section of the OSF
+- **A new article, `vignette("tte-preregistration")`, “TTE
+  preregistration: the OSF form”, maps each section of the OSF
   Preregistration form to the specification YAML and the Excel
   specification.**
 - **The vignettes describe current behaviour only.** The release history
@@ -1967,9 +2027,8 @@ only on the next `$s3_feasibility()`.
 - **[`vignette("tte-workflow")`](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md)
   calls
   [`tteplan_from_spec_and_registrystudy()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_from_spec_and_registrystudy.md)
-  with its real arguments, and
-  [`vignette("tte-preregistration")`](https://papadopoulos-lab.github.io/swereg/articles/tte-preregistration.md)
-  lists the sheets of the Excel specification.**
+  with its real arguments, and `vignette("tte-preregistration")` lists
+  the sheets of the Excel specification.**
 - **The
   [`add_diagnoses()`](https://papadopoulos-lab.github.io/swereg/reference/add_diagnoses.md)
   and
@@ -2058,11 +2117,10 @@ only on the next `$s3_feasibility()`.
 - **A positive incidence rate ratio below 0.01 prints
   ([\#31](https://github.com/papadopoulos-lab/swereg/issues/31)).**
   Before, a 0.01 estimability floor blanked it. The results sheets, the
-  forest labels and
-  [`tteenrollment_irr_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_irr_combine.md)
-  print any ratio or bound below 0.01 with two significant digits, as
-  `0.0040`. Values of 0.01 and above keep two decimals. A plan analysed
-  before 27.2.0 keeps its stored decision until it is rerun.
+  forest labels and `tteenrollment_irr_combine()` print any ratio or
+  bound below 0.01 with two significant digits, as `0.0040`. Values of
+  0.01 and above keep two decimals. A plan analysed before 27.2.0 keeps
+  its stored decision until it is rerun.
 - **[`tteenrollment_rates_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_rates_combine.md)
   accepts a rates table from before 27.2.0 beside a newer one.** Before,
   the extra unweighted columns made it stop.
@@ -2077,9 +2135,7 @@ only on the next `$s3_feasibility()`.
   specification names none. Before, they printed `95% CI` at every
   level. The internal writers of the ITT vs PP sheet and its figure do
   the same, but no export calls them.
-- **[`tteenrollment_irr_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_irr_combine.md)
-  and
-  [`tteenrollment_combined_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_combined_combine.md)
+- **`tteenrollment_irr_combine()` and `tteenrollment_combined_combine()`
   take `conf_level`, default 0.95, and head the interval column with it
   ([\#55](https://github.com/papadopoulos-lab/swereg/issues/55)).**
 - **The vignettes no longer describe pipeline snapshots
@@ -2368,10 +2424,8 @@ only on the next `$s3_feasibility()`.
   terms”.** It names the three time axes and the two axes that each
   model uses, gives the reason for each choice, and has three figures.
 - **[`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md),
-  [`vignette("tte-timing")`](https://papadopoulos-lab.github.io/swereg/articles/tte-timing.md)
-  and
-  [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
-  use `period_id` and `enrollment_period_id`.**
+  `vignette("tte-timing")` and `vignette("tte-methodology")` use
+  `period_id` and `enrollment_period_id`.**
 - **The validation evidence in `vignette("tte-methods")` is regenerated
   with swereg 27.1.1.** It came from swereg 26.7.4. Section 3 adds the
   risk difference at horizons 5, 10 and 20 against the exact truths,
@@ -2620,9 +2674,9 @@ only on the next `$s3_feasibility()`.
   recently updated confounder values. It said the IPCW numerator was a
   “marginal (population-average) censoring probability”; it is a second
   fitted model with the same time terms and no confounders.
-  [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
-  repeated the numerator claim in three places and the IPCW trial-term
-  threshold in one, and those are corrected too.
+  `vignette("tte-methodology")` repeated the numerator claim in three
+  places and the IPCW trial-term threshold in one, and those are
+  corrected too.
 
 ## swereg 26.11.1
 
@@ -2639,9 +2693,8 @@ only on the next `$s3_feasibility()`.
   percentile bootstrap, the missing interval for an arm with no event,
   and the rule for the interval of the number needed to treat. Section
   1.11 lists the two limitations, and Section 2 carries the same in
-  manuscript prose.
-  [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
-  has a new row in its outcome-model table
+  manuscript prose. `vignette("tte-methodology")` has a new row in its
+  outcome-model table
   ([\#50](https://github.com/papadopoulos-lab/swereg/issues/50)).
 
 - **The TARGET checklist names the absolute scale.** Item 6h now
@@ -3604,9 +3657,7 @@ only on the next `$s3_feasibility()`.
   on every call.
 
 - **`survival` moves from Imports to Suggests.** Nothing in `R/` calls
-  it.
-  [`vignette("cookbook-survival-analysis")`](https://papadopoulos-lab.github.io/swereg/articles/cookbook-survival-analysis.md)
-  does.
+  it. `vignette("cookbook-survival-analysis")` does.
 
 - **`mgcv` and `survey` stay in Imports, and `R/imports.R` gains
   `ignore_unused_imports()`.** Every real call sits inside a
@@ -3807,10 +3858,9 @@ skeleton that gets written.
 
 - **The TTE vignettes describe current behaviour only.** Three passages
   narrated a superseded implementation instead of the one that ships.
-  [`vignette("tte-timing")`](https://papadopoulos-lab.github.io/swereg/articles/tte-timing.md)
-  states that `enroll()` reads the weekly `time_treatment_var` sequence,
-  and that neither follow-up end is rounded to a band boundary.
-  `vignette("tte-methods")` and
+  `vignette("tte-timing")` states that `enroll()` reads the weekly
+  `time_treatment_var` sequence, and that neither follow-up end is
+  rounded to a band boundary. `vignette("tte-methods")` and
   [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md)
   state what the band width trades, with no reference to an earlier
   design.
@@ -3937,8 +3987,8 @@ release produced, and re-create every derived file.
 The estimand changed with it. A 26.9.0 estimate does not correct a
 26.8.21 estimate. The two answer different questions, so a reader MUST
 NOT compare them as one number before and after a fix.
-[`vignette("tte-timing")`](https://papadopoulos-lab.github.io/swereg/articles/tte-timing.md)
-states the new estimand, the interval convention and the limits of both.
+`vignette("tte-timing")` states the new estimand, the interval
+convention and the limits of both.
 
 ### An outcome lands in the week it happened, not at the stop of its band
 
@@ -7398,12 +7448,11 @@ callers rely on:
   validation-evidence section summarises the cross-package matrix, the
   stress matrix, the full-pipeline truth recovery, and the Monte-Carlo
   coverage calibration.
-- **[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
-  corrections.** The paper-mapping table no longer describes
-  `period_width` as a grace period (a true Hernán-2016 grace period
-  requires cloning, which is not implemented; the band width only gives
-  within-band slack at enrollment). The follow-up table documents the
-  event-priority collision rule.
+- **`vignette("tte-methodology")` corrections.** The paper-mapping table
+  no longer describes `period_width` as a grace period (a true
+  Hernán-2016 grace period requires cloning, which is not implemented;
+  the band width only gives within-band slack at enrollment). The
+  follow-up table documents the event-priority collision rule.
 
 ### New Features
 
@@ -9074,9 +9123,8 @@ generator script.
 - Remove heterogeneity test (`het_test`) from `s3_analyze()` — a single
   call consumed 42GB RAM and 40+ minutes CPU on real data, making full
   runs infeasible.
-- Remove `het_slot` parameter from
-  [`tteenrollment_irr_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_irr_combine.md)
-  (no longer needed).
+- Remove `het_slot` parameter from `tteenrollment_irr_combine()` (no
+  longer needed).
 
 ## swereg 26.4.6
 
@@ -9443,11 +9491,10 @@ generator script.
 
 ### Documentation
 
-- **Methodology vignette**: New
-  [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md)
-  maps the swereg TTE implementation to five reference papers (Hernán
-  2008/2016, Danaei 2013, Caniglia 2023, Cashin 2025). Documents which
-  methods are implemented, which are not, and design rationale.
+- **Methodology vignette**: New `vignette("tte-methodology")` maps the
+  swereg TTE implementation to five reference papers (Hernán 2008/2016,
+  Danaei 2013, Caniglia 2023, Cashin 2025). Documents which methods are
+  implemented, which are not, and design rationale.
 
 - **Analysis types**:
   [`vignette("tte-nomenclature")`](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md)
@@ -9504,10 +9551,9 @@ generator script.
   `IRR_flex` → `IRR`, `IRR_flex_lower` → `IRR_lower`, `IRR_flex_upper` →
   `IRR_upper`, `IRR_flex_pvalue` → `IRR_pvalue`, `warn_flex` → `warn`.
   All `IRR_const*` and `warn_const` columns removed.
-- **[`tteenrollment_irr_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_irr_combine.md)**:
-  Updated to match new `$irr()` output. Columns renamed:
-  `IRR (flexible)` → `IRR`, `95% CI (flexible)` → `95% CI`,
-  `p (flexible)` → `p`. Constant-model columns removed.
+- **`tteenrollment_irr_combine()`**: Updated to match new `$irr()`
+  output. Columns renamed: `IRR (flexible)` → `IRR`, `95% CI (flexible)`
+  → `95% CI`, `p (flexible)` → `p`. Constant-model columns removed.
 - **TTE ID semantics**: The composite person-per-trial identifier column
   is now called `person_trial_id` (was `trial_id`). The actual trial
   identifier (the enrollment band) is now exposed as `trial_id` in
@@ -9631,8 +9677,7 @@ generator script.
     [`tteenrollment_rbind()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_rbind.md)
   - `tte_rates_combine()` →
     [`tteenrollment_rates_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_rates_combine.md)
-  - `tte_irr_combine()` →
-    [`tteenrollment_irr_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_irr_combine.md)
+  - `tte_irr_combine()` → `tteenrollment_irr_combine()`
   - `tte_impute_confounders()` →
     [`tteenrollment_impute_confounders()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_impute_confounders.md)
   - `tte_read_spec()` →

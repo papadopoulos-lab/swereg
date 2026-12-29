@@ -4,15 +4,15 @@ Holds column name mappings that define the schema for trial data. This
 allows specifying variable names once and reusing them across all TTE
 workflow functions.
 
-Time zero is the first week after the enrollment period. A `tstart == 0`
-row of a schema-2 object is a row of the enrollment period. A schema-3
-reader takes it for a time-zero row. The check refuses the object, so
-that reinterpretation cannot happen in silence.
+Time zero is the first week after the end of the enrollment period. A
+`tstart == 0` row of a schema-2 object is a row of the enrollment
+period. A schema-3 reader takes it for a time-zero row. The check
+refuses the object, so that reinterpretation cannot happen in silence.
 
 ## The interval convention
 
-Time zero is a landmark: the first week after the enrollment period
-closes. A person enters the trial only if they reach that week under
+Time zero is a landmark: the first week after the end of the enrollment
+period. A person enters the trial only if they reach that week under
 observation and have no enrollment outcome inside the enrollment period.
 An outcome before the enrollment period excludes the person only where
 an eligibility criterion says so. Follow-up starts there.
@@ -304,9 +304,9 @@ Create a new TTEDesign object.
 
   Character or NULL, the name of a logical person-week column that is
   `TRUE` in the week of death (default: NULL). A death without the
-  outcome is then a competing event, and never loss of observation.
-  `NULL` means that no death is known. A record that ends at a death
-  then counts as loss. A spec MUST name the column, see
+  outcome is then a competing event, and never loss to follow-up. `NULL`
+  means that no death is known. A record that ends at a death then
+  counts as loss. A spec MUST name the column, see
   [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md).
   With `observed_var`, a death stops follow-up at the end of its week. A
   design without `observed_var` places the death by interval, and not by

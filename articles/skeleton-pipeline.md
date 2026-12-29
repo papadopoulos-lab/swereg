@@ -2,12 +2,11 @@
 
 ## The skeleton pipeline
 
-This vignette describes how `swereg` builds per-batch skeleton files in
-production, and how it rebuilds them incrementally. To create a small
-skeleton and add some diagnoses by hand, read
-[`vignette("skeleton-create")`](https://papadopoulos-lab.github.io/swereg/articles/skeleton-create.md)
-first. This vignette is for full-registry pipelines, where the total
-build time is several days.
+Use `RegistryStudy` to build skeleton files in batches and rebuild them
+incrementally. Full registry builds can take several days. Start with
+[Create and analyse a
+skeleton](https://papadopoulos-lab.github.io/swereg/articles/skeleton-concept.html#create-the-skeleton)
+for the manual workflow.
 
 ### The problem
 
@@ -547,5 +546,5 @@ See also:
   per-batch provenance object
 - [`vignette("skeleton-concept")`](https://papadopoulos-lab.github.io/swereg/articles/skeleton-concept.md):
   the reason for the person-week time grid
-- [`vignette("rowdep-rowind-concept")`](https://papadopoulos-lab.github.io/swereg/articles/rowdep-rowind-concept.md):
-  variable-type conventions
+- [Variable
+  prefixes](https://papadopoulos-lab.github.io/swereg/articles/skeleton-concept.html#variable-prefixes)

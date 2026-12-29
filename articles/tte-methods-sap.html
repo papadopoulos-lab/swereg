@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>TTE methods and SAP: manuscript methods and the statistical analysis plan • swereg</title>
+<title>SAP, OSF form and manuscript methods • swereg</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -17,7 +17,7 @@
 <link href="../deps/Newsreader-0.4.10/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="TTE methods and SAP: manuscript methods and the statistical analysis plan">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="SAP, OSF form and manuscript methods">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,38 +40,39 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Skeleton concept</a></li>
+<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Create and analyse a skeleton</a></li>
     <li><a class="dropdown-item" href="../articles/r6-class-overview.html">R6 class overview: who does what</a></li>
-    <li><a class="dropdown-item" href="../articles/rowdep-rowind-concept.html">Variable types: rd vs ri</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Pipeline</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow: from skeleton to results</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE design</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-eligibility.html">Eligibility and enrollment</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-follow-up.html">Follow-up</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Matched sets</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE methods</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-weights.html">Weights</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-risks.html">Risks, RD and RR</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-reporting.html">What is reported</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE terms</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-validation.html">Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-comparison.html">Comparison with papers and packages</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-analyze.html">Analysing the skeleton</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">SAP, OSF form and manuscript methods</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>add_*</h6></li>
     <li><a class="dropdown-item" href="../articles/builtin-add-functions.html">Built-in add_* functions</a></li>
     <li><a class="dropdown-item" href="../articles/custom-add-functions.html">Writing your own add_* function</a></li>
     <li><a class="dropdown-item" href="../articles/rxpre2dup.html">PRE2DUP drug use periods: add_rxpre2dup()</a></li>
     <li><a class="dropdown-item" href="../articles/charlson.html">Charlson comorbidity index: Swedish adaptation</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Cookbooks</h6></li>
-    <li><a class="dropdown-item" href="../articles/cookbook-survival-analysis.html">Survival analysis with time-varying covariates</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -93,7 +94,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>TTE methods and SAP: manuscript methods and the statistical analysis plan</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>SAP, OSF form and manuscript methods</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/vignettes/tte-methods-sap.Rmd" class="external-link"><code>vignettes/tte-methods-sap.Rmd</code></a></small>
@@ -102,25 +103,98 @@
 
     
     
-<p>This vignette gives two texts for a target trial emulation (TTE)
-study that uses swereg. <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>
-specifies the estimators that both texts describe.</p>
+<p>Prepare a statistical analysis plan (SAP), an Open Science Framework
+(OSF) registration and a manuscript from the same <a href="tte-spec-schema.html">study specification</a>.</p>
+<div class="section level2">
+<h2 id="when-to-register">When to register<a class="anchor" aria-label="anchor" href="#when-to-register"></a>
+</h2>
+<p>Register on <a href="https://osf.io/registries" class="external-link">OSF</a> once the YAML
+is final and shared skeletons exist. Choose the point in the <a href="tte-workflow.html">workflow</a> that matches the intended
+foreknowledge.</p>
 <ul>
 <li>
-<strong>Manuscript methods</strong>. Short past-tense text for the
-methods section of a journal article, in the order of Section 1 of
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>.</li>
+<strong>After s0, before s1.</strong> There are no study counts. Use
+<code>spec_vNNN.yaml</code>, <code>spec_vNNN.xlsx</code> and the OSF
+field texts. For sample size, cite external information such as
+published incidence or a documented earlier extraction. See <a href="tte-reporting.html#planning-and-feasibility">planning and
+feasibility</a>.</li>
 <li>
-<strong>Statistical analysis plan</strong>. The values that each
-study states, and the checklist of what each study statistical analysis
-plan (SAP) states.</li>
+<strong>After feasibility, before s3.</strong> Run s1, s2 and
+feasibility. The authors then know the eligibility counts and the
+decisions of the minimum-events rule. The generated form gives
+eligibility counts and lists estimates withheld by the minimum-events
+rule. Its foreknowledge field states the date and decisions of the
+feasibility run.</li>
 </ul>
-<p>swereg also writes both texts for a study, with the values of the
-plan filled in. See “The files that swereg writes”.</p>
+<div class="section level3">
+<h3 id="foreknowledge">Foreknowledge<a class="anchor" aria-label="anchor" href="#foreknowledge"></a>
+</h3>
+<p>After s0 alone, report <a href="tte-workflow.html#s0--build-the-plan">what s0 inspected</a> under
+“Explanation of foreknowledge”. The outcome check uses names alone. If
+an outcome column also serves a validation check that reads values,
+disclose that use.</p>
+<p>s1 reads outcomes. An outcome during enrollment prevents entry.
+Counts depend on outcomes from “Event in the enrollment period” onwards,
+or earlier if an eligibility criterion reads an outcome. Both
+<code>file_raw</code> and <code>file_imp</code> contain follow-up
+outcomes. Do not open them before analysis. Record any early access to
+outcome-dependent results in the deviations log. After feasibility,
+state what each author saw.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="produce-the-excel-specification">Produce the Excel specification<a class="anchor" aria-label="anchor" href="#produce-the-excel-specification"></a>
+</h2>
+<p>Check the YAML with <code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> before <a href="tte-workflow.html#s0--build-the-plan">s0</a>. The checker reads no
+data. Use this plan to create the workbook and inspect the TARGET
+checklist.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">excel_spec_summary</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">print_target_checklist</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>The workbook contains Study Specification and Target trial protocol.
+The latter documents the first reported ETT unless
+<code>protocol_ett_id</code> selects another. With a current s1
+rare-condition decision, Rare conditions follows Study
+Specification.</p>
+<p>Before s0, <code><a href="../reference/tteplan_excel_spec_summary.html">tteplan_excel_spec_summary()</a></code> gives identical
+cells for the same YAML, code registry and protocol ETT. Pass the
+<code>RegistryStudy</code> or its <code>$summary_table()</code> for code
+annotations. Neither the workbook function nor
+<code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> needs skeletons. They can use newly
+registered codes before a rebuild.</p>
+<p>Update the YAML and regenerate the workbook. Do not edit cells by
+hand.</p>
+</div>
+<div class="section level2">
+<h2 id="write-the-osf-text-before-s1">Write the OSF text before s1<a class="anchor" aria-label="anchor" href="#write-the-osf-text-before-s1"></a>
+</h2>
+<p>For a study of women, use the singular and plural below. Substitute
+your specification and registry directories.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">spec_path</span> <span class="op">&lt;-</span> <span class="st">"/path/to/spec/spec_v001.yaml"</span></span>
+<span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/registrystudy_load.html">registrystudy_load</a></span><span class="op">(</span><span class="st">"/path/to/meta"</span><span class="op">)</span></span>
+<span><span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tteplan_excel_spec_summary.html">tteplan_excel_spec_summary</a></span><span class="op">(</span></span>
+<span>  <span class="va">spec_path</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"spec_v001.xlsx"</span><span class="op">)</span>, code_registry <span class="op">=</span> <span class="va">study</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">osf</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tteplan_osf_text.html">tteplan_osf_text</a></span><span class="op">(</span></span>
+<span>  <span class="va">spec_path</span>, code_registry <span class="op">=</span> <span class="va">study</span>, people <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"woman"</span>, <span class="st">"women"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="va">osf</span><span class="op">[[</span><span class="st">"Data inclusion and exclusion"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
+<p>The named character vector contains Markdown by field. Call the
+function in a <code>.qmd</code> so changes reach the registration.
+Manual copies can become stale.</p>
+<p>Write criterion, confounder and outcome names, outcome and treatment
+descriptions and arm labels for public use. Omit variable names and
+internal version or approach numbers. Confounder categories appear only
+in the code list. Supply the title, research question, primary result,
+foreknowledge, data sources and ethics approval.</p>
+</div>
 <div class="section level2">
 <h2 id="the-files-that-swereg-writes">The files that swereg writes<a class="anchor" aria-label="anchor" href="#the-files-that-swereg-writes"></a>
 </h2>
-<p>swereg writes four Word files to <code>plan$dir_results</code>:</p>
+<p>The following documents go to <code>plan$dir_results</code>. Without
+pandoc on <code>PATH</code>, swereg warns and writes <code>.md</code>
+files instead.</p>
 <table class="table">
 <colgroup>
 <col width="25%">
@@ -131,14 +205,13 @@ plan filled in. See “The files that swereg writes”.</p>
 <thead><tr class="header">
 <th>File</th>
 <th>Content</th>
-<th><code>tte_stage("feasibility")</code></th>
+<th><code>tte_stage("feasibility", dir_tteplan)</code></th>
 <th><code>$export_tables()</code></th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td><code>osf_autogenerated.docx</code></td>
-<td>the OSF form, see <code><a href="../articles/tte-preregistration.html">vignette("tte-preregistration")</a></code>
-</td>
+<td>the OSF form</td>
 <td>replaces it</td>
 <td>writes it only when there is none</td>
 </tr>
@@ -162,37 +235,384 @@ plan filled in. See “The files that swereg writes”.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>Do not edit a file whose name ends with
-<code>_autogenerated</code>.</strong> The next run of the same
-specification version overwrites it. The principal investigator (PI)
-works in a copy without that suffix, for example
-<code>sap.docx</code>.</p>
-<p>The documents print the names, labels and codes of the specification.
-They print no <code>description</code>, because it can be an internal
-note. Comparisons with the same arm labels are named by the
-<code>name</code> of their enrollment.</p>
-<p>The PI writes the texts that the plan does not hold, such as the
-background and the registration number. Each place is marked in red, for
-example <strong>[PI: contributors and their roles]</strong>.</p>
-<p>Below the title of the OSF form and of the SAP, two red blanks give
-the two preregistration statements. The PI keeps the true one and
-deletes the other.</p>
-<p><code>$write_documents()</code> writes the documents from a saved
-plan, and no stage runs again:</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<p>A results export preserves an existing SAP and OSF form in either
+format, even if settings changed. To regenerate from a saved plan
+without rerunning stages, choose the call matching its stored
+results.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tteplan_load.html">tteplan_load</a></span><span class="op">(</span><span class="st">"/path/to/plans/my_study/tteplan.qs2"</span><span class="op">)</span></span>
-<span><span class="va">plan</span><span class="op">$</span><span class="fu">write_documents</span><span class="op">(</span><span class="st">"feasibility"</span><span class="op">)</span></span>
-<span><span class="va">plan</span><span class="op">$</span><span class="fu">write_documents</span><span class="op">(</span><span class="st">"results"</span><span class="op">)</span></span></code></pre></div>
-<p>The <code>pandoc</code> program makes the Word files. Without it on
-the <code>PATH</code>, swereg gives a warning and writes Markdown files
-that end with <code>.md</code>.</p>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">write_documents</span><span class="op">(</span><span class="st">"feasibility"</span><span class="op">)</span>  <span class="co"># requires stored feasibility</span></span>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">write_documents</span><span class="op">(</span><span class="st">"results"</span><span class="op">)</span>      <span class="co"># requires stored s3 results</span></span></code></pre></div>
+<p>The documents use specification names, labels and codes. The
+enrollment name distinguishes identical arm labels. Descriptions can
+contain internal notes, so generated documents omit them. The OSF form
+follows OSF section order. It includes outcome codes, eligible and
+enrolled person-trials by arm and space for the treatment
+definition.</p>
+<ol style="list-style-type: decimal">
+<li>Copy each file without <code>_autogenerated</code>, for example to
+<code>sap.docx</code> or <code>osf.docx</code>. Reruns of the same
+version can overwrite originals.</li>
+<li>As principal investigator (PI), complete the red fields, including
+contributors, research question, background and registration number
+where applicable.</li>
+<li>Below the OSF and SAP titles, keep the true preregistration
+statement and delete the other.</li>
+<li>Submit the copy on OSF. swereg submits nothing.</li>
+</ol>
+<p><code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> describes default censoring settings.
+The workbook gives defaults before s2. It then uses the recorded s3
+settings per ETT, or current s2 settings for an ETT awaiting s3. Missing
+settings in an existing result stay unknown. An SAP requires feasibility
+or results.</p>
+</div>
+<div class="section level2">
+<h2 id="the-osf-sections-field-by-field">The OSF sections, field by field<a class="anchor" aria-label="anchor" href="#the-osf-sections-field-by-field"></a>
+</h2>
+<p>See <a href="tte-spec-schema.html#every-declared-key-path">YAML
+keys</a>. Excel entries refer to Study Specification unless stated
+otherwise. Use the same plan for TARGET items.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">OSF section</th>
+<th align="left">YAML key</th>
+<th align="left">Excel specification</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Research questions or hypotheses</td>
+<td align="left">
+<code>study$description</code>,
+<code>outcomes[]</code>, <code>enrollments[]$treatment$arms</code>
+</td>
+<td align="left">Outcomes; Enrollments, rows “Treatment:” and
+“Comparator:”</td>
+</tr>
+<tr class="even">
+<td align="left">Foreknowledge of data or evidence</td>
+<td align="left">n/a</td>
+<td align="left">n/a. See “Foreknowledge”.</td>
+</tr>
+<tr class="odd">
+<td align="left">Study type</td>
+<td align="left">Non-randomized study. Adjustment or control-based
+design: the treatment and censoring weights.</td>
+<td align="left">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">Intention for causal interpretation</td>
+<td align="left">The estimands of TARGET item 6f</td>
+<td align="left">n/a</td>
+</tr>
+<tr class="odd">
+<td align="left">Blinding of experimental treatments</td>
+<td align="left">No blinding is involved.</td>
+<td align="left">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">Additional blinding during research or analysis</td>
+<td align="left">n/a</td>
+<td align="left">n/a. See “Foreknowledge”.</td>
+</tr>
+<tr class="odd">
+<td align="left">Study design</td>
+<td align="left">
+<code>target_trial</code>, <code>enrollments[]</code>,
+<code>follow_up[]</code>
+</td>
+<td align="left">Study, row “Design:”; Follow-up; Enrollments; the
+Target trial protocol sheet. TARGET items 6a to 6h and 7.</td>
+</tr>
+<tr class="even">
+<td align="left">Randomization</td>
+<td align="left">Not applicable. The comparator draw is seeded sampling,
+with <code>enrollments[]$treatment$implementation$seed</code>.</td>
+<td align="left">n/a</td>
+</tr>
+<tr class="odd">
+<td align="left">Data collection procedures</td>
+<td align="left">
+<code>inclusion_criteria</code>,
+<code>exclusion_criteria</code>,
+<code>enrollments[]$additional_inclusion</code>,
+<code>enrollments[]$additional_exclusion</code>,
+<code>enrollments[]$observed_var</code>
+</td>
+<td align="left">Inclusion criteria (global); Exclusion criteria
+(global); Enrollments, rows “Additional inclusion:” and “Additional
+exclusion:”</td>
+</tr>
+<tr class="even">
+<td align="left">Sample size</td>
+<td align="left">n/a</td>
+<td align="left">n/a. See <a href="#when-to-register">When to
+register</a>.</td>
+</tr>
+<tr class="odd">
+<td align="left">Sample size rationale</td>
+<td align="left"><code>enrollments[]$treatment$implementation$comparator_to_intervention_ratio</code></td>
+<td align="left">Enrollments, row “Comparator-to-intervention ratio:”.
+See <a href="#when-to-register">When to register</a>.</td>
+</tr>
+<tr class="even">
+<td align="left">Starting and stopping rules</td>
+<td align="left">
+<code>inclusion_criteria$isoyears</code>,
+<code>follow_up[]$weeks</code>,
+<code>admin_censoring_isoyearweek</code>, <code>death_var</code>
+</td>
+<td align="left">Inclusion criteria (global), row “Isoyears:”;
+Follow-up; Study, rows “Admin censoring:” and “Death column:”</td>
+</tr>
+<tr class="odd">
+<td align="left">Manipulated variables</td>
+<td align="left">None</td>
+<td align="left">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">Measured variables</td>
+<td align="left">
+<code>enrollments[]$treatment</code>,
+<code>outcomes[]</code>, <code>confounders[]</code>, the criteria,
+<code>subgroups[]</code>
+</td>
+<td align="left">Enrollments; Outcomes; Confounders; the criteria
+sections. The sheet does not list <code>subgroups[]</code>.</td>
+</tr>
+<tr class="odd">
+<td align="left">Indices</td>
+<td align="left">
+<code>confounders[]</code> with
+<code>implementation$computed: true</code>, and their
+<code>source_variable</code> and <code>window</code>
+</td>
+<td align="left">Confounders, rows “Variable:” and “Window:”</td>
+</tr>
+<tr class="even">
+<td align="left">Statistical models</td>
+<td align="left">swereg models and recorded settings</td>
+<td align="left">
+<a href="tte-weights.html">Weights</a> and <a href="tte-risks.html#weighted-risks">weighted risks</a>. TARGET item
+6h.</td>
+</tr>
+<tr class="odd">
+<td align="left">Transformations</td>
+<td align="left">n/a</td>
+<td align="left">See “Transformations”.</td>
+</tr>
+<tr class="even">
+<td align="left">Inference criteria</td>
+<td align="left">
+<code>study$implementation$conf_level</code>, default
+0.95, and <code>min_expected_events_per_arm_per_year</code>
+</td>
+<td align="left">
+<a href="tte-risks.html#inference">Inference</a> and <a href="tte-reporting.html#minimum-events-rule">reporting</a>.
+<code><a href="../reference/tteplan_osf_text.html">tteplan_osf_text()</a></code> writes the minimum-events rule as the
+<code>Inference criteria</code> field.</td>
+</tr>
+<tr class="odd">
+<td align="left">Data inclusion and exclusion</td>
+<td align="left">The criteria of “Data collection procedures”, and
+<code>rare_condition_rule</code>
+</td>
+<td align="left">Confounders, rows of “Rare-condition rule
+(rare_condition_rule)”. TARGET items 6a and 7. See “The rare-condition
+rule”.</td>
+</tr>
+<tr class="even">
+<td align="left">Missing data</td>
+<td align="left">Fixed rules, and the <code>impute_fn</code> argument of
+s1</td>
+<td align="left">
+<a href="tte-weights.html#missing-data">Missing
+data</a>. TARGET item 11.</td>
+</tr>
+<tr class="odd">
+<td align="left">Other planned analyses</td>
+<td align="left">
+<code>subgroups[]</code>, the untruncated weights of
+both estimands, and the intention-to-treat estimand beside the
+per-protocol one</td>
+<td align="left">
+<a href="tte-risks.html#heterogeneity-and-subgroups">Subgroups</a> and <a href="tte-weights.html#sensitivity-analyses">sensitivity
+analyses</a>
+</td>
+</tr>
+<tr class="even">
+<td align="left">Context and additional information</td>
+<td align="left"><code>study$implementation$version</code></td>
+<td align="left">Study, row “Version:”. See “Deviations after
+registration”.</td>
+</tr>
+</tbody>
+</table>
+<div class="section level3">
+<h3 id="statistical-models">Statistical models<a class="anchor" aria-label="anchor" href="#statistical-models"></a>
+</h3>
+<p>Copy the <a href="tte-weights.html">weight models</a> and <a href="tte-risks.html">risk estimators</a> unchanged to match the code.
+State the <a href="#values-your-protocol-must-state">protocol
+values</a>.</p>
+</div>
+<div class="section level3">
+<h3 id="transformations">Transformations<a class="anchor" aria-label="anchor" href="#transformations"></a>
+</h3>
+<p>The treatment and censoring models use untransformed confounder main
+effects without interactions or splines. Numeric values enter linearly.
+Logical columns have a term for TRUE. For characters and unordered
+factors, default R treatment coding uses the first level as reference.
+Derive and register other coding in the skeleton. See <a href="tte-weights.html#time-terms">time terms</a>.</p>
+</div>
+<div class="section level3">
+<h3 id="inference-criteria">Inference criteria<a class="anchor" aria-label="anchor" href="#inference-criteria"></a>
+</h3>
+<p>The intervals for the risk ratio and risk difference use
+<code>study$implementation$conf_level</code>. The <a href="tte-risks.html#inference">bootstrap</a> resamples persons. No
+correction is made for multiple comparisons, outcomes or horizons. State
+your rule in the form.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="the-rare-condition-rule">The rare-condition rule<a class="anchor" aria-label="anchor" href="#the-rare-condition-rule"></a>
+</h2>
+<p>Specify <code>rare_condition_rule</code> before s1. Each candidate
+confounder held by fewer than <code>min_n</code> persons in at least one
+arm of the driving comparisons becomes an exclusion criterion of every
+comparison. The other candidates stay confounders. Each candidate MUST
+name a computed confounder
+<code>rd_no_&lt;source_variable&gt;_&lt;window&gt;</code>.</p>
+<p>Use <code>everbefore</code> for <code>lifetime_before_baseline</code>
+and <code>&lt;N&gt;wk</code> for N weeks. A window of N years gives the
+weeks, so <code>2 years</code> gives <code>104wk</code>. Two or more
+source variables are joined with <code>__</code>.
+<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops on a candidate that is not the
+variable of a computed confounder.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior ischaemic stroke"</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_i63</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="fu">rare_condition_rule</span><span class="kw">:</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="at">  </span><span class="fu">min_n</span><span class="kw">:</span><span class="at"> </span><span class="dv">100</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="at">  </span><span class="fu">decided_by</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"01"</span><span class="kw">]</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="at">  </span><span class="fu">candidates</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">rd_no_osd_i63_everbefore</span><span class="kw">]</span></span></code></pre></div>
+<p><code>decided_by</code> names the driving comparisons. The rule is
+decided from baseline counts in the eligible population, before the
+comparator draw and without follow-up outcomes. s1 makes that
+decision.</p>
+<p>Register the threshold, driving comparisons and candidates. Before s1
+the exclusions are unknown. Excel shows the rule with “Decision: not
+decided yet (s1 has not run)”. Paste TARGET item 6a into “Data inclusion
+and exclusion”.</p>
+</div>
+<div class="section level2">
+<h2 id="statistical-analysis-plan">Statistical analysis plan<a class="anchor" aria-label="anchor" href="#statistical-analysis-plan"></a>
+</h2>
+<div class="section level3">
+<h3 id="values-your-protocol-must-state">Values your protocol must state<a class="anchor" aria-label="anchor" href="#values-your-protocol-must-state"></a>
+</h3>
+<ul>
+<li>The specification MUST state the width of the enrollment period
+(<code>period_width</code>). This width also sets the planned follow-up
+interval (<a href="tte-follow-up.html#follow-up-intervals">follow-up
+intervals</a>).</li>
+<li>The new-user washout window. The default is no washout. swereg then
+warns that no washout covers the intervention (<a href="tte-eligibility.html#washout">washout</a>).</li>
+<li>The sampling ratio for comparators. The specification MUST give it,
+for example 2:1, or swereg stops (<a href="tte-eligibility.html#comparator-draw">comparator draw</a>).</li>
+<li>The specification MUST list the analysis horizons and state the
+administrative end of study (<code>admin_censoring_isoyearweek</code>).
+Neither has a default (<a href="tte-follow-up.html#administrative-end">administrative
+end</a>).</li>
+<li>The tolerance for each arm. Each arm defaults to zero weeks. The
+first discordant week then marks deviation (<a href="tte-follow-up.html#tolerance-by-arm">tolerance by arm</a>).</li>
+<li>State one list of confounders for the <a href="tte-weights.html#treatment-weights">treatment</a> and <a href="tte-weights.html#censoring-weights">censoring</a> models. There is
+no default.</li>
+<li>The pipeline fixes <a href="tte-weights.html#truncation">truncation</a> at the default 1st and
+99th percentiles.</li>
+<li>The default is no subgroups. Within each level, the subgroup
+analyses estimate the risk in each arm, the risk difference and the risk
+ratio at each horizon. One joint Wald test assesses whether the risk
+difference is the same in all levels of a subgroup, on the additive
+scale. It tests the differences between the risk difference of each
+level and that of the first level, with their covariance over the
+bootstrap replicates. The ratio of the risk ratios of two levels is a
+secondary measure, on the multiplicative scale. It is reported with a
+confidence interval and without a test. See <a href="tte-risks.html#heterogeneity-and-subgroups">subgroups</a>.</li>
+<li>The default <a href="tte-weights.html#missing-data">missing data
+rules</a> include a single hot-deck imputation of a missing confounder
+value at entry.</li>
+<li>State the <a href="tte-reporting.html#minimum-events-rule">minimum
+expected events</a> per arm in each follow-up year under the null, for
+example 5. There is no default. Without the threshold swereg stops.</li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="what-each-study-sap-states">What each study SAP states<a class="anchor" aria-label="anchor" href="#what-each-study-sap-states"></a>
+</h3>
+<p>The numbers refer to <a href="https://doi.org/10.1001/jama.2017.18556" class="external-link">Gamble et al. (2017)</a>
+for clinical trials. <a href="https://doi.org/10.1186/s12874-019-0879-5" class="external-link">Hiemstra et
+al. (2019)</a> recommend an SAP before analysis for observational
+studies too. Each item has a section with plan text or a PI field.</p>
+<ul>
+<li>The title (1a).</li>
+<li>The registration, or “The study was not preregistered.” (1b).</li>
+<li>The version and the date of the SAP (2).</li>
+<li>The protocol, which is the target trial table (3).</li>
+<li>The contributors and their roles (5).</li>
+<li>The background and the objectives (7, 8).</li>
+<li>The design (<a href="tte-eligibility.html#eligibility-criteria">eligibility
+criteria</a> and <a href="tte-eligibility.html#treatment-strategies">treatment
+strategies</a>).</li>
+<li>The assignment (<a href="tte-eligibility.html#assignment-procedures">arm classification</a>
+and <a href="tte-eligibility.html#comparator-draw">comparator
+draw</a>).</li>
+<li>The follow-up (<a href="tte-follow-up.html#follow-up-intervals">intervals</a> and <a href="tte-follow-up.html#stops-and-ties">stops and ties</a>).</li>
+<li>The outcomes (<a href="tte-follow-up.html#outcomes">weekly
+indicators</a>).</li>
+<li>The weights (<a href="tte-weights.html#treatment-weights">treatment</a>, <a href="tte-weights.html#censoring-weights">censoring</a> and <a href="tte-weights.html#truncation">truncation</a>).</li>
+<li>The models (<a href="tte-weights.html#time-terms">time terms</a> and
+<a href="tte-risks.html#weighted-risks">risk estimation</a>).</li>
+<li>The missing data (<a href="tte-weights.html#missing-data">rules</a>).</li>
+<li>The sensitivity analyses (<a href="tte-weights.html#sensitivity-analyses">untruncated
+weights</a>).</li>
+<li>The negative control exposures (<a href="tte-risks.html#negative-control-exposures">analysis</a>).</li>
+<li>The software (<a href="tte-weights.html#software">R
+packages</a>).</li>
+<li>The estimation framework, the confidence level, the significance
+threshold and the multiplicity adjustment (12, 16 to 18). See <a href="tte-risks.html#inference">Inference</a>.</li>
+<li>The flow diagram (23).</li>
+<li>The subgroups (27f).</li>
+</ul>
+<p>Seven items of the guideline need no entry of their own.
+Randomization (10) is the <a href="tte-eligibility.html#assignment-procedures">assignment
+procedure</a>. Adherence (19) defines the per-protocol estimand (<a href="tte-risks.html#causal-contrasts">causal contrasts</a>). Interim
+analyses (13), screening (21), separate harms (30) and signatures (6) do
+not apply. A study with one SAP version has no revision history (4).</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="manuscript-methods">Manuscript methods<a class="anchor" aria-label="anchor" href="#manuscript-methods"></a>
 </h2>
-<p><code>methods_autogenerated.docx</code> holds the text below with the
-values of the study. To write the text by hand, replace each
-placeholder.</p>
+<p><code>methods_autogenerated.docx</code> fills the <a href="https://github.com/papadopoulos-lab/swereg/blob/main/inst/templates/methods.md" class="external-link">methods
+template and references</a> with the study values. It uses <a href="https://github.com/papadopoulos-lab/swereg/blob/main/inst/templates/paragraphs.md" class="external-link">shared
+paragraphs</a> in the past tense, in target trial protocol order.</p>
+<p>To inspect the installed template without a plan, use this internal
+reader. Use <code>$write_documents()</code> for study analyses.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">template</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">:::</span><span class="fu">.doc_template</span><span class="op">(</span><span class="st">"methods"</span><span class="op">)</span></span>
+<span><span class="va">methods</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">gsub</a></span><span class="op">(</span><span class="st">"(?s)&lt;!--.*?--&gt;"</span>, <span class="st">""</span>, <span class="va">template</span><span class="op">$</span><span class="va">text</span>, perl <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+<p>Print the generic text and references in R. For manual use replace
+each placeholder.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="va">methods</span>, <span class="va">template</span><span class="op">$</span><span class="va">references</span>, sep <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -220,425 +640,79 @@ placeholder.</p>
 <td>the confounders</td>
 </tr>
 <tr class="odd">
+<td><code>[censoring_settings]</code></td>
+<td>how the censoring models were fitted, separately or pooled, and
+whether the follow-up models were additive or linear</td>
+</tr>
+<tr class="even">
 <td><code>[width]</code></td>
 <td>the width of the enrollment period, in weeks</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>[data_start]</code></td>
 <td>the start of the data that record use of
 <code>[intervention]</code>
 </td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>[washout]</code></td>
 <td>the new-user washout window</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>[k]</code></td>
 <td>the number of comparators drawn per intervention person-trial, for
 example 2</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>[horizon]</code></td>
 <td>the analysis horizon</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>[m]</code></td>
 <td>the threshold of the minimum-events rule, in expected events per arm
 per follow-up year, for example 5</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>[end]</code></td>
 <td>the administrative end of study</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>[tolerance]</code></td>
 <td>the tolerance of each arm, in weeks</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>[subgroups]</code></td>
 <td>the subgroups</td>
 </tr>
-<tr class="even">
-<td><code>[denominator]</code></td>
-<td>the denominator of the rates and the risk differences, for example
-10,000. The text MUST use one denominator for both. Rescale the rate
-column of swereg to it</td>
-</tr>
 <tr class="odd">
+<td><code>[denominator]</code></td>
+<td>Rates and risk differences MUST share one denominator, for example
+10,000. You MUST <a href="tte-reporting.html#counts-and-rates">rescale
+the stored rates</a> to match.</td>
+</tr>
+<tr class="even">
 <td><code>[nce]</code></td>
 <td>the negative control exposure</td>
 </tr>
 </tbody>
 </table>
-<p>We emulated a sequence of target trials of
-<code>[intervention]</code> versus <code>[comparator]</code> for
-<code>[outcome]</code> (Hernán et al. 2008; Hernán and Robins 2016;
-Cashin et al. 2025). The data came from the Swedish national health
-registers.</p>
-<div class="section level3">
-<h3 id="eligibility-treatment-strategies-and-assignment">Eligibility, treatment strategies and assignment<a class="anchor" aria-label="anchor" href="#eligibility-treatment-strategies-and-assignment"></a>
-</h3>
-<p>Persons could become eligible at many calendar times, so we emulated
-a sequence of trials (Hernán et al. 2008; Danaei et al. 2013; Caniglia
-et al. 2023). Each trial had an enrollment period of
-<code>[width]</code> weeks, and a new enrollment period started every
-<code>[width]</code> weeks. We used enrollment periods of
-<code>[width]</code> weeks instead of 1 week to reduce the number of
-trials and the computation. The trials were numbered in calendar order,
-and this number is called the trial index. A person could enter several
-trials, and each entry was counted as a person-trial. The data were
-weekly, and all eligibility criteria were assessed in every week of the
-enrollment period. Look-back windows were counted in calendar weeks. A
-comparison could have additional eligibility criteria, including a range
-of calendar years for trial entry.</p>
-<p>We applied a new-user criterion, under which a week was ineligible if
-the person had used <code>[intervention]</code> in the preceding
-<code>[washout]</code>. With a lifetime washout, a person could start
-treatment in at most one trial. Earlier use of
-<code>[intervention]</code> could be identified only from the start of
-the data (<code>[data_start]</code>), so the lifetime look-back was
-shortest in the first trial and became longer with calendar time. With a
-finite washout, a person could start treatment again in a later trial
-after <code>[washout]</code> without treatment.</p>
-<p>Persons were assigned to an arm based on the weeks of the enrollment
-period in which they were eligible and were on one of the two treatment
-strategies. They were assigned to the intervention arm if they were on
-<code>[intervention]</code> in at least one of these weeks, and to the
-comparator arm if they were on <code>[comparator]</code> in all of them.
-Persons without any such week were not eligible for that trial.</p>
-<p>All eligible intervention person-trials were enrolled. To limit the
-computation, we selected comparators by incidence density sampling
-within each trial, at a ratio of <code>[k]</code>:1 and with a fixed
-random seed. The number of comparator person-trials sampled was
-<code>[k]</code> times the number of intervention person-trials in that
-trial, or all eligible comparator person-trials if there were fewer.
-Sampling was stratified by enrollment period and by no other variable.
-No matched sets were formed, and none were used in the analysis.</p>
-</div>
-<div class="section level3">
-<h3 id="follow-up-and-outcomes">Follow-up and outcomes<a class="anchor" aria-label="anchor" href="#follow-up-and-outcomes"></a>
-</h3>
-<p>Time zero was a landmark, defined as the first week after the end of
-the enrollment period. Persons entered the trial only if they were still
-under observation at time zero and had none of the study outcomes during
-the enrollment period. The enrollment period therefore contributed no
-follow-up and no immortal time (Hernán and Robins 2016; Caniglia et
-al. 2023). Persons with an outcome before the enrollment period were
-excluded only if this was an eligibility criterion.</p>
-<p>Follow-up ended at the earliest of <code>[outcome]</code>, death,
-loss of observation, the administrative end of study
-(<code>[end]</code>) and the horizon of <code>[horizon]</code>. Loss of
-observation was defined as the first week after time zero in which the
-person was not under observation, either because of a gap or because the
-record had ended. No tolerance was applied to gaps in observation, and
-outcomes in that week or later were not counted. The end of follow-up
-was determined to the week. Death without the outcome was a competing
-event, and loss of observation was treated as censoring. The risk of an
-outcome was its cumulative incidence, so a person who died without the
-outcome never had it.</p>
-<p>In the per-protocol analysis, follow-up also ended at deviation from
-the assigned treatment, defined as more than <code>[tolerance]</code>
-consecutive weeks off that treatment. Weeks with missing treatment
-status were counted as weeks off the assigned treatment. Follow-up ended
-at the start of the first week beyond the tolerance, and
-<code>[outcome]</code> events in that week or later were not counted
-(Danaei et al. 2013). In the intention-to-treat analysis, deviation did
-not end follow-up.</p>
-</div>
-<div class="section level3">
-<h3 id="causal-contrasts-and-identifying-assumptions">Causal contrasts and identifying assumptions<a class="anchor" aria-label="anchor" href="#causal-contrasts-and-identifying-assumptions"></a>
-</h3>
-<p>We considered two estimands (Danaei et al. 2013). The observational
-analogue of the intention-to-treat effect compared the arms as assigned,
-regardless of later changes in treatment. The per-protocol effect
-compared sustained <code>[intervention]</code> with sustained
-<code>[comparator]</code>. Both effects were conditional on being under
-observation at time zero of each trial and on having no study outcome
-during the enrollment period.</p>
-<p>For both estimands, we reported marginal incidence rate ratios
-(IRRs), together with weighted event counts and rates per
-<code>[denominator]</code> person-years in each arm. We also reported
-the risk difference at the end of follow-up per
-<code>[denominator]</code> persons, and the corresponding number needed
-to treat for benefit (NNTB) or for harm (NNTH) (Altman 1998). The risk
-difference was the total effect of the treatment on the outcome. The
-total effect includes an effect through death, because a treatment that
-changes mortality also changes how many persons can have the
-outcome.</p>
-<p>Identification relied on consistency, positivity and no unmeasured
-confounding of treatment assignment given <code>[confounders]</code>.
-For the per-protocol effect, it also relied on the inclusion of the
-common causes of deviation, loss of observation and the outcome in the
-models for the censoring weights.</p>
-</div>
-<div class="section level3">
-<h3 id="statistical-analysis">Statistical analysis<a class="anchor" aria-label="anchor" href="#statistical-analysis"></a>
-</h3>
-<p>We adjusted for <code>[confounders]</code> using stabilised inverse
-probability of treatment weights (Hernán et al. 2008). The treatment
-weights were estimated with a logistic regression of the assigned arm on
-<code>[confounders]</code> and the trial index, fitted once to all
-trials pooled and separately for each comparison. The values of the
-confounders were those at the recruiting week, defined as the first week
-of the enrollment period in which the person was eligible and on one of
-the two treatment strategies. The weights standardised both arms to the
-distribution of the confounders and the trial index in the enrolled
-person-trials, which were all intervention person-trials and the sampled
-comparator person-trials of each trial. Both estimands are therefore
-marginal effects in that population, which differs from the population
-of all eligible persons and from the treated population.</p>
-<p>For the per-protocol effect, we also used stabilised inverse
-probability of censoring weights, estimated separately in each arm. The
-censoring weight was the product of three factors, one each for loss of
-observation, deviation during follow-up and deviation at time zero.
-Follow-up was divided into intervals. An interval ended early when the
-value of a confounder differed from the week before, and a new one
-started in that week. The confounders were therefore constant within
-each interval. A deviation at the start of a week was modelled with
-their values up to the week before. Values recorded in the week of the
-deviation itself were not used, because weekly data do not show which
-came first. Loss of observation was modelled with a discrete-time model
-fitted to the intervals without an outcome or a death. Deviation during
-follow-up was modelled with a discrete-time model fitted to the
-intervals without an outcome, a death or loss of observation. Both
-models included the values of <code>[confounders]</code> in the
-interval, the time since time zero and the calendar period of follow-up
-(Danaei et al. 2013), and their numerator models included only the time
-since time zero. Each time term was a penalised spline if there were
-enough distinct values, and a simpler term otherwise. Deviation at time
-zero was modelled with a logistic regression on
-<code>[confounders]</code> in the last week before time zero and the
-trial index. This model was fitted to all person-trials, including those
-without any follow-up because of a deviation at time zero, and its
-numerator was the proportion of person-trials that deviated at time
-zero.</p>
-<p>The weights were truncated at the 1st and 99th percentiles, so that a
-weight outside this range was set to the nearer of the two percentiles
-(Cole and Hernán 2008). We assessed the balance of
-<code>[confounders]</code> between the arms with standardised mean
-differences, before weighting and with the truncated treatment
-weights.</p>
-<p>The outcome model was a weighted quasi-Poisson marginal structural
-model of the event indicator on the assigned arm, with log person-time
-as the offset. It also included the trial index and the time since time
-zero at the start of each interval (Danaei et al. 2013; Su et al. 2024),
-each as a natural spline with 3 degrees of freedom if it had 4 or more
-distinct values and as a factor if it had 2 or 3. The exponentiated
-coefficient of the arm was the estimate of the marginal IRR, pooled
-across trials.</p>
-<p>Calendar time was included as the calendar period in the models for
-loss of observation and deviation during follow-up. It was included as
-the trial index in the outcome model, the treatment model and the model
-for deviation at time zero. The form of the trial index followed the
-rule above for the outcome model in all three, with one exception. In
-the treatment model and the model for deviation at time zero, the spline
-could not be used if both of its interior knots, at the tertiles, were
-at the first trial or both were at the last trial. The trial index was
-then included as a factor if there were 4 to 9 trials, and as a linear
-term if there were 10 or more.</p>
-<p>When events are rare, the IRR approximates the marginal hazard ratio
-(Thompson 1977). Because persons contributed several observations within
-and across trials, confidence intervals were based on survey-linearised
-(sandwich) standard errors clustered on the person (Hernán et al. 2008;
-Danaei et al. 2013).</p>
-<p>The risk in each arm was estimated with a weighted Aalen-Johansen
-estimator on the weekly grid of stop times. Death was a competing event,
-and the weights were those of the IRR. The risk difference was the risk
-in the intervention arm minus the risk in the comparator arm. Its
-confidence interval, at the pre-specified level, was the percentile
-interval of 500 bootstrap replicates. In each replicate, persons and not
-person-trials were resampled, and the same resample was used for both
-arms. The weights were not re-estimated in the bootstrap.</p>
-<p>Confidence intervals were not reported at times by which either arm
-had no weighted event. The number needed to treat was the negative
-reciprocal of the risk difference, so positive values indicated benefit.
-Its confidence interval was reported only when the interval of the risk
-difference excluded zero.</p>
-<p>Effect estimates were reported only if at least <code>[m]</code>
-events were expected in each arm in each year of follow-up (the
-minimum-events rule). The expected number of events of an arm in a
-52-week year was calculated under the null hypothesis, as its weighted
-person-time multiplied by the pooled weighted event rate of both arms.
-If either arm had fewer expected events in any year up to
-<code>[horizon]</code>, we did not report the IRR, risk difference or
-number needed to treat. If the horizon was not a whole number of years,
-the estimate was reported only if the estimate at the next whole year
-met the rule. Whether a year met the rule depended on the observed
-events, because they determined the pooled event rate.</p>
-<p>Missing confounder values at the recruiting week were imputed once,
-with a hot-deck draw. A later missing weekly value was replaced by the
-last observed value of the same person from the recruiting week on,
-before follow-up was divided into intervals. We assessed effect
-modification by <code>[subgroups]</code> with Wald tests of the
-interaction between treatment and subgroup, and estimated the IRR within
-each subgroup level.</p>
-<p>Within each subgroup level, we also estimated the risk in each arm,
-the risk difference and the risk ratio at each horizon. One joint Wald
-test assessed whether the risk difference was the same in all levels of
-a subgroup, on the additive scale. It tested the differences between the
-risk difference of each level and that of the first level, with their
-covariance over the bootstrap replicates. All levels used the same
-resamples of persons. The ratio of the risk ratios of two levels was a
-secondary measure, on the multiplicative scale. It was reported with a
-confidence interval and without a test. The minimum-events rule was
-applied to each subgroup level. A level that the rule withheld had no
-IRR, risk, risk difference or risk ratio. The comparisons with that
-level and both tests of effect modification of its subgroup were then
-withheld too.</p>
-</div>
-<div class="section level3">
-<h3 id="sensitivity-analyses">Sensitivity analyses<a class="anchor" aria-label="anchor" href="#sensitivity-analyses"></a>
-</h3>
-<p>As a pre-specified sensitivity analysis, we repeated the per-protocol
-and the intention-to-treat analyses with untruncated weights (Cole and
-Hernán 2008). A difference between the truncated and untruncated
-estimates of an estimand was taken to indicate unstable weights.</p>
-</div>
-<div class="section level3">
-<h3 id="negative-control-exposures">Negative control exposures<a class="anchor" aria-label="anchor" href="#negative-control-exposures"></a>
-</h3>
-<p>We used <code>[nce]</code> as a negative control exposure, which is
-an exposure that shares the confounding of <code>[intervention]</code>
-but is not expected to affect <code>[outcome]</code>. The trials of
-<code>[nce]</code> had their own population and eligibility criteria,
-and the same weights and analysis as the trials of
-<code>[intervention]</code>. They therefore tested whether the design
-and the confounders controlled this type of confounding, although not in
-the same persons. An association of <code>[nce]</code> with
-<code>[outcome]</code> may indicate residual confounding or other
-bias.</p>
-</div>
-<div class="section level3">
-<h3 id="software">Software<a class="anchor" aria-label="anchor" href="#software"></a>
-</h3>
-<p>The analyses were done in R with the swereg package, which was used
-for the trial emulation, the weighting and the estimation. The models
-for loss of observation and deviation during follow-up were fitted with
-the mgcv package, and the outcome model with the survey package. The
-swereg package has been validated against simulated data with known true
-effects and against the TrialEmulation package (Su et al. 2024).</p>
-</div>
 </div>
 <div class="section level2">
-<h2 id="statistical-analysis-plan">Statistical analysis plan<a class="anchor" aria-label="anchor" href="#statistical-analysis-plan"></a>
+<h2 id="deviations-after-registration">Deviations after registration<a class="anchor" aria-label="anchor" href="#deviations-after-registration"></a>
 </h2>
-<div class="section level3">
-<h3 id="values-your-protocol-must-state">Values your protocol must state<a class="anchor" aria-label="anchor" href="#values-your-protocol-must-state"></a>
-</h3>
-<p>Each study states the values below in its protocol. Each item names
-the value that swereg uses when the specification is silent, or says
-that there is none.</p>
-<ul>
-<li>The width of each trial’s enrollment period. Default: 4 weeks. The
-same width sets each follow-up interval (<a href="tte-methodology.html#follow-up">1.4</a>).</li>
-<li>The new-user washout window. Default: no washout. swereg then warns
-that no washout covers the intervention (<a href="tte-methodology.html#eligibility-criteria">1.1</a>).</li>
-<li>The sampling ratio for comparators. No default: the specification
-states it, for example 2:1, or swereg stops (<a href="tte-methodology.html#assignment-procedures">1.3</a>).</li>
-<li>The analysis horizon and the administrative end of study. No default
-horizon: the specification lists each one. The administrative end
-defaults to the last week in the first batch of the data (<a href="tte-methodology.html#follow-up">1.4</a>).</li>
-<li>The tolerance for each arm. Default: 0 weeks in each arm, so the
-first discordant week is a deviation (<a href="tte-methodology.html#follow-up">1.4</a>).</li>
-<li>The confounders in the treatment weight model and in the censoring
-weight model. No default. One list of confounders serves both models (<a href="tte-methodology.html#treatment-weights">1.8.1</a>, <a href="tte-methodology.html#censoring-weights">1.8.2</a>).</li>
-<li>The truncation percentiles. Default: the 1st and 99th percentiles,
-which the pipeline holds fixed (<a href="tte-methodology.html#truncation">1.8.3</a>).</li>
-<li>Subgroups, and how heterogeneity is tested. Default: no subgroups.
-Each subgroup gets rate ratios within its levels and a Wald test of its
-interaction with treatment (<a href="tte-methodology.html#heterogeneity-and-subgroups">1.8.8</a>).</li>
-<li>Missing data, and how it is handled. Default: the rules of <a href="tte-methodology.html#missing-data">1.8.7</a>. They include a
-single hot-deck imputation of a missing confounder value at entry.</li>
-<li>The threshold of the minimum-events rule: the minimum expected
-events per arm in each year of follow-up, computed under the null. No
-default: the specification states it, for example 5, or swereg stops (<a href="tte-methodology.html#inference">1.8.6</a>).</li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="what-each-study-sap-states">What each study SAP states<a class="anchor" aria-label="anchor" href="#what-each-study-sap-states"></a>
-</h3>
-<p>Each study SAP states the items below. The numbers in parentheses are
-the items of the SAP guideline for clinical trials (Gamble et al. 2017).
-Hiemstra et al. (2019) argue that an observational study also needs an
-SAP, written before the analysis. Each section link goes to Section 1 of
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>.
-<code>sap_autogenerated.docx</code> has one section for each item, with
-text from the plan or a marked place for the PI.</p>
-<ul>
-<li>The title (1a).</li>
-<li>The registration, or “The study was not preregistered.” (1b).</li>
-<li>The version and the date of the SAP (2).</li>
-<li>The protocol, which is the target trial table (3).</li>
-<li>The contributors and their roles (5).</li>
-<li>The background and the objectives (7, 8).</li>
-<li>The design: the eligibility criteria and the treatment strategies
-(sections <a href="tte-methodology.html#eligibility-criteria">1.1</a>
-and <a href="tte-methodology.html#treatment-strategies">1.2</a>).</li>
-<li>The assignment (section <a href="tte-methodology.html#assignment-procedures">1.3</a>).</li>
-<li>The follow-up (section <a href="tte-methodology.html#follow-up">1.4</a>).</li>
-<li>The outcomes (section <a href="tte-methodology.html#outcomes">1.5</a>).</li>
-<li>The weights (sections <a href="tte-methodology.html#treatment-weights">1.8.1</a>, <a href="tte-methodology.html#censoring-weights">1.8.2</a> and <a href="tte-methodology.html#truncation">1.8.3</a>).</li>
-<li>The models: the outcome model and its time terms (sections <a href="tte-methodology.html#outcome-model">1.8.4</a> and <a href="tte-methodology.html#time-terms">1.8.9</a>).</li>
-<li>The missing data (section <a href="tte-methodology.html#missing-data">1.8.7</a>).</li>
-<li>The sensitivity analyses (section <a href="tte-methodology.html#sensitivity-analyses">1.9</a>).</li>
-<li>The negative control exposures (section <a href="tte-methodology.html#negative-control-exposures">1.11</a>).</li>
-<li>The software (section <a href="tte-methodology.html#software">1.12</a>).</li>
-<li>The estimation framework, the confidence level, the significance
-threshold and the multiplicity adjustment (12, 16 to 18).</li>
-<li>The flow diagram (23).</li>
-<li>The subgroups (27f).</li>
-</ul>
-<p>Seven items of the guideline need no entry of their own.
-Randomization (10) is the assignment of section <a href="tte-methodology.html#assignment-procedures">1.3</a>. Adherence
-(19) defines the per-protocol estimand (section <a href="tte-methodology.html#causal-contrasts">1.6</a>). Interim analyses
-(13), screening (21), separate harms (30) and signatures (6) do not
-apply. A study with one SAP version has no revision history (4).</p>
-</div>
-<div class="section level3">
-<h3 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
-</h3>
-<ul>
-<li>Hernán MA, Alonso A, Logan R, Grodstein F, Michels KB, Willett WC,
-Manson JE, Robins JM. Observational studies analyzed like randomized
-experiments: an application to postmenopausal hormone therapy and
-coronary heart disease. <em>Epidemiology</em> 2008;19(6):766–779. DOI
-10.1097/EDE.0b013e3181875e61.</li>
-<li>Hernán MA, Robins JM. Using big data to emulate a target trial when
-a randomized trial is not available. <em>Am J Epidemiol</em>
-2016;183(8):758–764. DOI 10.1093/aje/kwv254.</li>
-<li>Danaei G, García Rodríguez LA, Cantero OF, Logan R, Hernán MA.
-Observational data for comparative effectiveness research: an emulation
-of randomised trials of statins and primary prevention of coronary heart
-disease. <em>Stat Methods Med Res</em> 2013;22(1):70–96. DOI
-10.1177/0962280211403603.</li>
-<li>Cole SR, Hernán MA. Constructing inverse probability weights for
-marginal structural models. <em>Am J Epidemiol</em> 2008;168(6):656–664.
-DOI 10.1093/aje/kwn164.</li>
-<li>Altman DG. Confidence intervals for the number needed to treat.
-<em>BMJ</em> 1998;317(7168):1309–1312. DOI
-10.1136/bmj.317.7168.1309.</li>
-<li>Caniglia EC, Zash R, Fennell C, et al. Emulating target trials to
-avoid immortal time bias: an application to antibiotic initiation and
-preterm delivery. <em>Epidemiology</em> 2023;34(3):430–438. DOI
-10.1097/EDE.0000000000001601.</li>
-<li>Cashin AG, Hansford HJ, Hernán MA, et al. Transparent Reporting of
-Observational Studies Emulating a Target Trial: the TARGET Statement.
-<em>JAMA</em> 2025;334(12):1084–1093. DOI 10.1001/jama.2025.13350. Also
-<em>BMJ</em> 2025;390:e087179.</li>
-<li>Thompson WA Jr. On the treatment of grouped observations in life
-studies. <em>Biometrics</em> 1977;33(3):463–470.</li>
-<li>Su L, Rezvani R, Seaman SR, Starr C, Gravestock I. TrialEmulation:
-An R Package to Emulate Target Trials for Causal Analysis of
-Observational Time-to-event Data. arXiv:2402.12083, 2024.</li>
-<li>Gamble C, Krishan A, Stocken D, et al. Guidelines for the content of
-statistical analysis plans in clinical trials. <em>JAMA</em>
-2017;318(23):2337–2343. DOI 10.1001/jama.2017.18556.</li>
-<li>Hiemstra B, Keus F, Wetterslev J, Gluud C, van der Horst ICC.
-DEBATE-statistical analysis plans for observational studies. <em>BMC Med
-Res Methodol</em> 2019;19:233. DOI 10.1186/s12874-019-0879-5.</li>
-</ul>
-</div>
+<p>Keep the registered version intact.</p>
+<ol style="list-style-type: decimal">
+<li>Copy <code>spec_vNNN.yaml</code> to the next version number.</li>
+<li>Make the change and update <code>study$implementation$version</code>
+and <code>date</code>.</li>
+<li>Rebuild from s0 and regenerate the Excel specification.</li>
+<li>Log the date, change and reason. Include the log with the
+paper.</li>
+</ol>
+<p>s0 stops if <code>study$implementation$version</code> differs from
+<code>spec_version</code>. The plan appends the version to
+<code>dir_results</code>. Compare YAML files with
+<code>git diff --no-index</code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

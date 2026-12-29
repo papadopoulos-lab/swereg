@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>TTE workflow: from skeleton to results • swereg</title>
+<title>TTE workflow • swereg</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -17,7 +17,7 @@
 <link href="../deps/Newsreader-0.4.10/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="TTE workflow: from skeleton to results">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="TTE workflow">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,38 +40,39 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Skeleton concept</a></li>
+<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Create and analyse a skeleton</a></li>
     <li><a class="dropdown-item" href="../articles/r6-class-overview.html">R6 class overview: who does what</a></li>
-    <li><a class="dropdown-item" href="../articles/rowdep-rowind-concept.html">Variable types: rd vs ri</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Pipeline</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow: from skeleton to results</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE design</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-eligibility.html">Eligibility and enrollment</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-follow-up.html">Follow-up</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Matched sets</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE methods</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-weights.html">Weights</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-risks.html">Risks, RD and RR</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-reporting.html">What is reported</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE terms</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-validation.html">Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-comparison.html">Comparison with papers and packages</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-analyze.html">Analysing the skeleton</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">SAP, OSF form and manuscript methods</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>add_*</h6></li>
     <li><a class="dropdown-item" href="../articles/builtin-add-functions.html">Built-in add_* functions</a></li>
     <li><a class="dropdown-item" href="../articles/custom-add-functions.html">Writing your own add_* function</a></li>
     <li><a class="dropdown-item" href="../articles/rxpre2dup.html">PRE2DUP drug use periods: add_rxpre2dup()</a></li>
     <li><a class="dropdown-item" href="../articles/charlson.html">Charlson comorbidity index: Swedish adaptation</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Cookbooks</h6></li>
-    <li><a class="dropdown-item" href="../articles/cookbook-survival-analysis.html">Survival analysis with time-varying covariates</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -93,7 +94,7 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>TTE workflow: from skeleton to results</h1>
+      <img src="../logo.png" class="logo" alt=""><h1>TTE workflow</h1>
             
       
       <small class="dont-index">Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/vignettes/tte-workflow.Rmd" class="external-link"><code>vignettes/tte-workflow.Rmd</code></a></small>
@@ -102,787 +103,471 @@
 
     
     
+<p>Run a target trial emulation (TTE) from <a href="skeleton-pipeline.html">skeleton files</a> to per-protocol (PP)
+and intention-to-treat (ITT) estimates. Start with <a href="tte-choice.html">method choice</a> and <a href="tte-eligibility.html#qualification-at-time-zero">qualification at
+time zero</a>. See <a href="tte-nomenclature.html">Terms</a> for
+classes, columns and file names.</p>
+<p>One enrollment can serve several outcomes and horizons. Each
+combination is an emulated target trial (ETT). For example, changing the
+outcome changes the analysis files but reuses the imputed
+enrollment.</p>
+<div class="figure">
+<img src="tte-workflow_files/figure-html/stages-1.png" class="r-plt" alt="Stage s1 writes the raw and imputed enrollments. Stage s2 reads the imputed file and writes the two analysis panels. Stage s3 stores results in the plan for export." width="600"><p class="caption">
+Figure 1. Main files for enrollment 01 and ETT00001. A plus sign marks
+the optional feasibility check and the export.
+</p>
+</div>
 <div class="section level2">
-<h2 id="target-trial-emulation-with-swereg">Target trial emulation with swereg<a class="anchor" aria-label="anchor" href="#target-trial-emulation-with-swereg"></a>
+<h2 id="the-spec-yaml">The spec YAML<a class="anchor" aria-label="anchor" href="#the-spec-yaml"></a>
 </h2>
-<p>This vignette describes the target trial emulation (TTE) workflow in
-swereg, from skeleton files on disk to ETT-level per-protocol effect
-estimates. It covers the epidemiological rationale and the R6 and
-subprocess mechanics together. Read it from the top down.</p>
-<p>For the methodological mapping to reference papers (Hernán 2008/2016,
-Danaei 2013, Caniglia 2023, Cashin 2025) see Section 2 of
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>. For a one-page glossary of the
-terms used in this vignette see
-<code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code>. For how the skeleton files
-are built in the first place see
-<code><a href="../articles/skeleton-pipeline.html">vignette("skeleton-pipeline")</a></code>.</p>
-<div class="section level3">
-<h3 id="the-tte-concept-in-one-page">The TTE concept in one page<a class="anchor" aria-label="anchor" href="#the-tte-concept-in-one-page"></a>
-</h3>
-<p>A randomized trial of an intervention identifies the causal effect
-directly when the randomization is valid. Treatment assignment is then
-independent of potential outcomes, so a comparison of observed outcomes
-across arms is an unbiased estimator of the effect.</p>
-<p>Most clinically important questions cannot be randomized. Common
-reasons:</p>
-<ul>
-<li>The intervention is a drug that is already approved and widely
-used.</li>
-<li>Randomization would be unethical.</li>
-<li>The outcome is too rare to power a feasible trial.</li>
-</ul>
-<p>Target trial emulation analyses observational data as if they came
-from a trial. First write down the protocol of the target trial:
-eligibility, treatment arms, assignment, outcome, follow-up and analysis
-plan. Then use observational data to build a dataset that follows that
-protocol as closely as possible. The emulation differs from the trial in
-specific, named ways, and each difference has a specific statistical
-correction.</p>
-<div class="section level4">
-<h4 id="the-emulation-failures">The emulation failures<a class="anchor" aria-label="anchor" href="#the-emulation-failures"></a>
-</h4>
-<p>Hernán and Robins (2016) name four specific failure modes that
-observational analyses suffer which randomized trials do not:</p>
-<ol style="list-style-type: decimal">
-<li><p><strong>Treatment assignment is not random.</strong> People who
-choose the intervention differ systematically from people who do not.
-The correction is baseline confounder adjustment, typically by inverse
-probability of treatment weighting (IPW).</p></li>
-<li><p><strong>Time zero is not well-defined.</strong> In a trial, time
-zero is the moment of randomization. In observational data there is no
-such moment, so you have to define one. swereg uses <em>enrollment
-periods</em>: each enrollment period of <code>period_width</code> weeks
-opens one trial, and it classifies the arm. Time zero is a landmark: the
-first week after the enrollment period closes. A person enters the trial
-only if they reach that week under observation and have no enrollment
-outcome inside the enrollment period. See
-<code><a href="../articles/tte-timing.html">vignette("tte-timing")</a></code>.</p></li>
-<li><p><strong>Follow-up is informatively truncated.</strong> People
-drop out of observation (emigration, death, end of data) in ways that
-depend on their baseline or time-varying characteristics. The correction
-is inverse probability of censoring weighting (IPCW).</p></li>
-<li><p><strong>Treatment is not adherent.</strong> In a trial, adherence
-is enforced (or non-adherence is measured and modeled). In observational
-data, people switch treatments over time. swereg reads the weekly
-treatment assessments and censors per-protocol follow-up at the start of
-the first discordant week beyond the arm’s tolerance. IPCW-PP then
-corrects for the selection that censoring creates.</p></li>
-</ol>
-</div>
-<div class="section level4">
-<h4 id="the-sequence-of-nested-trials-construction">The sequence-of-nested-trials construction<a class="anchor" aria-label="anchor" href="#the-sequence-of-nested-trials-construction"></a>
-</h4>
-<p>The canonical observational TTE (Hernán et al. 2008; Danaei et al.
-2013) builds one trial per eligible enrollment period. Within each
-period, a new-user design identifies people initiating the treatment
-(“intervention arm”) and people eligible but not initiating (“comparator
-arm”). Each person can appear in multiple sequential trials as long as
-they remain eligible and non-initiated.</p>
-<p>This produces a <em>long panel</em>: one row per person per trial per
-follow-up week. The panel is large, and its structure is uniform. On
-that panel the statistical operations are standard: the comparator draw,
-IPW, and pooled logistic or Poisson regression.</p>
-</div>
-</div>
-<div class="section level3">
-<h3 id="the-swereg-tte-model">The swereg TTE model<a class="anchor" aria-label="anchor" href="#the-swereg-tte-model"></a>
-</h3>
-<p>The swereg implementation maps this concept onto three R6 classes and
-two parallelized loops.</p>
-<div class="section level4">
-<h4 id="ttedesign-column-name-schema">TTEDesign: column name schema<a class="anchor" aria-label="anchor" href="#ttedesign-column-name-schema"></a>
-</h4>
-<p><code>TTEDesign</code> holds the names of the columns that define the
-trial schema: person ID, treatment, outcome, confounders, time. swereg
-constructs it once and reuses it across every enrollment. It holds the
-schema of a trial and no trial data.</p>
-</div>
-<div class="section level4">
-<h4 id="tteenrollment-one-sequence-of-trials">TTEEnrollment: one sequence of trials<a class="anchor" aria-label="anchor" href="#tteenrollment-one-sequence-of-trials"></a>
-</h4>
-<p><code>TTEEnrollment</code> wraps the data for one group of trials
-that share an eligibility definition. Its <code>data_level</code> field
-tracks the lifecycle:</p>
+<p>Save this example as <code>spec_v001.yaml</code>. The clinical team
+can review the decisions that the code reads.
+<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> returns a nested list and rejects
+undeclared <a href="tte-spec-schema.html#every-declared-key-path">keys</a>.</p>
+<p>This new-user example compares statin initiation with no initiation
+at ages 40 to 75. Primary prevention here excludes previous myocardial
+infarction or stroke. The study requires a prior LDL measurement and
+excludes anyone with recorded statin use or initiation in an earlier
+week. Compare the sequential trials of <a href="https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#the-papers">Hernan
+et al. (2008) and Danaei et al. (2013)</a>.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">study</span><span class="kw">:</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="at">  </span><span class="fu">title</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statins for primary prevention of cardiovascular events"</span></span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="at">  </span><span class="fu">principal_investigator</span><span class="kw">:</span><span class="at"> </span><span class="st">"..."</span></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="at">  </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"..."</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="at">  </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="at">    </span><span class="fu">project_prefix</span><span class="kw">:</span><span class="at"> </span><span class="st">"statins_primary_prevention"</span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="at">    </span><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="st">"v001"</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="fu">inclusion_criteria</span><span class="kw">:</span></span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a><span class="at">  </span><span class="fu">isoyears</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">2010</span><span class="kw">,</span><span class="at"> </span><span class="dv">2023</span><span class="kw">]</span></span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="at">  </span><span class="fu">criteria</span><span class="kw">:</span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior LDL cholesterol measurement"</span></span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a><span class="at">      </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"Primary prevention decisions need a recorded lipid panel"</span></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="at">      </span><span class="fu">type</span><span class="kw">:</span><span class="at"> has_event</span></span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="at">      </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="at">        </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> lab_ldl</span></span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="at">        </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="fu">exclusion_criteria</span><span class="kw">:</span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior myocardial infarction (ICD-10 I21-I24)"</span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="at">    </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"Primary prevention cohort: no prior CVD events"</span></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_i21_to_i24</span></span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="st">"lifetime_before_baseline"</span></span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb1-26"><a href="#cb1-26" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior stroke (ICD-10 I60-I61, I63)"</span></span>
+<span id="cb1-28"><a href="#cb1-28" tabindex="-1"></a><span class="at">    </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"Primary prevention cohort: no prior CVD events"</span></span>
+<span id="cb1-29"><a href="#cb1-29" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-30"><a href="#cb1-30" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_i60_i61_i63</span></span>
+<span id="cb1-31"><a href="#cb1-31" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="st">"lifetime_before_baseline"</span></span>
+<span id="cb1-32"><a href="#cb1-32" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb1-33"><a href="#cb1-33" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior statin use (ATC C10AA)"</span></span>
+<span id="cb1-35"><a href="#cb1-35" tabindex="-1"></a><span class="at">    </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"New-user design: no prior statin use"</span></span>
+<span id="cb1-36"><a href="#cb1-36" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-37"><a href="#cb1-37" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> rx_c10aa</span></span>
+<span id="cb1-38"><a href="#cb1-38" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="st">"lifetime_before_baseline"</span></span>
+<span id="cb1-39"><a href="#cb1-39" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb1-40"><a href="#cb1-40" tabindex="-1"></a></span>
+<span id="cb1-41"><a href="#cb1-41" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior statin initiation"</span></span>
+<span id="cb1-42"><a href="#cb1-42" tabindex="-1"></a><span class="at">    </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"A later initiation cannot start a new-user trial"</span></span>
+<span id="cb1-43"><a href="#cb1-43" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-44"><a href="#cb1-44" tabindex="-1"></a><span class="at">      </span><span class="fu">type</span><span class="kw">:</span><span class="at"> no_prior_value</span></span>
+<span id="cb1-45"><a href="#cb1-45" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> rd_statin_status</span></span>
+<span id="cb1-46"><a href="#cb1-46" tabindex="-1"></a><span class="at">      </span><span class="fu">value</span><span class="kw">:</span><span class="at"> initiated</span></span>
+<span id="cb1-47"><a href="#cb1-47" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span>
+<span id="cb1-48"><a href="#cb1-48" tabindex="-1"></a></span>
+<span id="cb1-49"><a href="#cb1-49" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
+<span id="cb1-50"><a href="#cb1-50" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Age (continuous)"</span></span>
+<span id="cb1-51"><a href="#cb1-51" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-52"><a href="#cb1-52" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_age_continuous</span></span>
+<span id="cb1-53"><a href="#cb1-53" tabindex="-1"></a></span>
+<span id="cb1-54"><a href="#cb1-54" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sex"</span></span>
+<span id="cb1-55"><a href="#cb1-55" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-56"><a href="#cb1-56" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> ri_sex</span></span>
+<span id="cb1-57"><a href="#cb1-57" tabindex="-1"></a></span>
+<span id="cb1-58"><a href="#cb1-58" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Diabetes in past year (ICD-10 E10-E14)"</span></span>
+<span id="cb1-59"><a href="#cb1-59" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-60"><a href="#cb1-60" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_e10_to_e14</span></span>
+<span id="cb1-61"><a href="#cb1-61" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="dv">52</span></span>
+<span id="cb1-62"><a href="#cb1-62" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb1-63"><a href="#cb1-63" tabindex="-1"></a></span>
+<span id="cb1-64"><a href="#cb1-64" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Hypertension in past year (ICD-10 I10-I15)"</span></span>
+<span id="cb1-65"><a href="#cb1-65" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-66"><a href="#cb1-66" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_hypertension</span></span>
+<span id="cb1-67"><a href="#cb1-67" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="dv">52</span></span>
+<span id="cb1-68"><a href="#cb1-68" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb1-69"><a href="#cb1-69" tabindex="-1"></a></span>
+<span id="cb1-70"><a href="#cb1-70" tabindex="-1"></a><span class="fu">outcomes</span><span class="kw">:</span></span>
+<span id="cb1-71"><a href="#cb1-71" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Myocardial infarction (I21-I24)"</span></span>
+<span id="cb1-72"><a href="#cb1-72" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-73"><a href="#cb1-73" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> osd_i21_to_i24</span></span>
+<span id="cb1-74"><a href="#cb1-74" tabindex="-1"></a></span>
+<span id="cb1-75"><a href="#cb1-75" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Stroke (I60, I61, I63)"</span></span>
+<span id="cb1-76"><a href="#cb1-76" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-77"><a href="#cb1-77" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> osd_i60_i61_i63</span></span>
+<span id="cb1-78"><a href="#cb1-78" tabindex="-1"></a></span>
+<span id="cb1-79"><a href="#cb1-79" tabindex="-1"></a><span class="fu">follow_up</span><span class="kw">:</span></span>
+<span id="cb1-80"><a href="#cb1-80" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"1 year"</span><span class="kw">,</span><span class="at">  </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">52</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb1-81"><a href="#cb1-81" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"3 years"</span><span class="kw">,</span><span class="at"> </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">156</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb1-82"><a href="#cb1-82" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"5 years"</span><span class="kw">,</span><span class="at"> </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">260</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb1-83"><a href="#cb1-83" tabindex="-1"></a></span>
+<span id="cb1-84"><a href="#cb1-84" tabindex="-1"></a><span class="fu">min_expected_events_per_arm_per_year</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="co">    # number &gt;= 0</span></span>
+<span id="cb1-85"><a href="#cb1-85" tabindex="-1"></a><span class="fu">period_width</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span><span class="co">                            # weeks per enrollment period</span></span>
+<span id="cb1-86"><a href="#cb1-86" tabindex="-1"></a><span class="fu">admin_censoring_isoyearweek</span><span class="kw">:</span><span class="at"> </span><span class="st">"2025-01"</span><span class="co">     # last ISO week of follow-up</span></span>
+<span id="cb1-87"><a href="#cb1-87" tabindex="-1"></a><span class="fu">death_var</span><span class="kw">:</span><span class="at"> rd_death_any_cause</span><span class="co">              # TRUE in the week of death</span></span>
+<span id="cb1-88"><a href="#cb1-88" tabindex="-1"></a></span>
+<span id="cb1-89"><a href="#cb1-89" tabindex="-1"></a><span class="fu">enrollments</span><span class="kw">:</span></span>
+<span id="cb1-90"><a href="#cb1-90" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"01"</span></span>
+<span id="cb1-91"><a href="#cb1-91" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none, age 40-75"</span></span>
+<span id="cb1-92"><a href="#cb1-92" tabindex="-1"></a><span class="at">    </span><span class="fu">family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main"</span></span>
+<span id="cb1-93"><a href="#cb1-93" tabindex="-1"></a><span class="at">    </span><span class="fu">observed_var</span><span class="kw">:</span></span>
+<span id="cb1-94"><a href="#cb1-94" tabindex="-1"></a><span class="at">      </span><span class="fu">sentinel</span><span class="kw">:</span><span class="at"> row_presence</span></span>
+<span id="cb1-95"><a href="#cb1-95" tabindex="-1"></a><span class="at">    </span><span class="fu">intervention_tolerance_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
+<span id="cb1-96"><a href="#cb1-96" tabindex="-1"></a><span class="at">    </span><span class="fu">comparator_tolerance_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
+<span id="cb1-97"><a href="#cb1-97" tabindex="-1"></a><span class="at">    </span><span class="fu">additional_inclusion</span><span class="kw">:</span></span>
+<span id="cb1-98"><a href="#cb1-98" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">type</span><span class="kw">:</span><span class="at"> age_range</span></span>
+<span id="cb1-99"><a href="#cb1-99" tabindex="-1"></a><span class="at">        </span><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">40</span></span>
+<span id="cb1-100"><a href="#cb1-100" tabindex="-1"></a><span class="at">        </span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">75</span></span>
+<span id="cb1-101"><a href="#cb1-101" tabindex="-1"></a><span class="at">        </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-102"><a href="#cb1-102" tabindex="-1"></a><span class="at">          </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_age_continuous</span></span>
+<span id="cb1-103"><a href="#cb1-103" tabindex="-1"></a><span class="at">    </span><span class="fu">treatment</span><span class="kw">:</span></span>
+<span id="cb1-104"><a href="#cb1-104" tabindex="-1"></a><span class="at">      </span><span class="fu">arms</span><span class="kw">:</span></span>
+<span id="cb1-105"><a href="#cb1-105" tabindex="-1"></a><span class="at">        </span><span class="fu">intervention</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation"</span></span>
+<span id="cb1-106"><a href="#cb1-106" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator</span><span class="kw">:</span><span class="at">   </span><span class="st">"No statin"</span></span>
+<span id="cb1-107"><a href="#cb1-107" tabindex="-1"></a><span class="at">      </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb1-108"><a href="#cb1-108" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator_to_intervention_ratio</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
+<span id="cb1-109"><a href="#cb1-109" tabindex="-1"></a><span class="at">        </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_statin_status</span></span>
+<span id="cb1-110"><a href="#cb1-110" tabindex="-1"></a><span class="at">        </span><span class="fu">intervention_value</span><span class="kw">:</span><span class="at"> initiated</span></span>
+<span id="cb1-111"><a href="#cb1-111" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator_value</span><span class="kw">:</span><span class="at"> not_initiated</span></span>
+<span id="cb1-112"><a href="#cb1-112" tabindex="-1"></a><span class="at">        </span><span class="fu">seed</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span></span></code></pre></div>
 <ul>
 <li>
-<strong><code>"person_week"</code></strong>: raw skeleton subset
-after applying age-range / isoyear / exclusion filters. One row per
-person per ISO week. This is the input to enrollment.</li>
+<code>family</code> groups <a href="tte-spec-schema.html#the-enrollment-family">enrollments</a> on the
+Summary sheet. The treatment block gives the two values of
+<code>rd_statin_status</code>, the sampling ratio and seed.</li>
+<li>The <a href="tte-eligibility.html#washout">washout</a> checks
+<code>rd_statin_status</code> for any earlier <code>initiated</code>
+value. The first initiation can qualify. A later one cannot, even if
+<code>rx_c10aa</code> shows no use. The separate <code>rx_c10aa</code>
+exclusion covers earlier use without recorded initiation. Neither rule
+counts the current week.</li>
+<li>For exclusions, clinicians review <code>name</code> and
+<code>rationale</code>. The implementation names the source column and
+<a href="tte-spec-schema.html#the-windows">window</a>. An infarction
+excludes for prior history only. A lookback of <code>104</code> covers
+the previous 104 weeks. A future infarction is an <a href="tte-spec-schema.html#an-exclusion-on-an-outcome-variable">outcome</a>.
+A non-outcome condition relevant regardless of timing can instead
+exclude on the whole record.</li>
 <li>
-<strong><code>"trial"</code></strong>: the counting-process trial
-panel, with one row per person, trial and follow-up interval. A row ends
-early where a confounder changes, and a new row starts there.
-<code>$enroll()</code> produces it, and
-<code>TTEEnrollment$new(..., ratio = )</code> calls
-<code>$enroll()</code> internally. <code>tstart</code> /
-<code>tstop</code> columns appear here. This is the form IPW and IPCW-PP
-estimation operates on.</li>
+<code>rd_age_continuous</code> already exists. The <a href="tte-spec-schema.html#confounder-entries">computed confounders</a>
+use rolling windows like exclusions. For diabetes the derived indicator
+is TRUE if no record of diabetes occurs in the preceding 52 weeks.</li>
+<li>Check <a href="tte-spec-schema.html#the-keys-every-enrollment-must-declare">observation</a>
+and the <a href="tte-spec-schema.html#the-death-column">death column</a>
+before use.</li>
 </ul>
-<p>Enrollment itself is the comparator draw in each enrollment period.
-Within each <code>period_width</code>-week enrollment period, swereg
-takes <code>comparator_to_intervention_ratio</code> times that period’s
-count of initiators. Where the enrollment period holds fewer comparators
-than that, swereg takes all of them. The draw is seeded incidence
-density sampling. It is stratified by the <code>period_width</code>-week
-enrollment period, and not by the week. It reads no other variable, and
-it attaches no comparator to an initiator, so it forms no matched set.
-swereg reads only the weeks of an enrollment period in which the person
-is eligible and the treatment column holds <code>TRUE</code> or
-<code>FALSE</code>. A person is an initiator when at least one of those
-weeks holds <code>TRUE</code>. A person is a comparator when all of
-those weeks hold <code>FALSE</code>. swereg drops the remaining weeks
-first, so an <code>NA</code> week does not stop a comparator
-classification. A candidate person-trial with no such week is ineligible
-for that trial, and enters neither arm. See
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section 1.3 (Assignment
-procedures), for the full statement of that rule. The draw needs less
-computation than full cloning. Section 2.3 of
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> describes the trade-offs.</p>
 </div>
-<div class="section level4">
-<h4 id="tteplan-the-ett-grid-builder">TTEPlan: the ETT grid builder<a class="anchor" aria-label="anchor" href="#tteplan-the-ett-grid-builder"></a>
-</h4>
-<p><code>TTEPlan</code> holds the <strong>ETT grid</strong>: the
-Cartesian product of <em>enrollments × outcomes × follow-up
-durations</em>. One ETT is one final analysis-ready dataset. The plan
-runs the two loops that produce those datasets.</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># study is a RegistryStudy with built skeletons. The spec is</span></span>
-<span><span class="co"># /path/to/spec/spec_v001.yaml.</span></span>
+<div class="section level2">
+<h2 id="s0--build-the-plan">s0. Build the plan<a class="anchor" aria-label="anchor" href="#s0--build-the-plan"></a>
+</h2>
+<p>The project examples require an existing <code>RegistryStudy</code>
+with the named columns. Substitute your directories. Resolve any
+findings before you create the plan.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
+<span><span class="va">spec_path</span> <span class="op">&lt;-</span> <span class="st">"/path/to/spec/spec_v001.yaml"</span></span>
+<span><span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tteplan_check_spec.html">tteplan_check_spec</a></span><span class="op">(</span><span class="va">spec_path</span><span class="op">)</span></span>
+<span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/registrystudy_load.html">registrystudy_load</a></span><span class="op">(</span><span class="st">"/path/to/meta"</span><span class="op">)</span></span>
 <span><span class="va">plan</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tteplan_from_spec_and_registrystudy.html">tteplan_from_spec_and_registrystudy</a></span><span class="op">(</span></span>
 <span>  study <span class="op">=</span> <span class="va">study</span>,</span>
-<span>  candidate_dir_spec <span class="op">=</span> <span class="st">"/path/to/spec"</span>,</span>
+<span>  candidate_dir_spec <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">dirname</a></span><span class="op">(</span><span class="va">spec_path</span><span class="op">)</span>,</span>
 <span>  candidate_dir_tteplan <span class="op">=</span> <span class="st">"/path/to/plans/my_study"</span>,</span>
 <span>  candidate_dir_results <span class="op">=</span> <span class="st">"/path/to/results"</span>,</span>
-<span>  spec_version <span class="op">=</span> <span class="st">"v001"</span></span>
+<span>  spec_version <span class="op">=</span> <span class="st">"v001"</span>,</span>
+<span>  project_id <span class="op">=</span> <span class="st">"my_study"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">ett_id</span>, <span class="va">enrollment_id</span>, <span class="va">outcome_var</span>, <span class="va">follow_up</span>, <span class="va">file_analysis</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt;      ett_id enrollment_id     outcome_var follow_up                  file_analysis</span></span>
-<span><span class="co">#&gt; 1: ETT00001            01  osd_i21_to_i24        52 my_study_analysis_ETT00001.qs2</span></span>
-<span><span class="co">#&gt; 2: ETT00002            01  osd_i21_to_i24       156 my_study_analysis_ETT00002.qs2</span></span>
-<span><span class="co">#&gt; 3: ETT00003            01  osd_i21_to_i24       260 my_study_analysis_ETT00003.qs2</span></span>
-<span><span class="co">#&gt; 4: ETT00004            01 osd_i60_i61_i63        52 my_study_analysis_ETT00004.qs2</span></span>
-<span><span class="co">#&gt; 5: ETT00005            01 osd_i60_i61_i63       156 my_study_analysis_ETT00005.qs2</span></span>
-<span><span class="co">#&gt; ...</span></span></code></pre></div>
-<p>Every row in <code>plan$ett</code> points at three files.
-<code>file_raw</code> is post-enrollment and pre-imputation.
-<code>file_imp</code> is post-imputation and post-IPW, and it is reused
-across outcomes within one <code>enrollment_id</code>.
-<code>file_analysis</code> is one per ETT. Loop 1 produces the first
-two, and Loop 2 produces the third.</p>
-</div>
-</div>
-<div class="section level3">
-<h3 id="the-spec-yaml">The spec YAML<a class="anchor" aria-label="anchor" href="#the-spec-yaml"></a>
-</h3>
-<p>The clinical and methodological decisions are in a YAML file.
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> parses it into a nested R list. The
-example below shows the top-level sections.</p>
-<p>The example uses a classic TTE setup. It is a new-user comparison of
-statin initiation against no statin initiation, for primary prevention
-of myocardial infarction and stroke. The population is adults aged 40 to
-75 with no prior cardiovascular disease. This is the canonical example
-from Hernan et al. (2008) and Danaei et al. (2013).</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">study</span><span class="kw">:</span></span>
-<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="at">  </span><span class="fu">title</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statins for primary prevention of cardiovascular events"</span></span>
-<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="at">  </span><span class="fu">principal_investigator</span><span class="kw">:</span><span class="at"> </span><span class="st">"..."</span></span>
-<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="at">  </span><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">"..."</span></span>
-<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="at">  </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="at">    </span><span class="fu">project_prefix</span><span class="kw">:</span><span class="at"> </span><span class="st">"statins_primary_prevention"</span></span>
-<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="at">    </span><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="st">"v001"</span></span>
-<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a></span>
-<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="fu">inclusion_criteria</span><span class="kw">:</span></span>
-<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a><span class="at">  </span><span class="fu">isoyears</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">2010</span><span class="kw">,</span><span class="at"> </span><span class="dv">2023</span><span class="kw">]</span></span>
-<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="at">  </span><span class="fu">criteria</span><span class="kw">:</span></span>
-<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior LDL cholesterol measurement"</span></span>
-<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="at">      </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"Primary prevention decisions need a recorded lipid panel"</span></span>
-<span id="cb2-14"><a href="#cb2-14" tabindex="-1"></a><span class="at">      </span><span class="fu">type</span><span class="kw">:</span><span class="at"> has_event</span></span>
-<span id="cb2-15"><a href="#cb2-15" tabindex="-1"></a><span class="at">      </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-16"><a href="#cb2-16" tabindex="-1"></a><span class="at">        </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> lab_ldl</span></span>
-<span id="cb2-17"><a href="#cb2-17" tabindex="-1"></a><span class="at">        </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span>
-<span id="cb2-18"><a href="#cb2-18" tabindex="-1"></a></span>
-<span id="cb2-19"><a href="#cb2-19" tabindex="-1"></a><span class="fu">exclusion_criteria</span><span class="kw">:</span></span>
-<span id="cb2-20"><a href="#cb2-20" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior myocardial infarction (ICD-10 I21-I24)"</span></span>
-<span id="cb2-21"><a href="#cb2-21" tabindex="-1"></a><span class="at">    </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"Primary prevention cohort: no prior CVD events"</span></span>
-<span id="cb2-22"><a href="#cb2-22" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-23"><a href="#cb2-23" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_i21_to_i24</span></span>
-<span id="cb2-24"><a href="#cb2-24" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="st">"lifetime_before_baseline"</span></span>
-<span id="cb2-25"><a href="#cb2-25" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb2-26"><a href="#cb2-26" tabindex="-1"></a></span>
-<span id="cb2-27"><a href="#cb2-27" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior stroke (ICD-10 I60-I61, I63)"</span></span>
-<span id="cb2-28"><a href="#cb2-28" tabindex="-1"></a><span class="at">    </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"Primary prevention cohort: no prior CVD events"</span></span>
-<span id="cb2-29"><a href="#cb2-29" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-30"><a href="#cb2-30" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_i60_i61_i63</span></span>
-<span id="cb2-31"><a href="#cb2-31" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="st">"lifetime_before_baseline"</span></span>
-<span id="cb2-32"><a href="#cb2-32" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb2-33"><a href="#cb2-33" tabindex="-1"></a></span>
-<span id="cb2-34"><a href="#cb2-34" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior statin use (ATC C10AA)"</span></span>
-<span id="cb2-35"><a href="#cb2-35" tabindex="-1"></a><span class="at">    </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"New-user design: no prior statin use"</span></span>
-<span id="cb2-36"><a href="#cb2-36" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-37"><a href="#cb2-37" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> rx_c10aa</span></span>
-<span id="cb2-38"><a href="#cb2-38" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="st">"lifetime_before_baseline"</span></span>
-<span id="cb2-39"><a href="#cb2-39" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb2-40"><a href="#cb2-40" tabindex="-1"></a></span>
-<span id="cb2-41"><a href="#cb2-41" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
-<span id="cb2-42"><a href="#cb2-42" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Age (continuous)"</span></span>
-<span id="cb2-43"><a href="#cb2-43" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-44"><a href="#cb2-44" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_age_continuous</span></span>
-<span id="cb2-45"><a href="#cb2-45" tabindex="-1"></a></span>
-<span id="cb2-46"><a href="#cb2-46" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sex"</span></span>
-<span id="cb2-47"><a href="#cb2-47" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-48"><a href="#cb2-48" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> ri_sex</span></span>
-<span id="cb2-49"><a href="#cb2-49" tabindex="-1"></a></span>
-<span id="cb2-50"><a href="#cb2-50" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Diabetes in past year (ICD-10 E10-E14)"</span></span>
-<span id="cb2-51"><a href="#cb2-51" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-52"><a href="#cb2-52" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_e10_to_e14</span></span>
-<span id="cb2-53"><a href="#cb2-53" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="dv">52</span></span>
-<span id="cb2-54"><a href="#cb2-54" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb2-55"><a href="#cb2-55" tabindex="-1"></a></span>
-<span id="cb2-56"><a href="#cb2-56" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Hypertension in past year (ICD-10 I10-I15)"</span></span>
-<span id="cb2-57"><a href="#cb2-57" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-58"><a href="#cb2-58" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_hypertension</span></span>
-<span id="cb2-59"><a href="#cb2-59" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="dv">52</span></span>
-<span id="cb2-60"><a href="#cb2-60" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb2-61"><a href="#cb2-61" tabindex="-1"></a></span>
-<span id="cb2-62"><a href="#cb2-62" tabindex="-1"></a><span class="fu">outcomes</span><span class="kw">:</span></span>
-<span id="cb2-63"><a href="#cb2-63" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Myocardial infarction (I21-I24)"</span></span>
-<span id="cb2-64"><a href="#cb2-64" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-65"><a href="#cb2-65" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> osd_i21_to_i24</span></span>
-<span id="cb2-66"><a href="#cb2-66" tabindex="-1"></a></span>
-<span id="cb2-67"><a href="#cb2-67" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Ischemic stroke (I60, I61, I63)"</span></span>
-<span id="cb2-68"><a href="#cb2-68" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-69"><a href="#cb2-69" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> osd_i60_i61_i63</span></span>
-<span id="cb2-70"><a href="#cb2-70" tabindex="-1"></a></span>
-<span id="cb2-71"><a href="#cb2-71" tabindex="-1"></a><span class="fu">follow_up</span><span class="kw">:</span></span>
-<span id="cb2-72"><a href="#cb2-72" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"1 year"</span><span class="kw">,</span><span class="at">  </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">52</span><span class="at"> </span><span class="kw">}</span></span>
-<span id="cb2-73"><a href="#cb2-73" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"3 years"</span><span class="kw">,</span><span class="at"> </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">156</span><span class="at"> </span><span class="kw">}</span></span>
-<span id="cb2-74"><a href="#cb2-74" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"5 years"</span><span class="kw">,</span><span class="at"> </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">260</span><span class="at"> </span><span class="kw">}</span></span>
-<span id="cb2-75"><a href="#cb2-75" tabindex="-1"></a></span>
-<span id="cb2-76"><a href="#cb2-76" tabindex="-1"></a><span class="fu">min_expected_events_per_arm_per_year</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span><span class="co">    # number &gt;= 0</span></span>
-<span id="cb2-77"><a href="#cb2-77" tabindex="-1"></a><span class="fu">period_width</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span><span class="co">                            # weeks per enrollment period</span></span>
-<span id="cb2-78"><a href="#cb2-78" tabindex="-1"></a><span class="fu">admin_censoring_isoyearweek</span><span class="kw">:</span><span class="at"> </span><span class="st">"2025-01"</span><span class="co">     # last ISO week of follow-up</span></span>
-<span id="cb2-79"><a href="#cb2-79" tabindex="-1"></a><span class="fu">death_var</span><span class="kw">:</span><span class="at"> rd_death_any_cause</span><span class="co">              # TRUE in the week of death</span></span>
-<span id="cb2-80"><a href="#cb2-80" tabindex="-1"></a></span>
-<span id="cb2-81"><a href="#cb2-81" tabindex="-1"></a><span class="fu">enrollments</span><span class="kw">:</span></span>
-<span id="cb2-82"><a href="#cb2-82" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"01"</span></span>
-<span id="cb2-83"><a href="#cb2-83" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none, age 40-75"</span></span>
-<span id="cb2-84"><a href="#cb2-84" tabindex="-1"></a><span class="at">    </span><span class="fu">family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main"</span></span>
-<span id="cb2-85"><a href="#cb2-85" tabindex="-1"></a><span class="at">    </span><span class="fu">observed_var</span><span class="kw">:</span></span>
-<span id="cb2-86"><a href="#cb2-86" tabindex="-1"></a><span class="at">      </span><span class="fu">sentinel</span><span class="kw">:</span><span class="at"> row_presence</span></span>
-<span id="cb2-87"><a href="#cb2-87" tabindex="-1"></a><span class="at">    </span><span class="fu">intervention_tolerance_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
-<span id="cb2-88"><a href="#cb2-88" tabindex="-1"></a><span class="at">    </span><span class="fu">comparator_tolerance_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
-<span id="cb2-89"><a href="#cb2-89" tabindex="-1"></a><span class="at">    </span><span class="fu">additional_inclusion</span><span class="kw">:</span></span>
-<span id="cb2-90"><a href="#cb2-90" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">type</span><span class="kw">:</span><span class="at"> age_range</span></span>
-<span id="cb2-91"><a href="#cb2-91" tabindex="-1"></a><span class="at">        </span><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">40</span></span>
-<span id="cb2-92"><a href="#cb2-92" tabindex="-1"></a><span class="at">        </span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">75</span></span>
-<span id="cb2-93"><a href="#cb2-93" tabindex="-1"></a><span class="at">        </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-94"><a href="#cb2-94" tabindex="-1"></a><span class="at">          </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_age_continuous</span></span>
-<span id="cb2-95"><a href="#cb2-95" tabindex="-1"></a><span class="at">    </span><span class="fu">treatment</span><span class="kw">:</span></span>
-<span id="cb2-96"><a href="#cb2-96" tabindex="-1"></a><span class="at">      </span><span class="fu">arms</span><span class="kw">:</span></span>
-<span id="cb2-97"><a href="#cb2-97" tabindex="-1"></a><span class="at">        </span><span class="fu">intervention</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation"</span></span>
-<span id="cb2-98"><a href="#cb2-98" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator</span><span class="kw">:</span><span class="at">   </span><span class="st">"No statin"</span></span>
-<span id="cb2-99"><a href="#cb2-99" tabindex="-1"></a><span class="at">      </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb2-100"><a href="#cb2-100" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator_to_intervention_ratio</span><span class="kw">:</span><span class="at"> </span><span class="dv">5</span></span>
-<span id="cb2-101"><a href="#cb2-101" tabindex="-1"></a><span class="at">        </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_statin_status</span></span>
-<span id="cb2-102"><a href="#cb2-102" tabindex="-1"></a><span class="at">        </span><span class="fu">intervention_value</span><span class="kw">:</span><span class="at"> initiated</span></span>
-<span id="cb2-103"><a href="#cb2-103" tabindex="-1"></a><span class="at">        </span><span class="fu">comparator_value</span><span class="kw">:</span><span class="at"> not_initiated</span></span>
-<span id="cb2-104"><a href="#cb2-104" tabindex="-1"></a><span class="at">        </span><span class="fu">seed</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span></span></code></pre></div>
-<p><code><a href="../articles/tte-spec-schema.html">vignette("tte-spec-schema", package = "swereg")</a></code> lists
-every legal key path, and <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> refuses any
-key that list does not name. <code>family</code> is an optional label
-that groups enrollments on the Summary sheet of
-<code>tables.xlsx</code>, and <code>tte-spec-schema</code> gives its
-rules.</p>
-<div class="section level4">
-<h4 id="the-observation-contract">The observation contract<a class="anchor" aria-label="anchor" href="#the-observation-contract"></a>
-</h4>
-<p><code>observed_var</code> states how the data records that a person
-was under observation in a week.
-<code><a href="../articles/tte-spec-schema.html">vignette("tte-spec-schema")</a></code>, section “The keys every
-enrollment MUST declare”, makes it required. There is no exemption for
-an older spec. A spec that cannot say who was under observation carries
-the immortal-time defect silently. It looks exactly like a spec that
-can.</p>
-<p>The key takes one of two forms.</p>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>Expect six ETTs. The first three cover infarction at 52, 156 and 260
+weeks. The next three cover stroke. <code>project_id</code> overrides
+the filename prefix. The first PP file is
+<code>my_study_analysis_ETT00001.qs2</code>.</p>
+<p>s0 reads the YAML and code registry. It validates the first skeleton
+batch, or announces that it skips validation if the first file is
+absent. Validation can stop or warn. It checks these inputs.</p>
 <ul>
-<li>
-<code>observed_var: {column: rd_observed}</code> names a real
-logical person-week column.</li>
-<li>
-<code>observed_var: {sentinel: row_presence}</code> asserts that you
-already deleted every unobserved person-week. A row then exists if and
-only if the person was observed that week.</li>
+<li>Column presence, including outcome names. The outcome check reads no
+outcome values.</li>
+<li>Treatment, washout and categorical confounder values. Messages can
+give prevalent-user week counts or unlisted categories.</li>
+<li>Observation and death column types, and missing weekly death
+indicators.</li>
 </ul>
-<p>Use the sentinel when your skeleton already deletes every person-week
-the person was not under observation. The production skeleton is one
-example. It deletes every person-week up to and including first
-immigration, every person-week on or after emigration, and every
-person-week after death. It keeps the death week itself. A real
-<code>observed</code> column there would hold <code>TRUE</code> on every
-retained row. It could not represent an absent week. swereg does not
-accept row presence as a silent proxy. The sentinel makes the assumption
-explicit and testable.</p>
-<p><code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code> checks a named column against
-the skeleton: the column MUST exist and it MUST be logical.
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> cannot run that check, because it reads
-no data.</p>
-<p>To migrate an existing spec, copy it to a new version and add
-<code>observed_var</code> to every enrollment. Never edit a released
-spec version. That version is the record of what produced a run.</p>
+<p>Before continuing, choose <a href="tte-methods-sap.html#when-to-register">when to register</a>. Save
+the plan after each direct stage call. The separate <a href="#running-a-stage-under-slurm-tte_stage">Slurm commands</a> save it
+automatically.</p>
 </div>
-<div class="section level4">
-<h4 id="the-death-column">The death column<a class="anchor" aria-label="anchor" href="#the-death-column"></a>
-</h4>
-<p><code>death_var</code> names the logical skeleton column that is
-<code>TRUE</code> in the week of death. swereg then counts a death
-without the outcome as a competing event, and not as loss of
-observation. The key is required. <code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code>
-checks the column against the first skeleton file, and s1 checks it
-against every file.</p>
-</div>
-<div class="section level4">
-<h4 id="anatomy-of-an-exclusion-criterion">Anatomy of an exclusion criterion<a class="anchor" aria-label="anchor" href="#anatomy-of-an-exclusion-criterion"></a>
-</h4>
-<p>Each item under <code>exclusion_criteria</code> has two halves:</p>
-<ul>
-<li>A <strong>clinical half</strong> (<code>name</code>,
-<code>rationale</code>) that medical collaborators can review without
-knowing anything about R.</li>
-<li>An <strong>implementation half</strong>
-(<code>implementation:</code>) that swereg consumes.
-<code>source_variable</code> names the skeleton column that evaluates
-the rule. <code>window</code> sets the time during which an event in
-that column causes exclusion. A <code>computed</code> flag marks a rule
-swereg applies automatically at enrollment time, over a rolling
-window.</li>
-</ul>
-<p><code>window</code> can be:</p>
-<ul>
-<li>An integer number of weeks (e.g. <code>104</code> for “in the past
-104 weeks”).</li>
-<li>The string <code>"lifetime_before_baseline"</code> (at any time
-before the candidate time zero).</li>
-<li>The string <code>"lifetime_before_and_after_baseline"</code> (ever,
-past or future).</li>
-</ul>
-<p>The distinction between “lifetime_before” and
-“lifetime_before_and_after” matters for prevalent and incident outcomes.
-A prior myocardial infarction excludes a person backward only, because
-forward is the outcome. A condition that confounds treatment choice
-whatever its timing excludes a person in both directions. An outcome
-variable takes only the backward window:
-<code><a href="../articles/tte-spec-schema.html">vignette("tte-spec-schema")</a></code>, section “An exclusion on an
-outcome variable”, gives the rule.</p>
-</div>
-<div class="section level4">
-<h4 id="computed-confounders">Computed confounders<a class="anchor" aria-label="anchor" href="#computed-confounders"></a>
-</h4>
-<p>Confounders with <code>computed: true</code> under
-<code>implementation</code> are rolling-window indicators that swereg
-builds automatically from the skeleton via
-<code><a href="../reference/tteplan_apply_derived_confounders.html">tteplan_apply_derived_confounders()</a></code>. For example, “diabetes
-in past year” is computed as “any TRUE in <code>osd_e10_to_e14</code>
-within the last 52 weeks at the candidate time-zero”. Non-computed
-confounders read a column directly (e.g. <code>rd_age_continuous</code>
-is already on the skeleton).</p>
-<p>The <code>computed</code> flag is the same mechanism swereg uses for
-computed exclusion criteria: a rolling window over existing skeleton
-columns.</p>
-</div>
-<div class="section level4">
-<h4 id="enrollments-and-the-comparator-draw">Enrollments and the comparator draw<a class="anchor" aria-label="anchor" href="#enrollments-and-the-comparator-draw"></a>
-</h4>
-<p>Each item under <code>enrollments</code> is one sequence of trials.
-They share a global inclusion/exclusion spec but add their own
-<code>additional_inclusion</code> (almost always an age range) and
-<code>additional_exclusion</code> (if any). The
-<code>treatment.implementation</code> block names the skeleton column
-that classifies treatment, which is <code>rd_statin_status</code> here,
-a string column holding values such as <code>"initiated"</code> and
-<code>"not_initiated"</code>. It also names the value that counts as the
-intervention arm, the value that counts as the comparator, and the
-comparator sampling ratio.</p>
-</div>
-</div>
-<div class="section level3">
-<h3 id="loop-1-enrollment-ipw">Loop 1: enrollment + IPW<a class="anchor" aria-label="anchor" href="#loop-1-enrollment-ipw"></a>
-</h3>
-<p><code>plan$s1_generate_enrollments_and_ipw()</code> runs one
-iteration per <code>enrollment_id</code>, not per ETT, because several
-ETTs with different outcomes can share the same enrollment. Each
-iteration starts a worker subprocess that:</p>
-<ol style="list-style-type: decimal">
-<li>Loads the skeleton files for the batches assigned to this
-enrollment.</li>
-<li>Applies the global inclusion filter (<code>isoyears</code>) and
-global exclusion criteria via
-<code><a href="../reference/tteplan_apply_exclusions.html">tteplan_apply_exclusions()</a></code>.</li>
-<li>Applies the enrollment’s own <code>additional_inclusion</code> /
-<code>additional_exclusion</code>.</li>
-<li>Computes any <code>computed: true</code> confounder columns via
-<code><a href="../reference/tteplan_apply_derived_confounders.html">tteplan_apply_derived_confounders()</a></code>.</li>
-<li>Creates the <code>TTEEnrollment</code> with the comparator draw, and
-saves it as <code>file_raw</code>.</li>
-<li>Imputes each missing entry-window confounder value once, via
-<code>$s1_impute_confounders()</code>. The plan’s <code>impute_fn</code>
-does the work, and the default draws one hot-deck value.</li>
-<li>Carries the last observed confounder value forward through follow-up
-via <code>$s1b_fill_followup_confounders()</code>.</li>
-<li>Fits the baseline IPW model (stabilized logistic regression of
-treatment on the confounders and the enrollment period) via
-<code>$s2_ipw()</code>.</li>
-<li>Truncates extreme weights at 1/99 percentiles via
-<code>$s3_truncate_weights()</code>.</li>
-<li>Saves the result as <code>file_imp</code>
-(<code>{prefix}_imp_{enrollment_id}.qs2</code>).</li>
-</ol>
-<p>swereg checks that every skeleton the plan reads is
-pipeline-consistent. <code>study$assert_skeletons_consistent()</code>
-runs twice:</p>
-<ol style="list-style-type: decimal">
-<li>
-<code><a href="../reference/tteplan_from_spec_and_registrystudy.html">tteplan_from_spec_and_registrystudy()</a></code> calls it when it
-builds the plan.</li>
-<li>
-<code>plan$s1_generate_enrollments_and_ipw()</code> calls it again
-on the files it is about to read, before step 1 of Loop 1.</li>
-</ol>
-<p>The call stops with an error in two cases. The
-<code>identity_hash</code> differs between batches, or the stored
-identity differs from the current pipeline identity of the study.
-<code>check_skeletons = FALSE</code> skips the call at either point. The
-check prevents one failure. Without it, you can edit a code in
-<code>ICD10_CODES</code> and rebuild skeletons for only some batches.
-The analysis then runs on a mix of old and new skeletons with no
-error.</p>
-<p>Steps 5 to 9 are all <code>TTEEnrollment</code> calls:</p>
+<div class="section level2">
+<h2 id="s1--enroll-and-estimate-treatment-weights">s1. Enroll and estimate treatment weights<a class="anchor" aria-label="anchor" href="#s1--enroll-and-estimate-treatment-weights"></a>
+</h2>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">enrollment</span> <span class="op">&lt;-</span> <span class="va"><a href="../reference/TTEEnrollment.html">TTEEnrollment</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
-<span>  data   <span class="op">=</span> <span class="va">person_week_data</span>,</span>
-<span>  design <span class="op">=</span> <span class="va">my_design</span>,</span>
-<span>  ratio  <span class="op">=</span> <span class="fl">2</span></span>
+<code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">s1_generate_enrollments_and_ipw</span><span class="op">(</span>n_workers <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>The first loop shares work across ETTs with the same
+<code>enrollment_id</code>. The plan supplies one <code>TTEDesign</code>
+per enrollment. The workers use subprocesses.</p>
+<ol style="list-style-type: decimal">
+<li>s1a reads each skeleton batch and records eligible candidates,
+attrition and a cache. Batches run in parallel.
+<code><a href="../reference/tteplan_apply_exclusions.html">tteplan_apply_exclusions()</a></code> checks ISO years, global
+inclusion, additional inclusion, global exclusion and additional
+exclusion <a href="tte-eligibility.html#eligibility-criteria">in
+order</a>. Computed columns follow the rules of
+<code><a href="../reference/tteplan_apply_derived_confounders.html">tteplan_apply_derived_confounders()</a></code>.</li>
+<li>s1b applies any <a href="tte-methods-sap.html#the-rare-condition-rule">rare-condition
+rule</a>.</li>
+<li>s1c pools candidates across batches for each enrollment. It uses the
+<a href="tte-eligibility.html#assignment-procedures">arm
+classification</a> and <a href="tte-eligibility.html#comparator-draw">comparator draw</a> and
+saves counts. Sampling can reduce computation compared with full
+cloning. See the <a href="https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#enrollment-and-trial-construction">comparison</a>.</li>
+<li>s1d builds trial panels from cached data and selected ids, in
+parallel across enrollments and batches.</li>
+<li>s1e combines panels with <code><a href="../reference/tteenrollment_rbind.html">tteenrollment_rbind()</a></code>, one
+enrollment at a time. It writes <code>file_raw</code> before imputation
+and <code>file_imp</code> after weighting.</li>
+</ol>
+<div class="section level3">
+<h3 id="inspect-an-enrollment">Inspect an enrollment<a class="anchor" aria-label="anchor" href="#inspect-an-enrollment"></a>
+</h3>
+<p>These calls show the individual <code>TTEEnrollment</code>
+operations. In this separate example, four people initiate and eight do
+not. Each contributes one eligible week and two weeks of follow-up. A
+2:1 draw uses all eight comparators. The study pipeline uses its own
+pooled draw.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
+<span><span class="va">person_week_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/J.html" class="external-link">CJ</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">12</span>, isoyearweek <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2020-01"</span>, <span class="st">"2020-02"</span>, <span class="st">"2020-03"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">person_week_data</span><span class="op">[</span>, <span class="fu">`:=`</span><span class="op">(</span></span>
+<span>  eligible <span class="op">=</span> <span class="va">isoyearweek</span> <span class="op">==</span> <span class="st">"2020-01"</span>, exposed <span class="op">=</span> <span class="va">id</span> <span class="op">&lt;=</span> <span class="fl">4</span>,</span>
+<span>  age <span class="op">=</span> <span class="fl">50</span> <span class="op">+</span> <span class="va">id</span> <span class="op"><a href="https://rdrr.io/r/base/Arithmetic.html" class="external-link">%%</a></span> <span class="fl">4L</span>, outcome <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="va">my_design</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="va"><a href="../reference/TTEDesign.html">TTEDesign</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
+<span>  treatment_var <span class="op">=</span> <span class="st">"exposed"</span>, time_treatment_var <span class="op">=</span> <span class="st">"exposed"</span>,</span>
+<span>  eligible_var <span class="op">=</span> <span class="st">"eligible"</span>, observed_var <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>sentinel <span class="op">=</span> <span class="st">"row_presence"</span><span class="op">)</span>,</span>
+<span>  outcome_vars <span class="op">=</span> <span class="st">"outcome"</span>, confounder_vars <span class="op">=</span> <span class="st">"age"</span>,</span>
+<span>  follow_up_time <span class="op">=</span> <span class="fl">2L</span>, period_width <span class="op">=</span> <span class="fl">1L</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co"># Passing `ratio` makes $new() call the private $enroll(). That is</span></span>
-<span><span class="co"># where person-week becomes trial: `data_level` transitions</span></span>
-<span><span class="co"># "person_week" -&gt; "trial", and `enrollment_stage` reads "enrolled"</span></span>
-<span><span class="co"># from that point on, before any numbered step has run.</span></span>
-<span><span class="va">enrollment</span><span class="op">$</span><span class="va">enrollment_stage</span>   <span class="co"># "enrolled"</span></span>
-<span></span>
-<span><span class="co"># s1e hands the imputation the `.tte_entry__` snapshot names, not</span></span>
-<span><span class="co"># the plain confounder names.</span></span>
+<span><span class="va">enrollment</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="va"><a href="../reference/TTEEnrollment.html">TTEEnrollment</a></span><span class="op">$</span><span class="fu">new</span><span class="op">(</span></span>
+<span>  data <span class="op">=</span> <span class="va">person_week_data</span>, design <span class="op">=</span> <span class="va">my_design</span>, ratio <span class="op">=</span> <span class="fl">2</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">enrollment</span><span class="op">$</span><span class="va">enrollment_stage</span></span>
+<span><span class="co">#&gt; [1] "enrolled"</span></span>
+<span><span class="va">entry_confounder_cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">".tte_entry__"</span>, <span class="va">my_design</span><span class="op">$</span><span class="va">confounder_vars</span><span class="op">)</span></span>
 <span><span class="va">enrollment</span><span class="op">$</span><span class="fu">s1_impute_confounders</span><span class="op">(</span>confounder_vars <span class="op">=</span> <span class="va">entry_confounder_cols</span><span class="op">)</span></span>
 <span><span class="va">enrollment</span><span class="op">$</span><span class="fu">s1b_fill_followup_confounders</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">enrollment</span><span class="op">$</span><span class="fu">s2_ipw</span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">enrollment</span><span class="op">$</span><span class="fu">s3_truncate_weights</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>Loop 1 produces two files per enrollment_id: a <code>file_raw</code>
-intermediate and a <code>file_imp</code> final. <code>file_raw</code>
-holds the enrolled trial panel before the imputation and the fill, so
-you can audit both. <code><a href="../reference/tteenrollment_fill_summary.html">tteenrollment_fill_summary()</a></code> subtracts
-the aggregates of the two panels and reports the filled rows and
-person-trials per confounder. Loop 1 stores that table on
-<code>enrollment$fill_summary</code>.</p>
+<span><span class="va">enrollment</span><span class="op">$</span><span class="fu">s3_truncate_weights</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">enrollment</span><span class="op">$</span><span class="va">data</span><span class="op">[</span><span class="va">tstart</span> <span class="op">==</span> <span class="fl">0</span>, <span class="va">.N</span>, by <span class="op">=</span> <span class="va">exposed</span><span class="op">]</span></span>
+<span><span class="co">#&gt;    exposed     N</span></span>
+<span><span class="co">#&gt;     &lt;lgcl&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1:    TRUE     4</span></span>
+<span><span class="co">#&gt; 2:   FALSE     8</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/duplicated.html" class="external-link">uniqueN</a></span><span class="op">(</span><span class="va">enrollment</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">id</span><span class="op">)</span> <span class="op">==</span> <span class="fl">12L</span><span class="op">)</span></span></code></pre></div>
+<p>Passing <code>ratio</code> calls the private enrollment method.
+Expect <code>"enrolled"</code> before any numbered step. The panel uses
+<code>tstart</code> and <code>tstop</code> and splits at <a href="tte-follow-up.html#confounder-changes">confounder changes</a>.</p>
+<p>The default <code>impute_fn</code> draws one hot-deck value per
+missing recruitment snapshot. The fill carries observed values forward.
+See <a href="tte-weights.html#missing-data">missing data</a>. A custom
+function MUST fit only baseline rows and impute only the supplied
+snapshot columns.</p>
+<p>The default <a href="tte-weights.html#treatment-weights">treatment
+model</a> gives stabilised weights by logistic regression on confounders
+and enrollment period. The pipeline truncates at the 1st and 99th
+percentiles.</p>
+<p>Audit the raw and imputed files with
+<code><a href="../reference/tteenrollment_fill_summary.html">tteenrollment_fill_summary()</a></code>. It compares aggregates and
+counts filled rows and person-trials by confounder. The imputed
+enrollment stores <code>$fill_summary</code>. Both fill counts and
+treatment truncation use the reported follow-up range.</p>
 </div>
-<div class="section level3">
-<h3 id="loop-2-per-ett-outcome-weighting">Loop 2: per-ETT outcome weighting<a class="anchor" aria-label="anchor" href="#loop-2-per-ett-outcome-weighting"></a>
-</h3>
-<p><code>plan$s2_generate_analysis_files_and_ipcw_pp()</code> runs one
-iteration per row of <code>plan$ett</code> (one per outcome × follow-up
-combination). Each iteration:</p>
-<ol style="list-style-type: decimal">
-<li>Loads the <code>file_imp</code> for this row’s
-<code>enrollment_id</code>. Imputed confounders and baseline IPW weights
-are already on it.</li>
-<li>Prepares the outcome: joins the outcome column, censors at first
-event or end of follow-up window.</li>
-<li>Fits three IPCW-PP censoring models via
-<code>$s4_prepare_for_analysis()</code>: loss, deviation among the
-not-lost, and deviation at time zero. The loss and deviation models are
-GAMs or GLMs on time-varying covariates. This includes per-protocol
-censoring at treatment switch, so the output is NOT an ITT dataset.</li>
-<li>Combines weights:
-<code>analysis_weight_pp = ipw * ipcw_pp</code>.</li>
-<li>Writes <code>analysis_weight_pp_trunc</code>, a copy of
-<code>analysis_weight_pp</code> truncated at the 1st and 99th
-percentiles. <code>analysis_weight_pp</code> stays untruncated. The
-columns <code>ipcw_pp_time_zero</code>, <code>ipcw_pp_loss</code>,
-<code>ipcw_pp_deviation</code> and <code>ipcw_pp</code> stay on the
-data.</li>
-<li>Saves the result as <code>file_analysis</code>
-(<code>{prefix}_analysis_{ett_id}.qs2</code>).</li>
-</ol>
-<p>Loop 2 runs sequentially in the main process, and it is not
-parallelized. I/O usually dominates the cost of each ETT, and the
-outcome and IPCW-PP models are fast.</p>
 </div>
-<div class="section level3">
-<h3 id="the-analysis-file-rates-irrs-risk-curves">The analysis file: rates, IRRs, risk curves<a class="anchor" aria-label="anchor" href="#the-analysis-file-rates-irrs-risk-curves"></a>
-</h3>
-<p>After Loop 2, each <code>file_analysis</code> is a trial-level panel
-with truncated combined weights ready for effect estimation. The
-<code>TTEEnrollment</code> R6 class provides eight estimation methods:
-<code>$rates()</code>, <code>$irr()</code>,
-<code>$survival_curve()</code>, <code>$risk_difference()</code>,
-<code>$heterogeneity_test()</code>,
-<code>$effect_modification_test()</code>,
-<code>$irr_by_subgroup()</code> and <code>$rd_by_subgroup()</code>. Each
-takes the weight column as its first argument.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">enrollment</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/qs2_read.html">qs2_read</a></span><span class="op">(</span><span class="va">x_file_analysis</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Weighted rates (per person-year) by arm</span></span>
-<span><span class="va">enrollment</span><span class="op">$</span><span class="fu">rates</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Weighted incidence rate ratio via quasipoisson</span></span>
-<span><span class="co"># (pooled logistic / IRR-as-HR approximation). The method adds the</span></span>
-<span><span class="co"># trial-id term itself: natural splines for 5 or more trial ids, a</span></span>
-<span><span class="co"># linear term for 2 to 4, and no term for 1.</span></span>
-<span><span class="va">enrollment</span><span class="op">$</span><span class="fu">irr</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Weighted risk of the outcome, with death as a competing event, one row</span></span>
-<span><span class="co"># per arm and time</span></span>
-<span><span class="va">enrollment</span><span class="op">$</span><span class="fu">survival_curve</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span></code></pre></div>
-<p>swereg uses the IRR approximation to the hazard ratio because the
-alternative, <code><a href="https://rdrr.io/pkg/survey/man/svycoxph.html" class="external-link">survey::svycoxph()</a></code>, is computationally
-prohibitive at registry scale. For rare outcomes, which dominate TTE
-studies, the quasi-Poisson IRR is a close approximation to a
-flexible-baseline Cox model (Thompson 1977). Its time terms are
-flex(<code>tstart</code>), the time since time zero, and
-flex(<code>enrollment_period_id</code>), the trial.
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> section 1.8.9, “Time terms”,
-defines flex().</p>
-<div class="section level4">
-<h4 id="heterogeneity-across-trials">Heterogeneity across trials<a class="anchor" aria-label="anchor" href="#heterogeneity-across-trials"></a>
-</h4>
+<div class="section level2">
+<h2 id="s2--prepare-both-panels">s2. Prepare both panels<a class="anchor" aria-label="anchor" href="#s2--prepare-both-panels"></a>
+</h2>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">res</span> <span class="op">&lt;-</span> <span class="va">enrollment</span><span class="op">$</span><span class="fu">heterogeneity_test</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span>
-<span><span class="co"># res$p_value: Wald test p-value of the treatment x</span></span>
-<span><span class="co">#   splines::ns(enrollment_period_id) interaction terms</span></span>
-<span><span class="co"># res$n_trials: the number of trials</span></span>
-<span><span class="co"># res$interaction_coefs: one row per interaction term</span></span></code></pre></div>
-<p>The test checks whether the treatment effect varies across the
-sequential trials. A significant result suggests calendar-time effect
-modification or changing selection on treatment initiation.</p>
-</div>
-<div class="section level4">
-<h4 id="effect-modification-by-a-baseline-subgroup">Effect modification by a baseline subgroup<a class="anchor" aria-label="anchor" href="#effect-modification-by-a-baseline-subgroup"></a>
-</h4>
-<p>Two methods answer whether a categorical baseline covariate
-<em>modifies</em> the rate ratio. <code>irr_by_subgroup()</code> gives
-the stratum-specific IRRs. <code>effect_modification_test()</code> gives
-the formal interaction test:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">enrollment</span><span class="op">$</span><span class="fu">irr_by_subgroup</span><span class="op">(</span></span>
-<span>  weight_col   <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span>,</span>
-<span>  subgroup_var <span class="op">=</span> <span class="st">"rd_sex"</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt;   level   IRR  IRR_lower IRR_upper</span></span>
-<span><span class="co">#&gt;   all    2.9      2.1       4.0</span></span>
-<span><span class="co">#&gt;   0      4.0      2.6       6.2</span></span>
-<span><span class="co">#&gt;   1      2.0      1.3       3.1</span></span>
-<span><span class="co">#&gt;   attr "em_pvalue"     = 0.018</span></span>
-<span><span class="co">#&gt;   attr "ratio_of_irrs" = 0.50   (IRR level 1 / IRR level 0)</span></span></code></pre></div>
-<p>The interaction term of the single combined model decides whether the
-stratum IRRs differ. That term is the <code>em_pvalue</code>. Do not
-decide it by comparing the per-stratum confidence intervals. Overlapping
-CIs do not imply equal stratum IRRs, and non-overlapping CIs are not the
-test either. The subgroup variable MUST be a confounder, so the marginal
-weights stay valid within each stratum.</p>
-<p><code>rd_by_subgroup()</code> answers the question on the absolute
-scale. It gives the risks, the risk difference and the risk ratio in
-each level, from one bootstrap draw of persons. One joint Wald test of
-the differences between the risk differences is in
-<code>em_pvalue</code>, and <code>em_status</code> says why a test is
-withheld:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">enrollment</span><span class="op">$</span><span class="fu">rd_by_subgroup</span><span class="op">(</span></span>
-<span>  weight_col   <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span>,</span>
-<span>  subgroup_var <span class="op">=</span> <span class="st">"rd_sex"</span>,</span>
-<span>  seed         <span class="op">=</span> <span class="fl">1</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>In the spec-driven pipeline, add a top-level <code>subgroups:</code>
-block. The analyses of the three methods then run automatically per ETT
-for both estimands. <code>plan$get_subgroups()</code> returns them. The
-“Effect modification” sheet of the exported workbook shows the rate
-ratios and their test:</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">subgroups</span><span class="kw">:</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sex"</span></span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_sex</span><span class="co">      # must also be a confounder</span></span></code></pre></div>
-</div>
-</div>
-<div class="section level3">
-<h3 id="running-the-full-pipeline">Running the full pipeline<a class="anchor" aria-label="anchor" href="#running-the-full-pipeline"></a>
-</h3>
-<p>The typical project script has the shape:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># 1. Load the study built by the skeleton pipeline</span></span>
-<span><span class="va">study</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/registrystudy_load.html">registrystudy_load</a></span><span class="op">(</span><span class="va">candidate_dir_meta</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 2. Build the plan from the spec + study (s0)</span></span>
-<span><span class="va">plan</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tteplan_from_spec_and_registrystudy.html">tteplan_from_spec_and_registrystudy</a></span><span class="op">(</span></span>
-<span>  study <span class="op">=</span> <span class="va">study</span>,</span>
-<span>  candidate_dir_spec <span class="op">=</span> <span class="st">"/path/to/spec"</span>,</span>
-<span>  candidate_dir_tteplan <span class="op">=</span> <span class="st">"/path/to/plans/my_study"</span>,</span>
-<span>  candidate_dir_results <span class="op">=</span> <span class="st">"/path/to/results"</span>,</span>
-<span>  spec_version <span class="op">=</span> <span class="st">"v001"</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 3. Loop 1: enrollment + IPW (parallel across enrollment_ids)</span></span>
-<span><span class="va">plan</span><span class="op">$</span><span class="fu">s1_generate_enrollments_and_ipw</span><span class="op">(</span>n_workers <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 4. Loop 2: per-ETT outcome weighting (sequential, fast)</span></span>
-<span><span class="va">plan</span><span class="op">$</span><span class="fu">s2_generate_analysis_files_and_ipcw_pp</span><span class="op">(</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 5. Per-ETT analysis</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">x_ett_id</span>         <span class="op">&lt;-</span> <span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">$</span><span class="va">ett_id</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
-<span>  <span class="va">x_file_analysis</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">plan</span><span class="op">$</span><span class="va">dir_tteplan</span>, <span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">$</span><span class="va">file_analysis</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="va">x_outcome</span>        <span class="op">&lt;-</span> <span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">$</span><span class="va">outcome_var</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
-<span></span>
-<span>  <span class="va">enrollment</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/qs2_read.html">qs2_read</a></span><span class="op">(</span><span class="va">x_file_analysis</span><span class="op">)</span></span>
-<span></span>
-<span>  <span class="va">irr_result</span> <span class="op">&lt;-</span> <span class="va">enrollment</span><span class="op">$</span><span class="fu">irr</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span>
-<span>  <span class="co"># save irr_result to results/, named by x_ett_id and x_outcome ...</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>The <code>x_</code> prefix on a loop-extracted variable is a swereg
-convention, so write <code>x_outcome</code> and not
-<code>outcome</code>. It keeps a loop scalar visually distinct from a
-dataset column inside the loop body.</p>
-<p><code>$irr()</code> takes no outcome argument.
-<code>$s4_prepare_for_analysis()</code> already wrote the
-<code>event</code> column for the active outcome, and
-<code>file_analysis</code> carries it.</p>
-</div>
+<code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">s2_generate_analysis_files_and_ipcw_pp</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>The second loop uses one worker by default. Increase
+<code>n_workers</code> to process ETTs in parallel. Each worker reads
+<code>file_imp</code> and calls <code>$s4_prepare_for_analysis()</code>
+for each estimand. The active outcome becomes <code>event</code>.</p>
+<p>Follow-up stops at the earliest of the outcome event, death, loss to
+follow-up, the administrative end of study and the horizon. Death
+without the outcome is a competing event. PP also stops at <a href="tte-follow-up.html#protocol-deviation">protocol deviation</a>.</p>
+<ul>
+<li>
+<code>file_analysis</code> holds the PP panel with <a href="tte-weights.html#censoring-weights">censoring weights</a> for
+loss, deviation while observed and deviation at time zero. It retains
+each factor and their product. The combined weight
+<code>analysis_weight_pp</code> remains intact. The copy
+<code>analysis_weight_pp_trunc</code> uses the 1st and 99th
+percentiles.</li>
+<li>
+<code>file_analysis_itt</code> holds the ITT panel without censoring
+weights.</li>
+</ul>
+<p>The specification workbook describes <a href="tte-weights.html#time-terms">calendar time</a> as follows.</p>
+<blockquote>
+<p>Adjusted for in the treatment model and the time-zero censoring model
+through a term in the trial: a natural spline for 4 or more trials, a
+factor for 2 or 3 trials, and no term for 1 trial. Also adjusted for in
+the denominators of the loss and deviation censoring models, through a
+term in the calendar period of follow-up. In the treatment model and the
+time-zero censoring model, a factor or a linear term replaces a spline
+that cannot be fitted.</p>
+</blockquote>
 <div class="section level3">
 <h3 id="feasibility-after-s2-s3_feasibility">Feasibility after s2: <code>$s3_feasibility()</code><a class="anchor" aria-label="anchor" href="#feasibility-after-s2-s3_feasibility"></a>
 </h3>
-<p><code>$s3_feasibility()</code> runs after s2 and before s3. It
-applies the minimum-events rule of
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section 1.8.6, to the
-per-protocol estimand of each ETT, and it fits no outcome model. The
-intention-to-treat estimand follows the per-protocol decision. Use it to
-choose the comparisons and the horizons before you register the
-study.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<p>Use feasibility before s3 to select comparisons and horizons for
+registration. It reads the same analysis files, weights, horizons and
+threshold as s3. The same code applies the <a href="tte-reporting.html#minimum-events-rule">minimum-events rule</a>
+without estimating effects. See <a href="tte-reporting.html#planning-and-feasibility">what the verdict
+reveals</a>.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">s3_feasibility</span><span class="op">(</span>n_workers <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
-<span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>The method reads the analysis file, weight, follow-up and threshold
-that <code>$s3_analyze()</code> reads, through the same code. Its
-decision is therefore the decision s3 makes. It stores the decision in
-<code>plan$feasibility</code> and writes <code>feasibility.xlsx</code>
-to <code>plan$dir_results</code>.</p>
-<p>The workbook holds eight to ten sheets, in this order:</p>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">write_documents</span><span class="op">(</span><span class="st">"feasibility"</span><span class="op">)</span></span></code></pre></div>
+<p>Inspect <code>plan$feasibility</code> and
+<code>feasibility.xlsx</code> in <code>plan$dir_results</code>. The
+workbook has eight required sheets and two conditional sheets in this
+order.</p>
 <ol style="list-style-type: decimal">
-<li>Study Specification.</li>
-<li>Arm sizes.</li>
-<li>Coverage (whole dataset).</li>
-<li>Coverage (ETT).</li>
-<li>Attrition by arm: each step, with an intervention and a comparator
-column per comparison, left and removed.</li>
-<li>Rare conditions by comparison, only when the spec carries
-<code>rare_condition_rule</code>.</li>
-<li>Minimum events: one row per comparison, one column per outcome and
-follow-up year, each cell the largest passing cut, coloured.</li>
-<li>Longest reportable: the longest horizon at thresholds 5, 10 and 20,
-and at the threshold of the spec.</li>
-<li>Table 1 (filterable): every comparison in one table with an
-autofilter.</li>
-<li>Protocol adherence, only when an enrollment has an adherence
-table.</li>
+<li>
+<strong>Study Specification</strong> gives the design, variables and
+codes.</li>
+<li>
+<strong>Arm sizes</strong> sums eligible person-trials by arm over
+trials per enrollment. Compare the available and requested ratios and
+the numbers drawn. Red and a console message mean fewer eligible
+comparators than intervention person-trials. Even 1:1 is impossible.
+Consider reversing the arms in a new specification if the question
+permits it. Yellow means a comparator pool still short of target despite
+at least as many comparators. Check availability within periods
+too.</li>
+<li>
+<strong>Coverage (whole dataset)</strong> gives each column’s role
+and number of people from the <code>$process_skeletons()</code> summary.
+Red means zero people. Check the delivery and codes. A candidate below
+<code>min_n</code> here guarantees exclusion. Zero means the exclusion
+removes nobody.</li>
+<li>
+<strong>Coverage (ETT)</strong> flags three problems in red. Within
+enrollment, a criterion removes nobody or an arm lacks a baseline
+confounder level. Check persons removed and baseline person-trials by
+arm. Within an ETT the outcome passes no cut. Otherwise read the largest
+passing cut.</li>
+<li>
+<strong>Attrition by arm</strong> gives person-trials remaining and
+removed per comparison, arm and eligibility step.</li>
+<li>
+<strong>Rare conditions by comparison</strong> appears with
+<code>rare_condition_rule</code>. Each candidate has an s1 decision
+(adjusted or excluded) and each comparison’s smaller baseline count of
+people across arms. The last row counts candidates below
+<code>min_n</code>.</li>
+<li>
+<strong>Minimum events</strong> colour codes the largest passing PP
+cut per comparison, outcome and follow-up year, including all preceding
+years.</li>
+<li>
+<strong>Longest reportable</strong> gives horizons by outcome and
+threshold. Read <a href="tte-reporting.html#planning-and-feasibility">alternative cuts</a>
+without rerunning. Both sheets show <a href="tte-spec-schema.html#the-minimum-events-exemption">exemptions</a>
+and <a href="tte-spec-schema.html#the-subgroups-key">subgroup
+levels</a>.</li>
+<li>
+<strong>Table 1 (filterable)</strong> combines unweighted baseline
+summaries across comparisons with an autofilter.</li>
+<li>
+<strong>Protocol adherence</strong> appears when any enrollment has
+an adherence table. See <a href="tte-reporting.html#protocol-adherence">counts and
+percentages</a>.</li>
 </ol>
-<p><code>$export_tables()</code> writes the same sheets, in the same
-order, into <code>tables.xlsx</code>. There they follow the Provenance
-and Summary sheets, and the results sheets follow them.</p>
-<p>Rare conditions by comparison holds one row per candidate of the
-rare-condition rule. The Decision column shows what s1 decided: adjusted
-or excluded. Each comparison column shows the persons in the smaller arm
-who hold the condition at baseline. The last row counts the conditions
-below <code>min_n</code> in each comparison.</p>
-<p>The two Coverage sheets show whether the data holds what the spec
-asks for. Coverage (whole dataset) lists every skeleton column the spec
-reads, with its role, and the persons who have it in the whole skeleton,
-from the summary that <code>$process_skeletons()</code> writes. A column
-with 0 persons is flagged red: the data delivery does not hold it, or
-its codes are wrong. A rare-condition candidate held by fewer than
-<code>min_n</code> persons in the whole dataset is marked as a certain
-exclusion, and one held by nobody as an exclusion that removes nobody.
-Coverage (ETT) shows, per enrollment, the persons each eligibility
-criterion removed and the person-trials of each confounder level per arm
-at baseline, and, per ETT, the largest cut of the minimum-events rule
-that the outcome passes. A criterion that removes nobody, a confounder
-level that an arm lacks, and an outcome that passes no cut are flagged
-red.</p>
-<p>The Arm sizes sheet holds one row per enrollment. It shows the
-person-trials eligible for each arm, summed over trials, the comparators
-per intervention they give, the ratio the spec asks for, and the
-person-trials the comparator draw took. A row is flagged red when fewer
-person-trials are eligible for the comparator than for the intervention.
-The draw then cannot fill a 1:1 or larger ratio, and reversing the arms
-of that enrollment in a new spec version lets it fill. A row is flagged
-yellow when the comparator pool is larger than the intervention arm but
-short of the target ratio. <code>$s3_feasibility()</code> also names
-each red enrollment on the console.</p>
-<p>The Protocol adherence sheet shows how much per-protocol follow-up
-each arm keeps. For each comparison and arm, <code>N (ITT)</code> counts
-the person-trials still observed and <code>N (PP)</code> those still on
-protocol. The sheet shows weeks 13 and 26 and every multiple of 52, up
-to the last follow-up week of the raw panel. Section 1.8.5 of
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> defines the counts.</p>
-<p>Minimum events and Longest reportable hold one row per comparison and
-one column group per outcome, for the per-protocol estimand. Each cell
-of Minimum events is the largest cut at which the estimate passes the
-minimum-events rule in every follow-up year up to that column. The cuts
-are 1, 2, 3, 4, 5, 10 and 20 expected events per arm per year. Read a
-different cut from it without a rerun. Longest reportable shows the
-longest horizon that each threshold reports. Its column for the
-threshold of the spec reads the stored verdict of the rule. A failed
-estimate is withheld unless its comparison is exempt. The name of an
-exempt comparison ends with <code>(exempt)</code>, and its cells still
-show the verdict of the rule.</p>
-<p>Both sheets also mark what the data does not hold. They read the
-whole-dataset coverage of Coverage (whole dataset). An outcome whose
-column holds 0 persons has empty black cells. A comparison with an
-inclusion criterion, exclusion criterion or confounder whose column
-holds 0 persons has a grey name. A count of 1 to 4 counts as
-present.</p>
-<p>Neither output holds an event count, a rate or expected events after
-time zero, and neither holds an effect estimate. The Attrition by arm
-sheet keeps the eligibility counts by arm, including people excluded for
-an outcome event inside the enrollment period. The decision still
-depends on the observed events, through the pooled rate.</p>
-<p><code>tte_stage("feasibility")</code> then writes three Word files to
-<code>plan$dir_results</code>: <code>osf_autogenerated.docx</code>,
-<code>sap_autogenerated.docx</code> and
-<code>methods_autogenerated.docx</code>. After a full run,
-<code>$export_tables()</code> writes
-<code>results_autogenerated.docx</code> and writes
-<code>methods_autogenerated.docx</code> again. It writes the OSF form
-and the statistical analysis plan (SAP) only when the directory holds
-none.</p>
-<p>The next run of the same spec version overwrites a file with the
-suffix <code>_autogenerated</code>. The principal investigator (PI)
-works in a copy without it, and writes the texts marked in red, such as
-<strong>[PI: research question]</strong>. In a session without
-<code><a href="../reference/tte_stage.html">tte_stage()</a></code>, write the files with
-<code>$write_documents()</code>:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">write_documents</span><span class="op">(</span><span class="st">"feasibility"</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="../articles/tte-methods-sap.html">vignette("tte-methods-sap")</a></code> lists the files and when
-each one is written.</p>
-<p><code><a href="../reference/tte_s0_flags.html">tte_s0_flags()</a></code> reads the two flags of a project’s
-<code>s0_init.R</code>, <code>--check</code> and
-<code>--feasibility</code>. It stops on any other argument, and when
-both flags appear.</p>
+<p>Both horizon sheets use whole-dataset coverage. An outcome with zero
+people has blank black cells. A comparison name turns grey for any
+inclusion, exclusion or confounder column with zero people. Counts of 1
+to 4 count as present.</p>
+</div>
+</div>
+<div class="section level2">
+<h2 id="s3--analyse-and-export">s3. Analyse and export<a class="anchor" aria-label="anchor" href="#s3--analyse-and-export"></a>
+</h2>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">s3_analyze</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">results_summary</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">get_estimates</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">plan</span><span class="op">$</span><span class="fu">export_tables</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p>s3 checks run stamps and stores results in the plan. Read <a href="tte-risks.html">Risks, RD and RR</a> for estimation. The risk
+difference is the risk in the intervention arm minus the risk in the
+comparator arm. The risk ratio divides the first risk by the second.
+Both intervals use bootstrap samples of persons.</p>
+<p>Export writes <code>results.qs2</code>,
+<code>feasibility.xlsx</code>, <code>tables.xlsx</code> and <a href="tte-methods-sap.html#the-files-that-swereg-writes">study
+documents</a>. In <code>tables.xlsx</code> the feasibility sheets follow
+Provenance and Summary and precede the results.</p>
+<div class="section level3">
+<h3 id="inspect-one-analysis-file">Inspect one analysis file<a class="anchor" aria-label="anchor" href="#inspect-one-analysis-file"></a>
+</h3>
+<p>For a direct PP calculation, take the first ETT. Use <code>x_</code>
+for grid values to distinguish them from data columns. Each estimator
+takes the weight column first. The panel already identifies the
+outcome.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">i</span> <span class="op">&lt;-</span> <span class="fl">1L</span></span>
+<span><span class="va">x_ett_id</span> <span class="op">&lt;-</span> <span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">$</span><span class="va">ett_id</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
+<span><span class="va">x_outcome</span> <span class="op">&lt;-</span> <span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">$</span><span class="va">outcome_var</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
+<span><span class="va">x_file_analysis</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">plan</span><span class="op">$</span><span class="va">dir_tteplan</span>, <span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">$</span><span class="va">file_analysis</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">enrollment</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/qs2_read.html">qs2_read</a></span><span class="op">(</span><span class="va">x_file_analysis</span><span class="op">)</span></span>
+<span><span class="va">enrollment</span><span class="op">$</span><span class="fu">rates</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span>
+<span><span class="va">rd_result</span> <span class="op">&lt;-</span> <span class="va">enrollment</span><span class="op">$</span><span class="fu">risk_difference</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span>
+<span><span class="va">enrollment</span><span class="op">$</span><span class="fu">survival_curve</span><span class="op">(</span>weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span><span class="op">)</span></span></code></pre></div>
+<p>Inspect arm <a href="tte-reporting.html#counts-and-rates">rates and
+units</a>, horizon contrasts and cumulative incidence by arm and stop
+time. Loop over <code>seq_len(nrow(plan$ett))</code> for this grid and
+label outputs by <code>x_ett_id</code> and <code>x_outcome</code>.
+Direct calls bypass the study reporting rule.</p>
+</div>
+<div class="section level3">
+<h3 id="effect-modification-by-a-baseline-subgroup">Effect modification by a baseline subgroup<a class="anchor" aria-label="anchor" href="#effect-modification-by-a-baseline-subgroup"></a>
+</h3>
+<p>For <a href="tte-risks.html#heterogeneity-and-subgroups">subgroup
+inference</a>, choose a categorical confounder with at least two levels.
+The statin example uses <code>ri_sex</code>.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">enrollment</span><span class="op">$</span><span class="fu">rd_by_subgroup</span><span class="op">(</span></span>
+<span>  weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span>,</span>
+<span>  subgroup_var <span class="op">=</span> <span class="st">"ri_sex"</span>,</span>
+<span>  seed <span class="op">=</span> <span class="fl">1</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Inspect risks and contrasts by level. A joint Wald test assesses
+whether the risk differences are equal across levels. Read
+<code>em_pvalue</code> and <code>em_status</code> for the p-value or
+reason for withholding. To include both estimands in the pipeline,
+declare <a href="tte-spec-schema.html#the-subgroups-key">subgroups</a>
+before s0 and inspect <code>plan$get_subgroups()</code> after s3.</p>
 </div>
 <div class="section level3">
 <h3 id="running-a-stage-under-slurm-tte_stage">Running a stage under Slurm: <code>tte_stage()</code><a class="anchor" aria-label="anchor" href="#running-a-stage-under-slurm-tte_stage"></a>
 </h3>
-<p>A Slurm batch job runs one stage per script, so each script must load
-the plan itself. <code><a href="../reference/tte_stage.html">swereg::tte_stage()</a></code> is that script as one
-call. It loads the plan from <code>dir_tteplan</code>, runs the stage
-method for <code>stage</code>, then runs the steps that follow that
-method.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<p>Use one script per job. This s1 example loads
+<code>tteplan.qs2</code> from the first existing directory.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># s1.R, submitted as its own Slurm job</span></span>
 <span><span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tte_stage.html">tte_stage</a></span><span class="op">(</span></span>
 <span>  <span class="st">"s1"</span>,</span>
@@ -892,107 +577,57 @@ method.</p>
 <span>  <span class="op">)</span>,</span>
 <span>  n_workers <span class="op">=</span> <span class="fl">6L</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>The stage id is <code>"s1"</code>, <code>"s2"</code>,
-<code>"s3"</code> or <code>"feasibility"</code>, and
-<code><a href="../reference/tte_stage.html">?tte_stage</a></code> lists the steps each one runs after its method.
-<code>dir_tteplan</code> takes candidate directories in priority order.
-<code><a href="../reference/tte_stage.html">tte_stage()</a></code> uses the first one that exists.</p>
-<p>Every argument in <code>...</code> MUST carry a name. The four stage
-methods take their arguments in different orders, so an unnamed argument
-binds the wrong formal and reports no error. <code><a href="../reference/tte_stage.html">tte_stage()</a></code>
-rejects an unknown name before it loads the plan, so a typo costs no
-read of the network share.</p>
+<p>Choose <code>"s1"</code>, <code>"s2"</code>,
+<code>"feasibility"</code> or <code>"s3"</code>. Both s1 and s3 print
+TARGET after saving. s3 also prints the results summary before saving.
+Feasibility writes the study documents after saving. See
+<code><a href="../reference/tte_stage.html">?tte_stage</a></code> for the full sequence. s3 saves the plan but
+requires a separate export.</p>
+<p>Name every argument in <code>...</code>. The methods differ in
+argument order. Positional forwarding could silently bind the wrong
+parameter. Unknown names fail before a network read.</p>
+<p>For project <code>s0_init.R</code> scripts,
+<code><a href="../reference/tte_s0_flags.html">tte_s0_flags()</a></code> accepts <code>--check</code> or
+<code>--feasibility</code>. It rejects both together and unknown
+arguments.</p>
 </div>
 <div class="section level3">
 <h3 id="the-target-checklist">The TARGET checklist<a class="anchor" aria-label="anchor" href="#the-target-checklist"></a>
 </h3>
-<p>Cashin et al. (2025) published a 21-item checklist for transparent
-reporting of target trial emulations.
-<code>plan$print_target_checklist()</code> generates a pre-populated
-version of that checklist. It maps each TARGET item to the swereg
-configuration that implements it, read from the spec YAML. It marks the
-items that need manual narrative reporting.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">print_target_checklist</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>Read the output, edit it into a manuscript supplement, and submit it
-with the paper. It does not show that the analysis is correct. It shows
-that the reporting is complete.</p>
+<p><code>plan$print_target_checklist()</code> maps the specification to
+the 21 items of <a href="https://doi.org/10.1001/jama.2025.13350" class="external-link">Cashin
+et al. (2025)</a>. Complete the marked narrative items and submit the
+reviewed checklist as a manuscript supplement. It documents reporting
+completeness. It cannot validate the analysis.</p>
 </div>
 <div class="section level3">
 <h3 id="reproducibility-via-provenance">Reproducibility via provenance<a class="anchor" aria-label="anchor" href="#reproducibility-via-provenance"></a>
 </h3>
-<p>Every plan carries references back to its skeletons. Every skeleton
-carries a <code>pipeline_hash()</code> over the pipeline that produced
-it. The hash folds in five inputs: the framework function, the trim
-function, the phase order, the randvars sequence and the code registry
-fingerprints. Every spec file is versioned in git. Together, these give
-you a reproducibility chain from final estimates back to the exact code.
-That code built the time grid, applied the phase-3 randvars, and
-registered the code entries.</p>
-<p>The phase order names three phases: <code>framework</code>,
-<code>codes</code> and <code>randvars</code>. The trim is not one of
-them. The trim is phase 1b, and it runs at one fixed point, on the fresh
-base and before the code registry. It has no position in the order to
-record. The hash pins it through a field of its own,
-<code>Skeleton$trim_fn_hash</code>, which sits alongside the phase order
-inside the same digest.</p>
-<p>Before Loop 1 runs, the plan asserts that the skeletons are
-consistent (<code>study$assert_skeletons_consistent()</code>). If that
-passes, every batch was built with the same framework, randvars and
-codes configuration. Commit the <code>spec_vNNN.yaml</code> file. Then
-<code>git log</code> answers “what was different between run A and run
-B”.</p>
+<p>s0 and s1 each call <code>study$assert_skeletons_consistent()</code>
+before use. The check stops if <code>identity_hash</code> differs across
+batches or from the current study pipeline. Setting
+<code>check_skeletons = FALSE</code> skips that call. Editing
+<code>ICD10_CODES</code> and rebuilding some batches could then mix old
+and new results silently.</p>
+<p>The plan references the skeletons. Each <code>pipeline_hash()</code>
+covers the framework, trim, phase order, randvars sequence and code
+fingerprints. The order lists framework, codes and randvars. Phase 1b
+trims the fresh base before codes. <code>Skeleton$trim_fn_hash</code>
+records it separately. Commit each <code>spec_vNNN.yaml</code> and use
+<code>git log</code> to trace changes between runs.</p>
 </div>
 <div class="section level3">
-<h3 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
+<h3 id="stored-enrollments-and-plans">Stored enrollments and plans<a class="anchor" aria-label="anchor" href="#stored-enrollments-and-plans"></a>
 </h3>
-<ul>
-<li>
-<strong>Three R6 classes</strong>: <code>TTEDesign</code> (schema),
-<code>TTEEnrollment</code> (one sequence of trials),
-<code>TTEPlan</code> (the ETT grid builder).</li>
-<li>
-<strong>Two loops</strong>: Loop 1 does enrollment + baseline IPW
-per enrollment_id in parallel worker subprocesses. Loop 2 does
-per-protocol censoring + IPCW-PP per ETT sequentially.</li>
-<li>
-<strong>Spec YAML</strong> captures every clinical and
-methodological decision in a file that medical collaborators can review
-and the swereg pipeline can execute.</li>
-<li>
-<strong>Provenance</strong>: <code>pipeline_hash</code> and
-<code>assert_skeletons_consistent</code> make the reproducibility chain
-auditable.</li>
-<li>
-<strong>Weights</strong>: baseline IPW for confounder adjustment
-(Loop 1), IPCW-PP for per-protocol censoring (Loop 2), combined as
-<code>analysis_weight_pp = ipw * ipcw_pp</code>. <code>ipcw_pp</code> is
-the product of the factors of three censoring models: loss, deviation
-among the not-lost, and deviation at time zero.
-<code>analysis_weight_pp</code> is not truncated.
-<code>analysis_weight_pp_trunc</code> is its copy truncated at the 1st
-and 99th percentiles.</li>
-<li>
-<strong>Estimation</strong>: quasi-Poisson IRR approximation to the
-hazard ratio with flex(<code>tstart</code>) +
-flex(<code>enrollment_period_id</code>) as time terms, and person-level
-clustered standard errors via <code>survey</code>.</li>
-</ul>
-<p>For further reading:</p>
-<ul>
-<li>
-<code><a href="../articles/skeleton-pipeline.html">vignette("skeleton-pipeline")</a></code>: how swereg builds and
-incrementally rebuilds the skeleton files that a <code>TTEPlan</code>
-consumes.</li>
-<li>
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>: estimators, reference
-papers and validation.</li>
-<li>
-<code><a href="../articles/tte-nomenclature.html">vignette("tte-nomenclature")</a></code>: one-page glossary.</li>
-<li>
-<code><a href="../reference/TTEPlan.html">?TTEPlan</a></code>, <code><a href="../reference/TTEEnrollment.html">?TTEEnrollment</a></code>,
-<code><a href="../reference/TTEDesign.html">?TTEDesign</a></code>: full method reference.</li>
-</ul>
+<p>Saved R6 objects retain their original methods. An older schema can
+therefore fit different <a href="tte-weights.html#time-terms">time
+terms</a> without warning. Before enrollment schema 10, each interval
+used the confounders of its first week. <code><a href="../reference/qs2_read.html">qs2_read()</a></code> refuses
+enrollments below schema 11 and plans below schema 8. Rebuild the plan
+with s0, then rerun s1, s2 and s3.</p>
+<p>See <code><a href="../reference/TTEPlan.html">?TTEPlan</a></code>, <code><a href="../reference/TTEEnrollment.html">?TTEEnrollment</a></code>,
+<code><a href="../reference/TTEDesign.html">?TTEDesign</a></code>, <a href="https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html">Comparison
+with papers and packages</a> and <a href="https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html">Validation</a>.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

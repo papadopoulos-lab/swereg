@@ -36,9 +36,9 @@ swereg writes no qdata file.
 
 The reader refuses a
 [TTEEnrollment](https://papadopoulos-lab.github.io/swereg/reference/TTEEnrollment.md)
-below schema 7 and a
+below schema 11 and a
 [TTEPlan](https://papadopoulos-lab.github.io/swereg/reference/TTEPlan.md)
-below schema 6. The error names the file. It says to rebuild the plan
+below schema 8. The error names the file. It says to rebuild the plan
 with s0 and re-run s1, then s2 and s3. The reader does not migrate such
 an object.
 

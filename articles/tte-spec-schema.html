@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.49</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,38 +40,39 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Skeleton concept</a></li>
+<li><a class="dropdown-item" href="../articles/skeleton-concept.html">Create and analyse a skeleton</a></li>
     <li><a class="dropdown-item" href="../articles/r6-class-overview.html">R6 class overview: who does what</a></li>
-    <li><a class="dropdown-item" href="../articles/rowdep-rowind-concept.html">Variable types: rd vs ri</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Pipeline</h6></li>
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow: from skeleton to results</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Target trial emulation on a matched-set study</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE design</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-eligibility.html">Eligibility and enrollment</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-follow-up.html">Follow-up</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-matched-sets.html">Matched sets</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>TTE methods</h6></li>
+    <li><a class="dropdown-item" href="../articles/tte-weights.html">Weights</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-risks.html">Risks, RD and RR</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-reporting.html">What is reported</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE reference</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE nomenclature</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-timing.html">TTE timing: intervals, time zero, and the estimand</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methodology.html">TTE methodology: estimators, reference papers and validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-nomenclature.html">TTE terms</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-validation.html">Validation</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-comparison.html">Comparison with papers and packages</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
-    <li><a class="dropdown-item" href="../articles/tte-preregistration.html">TTE preregistration: the OSF form</a></li>
-    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">TTE methods and SAP: manuscript methods and the statistical analysis plan</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Manual workflow</h6></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-create.html">Creating the skeleton</a></li>
-    <li><a class="dropdown-item" href="../articles/skeleton-analyze.html">Analysing the skeleton</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">SAP, OSF form and manuscript methods</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>add_*</h6></li>
     <li><a class="dropdown-item" href="../articles/builtin-add-functions.html">Built-in add_* functions</a></li>
     <li><a class="dropdown-item" href="../articles/custom-add-functions.html">Writing your own add_* function</a></li>
     <li><a class="dropdown-item" href="../articles/rxpre2dup.html">PRE2DUP drug use periods: add_rxpre2dup()</a></li>
     <li><a class="dropdown-item" href="../articles/charlson.html">Charlson comorbidity index: Swedish adaptation</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Cookbooks</h6></li>
-    <li><a class="dropdown-item" href="../articles/cookbook-survival-analysis.html">Survival analysis with time-varying covariates</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -102,49 +103,28 @@
 
     
     
+<p>Use this reference to choose YAML keys, check what each rule computes
+and diagnose a rejected specification.</p>
 <div class="section level2">
 <h2 id="why-the-schema-exists">Why the schema exists<a class="anchor" aria-label="anchor" href="#why-the-schema-exists"></a>
 </h2>
-<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> refuses every key the schema does
-not name. Without the gate, swereg would ignore a key it does not read,
-and say nothing.</p>
-<p>For example, a cohort restriction under
-<code>inclusion_criteria$additional_inclusion</code> would never reach
-the eligibility filter, because swereg does not read that key path. The
-study population would stay unrestricted, and no message would say so.
-The specification would look exactly like one that works.</p>
-<p>One table names every legal key path. It is
-<code>.TTE_SPEC_SCHEMA</code>, in <code>R/tteplan_spec_schema.R</code>,
-and nothing else in swereg holds that list. Every table below is
-generated from that object, so the tables and the gate use the same
-list.</p>
+<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> rejects undeclared paths. Otherwise,
+a misplaced restriction could silently leave a cohort unrestricted. Both
+the reader and the key tables use <code>.TTE_SPEC_SCHEMA</code> in
+<code>R/tteplan_spec_schema.R</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="how-a-key-path-is-written">How a key path is written<a class="anchor" aria-label="anchor" href="#how-a-key-path-is-written"></a>
 </h2>
-<p>A path is written the way the walker over the parsed YAML produces
-it.</p>
-<ul>
-<li>The root is <code>$</code>.</li>
-<li>A mapping key appends <code>/&lt;key&gt;</code>.</li>
-<li>A sequence index becomes <code>[]</code>.</li>
-</ul>
-<p>A treatment block therefore has the path
-<code>$/enrollments[]/treatment</code>. Every element of a sequence
-shares one path, so the schema states one rule for all of them.</p>
-<p>The path is what separates two keys that share a name.
-<code>$/enrollments[]/additional_inclusion</code> is accepted.
-<code>$/inclusion_criteria/additional_inclusion</code> is refused. A
-table keyed by the key name alone cannot state that.</p>
-<p>Each context declares its own children. There is no generic rule for
-an <code>implementation</code> block. A treatment implementation, an
-outcome implementation and a confounder implementation accept different
-keys.</p>
+<p>Starting at <code>$</code>, append <code>/&lt;key&gt;</code> per
+mapping and <code>[]</code> for any sequence index. One path covers
+every element. For example, <code>$/enrollments[]/treatment</code>
+accepts different <code>implementation</code> keys from outcomes or
+confounders.</p>
 </div>
 <div class="section level2">
 <h2 id="the-two-key-classes">The two key classes<a class="anchor" aria-label="anchor" href="#the-two-key-classes"></a>
 </h2>
-<p>Each key path carries one class.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">schema</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">:::</span><span class="va">.TTE_SPEC_SCHEMA</span></span>
 <span></span>
@@ -187,38 +167,14 @@ keys.</p>
 </tr>
 </tbody>
 </table>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="33%">
-<col width="33%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">class</th>
-<th align="left">what swereg does with the key</th>
-<th align="left">a specification that carries it</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left"><code>consumed</code></td>
-<td align="left">swereg reads it.</td>
-<td align="left">accepted</td>
-</tr>
-<tr class="even">
-<td align="left"><code>metadata</code></td>
-<td align="left">swereg accepts it and never reads it.</td>
-<td align="left">accepted</td>
-</tr>
-</tbody>
-</table>
-<p>Every other key is refused. A retired key is refused the same way:
-swereg keeps no list of old key names.</p>
+<p>swereg reads <code>consumed</code> keys and accepts
+<code>metadata</code> without reading its values. It rejects other keys,
+including retired names, without a separate list.</p>
 <div class="section level3">
 <h3 id="why-one-class-is-not-enough">Why one class is not enough<a class="anchor" aria-label="anchor" href="#why-one-class-is-not-enough"></a>
 </h3>
-<p>A one-class table holds “swereg reads it”, and refuses everything
-else. Under that table, every key swereg does not read is refused. That
-table would refuse the valid key paths below.</p>
+<p>Accepting only keys that swereg reads would exclude these decisions
+for human readers.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">meta</span> <span class="op">&lt;-</span> <span class="va">rows</span><span class="op">[</span><span class="va">rows</span><span class="op">$</span><span class="va">class</span> <span class="op">==</span> <span class="st">"metadata"</span>, <span class="op">]</span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
@@ -273,17 +229,12 @@ table would refuse the valid key paths below.</p>
 </tr>
 </tbody>
 </table>
-<p>Each one records a decision for a human reader. For example,
-<code>$/standing_methods/admin_censoring</code> records the
-administrative censoring rule. <code>R/</code> names these paths only in
-the schema, and reads none of their values. The <code>metadata</code>
-class lets the gate refuse an unknown key and accept these.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="every-declared-key-path">Every declared key path<a class="anchor" aria-label="anchor" href="#every-declared-key-path"></a>
 </h2>
-<p>The schema declares 138 key paths across 38 mapping contexts.</p>
+<p>The schema covers 138 paths in 38 mapping contexts.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -1001,111 +952,62 @@ class lets the gate refuse an unknown key and accept these.</p>
 <div class="section level2">
 <h2 id="the-design-keys">The design keys<a class="anchor" aria-label="anchor" href="#the-design-keys"></a>
 </h2>
-<p>Every specification MUST declare two flat top-level keys. They are
-design choices, so the specification holds them and no function argument
-does.</p>
+<p>The specification MUST set both top-level keys. s0 takes them from
+YAML alone and does not check the week against the skeleton.</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">period_width</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span></span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">admin_censoring_isoyearweek</span><span class="kw">:</span><span class="at"> </span><span class="st">"2025-01"</span></span></code></pre></div>
-<table class="table">
-<colgroup>
-<col width="25%">
-<col width="25%">
-<col width="25%">
-<col width="25%">
-</colgroup>
-<thead><tr class="header">
-<th align="left">Key</th>
-<th align="left">Meaning</th>
-<th align="left">Type</th>
-<th align="left">Required</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td align="left"><code>period_width</code></td>
-<td align="left">The width in weeks of the enrollment period. The same
-width sets each follow-up interval.</td>
-<td align="left">One whole number of at least 1</td>
-<td align="left">Yes</td>
-</tr>
-<tr class="even">
-<td align="left"><code>admin_censoring_isoyearweek</code></td>
-<td align="left">The administrative censoring week. Follow-up includes
-that week.</td>
-<td align="left">One string <code>YYYY-WW</code>, with the week from 01
-to 53</td>
-<td align="left">Yes</td>
-</tr>
-</tbody>
-</table>
-<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops on a specification without one
-or both keys, and on a bad value. The one message names both keys,
-states each problem and shows the example above.
-<code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> reports the same message as one
-<code>read_error</code> row on the path <code>$</code>. s0 reads both
-values from the specification. It does not compare the week with the
-skeleton.</p>
-<p><code>$/standing_methods/admin_censoring</code> stays an optional
-<code>metadata</code> note. swereg does not read it. When the note
-states a week, keep it equal to
-<code>admin_censoring_isoyearweek</code>.</p>
+<ul>
+<li>
+<code>period_width</code> sets enrollment and follow-up interval
+width in weeks. Use one integer of at least 1.</li>
+<li>
+<code>admin_censoring_isoyearweek</code> includes the named week.
+Use one <code>YYYY-WW</code> string with week 01 to 53. Keep any
+optional <code>$/standing_methods/admin_censoring</code> note
+consistent.</li>
+</ul>
+<p>For missing or invalid values, the reader stops with both keys, each
+problem and the example. The checker (<code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code>)
+reports that message once as <code>read_error</code> at
+<code>$</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="the-death-column">The death column<a class="anchor" aria-label="anchor" href="#the-death-column"></a>
 </h2>
-<p>Every specification MUST declare the flat top-level key
-<code>death_var</code>. It names one skeleton column that is
-<code>TRUE</code> in the week of death. The skeleton MUST keep the row
-of that week, because swereg finds no death in a week without a row.</p>
+<p>Top-level <code>death_var</code> MUST name one logical column, TRUE
+in the week of death from any cause. Keep that row. Otherwise swereg
+misses the death. Death without the outcome competes with it. See <a href="tte-follow-up.html#stops-and-ties">Stops and ties</a>.</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">death_var</span><span class="kw">:</span><span class="at"> rd_death_any_cause</span></span></code></pre></div>
-<p>The column holds death from any cause. swereg reads a death in a week
-without the outcome as a competing event, and never as loss of
-observation. <code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code>, section 1.4,
-gives the order of two stops in one week.</p>
 <ul>
+<li>For missing or invalid names the reader stops and shows the required
+line. The checker repeats it once as <code>death_var</code> at
+<code>$/death_var</code>.</li>
 <li>
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops on a specification without
-the key, or with a value that is not one column name. The message shows
-the line to add.</li>
-<li>
-<code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> reports the same message as one
-<code>death_var</code> row on the path <code>$/death_var</code>.</li>
-<li>
-<code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code> stops when the first skeleton
-file lacks the column. It also stops when the column is not logical, or
-holds a missing value outside the rows where <code>is_isoyear</code> is
-<code>TRUE</code>.</li>
-<li>s1 checks each skeleton file in the same way, and the error names
-the file.</li>
+<code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code> checks the first skeleton file.
+s1 checks each file and names failures. Both reject absent or nonlogical
+columns and missing values outside <code>is_isoyear == TRUE</code>.</li>
+<li>Stored stops depend on this key. <code>$reload_spec()</code> refuses
+changes. Rebuild from s0 through s3.</li>
 </ul>
-<p><code>$reload_spec()</code> refuses a change of the key, because the
-stops of the stored panels depend on it. Rebuild the plan with s0 and
-re-run s1, then s2 and s3.</p>
 </div>
 <div class="section level2">
 <h2 id="open-questions">Open questions<a class="anchor" aria-label="anchor" href="#open-questions"></a>
 </h2>
-<p><code>open_questions</code> is optional. When present, it MUST be a
-list of positive integers. Each integer is the number of a GitHub issue
-in the study repository. The issue holds the question, who it waits on
-and the answer.</p>
+<p>Optionally list study GitHub issue numbers (integers 1 to
+2147483647). Record the question, responsible person and answer
+there.</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">open_questions</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">12</span><span class="kw">,</span><span class="at"> </span><span class="dv">15</span><span class="kw">]</span></span></code></pre></div>
-<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> reads that specification and warns
-<code>2 open question(s) in spec: #12, #15</code>. An absent key or an
-empty list gives no warning. Each entry MUST be an integer from 1 to
-2147483647, the largest R integer. Any other entry stops the read, and
-the message names each bad entry. The scalar form
-<code>open_questions: 12</code> also stops the read. Write
-<code>[12]</code>.</p>
-<p>swereg 27.3.33 retired the block form, a list of mappings with
-<code>question</code>, <code>status</code> and <code>resolution</code>.
-A specification that holds it no longer loads. Move each open question
-into an issue, and list its number.</p>
+<p>The reader warns <code>2 open question(s) in spec: #12, #15</code>.
+Empty or absent lists give no warning. Invalid entries stop the read and
+the message names them. Write <code>[12]</code> for a single issue.</p>
 </div>
 <div class="section level2">
 <h2 id="the-global-inclusion-container">The global inclusion container<a class="anchor" aria-label="anchor" href="#the-global-inclusion-container"></a>
 </h2>
-<p><code>inclusion_criteria</code> is a fixed container. It holds
-<code>isoyears</code> and <code>criteria</code>, and nothing else.</p>
+<p><code>inclusion_criteria</code> accepts only <code>isoyears</code>
+and <code>criteria</code>. Each criterion MUST declare one type at the
+level shown below. The reader refuses other types or both levels
+together.</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">inclusion_criteria</span><span class="kw">:</span></span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="at">  </span><span class="fu">isoyears</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">2010</span><span class="kw">,</span><span class="at"> </span><span class="dv">2023</span><span class="kw">]</span></span>
 <span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="at">  </span><span class="fu">criteria</span><span class="kw">:</span></span>
@@ -1115,40 +1017,15 @@ into an issue, and list its number.</p>
 <span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="at">      </span><span class="fu">implementation</span><span class="kw">:</span></span>
 <span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="at">        </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_f64</span></span>
 <span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="at">        </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span></code></pre></div>
-<p>Each entry declares one type, and
-<code>inclusion_criteria$criteria</code> accepts three. It declares
-<code>type: has_event</code> as its own key, one level above
-<code>implementation:</code>. It declares a washout under
-<code>implementation:</code> instead, as
-<code>type: no_prior_value</code> or
-<code>type: only_prior_value</code>. <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code>
-refuses any other type, and it refuses an entry that declares both an
-outer type and an inner one. A criterion swereg reads and ignores never
-restricts the study population, and it looks exactly like one that
-does.</p>
-<p><code><a href="../reference/tteplan_apply_exclusions.html">tteplan_apply_exclusions()</a></code> adds one eligibility column
-for each criterion, and the criterion’s type sets the column name.</p>
-<ul>
-<li>
-<code>has_event</code> gives
-<code>eligible_has_&lt;variable&gt;_&lt;window&gt;</code>.</li>
-<li>
-<code>no_prior_value</code> gives
-<code>eligible_no_&lt;variable&gt;_&lt;window&gt;</code>.</li>
-<li>
-<code>only_prior_value</code> gives
-<code>eligible_only_&lt;variable&gt;_&lt;window&gt;</code>.</li>
-</ul>
-<p><code><a href="../reference/tteplan_apply_exclusions.html">tteplan_apply_exclusions()</a></code> then combines every
-eligibility column into <code>eligible</code>.</p>
 <div class="section level3">
 <h3 id="how-it-differs-from-a-per-enrollment-additional_inclusion">How it differs from a per-enrollment
 <code>additional_inclusion</code><a class="anchor" aria-label="anchor" href="#how-it-differs-from-a-per-enrollment-additional_inclusion"></a>
 </h3>
 <p><code>inclusion_criteria</code> and <code>exclusion_criteria</code>
-apply to every enrollment; <code>additional_inclusion</code> and
-<code>additional_exclusion</code> apply only to the enrollment that
-declares them.</p>
+apply globally. Only enrollments accept
+<code>additional_inclusion</code> and <code>additional_exclusion</code>,
+each local to that enrollment. The reader rejects
+<code>$/inclusion_criteria/additional_inclusion</code>.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -1188,105 +1065,65 @@ declares them.</p>
 </tr>
 </tbody>
 </table>
-<p>A <code>has_event</code> entry generates the same column name in both
-places. Two entries that generate one column name are one criterion
-written twice, so <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> refuses the pair.
-That holds when both entries are global, and when one is global and one
-is per-enrollment.</p>
-<p><code>inclusion_criteria$additional_inclusion</code> is refused. That
-name belongs to an enrollment. In the container, it names a path that
-swereg does not read.</p>
-<p>An <code>isoyear_range</code> entry limits one enrollment to trials
-registered in a range of ISO years.</p>
+<p>Duplicate generated names fail even across global and enrollment
+criteria. See <a href="#the-forms">The forms</a> for column names. The
+reader rejects a second <code>age_range</code> because it would
+overwrite <code>eligible_age</code>.</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">additional_inclusion</span><span class="kw">:</span></span>
 <span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Trial registration 2008-2016"</span></span>
 <span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> isoyear_range</span></span>
 <span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="at">    </span><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">2008</span></span>
 <span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="at">    </span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">2016</span></span></code></pre></div>
-<p><code><a href="../reference/tteplan_apply_exclusions.html">tteplan_apply_exclusions()</a></code> writes the column
-<code>eligible_isoyears_&lt;min&gt;_&lt;max&gt;</code>, here
-<code>eligible_isoyears_2008_2016</code>. An <code>age_range</code> in
-the same enrollment stays in force beside it.
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> refuses the entry in these cases:</p>
-<ul>
-<li>
-<code>min</code> or <code>max</code> is missing, or is not one whole
-number.</li>
-<li>
-<code>min</code> is above <code>max</code>.</li>
-<li>The range is not inside
-<code>inclusion_criteria$isoyears</code>.</li>
-<li>The enrollment already declares an <code>isoyear_range</code>.</li>
-<li>The entry is in <code>inclusion_criteria$criteria</code>.</li>
-</ul>
-<p>The range limits trial registration only, and follow-up continues
-past <code>max</code>. A 4-week enrollment period that crosses
-<code>min</code> or <code>max</code> recruits only from its weeks inside
-the range.</p>
-<p>An enrollment takes at most one <code>age_range</code>. Every
-<code>age_range</code> writes the one column <code>eligible_age</code>,
-so a second entry would replace the first.
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> refuses the second entry.</p>
+<p>Here <code>eligible_isoyears_2008_2016</code> limits registration
+alongside any age criterion. For enrollment in a study plan, include an
+age range. Only in-range weeks recruit in a four-week period crossing
+either boundary. Follow-up continues past <code>max</code>.</p>
+<p>The reader accepts at most one <code>isoyear_range</code> per
+enrollment. Both bounds MUST be single integers within
+<code>inclusion_criteria$isoyears</code>, with
+<code>min &lt;= max</code>.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="an-exclusion-on-an-outcome-variable">An exclusion on an outcome variable<a class="anchor" aria-label="anchor" href="#an-exclusion-on-an-outcome-variable"></a>
 </h2>
-<p>An exclusion criterion MUST NOT use the window
-<code>lifetime_before_and_after_baseline</code> on an outcome variable,
-because it selects on the follow-up outcome. That window reads the weeks
-after time zero, so the criterion excludes each person who has the
-outcome during follow-up. The rule covers the global
-<code>exclusion_criteria</code> and each enrollment’s
-<code>additional_exclusion</code>. <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code>
-stops on such a criterion. <code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> reports one
-row of kind <code>outcome_selecting_exclusion</code> for each criterion
-and outcome. Use <code>lifetime_before_baseline</code>, or a window that
-ends before time zero.</p>
+<p>Global and enrollment exclusions MUST NOT apply
+<code>lifetime_before_and_after_baseline</code> to outcomes. That would
+exclude people with follow-up events. The reader stops. The checker
+reports <code>outcome_selecting_exclusion</code> per criterion and
+outcome. Use <code>lifetime_before_baseline</code> or another strictly
+prior window.</p>
 </div>
 <div class="section level2">
 <h2 id="confounder-entries">Confounder entries<a class="anchor" aria-label="anchor" href="#confounder-entries"></a>
 </h2>
-<p>A confounder entry MAY carry <code>name</code>,
-<code>rationale</code>, <code>categories</code>, <code>codes</code> and
-<code>implementation</code>. A confounder that is not computed names its
-column with <code>variable:</code> under <code>implementation:</code>,
-and MAY declare <code>categories:</code> at entry level.
-<code>implementation:</code> does not accept <code>categories:</code>,
-and the schema gate refuses it there. When an entry declares
-<code>categories:</code>, <code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code> stops on
-a data value outside them.</p>
+<p>An entry MAY contain <code>name</code>, <code>rationale</code>,
+<code>codes</code>, <code>categories</code> and
+<code>implementation</code>. Declare categories outside
+<code>implementation</code> only. Validation rejects unlisted values.
+Name an existing column under <code>implementation</code>.</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
 <span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Education"</span></span>
 <span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="at">    </span><span class="fu">categories</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"primary"</span><span class="kw">,</span><span class="at"> </span><span class="st">"secondary"</span><span class="kw">,</span><span class="at"> </span><span class="st">"tertiary"</span><span class="kw">]</span></span>
 <span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
 <span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_education</span></span></code></pre></div>
-<p>A computed confounder sets <code>computed: true</code>,
-<code>source_variable:</code> and <code>window:</code> under
-<code>implementation:</code>. <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> derives
-its <code>variable</code>, and
-<code><a href="../reference/tteplan_apply_derived_confounders.html">tteplan_apply_derived_confounders()</a></code> writes that column in
-s1.</p>
+<p>For a computed column, set <code>computed: true</code>,
+<code>source_variable</code> and <code>window</code> there. The reader
+derives its name and s1 writes it.</p>
 </div>
 <div class="section level2">
 <h2 id="what-each-rule-computes">What each rule computes<a class="anchor" aria-label="anchor" href="#what-each-rule-computes"></a>
 </h2>
-<p>The schema says which keys a specification may carry. This section
-says what a rule built from them computes. Its tables come from
-<code>.TTE_SPEC_RULE_FORMS</code> and
-<code>.TTE_SPEC_WINDOW_FORMS</code>, in
-<code>R/tteplan_spec_forms.R</code>. Each worked case below is run when
-this vignette is built. Its example is read by
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code>, and then compiled by
+<p><code>.TTE_SPEC_RULE_FORMS</code> and
+<code>.TTE_SPEC_WINDOW_FORMS</code> in
+<code>R/tteplan_spec_forms.R</code> supply these tables. Each build runs
+the examples through the reader and
 <code><a href="../reference/tteplan_apply_exclusions.html">tteplan_apply_exclusions()</a></code> or
-<code><a href="../reference/tteplan_apply_derived_confounders.html">tteplan_apply_derived_confounders()</a></code>. The printed column is
-the code’s own output.
-<code>tests/testthat/test-tteplan-spec-forms.R</code> checks the same
-cases, and it fails when the code accepts a rule type that the registry
-does not hold.</p>
-<p>Every eligibility column is combined with AND into
-<code>eligible</code>. A person-week enters a trial only when every
-column is TRUE.</p>
+<code><a href="../reference/tteplan_apply_derived_confounders.html">tteplan_apply_derived_confounders()</a></code>.
+<code>test-tteplan-spec-forms.R</code> checks results and detects
+unlisted rule types.</p>
+<p><code>eligible</code> requires every eligibility column to be TRUE
+for that person-week.</p>
 <div class="section level3">
 <h3 id="the-forms">The forms<a class="anchor" aria-label="anchor" href="#the-forms"></a>
 </h3>
@@ -2097,15 +1934,13 @@ window holds an NA week and no TRUE week.</li>
 <div class="section level3">
 <h3 id="the-windows">The windows<a class="anchor" aria-label="anchor" href="#the-windows"></a>
 </h3>
-<p>A window counts ISO weeks on the calendar, not rows. A week with no
-row therefore still takes up its place in the window.</p>
+<p>Windows span calendar ISO weeks. A missing week occupies time but
+contributes no row.</p>
 <!-- Deliberate prose exception (2026-12-11): the coverage checker pins this sentence; the table below is generated from R/tteplan_spec_forms.R. Keep both in step. -->
 <p>A window is <code>lifetime_before_baseline</code>, a number of weeks
 or <code>N year(s)</code>; an exclusion criterion that is not a washout
 MAY also use <code>lifetime_before_and_after_baseline</code>.
 <code>52 weeks</code> and <code>6 months</code> are refused.</p>
-<p>The table below lists every window form, the blocks that accept it,
-and the forms that are refused.</p>
 <table class="table">
 <colgroup>
 <col width="14%">
@@ -2225,45 +2060,46 @@ column, and it is read as it stands.</li>
 <strong>A derived outcome</strong>, other than a list of outcome
 columns, which is combined with OR.</li>
 </ul>
-<p>A column built in the skeleton is the route for each of these. A rule
-then reads that column as it reads any other.</p>
+<p>For these cases, derive a skeleton column first.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="the-keys-every-enrollment-must-declare">The keys every enrollment MUST declare<a class="anchor" aria-label="anchor" href="#the-keys-every-enrollment-must-declare"></a>
 </h2>
-<p>Each enrollment MUST declare <code>observed_var</code> and
-<code>treatment$implementation$comparator_to_intervention_ratio</code>;
-the schema gate refuses the retired name <code>matching_ratio</code>. It
-MUST also declare <code>id</code>,
-<code>treatment$implementation$variable</code> and
-<code>treatment$implementation$seed</code>.
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops on an enrollment that omits one
-of these keys, and the message names the key.
-<code><a href="../articles/tte-workflow.html">vignette("tte-workflow")</a></code>, section “The observation
-contract”, gives the two forms of <code>observed_var</code>.</p>
+<p>Each enrollment MUST set <code>id</code>, <a href="tte-eligibility.html#observation"><code>observed_var</code></a>
+and three keys under <code>treatment$implementation</code>. These are
+<code>variable</code>, <code>comparator_to_intervention_ratio</code> and
+<code>seed</code>. The reader stops and names missing keys.</p>
+<p>Older specifications also require <code>observed_var</code>. Omitting
+observation checks can introduce immortal time bias. Copy a released
+specification to a new version and add the key to every enrollment. Keep
+the release intact.</p>
+<p>Use <code>column: rd_observed</code> for an explicit indicator.
+<code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code> can check its presence and logical
+type against data. Use <code>sentinel: row_presence</code> only when
+presence records observation exactly. For example, a trimmed skeleton
+can omit weeks through first immigration, from emigration onwards and
+after death. It retains the week of death. Make that assumption explicit
+and verify it against your data.</p>
 <p><code>intervention_tolerance_weeks</code> and
-<code>comparator_tolerance_weeks</code> are optional, and each defaults
-to 0. Each MUST be a whole number of at least 0.</p>
+<code>comparator_tolerance_weeks</code> each accept one nonnegative
+integer and default to 0.</p>
 </div>
 <div class="section level2">
 <h2 id="enrollment-ids">Enrollment ids<a class="anchor" aria-label="anchor" href="#enrollment-ids"></a>
 </h2>
-<p>Quote every enrollment id, as in <code>"01"</code>, because YAML
-reads an unquoted <code>01</code> as the number 1.
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> accepts one non-empty string or one
-number as an <code>id</code>, so it reads <code>"01"</code> and
-<code>01</code> as two different ids.
-<code>rare_condition_rule$decided_by</code> and
-<code>follow_up[]$only_enrollments</code> refuse a number. Each
-enrollment MUST have its own <code>id</code>, and
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> names each repeated id.</p>
+<p>Quote ids. Each MUST be unique and either one nonempty string or one
+number. YAML reads <code>01</code> as 1, distinct from
+<code>"01"</code>. Both <code>rare_condition_rule$decided_by</code> and
+<code>follow_up[]$only_enrollments</code> reject numbers.</p>
 </div>
 <div class="section level2">
 <h2 id="the-enrollment-family">The enrollment family<a class="anchor" aria-label="anchor" href="#the-enrollment-family"></a>
 </h2>
-<p>An enrollment MAY set <code>family</code>, a short label that groups
-enrollments in the results workbook.</p>
+<p>If one enrollment sets <code>family</code>, all MUST supply one
+nonempty string. Quote numeric labels like <code>"2008"</code>.
+Violations stop the reader and give <code>enrollment_family</code>
+findings.</p>
 <div class="sourceCode" id="cb20"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="fu">enrollments</span><span class="kw">:</span></span>
 <span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"01"</span></span>
 <span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none"</span></span>
@@ -2271,114 +2107,67 @@ enrollments in the results workbook.</p>
 <span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"02"</span></span>
 <span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none, age 54-60"</span></span>
 <span id="cb20-7"><a href="#cb20-7" tabindex="-1"></a><span class="at">    </span><span class="fu">family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sens: age 54-60"</span></span></code></pre></div>
-<p>The label changes no cohort, model or estimate.
-<code>$export_tables()</code> shows it in the <code>Family</code> column
-of the Summary sheet. <code>$reload_spec()</code> applies a new
-<code>family</code> as a label change, so the cached results stay
-valid.</p>
-<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops, and
-<code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> reports a row of kind
-<code>enrollment_family</code>, in two cases:</p>
-<ul>
-<li>A <code>family</code> is not one non-empty character string. Quote a
-value that YAML reads as a number, such as
-<code>family: "2008"</code>.</li>
-<li>Some enrollments set <code>family</code>, and others do not. When
-one enrollment sets it, every enrollment MUST set it.</li>
-</ul>
+<p><code>$export_tables()</code> groups enrollments by Family on
+Summary. <code>$reload_spec()</code> updates labels without changing
+cohorts, models, estimates or cache validity.</p>
 </div>
 <div class="section level2">
 <h2 id="the-treatment-name">The treatment name<a class="anchor" aria-label="anchor" href="#the-treatment-name"></a>
 </h2>
-<p>An enrollment’s <code>treatment$name</code>, when set, replaces the
-treatment column name in the target trial protocol table of that
-enrollment.</p>
+<p>Optional <code>treatment$name</code> replaces the treatment column
+name in that enrollment’s protocol table.</p>
 </div>
 <div class="section level2">
 <h2 id="the-minimum-events-exemption">The minimum-events exemption<a class="anchor" aria-label="anchor" href="#the-minimum-events-exemption"></a>
 </h2>
-<p>An enrollment MAY set <code>minimum_events_rule_exempt</code>, one
-logical. With <code>true</code>, the minimum-events rule withholds no
-estimate of that comparison. An enrollment without the key is not
-exempt.</p>
-<p><strong>A negative-control enrollment normally sets
-<code>minimum_events_rule_exempt: true</code>.</strong> A negative
-control is read for its estimate, whatever its precision, because the
-question it answers is whether that estimate sits near the null.
-Withholding it for too few expected events removes the very check the
-control exists to give. Set the key on every negative-control
-enrollment, age subgroups included, and state in the spec why a control
-that leaves it unset does so.</p>
+<p><code>minimum_events_rule_exempt</code> defaults to false. Only a
+single logical is valid. Numbers, strings, null, <code>NA</code> and
+sequences stop the reader. The checker names the id under
+<code>enrollment_rule_exempt</code>.</p>
 <div class="sourceCode" id="cb21"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="fu">enrollments</span><span class="kw">:</span></span>
 <span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"18"</span></span>
 <span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none"</span></span>
 <span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a><span class="at">    </span><span class="fu">minimum_events_rule_exempt</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div>
-<p>s3 still computes the rule for each ETT of the enrollment and stores
-its verdict. The Minimum events and Longest reportable sheets show that
-verdict, and the comparison name ends with <code>(exempt)</code>.
-<code>$reload_spec()</code> applies a changed value as a cosmetic
-change, so s1 and s2 output stays valid. <code>$export()</code>,
-<code>$export_tables()</code> and <code>$print_target_checklist()</code>
-then stop until <code>$s3_analyze()</code> reruns.</p>
-<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops, and
-<code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> reports a row of kind
-<code>enrollment_rule_exempt</code>, when the value is not one logical.
-A number, a string, a null value, <code>NA</code> and a sequence are
-refused, and the message names the enrollment id.</p>
+<p>Set true for negative controls, including age subgroups. The check
+needs an estimate regardless of precision to assess proximity to the
+null. Explain exceptions in the specification.</p>
+<p>s3 records each <a href="tte-reporting.html#exemption">verdict</a>
+without withholding exempt estimates. Minimum events and Longest
+reportable show it and append <code>(exempt)</code> to the comparison.
+Changes through <code>$reload_spec()</code> preserve s1 and s2. Rerun
+<code>$s3_analyze()</code> before <code>$export()</code>,
+<code>$export_tables()</code> or <code>$print_target_checklist()</code>,
+which otherwise stop.</p>
 </div>
 <div class="section level2">
 <h2 id="a-horizon-for-some-comparisons-only">A horizon for some comparisons only<a class="anchor" aria-label="anchor" href="#a-horizon-for-some-comparisons-only"></a>
 </h2>
-<p>A <code>follow_up</code> entry MAY set <code>only_enrollments</code>,
-a list of enrollment ids. The horizon then applies only to those
-enrollments. An entry without the key applies to every enrollment.</p>
+<p>A <code>follow_up</code> entry applies to every enrollment unless
+<code>only_enrollments</code> restricts it.</p>
 <div class="sourceCode" id="cb22"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="fu">follow_up</span><span class="kw">:</span></span>
 <span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"6 months"</span><span class="kw">,</span><span class="at"> </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">26</span><span class="at"> </span><span class="kw">}</span></span>
 <span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"1 year"</span><span class="kw">,</span><span class="at">   </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">52</span><span class="at"> </span><span class="kw">}</span></span>
 <span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"3 years"</span><span class="kw">,</span><span class="at">  </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">156</span><span class="kw">,</span><span class="at"> </span><span class="fu">only_enrollments</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">M01</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span></code></pre></div>
-<p>The ETT grid holds the 156-week horizon for enrollment M01 and for no
-other enrollment, and a dropped ETT takes no ETT id. YAML reads
-<code>only_enrollments: M01</code> and
-<code>only_enrollments: [M01]</code> as the same value, so a single id
-is a list of one. <code>$reload_spec()</code> treats a change of the key
-as structural.</p>
-<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops, and
-<code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> reports a row of kind
-<code>follow_up_only_enrollments</code>, in these cases:</p>
-<ul>
-<li>The list is empty.</li>
-<li>An element is not a string. Quote an id that YAML reads as a
-number.</li>
-<li>The list repeats an id.</li>
-<li>An id names no enrollment of the spec.</li>
-</ul>
-<p>The message names the follow-up label and the bad value.</p>
-<p>The 26-week horizon above is not a whole number of years. It takes
-the minimum-events decision of the 52-week horizon of the same
-comparison and outcome. Section 1.8.6 of
-<code><a href="../articles/tte-methodology.html">vignette("tte-methodology")</a></code> states that rule.</p>
+<p>Only M01 gets 156 weeks. Omitted combinations consume no ETT ids.
+<code>M01</code> equals <code>[M01]</code>. The <a href="tte-reporting.html#part-year-horizons">26-week decision</a> comes
+from 52 weeks for that comparison and outcome.</p>
+<p>Empty lists, nonstrings, repeated or unknown ids stop the reader. The
+checker reports <code>follow_up_only_enrollments</code> with label and
+offending value. Changes to either horizon key are structural for
+<code>$reload_spec()</code>.</p>
 <div class="section level3">
 <h3 id="the-feasibility-horizon">The feasibility horizon<a class="anchor" aria-label="anchor" href="#the-feasibility-horizon"></a>
 </h3>
-<p>A spec MAY set the top-level key
-<code>feasibility_follow_up_weeks</code>, one positive whole number of
-weeks. <code>feasibility_follow_up_weeks</code> adds a horizon for the
-minimum-events rule only.</p>
+<p>Optional top-level <code>feasibility_follow_up_weeks</code> MUST be
+one positive integer. Logicals, strings, null, <code>NA</code>,
+nonpositive values, fractions, infinities and sequences stop the reader.
+The checker names the key under
+<code>feasibility_follow_up_weeks</code>.</p>
 <div class="sourceCode" id="cb23"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="fu">feasibility_follow_up_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">260</span></span></code></pre></div>
-<p>The value MAY be longer than every horizon of an enrollment. The ETT
-grid then gets one more ETT of that length for that enrollment and each
-outcome. s1 enrolls the enrollment to that horizon. Only the two Minimum
-events sheets show these ETTs. A value that is not longer than every
-horizon of an enrollment adds no ETT to it. <code>$reload_spec()</code>
-treats a change of the key as structural.</p>
-<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops, and
-<code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> reports a row of kind
-<code>feasibility_follow_up_weeks</code>, when the value is not one
-positive whole number. A logical, a string, a null value,
-<code>NA</code>, 0, a negative number, a fraction, an infinite number
-and a sequence are refused. The message names the key.</p>
-<p><code>only_enrollments</code> cannot name the feasibility
-horizon.</p>
+<p>Only enrollments with shorter maximum horizons gain one ETT per
+outcome for the rule alone. s1 extends enrollment accordingly. Only the
+two minimum-events sheets show these ETTs. <code>only_enrollments</code>
+cannot target this horizon.</p>
 </div>
 </div>
 <div class="section level2">
@@ -2387,78 +2176,32 @@ horizon.</p>
 <div class="section level3">
 <h3 id="the-subgroups-key">The <code>subgroups</code> key<a class="anchor" aria-label="anchor" href="#the-subgroups-key"></a>
 </h3>
-<p>A spec MAY set the top-level key <code>subgroups</code>, a list. Each
-entry names one baseline variable whose levels can modify the treatment
-effect.</p>
+<p>Each optional top-level list entry names one baseline modifier.
+<code>name</code> labels workbook results.</p>
 <div class="sourceCode" id="cb24"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a><span class="fu">subgroups</span><span class="kw">:</span></span>
 <span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sex"</span></span>
 <span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
 <span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_sex</span></span></code></pre></div>
-<p><code>implementation$variable</code> is a skeleton column, or the
-column of a computed confounder. <code>name</code> is the label of the
-variable in the workbooks.</p>
-<p><code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code> refuses a subgroup variable that
-is not also a confounder of the spec. The marginal weights are valid
-within a stratum only when the propensity score and IPCW models hold the
-subgroup variable. It also refuses a subgroup variable that is neither a
-skeleton column nor the column of a computed confounder.</p>
-<p>s3 analyses each subgroup variable for each ETT and both estimands,
-with three methods:</p>
-<ul>
-<li>
-<code>$irr_by_subgroup()</code> computes the stratified rate
-ratios.</li>
-<li>
-<code>$effect_modification_test()</code> computes their interaction
-test.</li>
-<li>
-<code>$rd_by_subgroup()</code> computes the risks, the risk
-difference and the risk ratio of each level. It also computes one joint
-Wald test of the differences between the risk differences.</li>
-</ul>
-<p><code><a href="../articles/tte-workflow.html">vignette("tte-workflow")</a></code> explains the three.
-<code>$get_subgroups()</code> returns every result. Its column
-<code>measure</code> separates the rate ratios, <code>"irr"</code>, from
-the risk differences, <code>"rd"</code>, and it has a
-<code>horizon_status</code> column. The Effect modification sheet shows
-the rate ratios and their test only. A variable with one level in an ETT
-gets no estimate by level and no test.</p>
-<p>From swereg 27.3.21, s3 applies the minimum-events rule to each
-subgroup level. It judges each non-missing subgroup level on its own
-rows, with its own pooled rate. The rule then has these effects:</p>
-<ul>
-<li>A subgroup level that fails loses its rate ratio, its risks, its
-risk difference and its risk ratio. The other levels keep their
-estimates.</li>
-<li>Both tests of a variable are withheld when any of its levels
-fails.</li>
-<li>The <code>all</code> row follows the decision of the whole ETT.</li>
-<li>An ETT that fails the rule withholds every subgroup result.</li>
-<li>The intention-to-treat estimand takes the per-protocol decision of
-each subgroup level.</li>
-<li>A part-year ETT takes the per-level decisions of its source
-ETT.</li>
-<li>An exempt enrollment withholds no subgroup result.</li>
-</ul>
-<p>The Arm sizes, Minimum events and Longest reportable sheets of the
-feasibility workbook show one row per subgroup level beneath each
-comparison. The row label is
+<p><code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code> requires a skeleton or computed
+column declared as a confounder. Within-stratum weighting requires its
+inclusion in treatment and censoring models.</p>
+<p>s3 runs <code>$rd_by_subgroup()</code> per variable and estimand for
+each ETT with effects. <code>$get_subgroups()</code> returns estimates
+and <code>horizon_status</code>. Effect modification shows <a href="tte-risks.html#heterogeneity-and-subgroups">risk differences, risk
+ratios, ratios of risk ratios and the joint test</a>.</p>
+<p>Arm sizes, Minimum events and Longest reportable list levels beneath
+comparisons as
 <code>&lt;comparison&gt; | &lt;subgroup name&gt;: &lt;level&gt;</code>.
-The Arm sizes row of a level shows the enrolled person-trials per arm at
-baseline. Its eligible and ratio columns read <code>n/a</code>. A
-missing subgroup value forms the level <code>missing</code>, which
-follows the other levels. The rule does not judge that level, so its
-cells in the two horizon sheets read <code>n/a</code>.</p>
+Arm sizes gives enrolled baseline person-trials per arm and
+<code>n/a</code> for eligibility and ratios. The <code>missing</code>
+level comes last and receives <a href="tte-reporting.html#subgroup-levels">no decision</a>, hence
+<code>n/a</code> on both horizon sheets.</p>
 </div>
 <div class="section level3">
 <h3 id="a-computed-lookback-as-a-subgroup">A computed lookback as a subgroup<a class="anchor" aria-label="anchor" href="#a-computed-lookback-as-a-subgroup"></a>
 </h3>
-<p>A computed confounder has no skeleton column.
-<code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> names its column
-<code>rd_no_&lt;source&gt;_&lt;window&gt;</code>, and s1 derives that
-column. A subgroup MAY use that name. A lifetime lookback on
-<code>osd_i48</code> gives the column
-<code>rd_no_osd_i48_everbefore</code>:</p>
+<p>Use the derived <code>rd_no_&lt;source&gt;_&lt;window&gt;</code>
+name. Label the TRUE level.</p>
 <div class="sourceCode" id="cb25"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
 <span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No prior atrial fibrillation"</span></span>
 <span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
@@ -2469,33 +2212,26 @@ column. A subgroup MAY use that name. A lifetime lookback on
 <span id="cb25-8"><a href="#cb25-8" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No prior atrial fibrillation"</span></span>
 <span id="cb25-9"><a href="#cb25-9" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
 <span id="cb25-10"><a href="#cb25-10" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_no_osd_i48_everbefore</span></span></code></pre></div>
-<p>The column is TRUE when no week of its window holds the source
-variable. The window never holds the baseline week, and here it holds
-every earlier week. So the level <code>TRUE</code> holds the
-person-trials with no prior event. Name the subgroup for the TRUE level,
-as in “No prior atrial fibrillation”. The row label
-<code>No prior atrial fibrillation: FALSE</code> then reads as the
-person-trials with a prior event.</p>
+<p>TRUE means no earlier atrial fibrillation. The baseline week never
+counts. <code>No prior atrial fibrillation: FALSE</code> means a prior
+event.</p>
 </div>
 <div class="section level3">
 <h3 id="results-stored-before-27-3-21">Results stored before 27.3.21<a class="anchor" aria-label="anchor" href="#results-stored-before-27-3-21"></a>
 </h3>
-<p>Such results hold no per-level decision, and no baseline counts per
-level. <code>$export()</code>, <code>$export_tables()</code>,
-<code>$print_target_checklist()</code> and <code>$get_subgroups()</code>
-stop on a result with subgroups and no per-level decision. The message
-asks for a rerun of <code>$s3_analyze()</code>. The feasibility sheets
-stop on an enrollment with subgroups and no baseline counts per level.
-That message asks for a rerun of s3 or of
-<code>$s3_feasibility()</code>.</p>
+<p>Older results lack per-level decisions and baseline counts. With
+subgroups but no per-level decisions, <code>$export()</code>,
+<code>$export_tables()</code>, <code>$print_target_checklist()</code>
+and <code>$get_subgroups()</code> stop. Rerun
+<code>$s3_analyze()</code>. Missing baseline counts stop feasibility
+sheets. Rerun s3 or <code>$s3_feasibility()</code>.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="what-you-see-when-a-key-is-refused">What you see when a key is refused<a class="anchor" aria-label="anchor" href="#what-you-see-when-a-key-is-refused"></a>
 </h2>
-<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> reports every refused key in one
-message, and reads no data first. Each finding lists the keys its
-context accepts.</p>
+<p>The reader reports undeclared keys together before reading data. Each
+finding lists accepted keys.</p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">spec_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"spec_v001.yaml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span>
@@ -2516,10 +2252,9 @@ context accepts.</p>
 <span><span class="co">#&gt; &lt;tempdir&gt;/spec_v001.yaml carries 1 key swereg does not accept.</span></span>
 <span><span class="co">#&gt;   $/inclusion_criteria/additional_inclusion</span></span>
 <span><span class="co">#&gt;     Unknown key 'additional_inclusion'. $/inclusion_criteria accepts: criteria, isoyears.</span></span></code></pre></div>
-<p>The report names one key, not six. The walk stops at a refused key,
-because the schema declares no context below it. Move the entries into
-<code>criteria</code>, and swereg reads each one.</p>
-<p>A misspelt key gets the same message.</p>
+<p>One key fails, because the walk stops there without checking
+children. Move the entries into <code>criteria</code>. Misspellings give
+the same message.</p>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"inclusion_criteria:"</span>, <span class="st">"  isoyear: 2010"</span><span class="op">)</span>,</span>
@@ -2534,57 +2269,36 @@ because the schema declares no context below it. Move the entries into
 <div class="section level2">
 <h2 id="where-the-gate-runs">Where the gate runs<a class="anchor" aria-label="anchor" href="#where-the-gate-runs"></a>
 </h2>
-<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> calls the gate on the specification
-as written, before any normalisation. swereg writes derived keys back
-into the specification as it reads it: <code>window_weeks</code>,
-<code>source_variable_combined</code>, <code>variable_combined</code>,
-and the two-field <code>observed_var</code>. The schema names none of
-them, because the schema describes the input.</p>
-<p><code>R/</code> holds two calls to <code><a href="https://yaml.r-lib.org/reference/yaml.load.html" class="external-link">yaml::yaml.load()</a></code>.
-One is in <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code>. Three functions read a
-specification through it:
+<p>The reader checks YAML before deriving <code>window_weeks</code>,
+<code>source_variable_combined</code>, <code>variable_combined</code> or
+normalising <code>observed_var</code>. It checks inputs to
 <code><a href="../reference/tteplan_from_spec_and_registrystudy.html">tteplan_from_spec_and_registrystudy()</a></code>,
-<code><a href="../reference/tteplan_excel_spec_summary.html">tteplan_excel_spec_summary()</a></code> and the plan’s own
-<code>$reload_spec()</code> method. The other call is in
-<code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code>, which returns problems and no
-specification. No path into a specification skips the gate.</p>
+<code><a href="../reference/tteplan_excel_spec_summary.html">tteplan_excel_spec_summary()</a></code> and
+<code>$reload_spec()</code>. The checker also parses YAML and checks
+paths but returns only problems.</p>
 </div>
 <div class="section level2">
 <h2 id="check-a-specification-without-stopping">Check a specification without stopping<a class="anchor" aria-label="anchor" href="#check-a-specification-without-stopping"></a>
 </h2>
-<p><code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> reads one specification and returns
-a data.table with one row per problem. It reports the keys the gate
-refuses, and it continues past them. It also reports these problems:</p>
+<p>The checker continues past undeclared keys and returns a data.table
+with one row per problem. See <code><a href="../reference/tteplan_check_spec.html">?tteplan_check_spec</a></code> for the
+fourteen problem kinds.</p>
 <ul>
-<li>An enrollment <code>id</code> is missing, or is not one non-empty
-character string or one number.</li>
-<li>Two or more enrollments carry the same <code>id</code>.</li>
-<li>
-<code>study$implementation$version</code> differs from the
-<code>spec_vNNN</code> in the file name.</li>
-<li>
-<code>open_questions</code> is not a list of integers from 1 to
-2147483647. This is one row on <code>$/open_questions</code>, with the
-message of <code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code>. The retired block form
-gives this row and no <code>undeclared_key</code> row.</li>
+<li>Missing, invalid or repeated ids also stop the reader. It names
+duplicates. Reload and Summary rely on ids.</li>
+<li>Only the checker compares <code>study$implementation$version</code>
+with the <code>spec_vNNN.yaml</code> filename.</li>
+<li>Invalid issue lists give one reader message at
+<code>$/open_questions</code>, even for mappings, without
+<code>undeclared_key</code>. Move questions to issues first.</li>
 </ul>
-<p><code><a href="../reference/tteplan_read_spec.html">tteplan_read_spec()</a></code> stops on a missing, bad or repeated
-<code>id</code>, because <code>$reload_spec()</code> and the Summary
-sheet find an enrollment by its <code>id</code>. It does not compare the
-version with the file name. <code><a href="../reference/tteplan_check_spec.html">?tteplan_check_spec</a></code> lists the
-twelve problem kinds.</p>
 </div>
 <div class="section level2">
 <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a>
 </h2>
-<ul>
-<li>
-<code><a href="../articles/tte-workflow.html">vignette("tte-workflow", package = "swereg")</a></code> for the
-whole specification, and for the pipeline that reads it.</li>
-<li>
-<code><a href="../reference/tteplan_read_spec.html">?tteplan_read_spec</a></code> for the observation contract and the
-window conversion rules.</li>
-</ul>
+<p>See the <a href="tte-workflow.html">workflow</a> for a complete
+specification and <code><a href="../reference/tteplan_read_spec.html">?tteplan_read_spec</a></code> for observation and
+window conversion.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

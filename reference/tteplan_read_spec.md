@@ -256,7 +256,7 @@ without a row.
     death_var: rd_death_any_cause
 
 swereg reads a death in a week without the outcome as a competing event,
-and not as loss of observation. `$s4_prepare_for_analysis()` gives the
+and not as loss to follow-up. `$s4_prepare_for_analysis()` gives the
 order of two stops in one week. The key covers death from any cause,
 also when an outcome is death from one cause.
 

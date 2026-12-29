@@ -2,7 +2,7 @@
 
 Writes the text of each field of the OSF Preregistration form whose
 content the study specification and swereg fix: the design, the
-sampling, the treatment strategies, the outcomes, the covariates, the
+sampling, the treatment strategies, the outcomes, the confounders, the
 eligibility criteria, the analysis, the minimum-events rule and the code
 list. Each fact appears in one field. The other fields point to it as
 `'Field/Subheading'`.
@@ -61,16 +61,16 @@ skeleton, rawbatch or registry data file, so it runs before s0. The
 width of the enrollment period and the administrative censoring week
 come from the spec keys `period_width` and
 `admin_censoring_isoyearweek`. Every spec entry appears in the text: no
-criterion, covariate or outcome is left out. An exclusion entry whose
+criterion, confounder or outcome is left out. An exclusion entry whose
 name starts with "No " is printed as an inclusion criterion, because the
 name states what a person in the study has.
 
-The text uses the `name` of each criterion, covariate and outcome, the
+The text uses the `name` of each criterion, confounder and outcome, the
 `arms` and `description` of each treatment, and the `description` of
 each outcome, as the spec writes them. Write those fields for a reader
 of the registration. An age range and an ISO-year range are written from
 their `min` and `max`, the values that run, and not from their `name`.
-The categories of each covariate are data values, so they appear in the
+The categories of each confounder are data values, so they appear in the
 code list only.
 
 Fields that the spec cannot answer are left to the author: the title,
@@ -81,8 +81,8 @@ approval.
 ## See also
 
 [`tteplan_excel_spec_summary()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_excel_spec_summary.md),
-[`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md),
-section 1
+[`vignette("tte-choice")`](https://papadopoulos-lab.github.io/swereg/articles/tte-choice.md),
+[`vignette("tte-weights")`](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.md)
 
 Other tte_spec:
 [`tteplan_apply_derived_confounders()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_apply_derived_confounders.md),

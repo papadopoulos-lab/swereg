@@ -94,6 +94,9 @@ methodology
 - [`tteplan_excel_spec_summary()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_excel_spec_summary.md)
   : Write the specification workbook from a spec, without a plan
 
+- [`tteplan_forest_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_forest_plot.md)
+  : Plot risk differences and risk ratios
+
 - [`tteplan_from_spec_and_registrystudy()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_from_spec_and_registrystudy.md)
   : Create a TTEPlan from a study specification
 
@@ -112,10 +115,6 @@ methodology
 - [`tteplan_validate_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_validate_spec.md)
   : Validate spec variables against skeleton data
 
-- [`tteenrollment_combined_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_combined_combine.md)
-  : Combine rates + IRR outputs into a single wide publication-ready
-  table
-
 - [`tteenrollment_fill_aggregates()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_fill_aggregates.md)
   : Count the missing follow-up confounder values of a trial panel
 
@@ -127,10 +126,6 @@ methodology
 
 - [`tteenrollment_impute_confounders()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_impute_confounders.md)
   : Impute missing confounders by sampling from observed values
-
-- [`tteenrollment_irr_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_irr_combine.md)
-  : Combine and format multiple irr outputs into a publication-ready
-  table
 
 - [`tteenrollment_rates_combine()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_rates_combine.md)
   : Combine and format multiple rates outputs into a publication-ready

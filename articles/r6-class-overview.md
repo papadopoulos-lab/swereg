@@ -231,17 +231,15 @@ reads these files.
 
 ``` r
 enrollment <- swereg::qs2_read(x_file_analysis)
-enrollment$irr(weight_col = "analysis_weight_pp_trunc")
+enrollment$risk_difference(weight_col = "analysis_weight_pp_trunc")
 enrollment$rates(weight_col = "analysis_weight_pp_trunc")
 enrollment$survival_curve(weight_col = "analysis_weight_pp_trunc")
 ```
 
-`$irr()`/`$rates()` wrap
-[`survey::svyglm`](https://rdrr.io/pkg/survey/man/svyglm.html) and
-`$survival_curve()` computes the weighted risk of the outcome over
-follow-up. All three apply the weight column. `$irr()` also includes the
-trial-as-covariate term and returns effect estimates with person-level
-clustered standard errors.
+All three methods use the specified weights. `$risk_difference()`
+returns risk differences and risk ratios over follow-up. `$rates()`
+gives event rates by arm. `$survival_curve()` gives the risk of the
+outcome in each arm over time.
 
 ### Class responsibilities in detail
 
@@ -326,7 +324,7 @@ column, the treatment column, the confounder columns, the time variables
 (`time_treatment_var`, `time_outcome_var`) and the eligibility variable.
 
 Enrollment data passes through many methods (`$s1_impute_confounders`,
-`$s2_ipw`, `$s4_prepare_for_analysis`, `$rates`, `$irr`,
+`$s2_ipw`, `$s4_prepare_for_analysis`, `$rates`, `$risk_difference`,
 `$survival_curve`), and every one of them needs the same schema. The
 design travels as a single R6 field on each `TTEEnrollment`. Nobody has
 to pass column names around as arguments, and a column rename is a
@@ -379,9 +377,9 @@ Estimation methods at the end:
 
 ``` r
 $rates(weight_col = ...)
-$irr(weight_col = ...)
+$risk_difference(weight_col = ...)
 $survival_curve(weight_col = ...)
-$heterogeneity_test(weight_col = ...)
+$rd_by_subgroup(weight_col = ..., subgroup_var = "rd_sex")
 ```
 
 Each returns an estimate object, a `data.table` or a list, and mutates
@@ -474,7 +472,7 @@ and the class that owns each step.
            [file_analysis per ETT]
                   |
                   v
-    enrollment$irr(weight_col = ...)         // TTEEnrollment estimation
+    enrollment$risk_difference(weight_col = ...) // TTEEnrollment estimation
     enrollment$rates(weight_col = ...)       // methods, one weight column
     enrollment$survival_curve(weight_col = ...)
                   |
@@ -540,8 +538,17 @@ For next steps:
 - [`vignette("tte-workflow")`](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md):
   how `TTEDesign`, `TTEEnrollment`, and `TTEPlan` work together during
   Loop 1 and Loop 2.
-- [`vignette("tte-methodology")`](https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.md):
-  estimators, reference papers and validation.
+- [Weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.md),
+  [Risks, RD and
+  RR](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.md)
+  and
+  [reporting](https://papadopoulos-lab.github.io/swereg/articles/tte-reporting.md)
+  describe estimation.
+- [Comparison with papers and
+  packages](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html)
+  and
+  [Validation](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html)
+  cover the reference papers and simulations.
 - [`?CandidatePath`](https://papadopoulos-lab.github.io/swereg/reference/CandidatePath.md),
   [`?RegistryStudy`](https://papadopoulos-lab.github.io/swereg/reference/RegistryStudy.md),
   [`?Skeleton`](https://papadopoulos-lab.github.io/swereg/reference/Skeleton.md),
