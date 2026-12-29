@@ -1,12 +1,4 @@
-# The "Summary" sheet of `$export_tables()` holds one row per ETT.
-#
-# The test compares each Summary cell with the cells the "ITT results" and
-# "PP results" sheets of the SAME workbook hold. It reads both sheets back
-# from the written file. It recomputes no estimate, so a Summary that drifts
-# from the results sheets fails here.
-#
-# The fixture includes trials with rates only, trials with a risk difference,
-# a trial without results, and a trial with no intervention events.
+# The Results sheet includes the counts and retention of the former summary.
 
 skip_if_not_installed("openxlsx")
 skip_if_not_installed("withr")
@@ -42,231 +34,96 @@ ss_sheet_xml <- function(path, sheet) {
   return(read_all("xl", target))
 }
 
-# `na.strings = character(0)` keeps a cell that holds the text "NA" as
-# text. The default would read it back as a missing value, and the test of
-# empty cells could then not tell the two apart.
-ss_read_summary <- function(path) {
-  return(openxlsx::read.xlsx(
-    path,
-    sheet = "Summary",
-    check.names = FALSE,
-    sep.names = " ",
-    skipEmptyRows = FALSE,
-    na.strings = character(0)
-  ))
-}
+ss_plan <- .xp_plan("new")
+ss_plan_path <- ss_export(ss_plan)
 
-# A results sheet, read from its header row, keyed by enrollment name,
-# outcome and follow-up. The results sheets carry no ETT id, and that key is
-# unique in the fixture.
-ss_read_results <- function(path, sheet) {
-  raw <- openxlsx::read.xlsx(path, sheet = sheet, colNames = FALSE)
-  header_row <- which(raw[[1]] == "Enrollment")
-  stopifnot(length(header_row) == 1L)
-  d <- openxlsx::read.xlsx(
-    path,
-    sheet = sheet,
-    startRow = header_row,
-    check.names = FALSE,
-    sep.names = " "
-  )
-  key <- paste(d$Enrollment, d$Outcome, d[["Follow-up (weeks)"]], sep = "|")
-  stopifnot(!anyDuplicated(key))
-  rownames(d) <- key
-  return(d)
-}
-
-# The display of a number under the results sheets' `+0.00;-0.00;0.00`.
-ss_signed <- function(x) {
-  return(if (x == 0) "0.00" else sprintf("%+.2f", x))
-}
-
-ss_cell <- function(row, col) {
-  if (is.null(row) || !col %in% names(row)) {
-    return(NA)
-  }
-  return(row[[col]])
-}
-
-# What each estimand's Summary cells MUST hold, from one results-sheet row.
-ss_expected <- function(row) {
-  n_int <- ss_cell(row, "Persons with event (int)")
-  n_cmp <- ss_cell(row, "Persons with event (cmp)")
-  rd <- ss_cell(row, "Risk difference per 10,000")
-  rd_ci <- ss_cell(row, "Risk difference 95% CI")
-  return(list(
-    events = if (is.na(n_int) || is.na(n_cmp)) {
-      NA_character_
-    } else {
-      paste(format(n_int, big.mark = ","), "/", format(n_cmp, big.mark = ","))
-    },
-    rd = if (is.na(rd)) {
-      NA_character_
-    } else if (is.na(rd_ci)) {
-      ss_signed(rd)
-    } else {
-      paste0(ss_signed(rd), " (", rd_ci, ")")
-    },
-    py_int = ss_cell(row, "PY (int)"),
-    py_cmp = ss_cell(row, "PY (cmp)")
-  ))
-}
-
-ss_plan_path <- ss_export(.xp_plan("new"))
-
-SS_HEADER <- c(
-  "ETT",
-  "Contrast",
-  "Outcome",
-  "Follow-up (weeks)",
-  "Events int/cmp (ITT)",
-  "Events int/cmp (PP)",
-  "PP PY retention (int / cmp)",
-  "PP RD per 10,000 (CI)"
-)
-
-
-test_that("Summary is sheet 2, after Provenance and before Study Specification", {
-  nms <- openxlsx::getSheetNames(ss_plan_path)
-  expect_identical(nms[1:3], c("Provenance", "Summary", "Study Specification"))
-})
-
-
-test_that("the Summary header is row 1, with one row per ETT in plan order", {
-  # `rows = 1L` reads worksheet row 1 itself. Without it, `read.xlsx()` skips
-  # the empty rows above the first filled row, so a header in row 3 would
-  # read as the first row.
-  row1 <- openxlsx::read.xlsx(
-    ss_plan_path,
-    sheet = "Summary",
-    rows = 1L,
-    colNames = FALSE
-  )
-  expect_identical(row1[1, 1], "ETT")
-  expect_identical(unname(unlist(row1[1, ])), SS_HEADER)
-
-  s <- ss_read_summary(ss_plan_path)
-  plan <- .xp_plan("new")
-  expect_identical(s$ETT, plan$ett$ett_id)
-  expect_identical(
-    s$Contrast,
-    paste0(
-      plan$ett$enrollment_id,
-      ": ",
-      c(`01` = "Enrollment one", `02` = "Enrollment two")[plan$ett$enrollment_id]
-    )
-  )
-  expect_identical(s$Outcome, plan$ett$outcome_name)
-  expect_equal(s[["Follow-up (weeks)"]], as.numeric(plan$ett$follow_up))
-})
-
-
-test_that("the Summary header row carries an autofilter and is frozen", {
-  xml <- ss_sheet_xml(ss_plan_path, "Summary")
-  # Ten columns, A to J, and eight ETTs below the header.
-  expect_match(xml, '<autoFilter ref="A1:H9"/>', fixed = TRUE)
-  expect_match(xml, '<pane [^>]*ySplit="1"[^>]*state="frozen"')
-  expect_match(xml, '<pane [^>]*topLeftCell="A2"')
-})
-
-
-test_that("every Summary estimate equals the cell of the ITT and PP results sheets", {
-  s <- ss_read_summary(ss_plan_path)
-  itt <- ss_read_results(ss_plan_path, "ITT results")
-  pp <- ss_read_results(ss_plan_path, "PP results")
-  key <- paste(
-    sub("^[^:]+: ", "", s$Contrast),
-    s$Outcome,
-    s[["Follow-up (weeks)"]],
-    sep = "|"
-  )
-  row_of <- function(d, k) {
-    if (!k %in% rownames(d)) {
-      return(NULL)
-    }
-    return(d[k, , drop = FALSE])
-  }
-  for (i in seq_len(nrow(s))) {
-    want_itt <- ss_expected(row_of(itt, key[i]))
-    want_pp <- ss_expected(row_of(pp, key[i]))
-    info <- s$ETT[i]
+test_that("Results and Sensitivity retain every planned trial in grid order", {
+  .wb_expect_estimates(ss_plan_path, ss_plan$get_estimates())
+  for (sh in c("Results", "Sensitivity")) {
+    s <- .wb_read(ss_plan_path, sh)
+    expect_identical(s$ETT, rep(ss_plan$ett$ett_id, each = 2))
+    expect_identical(s$Estimand, rep(c("PP", "ITT"), nrow(ss_plan$ett)))
     expect_identical(
-      s[["Events int/cmp (ITT)"]][i],
-      want_itt$events,
-      info = info
+      s[["Enrollment ID"]],
+      rep(ss_plan$ett$enrollment_id, each = 2)
     )
-    expect_identical(s[["Events int/cmp (PP)"]][i], want_pp$events, info = info)
-    expect_identical(s[["PP RD per 10,000 (CI)"]][i], want_pp$rd, info = info)
-    retention <- if (
-      anyNA(c(want_pp$py_int, want_pp$py_cmp, want_itt$py_int, want_itt$py_cmp))
-    ) {
-      NA_character_
-    } else {
-      sprintf(
-        "%.0f%% / %.0f%%",
-        100 * want_pp$py_int / want_itt$py_int,
-        100 * want_pp$py_cmp / want_itt$py_cmp
-      )
-    }
-    expect_identical(
-      s[["PP PY retention (int / cmp)"]][i],
-      retention,
-      info = info
+    expect_identical(s$Outcome, rep(ss_plan$ett$outcome_name, each = 2))
+    expect_equal(s[["Follow-up (weeks)"]], rep(ss_plan$ett$follow_up, each = 2))
+    expect_false(any(vapply(s, function(x) any(x %in% "NA"), logical(1))))
+    missing <- s[s$ETT == "ETT00006", ]
+    expect_true(all(is.na(missing[, c(
+      "RR",
+      "RD per 10,000",
+      "NNT",
+      "Observed events (int)",
+      "Observed events (cmp)"
+    )])))
+    expect_identical(missing[["RD status"]], rep("not computed", 2))
+    expect_identical(missing[["Rates status"]], rep("not computed", 2))
+    expect_false("Family" %in% names(s))
+    h <- openxlsx::read.xlsx(ss_plan_path, sh, rows = 1, colNames = FALSE)
+    expect_identical(unname(unlist(h)), names(s))
+    xml <- ss_sheet_xml(ss_plan_path, sh)
+    ref <- paste0(
+      '<autoFilter ref="A1:',
+      openxlsx::int2col(ncol(s)),
+      nrow(s) + 1,
+      '"/>'
     )
+    expect_match(xml, ref, fixed = TRUE)
+    expect_match(xml, '<pane [^>]*ySplit="1"[^>]*state="frozen"')
+    expect_match(xml, '<pane [^>]*topLeftCell="B2"')
   }
+})
 
-  # The comparison above passes on an empty sheet. These counts pin that each
-  # column holds values, so a Summary of blank cells fails.
-  filled <- vapply(s, function(x) sum(!is.na(x)), integer(1))
-  expect_identical(
-    unname(filled[SS_HEADER[5:8]]),
-    c(2L, 4L, 6L, 4L)
+test_that("PP retention compares each arm with ITT in the same trial", {
+  s <- .wb_read(ss_plan_path, "Results")
+  a <- s[s$Estimand == "PP", ]
+  b <- s[s$Estimand == "ITT", ]
+  expect_identical(a$ETT, b$ETT)
+  x <- a[["Weighted PY (int)"]] / b[["Weighted PY (int)"]]
+  y <- a[["Weighted PY (cmp)"]] / b[["Weighted PY (cmp)"]]
+  want <- ifelse(
+    is.finite(x) & is.finite(y),
+    sprintf("%.0f%% / %.0f%%", 100 * x, 100 * y),
+    NA_character_
   )
-  expect_identical(s[["PP RD per 10,000 (CI)"]][2], "+40.00 (+0.00 to +80.00)")
+  expect_identical(a[["PP PY retention (int / cmp)"]], want)
+  expect_true(all(is.na(b[["PP PY retention (int / cmp)"]])))
 })
 
-
-test_that("a missing estimate is an empty cell, not NA text", {
-  s <- ss_read_summary(ss_plan_path)
-  expect_false(any(vapply(s, function(x) any(x %in% "NA"), logical(1))))
-  # ETT00006 has no stored result at all.
-  expect_true(all(is.na(unlist(s[s$ETT == "ETT00006", SS_HEADER[5:8]]))))
-})
-
-
-test_that("the Family column shows only when the spec sets a family", {
-  s <- ss_read_summary(ss_plan_path)
-  expect_false("Family" %in% names(s))
-
+test_that("both estimands carry the family of their enrollment", {
   plan <- .xp_plan("new")
   plan$spec$enrollments[[1]]$family <- "Main"
   plan$spec$enrollments[[2]]$family <- "Sens: age 54-60"
   path <- ss_export(plan)
-  s <- ss_read_summary(path)
-  expect_identical(names(s), append(SS_HEADER, "Family", after = 1L))
+  s <- .wb_read(path, "Results")
   expect_identical(
     s$Family,
-    unname(c(`01` = "Main", `02` = "Sens: age 54-60")[plan$ett$enrollment_id])
+    ifelse(s[["Enrollment ID"]] == "01", "Main", "Sens: age 54-60")
   )
-  expect_match(
-    ss_sheet_xml(path, "Summary"),
-    '<autoFilter ref="A1:I9"/>',
-    fixed = TRUE
+  ref <- paste0(
+    '<autoFilter ref="A1:',
+    openxlsx::int2col(ncol(s)),
+    nrow(s) + 1,
+    '"/>'
   )
+  expect_match(ss_sheet_xml(path, "Results"), ref, fixed = TRUE)
 })
 
-
-test_that("a risk difference without an interval reads NE on the Summary sheet", {
+test_that("a risk difference without an interval reads NE on the Results sheet", {
   # An arm with no event: `.tte_rd_curve()` keeps the point and sets both
   # bounds to NA. ETT00001 stores a truncated per-protocol risk difference of
-  # -0.010, so its Summary cell would otherwise read "-100.00".
+  # -0.010, so its Results cell would otherwise read "-100.00".
   plan <- .xp_plan("new")
   rd <- data.table::copy(plan$results_ett$ETT00001$rd_pp_trunc)
   rd[, `:=`(rd_lo = NA_real_, rd_hi = NA_real_)]
   rd[, interval_status := "zero-event arm"]
   plan$results_ett$ETT00001$rd_pp_trunc <- rd
-  s <- ss_read_summary(ss_export(plan))
-  expect_identical(s[["PP RD per 10,000 (CI)"]][s$ETT == "ETT00001"], "NE")
-  # The person counts stay.
-  expect_identical(s[["Events int/cmp (PP)"]][s$ETT == "ETT00001"], "11 / 20")
+  s <- .wb_read(ss_export(plan), "Results")
+  x <- s[s$ETT == "ETT00001" & s$Estimand == "PP", ]
+  expect_identical(x[["RD per 10,000"]], "NE")
+  expect_identical(x[["RD status"]], "zero-event arm")
+  expect_equal(x[["Persons with event (int)"]], 11)
+  expect_equal(x[["Persons with event (cmp)"]], 20)
 })

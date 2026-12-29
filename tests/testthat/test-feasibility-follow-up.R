@@ -330,28 +330,28 @@ test_that("(c) no public accessor returns a row for a 260-week ETT", {
   return(m)
 }
 
-test_that("(d) every sheet of tables.xlsx but the minimum-events and Coverage (ETT) sheets is identical cell by cell, but for the Feasibility horizon row", {
+test_that("(d) a feasibility horizon changes the feasibility cells and leaves the results workbook unchanged", {
   .ff_skip()
   a <- .ff_fixture(TRUE)
   b <- .ff_fixture(FALSE)
   sheets <- openxlsx::getSheetNames(a$xlsx)
   expect_identical(sheets, openxlsx::getSheetNames(b$xlsx))
+  expect_identical(sheets, .wb_sheets)
+  for (sh in sheets) {
+    expect_identical(.ff_cells(a$xlsx, sh), .ff_cells(b$xlsx, sh), info = sh)
+  }
+  sheets <- openxlsx::getSheetNames(a$feasibility)
+  expect_identical(sheets, openxlsx::getSheetNames(b$feasibility))
   expect_true(all(c(FF_MIN_SHEETS, .FF_COVERAGE_ETT) %in% sheets))
-  expect_true(all(
-    c("PP results", "ITT results", "Summary", "ETTs") %in% sheets
-  ))
-  # Every cell of every other sheet, Provenance included. The fixture pins the
-  # export time, so no cell is replaced before the comparison. The Study
-  # Specification sheet differs by its one "Feasibility horizon:" row.
-  spec_a <- .ff_cells(a$xlsx, "Study Specification")
+  spec_a <- .ff_cells(a$feasibility, "Study Specification")
   expect_identical(
     spec_a[[2L]][spec_a[[1L]] %in% "Feasibility horizon:"],
     "260 weeks, minimum-events rule only"
   )
   for (sh in setdiff(sheets, c(FF_MIN_SHEETS, .FF_COVERAGE_ETT))) {
     expect_identical(
-      .ff_cells_no_feasibility_row(a$xlsx, sh),
-      .ff_cells(b$xlsx, sh),
+      .ff_cells_no_feasibility_row(a$feasibility, sh),
+      .ff_cells(b$feasibility, sh),
       info = sh
     )
   }
@@ -359,10 +359,10 @@ test_that("(d) every sheet of tables.xlsx but the minimum-events and Coverage (E
   feas <- swereg:::.plan_ett_feasibility_ids(a$plan)
   expect_length(feas, 2L)
   expect_identical(
-    .ff_cells_without_etts(a$xlsx, feas),
-    .ff_cells(b$xlsx, .FF_COVERAGE_ETT)
+    .ff_cells_without_etts(a$feasibility, feas),
+    .ff_cells(b$feasibility, .FF_COVERAGE_ETT)
   )
-  prov <- .ff_cells(a$xlsx, "Provenance")
+  prov <- .ff_cells(a$xlsx, "Overview")
   expect_identical(
     prov[[2L]][prov[[1L]] %in% "Exported at"],
     format(FF_EXPORT_TIME, "%Y-%m-%d %H:%M:%S")
@@ -381,29 +381,29 @@ test_that("(d) only the minimum-events and Coverage (ETT) sheets show the 260-we
   a <- .ff_fixture(TRUE)
   b <- .ff_fixture(FALSE)
   # Since 27.3.1 the 260-week ETT gives the columns of years 3 to 5.
-  ga <- .ff_grid(a$xlsx, "Minimum events")
-  gb <- .ff_grid(b$xlsx, "Minimum events")
+  ga <- .ff_grid(a$feasibility, "Minimum events")
+  gb <- .ff_grid(b$feasibility, "Minimum events")
   for (yr in paste(3:5, "years")) {
     expect_true(yr %in% ga$label, info = yr)
     expect_false(yr %in% gb$label, info = yr)
   }
   # Only the 260-week ETT reaches year 3, so only it can report 3 years.
-  ca <- .ff_cells(a$xlsx, "Longest reportable")
-  cb <- .ff_cells(b$xlsx, "Longest reportable")
+  ca <- .ff_cells(a$feasibility, "Longest reportable")
+  cb <- .ff_cells(b$feasibility, "Longest reportable")
   expect_true(any(ca == "3 years", na.rm = TRUE))
   for (yr in paste(3:5, "years")) {
     expect_false(any(cb == yr, na.rm = TRUE), info = yr)
   }
   for (sh in FF_MIN_SHEETS) {
     expect_false(
-      any(.ff_cells(a$xlsx, sh) == "260 weeks", na.rm = TRUE),
+      any(.ff_cells(a$feasibility, sh) == "260 weeks", na.rm = TRUE),
       info = sh
     )
   }
   # Coverage (ETT) lists each 260-week ETT on a row of its own.
   feas <- swereg:::.plan_ett_feasibility_ids(a$plan)
-  cov_a <- .ff_cells(a$xlsx, .FF_COVERAGE_ETT)
-  cov_b <- .ff_cells(b$xlsx, .FF_COVERAGE_ETT)
+  cov_a <- .ff_cells(a$feasibility, .FF_COVERAGE_ETT)
+  cov_b <- .ff_cells(b$feasibility, .FF_COVERAGE_ETT)
   for (id in feas) {
     expect_identical(cov_a[[6L]][cov_a[[2L]] %in% id], "260 weeks", info = id)
   }

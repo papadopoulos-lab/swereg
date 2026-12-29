@@ -968,16 +968,6 @@ iri_retained <- function(x, old) {
     old
   )
   x$printed <- iri_printed(x$printed, old)
-  # The results and subgroup sheets gained RR and RD cells in phase 3.
-  # test-forest-rd-results.R checks those cells against the same fixture.
-  for (sheet in c("PP results", "ITT results")) {
-    remove <- if (old) 12:17 else 16:17
-    x$tables[[sheet]] <- x$tables[[sheet]][, -remove]
-  }
-  x$tables[["Effect modification"]] <- x$tables[["Effect modification"]][
-    4:51,
-    1:4
-  ]
   if (!old) {
     return(x)
   }
@@ -1003,7 +993,6 @@ iri_retained <- function(x, old) {
   x$results$subgroups <- subgroups(x$results$subgroups)
   x$results$protocol_table <- protocol(x$results$protocol_table)
   x$s3_lines <- c("s3: all 32 risk differences are finite.", x$s3_lines[-(1:2)])
-  x$tables$Summary <- x$tables$Summary[, -c(6, 8)]
   x$tables$Provenance[] <- iri_provenance(x$tables$Provenance)
   x$tables$Provenance <- iri_wording(
     x$tables$Provenance,
@@ -1024,9 +1013,6 @@ iri_retained <- function(x, old) {
     "covariate",
     "confounder"
   )
-  for (sheet in c("Weight truncation (PP)", "Weight truncation (ITT)")) {
-    x$tables[[sheet]] <- x$tables[[sheet]][, -c(12:14, 24:26)]
-  }
   workbook <- function(b) {
     s <- "Study Specification"
     b[[s]][] <- sub(" The outcome model holds no confounder:.*$", "", b[[s]])

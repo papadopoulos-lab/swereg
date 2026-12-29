@@ -347,16 +347,17 @@ test_that("the CONSORT flow labels the step as deviation at time zero and counts
 
 test_that("the attrition sheet and the enrollment summary carry the label and the per-arm count", {
   wb <- openxlsx::createWorkbook()
-  expect_true(swereg:::.write_attrition_sheet(
+  swereg:::.workbook_flow(wb, .tzd_plan, "E1")
+  sheet <- openxlsx::readWorkbook(
     wb,
-    "Attrition_E1",
-    .tzd_plan,
-    "E1"
-  ))
-  sheet <- openxlsx::readWorkbook(wb, "Attrition_E1", startRow = 3L)
+    "Flow",
+    startRow = 3L,
+    skipEmptyCols = FALSE
+  )
   expect_identical(
     names(sheet),
     c(
+      "enrollment_id",
       "step",
       "kind",
       "n_persons",
@@ -499,13 +500,13 @@ test_that("a trial that enters at or after the administrative end is its own ste
 
   # The attrition sheet carries the step and its label.
   wb <- openxlsx::createWorkbook()
-  expect_true(swereg:::.write_attrition_sheet(
+  swereg:::.workbook_flow(wb, sc$plan, "E1")
+  sheet <- openxlsx::readWorkbook(
     wb,
-    "Attrition_E1",
-    sc$plan,
-    "E1"
-  ))
-  sheet <- openxlsx::readWorkbook(wb, "Attrition_E1", startRow = 3L)
+    "Flow",
+    startRow = 3L,
+    skipEmptyCols = FALSE
+  )
   row <- sheet[sheet$step == "analysis_dataset_itt", ]
   expect_identical(row$change_kind, adm$change_kind)
   expect_identical(row$step_label, "Analysis dataset (intention-to-treat)")

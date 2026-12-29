@@ -27,8 +27,7 @@
 # `new` is a current one. Three live projects still hold legacy results.
 #
 # FOUR PROJECT SHAPES, because `protocol_ett_id` changes which trial the
-# Target trial protocol sheet documents, and the `subgroups:` block decides
-# whether one sheet exists at all. The four shapes mirror the four projects
+# Specification sheet documents. The `subgroups:` block supplies subgroup names. The four shapes mirror the four projects
 # that call `$export_tables()`.
 #
 # The snapshot is `fixtures/export_tables_snapshot.qs2`, and
@@ -59,73 +58,64 @@ test_that("sheet cell content is unchanged", {
   for (case in names(.xp_expected$cases)) {
     want <- .xp_expected$cases[[case]]
     got <- .xp_actual[[case]]
-    expect_identical(
-      got$sheet_names,
-      want$sheet_names,
-      info = paste0(case, ": sheet names")
-    )
-    # Compare the retained cells of the original workbook in their new positions.
-    want$sheets$Provenance$C6 <- iri_provenance(want$sheets$Provenance$C6)
+    expect_identical(got$sheet_names, .wb_sheets, info = case)
+    .wb_expect_feasibility(got$feasibility, want$sheets)
+    .wb_expect_estimates(got$path, got$estimates)
     target <- "Target trial protocol"
     expect_identical(want$sheets[[target]]$C1[8L], "Follow-up period")
     expect_identical(want$sheets[[target]]$C3[3L], "Target trial emulation")
     emulation <- iri_landmark(want$sheets[[target]]$C3, 8L)
     emulation <- iri_protocol_terms(emulation, 10, iri_unknown)
     want$sheets[[target]]$C3 <- iri_protocol(emulation)
-    table1 <- "Table 1 (filterable)"
-    want$sheets[[table1]]$C4 <- iri_wording(
-      want$sheets[[table1]]$C4,
-      6,
-      "Covariate",
-      "Confounder"
-    )
-    spec <- "Study Specification"
-    want$sheets[[spec]]$C2 <- iri_models(
-      want$sheets[[spec]]$C2,
-      16,
-      iri_unknown
-    )
-    at <- if ("Effect modification" %in% want$sheet_names) 26:27 else 25:26
-    want$sheets$Provenance$C6 <- iri_balance(want$sheets$Provenance$C6, at)
-    for (s in c("Love_01", "Love_02")) {
-      want$sheets[[s]]$C1 <- iri_balance(want$sheets[[s]]$C1, 1)
-    }
-    remove <- list(
-      "Summary" = c(6, 8),
-      "PP results" = 12:17,
-      "ITT results" = 12:17,
-      "Weight truncation (PP)" = c(12:14, 24:26),
-      "Weight truncation (ITT)" = c(12:14, 24:26)
-    )
-    for (sheet in names(remove)) {
-      x <- want$sheets[[sheet]][, -remove[[sheet]]]
-      names(x) <- paste0("C", seq_along(x))
-      want$sheets[[sheet]] <- x
-    }
+    .wb_expect_migration(got$sheets, want$sheets)
+    now <- .wb_body(got$sheets$Subgroups, 3L)
     if ("Effect modification" %in% want$sheet_names) {
-      # This plan stores no subgroup risk differences. The four specified
-      # variables each have only their whole comparison.
-      old <- want$sheets[["Effect modification"]]
-      now <- got$sheets[["Effect modification"]]
-      expect_identical(dim(now), c(7L, 22L))
-      expect_identical(
-        unname(as.matrix(now[4:7, 1:4])),
-        unname(as.matrix(old[c(4, 7, 10, 11), 1:4]))
-      )
-      expect_true(all(is.na(now[4:7, c(7:13, 16:22)])))
-      if (startsWith(case, "new/")) {
-        expect_identical(now$C5[4:7], c("-100", "-100", "-100", "40"))
-        expect_identical(now$C14[4:7], c("-60", "-60", "-60", NA_character_))
-      } else {
-        expect_true(all(is.na(now[4:7, 5:22])))
+      # The snapshot levels held retired rate ratios. This fixture stores
+      # no subgroup RD records. Every specified variable keeps its whole comparison.
+      old <- .wb_body(want$sheets[["Effect modification"]], 3L)
+      expect_identical(nrow(got$subgroups), 0L)
+      whole <- old[old[, "Level"] == "all", 1:4]
+      expect_identical(unname(now[, 1:4]), unname(whole))
+      expect_identical(now[, "Scope"], rep("Whole comparison", nrow(whole)))
+      expect_identical(nrow(now), 4L)
+      for (est in c("PP", "ITT")) {
+        tests <- paste(
+          est,
+          c(
+            "RR",
+            "RR 95% CI",
+            "joint RD statistic",
+            "joint RD df",
+            "joint RD p",
+            "RD difference per 10,000",
+            "RD difference 95% CI",
+            "ratio of RRs",
+            "ratio of RRs 95% CI"
+          )
+        )
+        expect_true(all(is.na(now[, tests])))
+        expect_true(all(
+          now[, paste(est, "joint RD status")] ==
+            "Subgroup estimates not computed"
+        ))
       }
-    }
-    for (sheet in setdiff(want$sheet_names, "Effect modification")) {
-      expect_equal(
-        got$sheets[[sheet]],
-        want$sheets[[sheet]],
-        info = paste0(case, ": sheet '", sheet, "'")
-      )
+      if (startsWith(case, "new/")) {
+        expect_identical(
+          now[, "PP RD per 10,000"],
+          c("-100", "-100", "-100", "40")
+        )
+        expect_identical(
+          now[, "ITT RD per 10,000"],
+          c("-60", "-60", "-60", NA_character_)
+        )
+      } else {
+        expect_true(all(is.na(now[, c(
+          "PP RD per 10,000",
+          "ITT RD per 10,000"
+        )])))
+      }
+    } else {
+      expect_match(now[1, 1], "No subgroup analyses")
     }
   }
 })
@@ -255,7 +245,7 @@ test_that("images match on inventory, dimensions and renderer input", {
   # comes from an accessor, and `.XP_SLOT_LINES` pins that.
   ".plan_export_tables" = "cache inspector",
   # A reporter ON THE CACHE. It reads the swereg versions that s3 stamped
-  # beside each result, for the Provenance sheet and the export warning. The
+  # beside each result, for the Overview sheet and the export warning. The
   # stamps are provenance, and no accessor returns them.
   ".plan_computing_versions" = "cache inspector",
   # A reporter and a GUARD ON THE CACHE. It reads the spec, file and package
@@ -521,7 +511,7 @@ test_that("no consumer reads a result slot directly", {
   for (nm in c(
     ".write_enrollment_overview",
     ".write_ett_overview",
-    ".write_results_single",
+    ".workbook_result_sheet",
     ".write_combined_sensitivity",
     ".write_effect_modification",
     ".write_combined_baseline",
@@ -529,7 +519,14 @@ test_that("no consumer reads a result slot directly", {
     # The helper that `.build_forest_df()` calls for each emulated trial.
     ".forest_df_row",
     ".plan_cohort_counts",
-    ".write_attrition_sheet",
+    ".plan_workbook",
+    ".workbook_flow_rows",
+    ".workbook_estimates",
+    ".workbook_checks",
+    ".workbook_baseline",
+    ".workbook_figures",
+    ".enrollment_overview",
+    ".ett_overview",
     ".format_enrollment_summary",
     # The helpers that `.format_enrollment_summary()` calls for its sentences.
     ".enrollment_summary_fmt",
@@ -585,7 +582,7 @@ test_that("the cohort flow reads through the accessor", {
   expect_false(is.null(counts02$attrition))
 
   # And the flow the renderer builds from accessor output is the flow it built
-  # from the raw stored tables. This is what the Attrition sheet and the
+  # from the raw stored tables. This is what the Flow sheet and the
   # CONSORT diagram both draw.
   for (eid in c("01", "02")) {
     from_accessor <- swereg:::.build_cohort_flow(
@@ -616,7 +613,7 @@ test_that("the cohort flow reads through the accessor", {
 })
 
 
-test_that("the provenance sheet survives an absent timestamp", {
+test_that("the Overview sheet survives an absent timestamp", {
   # `format(NA, "%Y-%m-%d %H:%M:%S")` reads the format string as the `trim`
   # argument of `format.default()` and stops. A TTEPlan built without a
   # RegistryStudy carries three NULL timestamps, so it could not export at all.
@@ -634,7 +631,7 @@ test_that("the provenance sheet survives an absent timestamp", {
 
   prov <- openxlsx::read.xlsx(
     path,
-    sheet = "Provenance",
+    sheet = "Overview",
     colNames = FALSE,
     skipEmptyRows = FALSE,
     skipEmptyCols = FALSE
@@ -685,27 +682,40 @@ test_that("supported states keep their content", {
   # that result CURRENT, so the enrollment reaches the sheets and its stored
   # size MUST reach them with it.
   s <- export(function(plan) strip_panels(plan, "02"))
-  expect_identical(cell(s$Enrollments, 3L, "C7"), "640")
-  # Enrollment 02 has no attrition sheet, whatever its baseline panel holds.
+  expect_identical(
+    cell(s$Specification, match("Enrollments", s$Specification$C1) + 3L, "C7"),
+    "640"
+  )
+  # Enrollment 02 lacks overall attrition counts.
   # Its stored attrition table is the legacy shape: `prior_disease` carries no
   # global row, so `.attrition_overall()` returns NULL.
-  expect_false("Attrition_02" %in% names(s))
+  steps <- .wb_body(s$Flow, 3L)
+  part <- steps[steps[, "enrollment_id"] == "02", , drop = FALSE]
+  expect_true("unavailable" %in% part[, "step"])
+  analysis <- part[part[, "step"] == "analysis_dataset", ]
+  expect_identical(analysis[["n_person_trials"]], "640")
+  expect_identical(analysis[["n_intervention"]], "210")
+  expect_identical(analysis[["n_comparator"]], "430")
+  expect_true(is.na(analysis[["n_persons"]]))
 
   # The CONSORT analysis step is built from the same stored count, so read it
-  # on the enrollment that does have an attrition sheet. Enrollment 01 stores
+  # on the enrollment that has complete counts. Enrollment 01 stores
   # 1000. Stripping its panel moves the default `Table 1` enrollment to 02,
   # the one enrollment left with a panel, so the sheet stays.
   s <- export(function(plan) strip_panels(plan, "01"))
   expect_match(cell(s$`Table 1`, 1L, "C1"), "Enrollment 02 (", fixed = TRUE)
-  expect_identical(cell(s$Enrollments, 2L, "C7"), "1000")
+  expect_identical(
+    cell(s$Specification, match("Enrollments", s$Specification$C1) + 2L, "C7"),
+    "1000"
+  )
   # Find the row by its step name rather than pinning an index. The index
   # moves whenever the fixture gains a criterion, and the claim here is
   # about the analysis_dataset row, not about where it happens to sit.
   analysis_row <- which(
-    as.character(s$Attrition_01[["C1"]]) == "analysis_dataset"
+    s$Flow$C1 == "01" & s$Flow$C2 == "analysis_dataset"
   )
   expect_length(analysis_row, 1L)
-  expect_identical(cell(s$Attrition_01, analysis_row, "C4"), "1000")
+  expect_identical(cell(s$Flow, analysis_row, "C5"), "1000")
 
   # 2. The specification names no arms. The panel headers belong to the numbers
   # the panel holds, so they come from the stored panel and not from the
@@ -724,13 +734,15 @@ test_that("supported states keep their content", {
     plan$results_ett[["ETT00003"]]$rd_pp_trunc <- NULL
     plan
   })
-  expect_identical(cell(s[["PP results"]], 6L, "C1"), "Enrollment two")
-  expect_identical(cell(s[["PP results"]], 6L, "C6"), "10.4")
-  expect_identical(cell(s[["PP results"]], 6L, "C7"), "62816")
-  expect_true(is.na(s[["PP results"]][["C14"]][6L]))
+  d <- .wb_body(s$Results)
+  x <- d[d[, "ETT"] == "ETT00003" & d[, "Estimand"] == "PP", ]
+  expect_identical(x[["Enrollment"]], "Enrollment two")
+  expect_identical(x[["Weighted events (int)"]], "10.4")
+  expect_identical(x[["Weighted PY (int)"]], "62816")
+  expect_true(is.na(x[["RD per 10,000"]]))
 
   # 4. A stored result holding a summary and no estimate slot. The summary is a
-  # stored slot, so the event count still reaches the `ETTs` sheet.
+  # stored slot, so the event count still reaches the Specification sheet.
   s <- export(function(plan) {
     plan$results_ett[["ETT00003"]] <- list(
       enrollment_id = "02",
@@ -739,8 +751,14 @@ test_that("supported states keep their content", {
     )
     plan
   })
-  expect_identical(cell(s$ETTs, 4L, "C1"), "ETT00003")
-  expect_identical(cell(s$ETTs, 4L, "C7"), "31")
+  expect_identical(
+    cell(s$Specification, match("ett_id", s$Specification$C1) + 3L, "C1"),
+    "ETT00003"
+  )
+  expect_identical(
+    cell(s$Specification, match("ett_id", s$Specification$C1) + 3L, "C7"),
+    "31"
+  )
 })
 
 
@@ -777,11 +795,13 @@ test_that("a stored all-NA shape keeps its row", {
     }
     plan
   })
-  expect_identical(cell(s[["PP results"]], 6L, "C1"), "Enrollment two")
-  expect_identical(cell(s[["PP results"]], 6L, "C4"), "Outcome A")
-  expect_identical(cell(s[["PP results"]], 6L, "C14"), "-20")
-  expect_true(is.na(s[["PP results"]][["C6"]][6L]))
-  expect_identical(cell(s[["ITT results"]], 6L, "C1"), "Enrollment two")
+  d <- .wb_body(s$Results)
+  x <- d[d[, "ETT"] == "ETT00003", ]
+  expect_identical(x[, "Enrollment"], rep("Enrollment two", 2L))
+  expect_identical(x[, "Estimand"], c("PP", "ITT"))
+  expect_identical(x[, "Outcome"], rep("Outcome A", 2L))
+  expect_identical(unname(x[1, "RD per 10,000"]), "-20")
+  expect_true(all(is.na(x[, "Weighted events (int)"])))
 
   # 2. One stored subgroup level whose per-protocol estimates are all NA. The
   # level stays, so the intention-to-treat result beside it survives. A real
@@ -799,9 +819,11 @@ test_that("a stored all-NA shape keeps its row", {
     plan$results_ett[["ETT00001"]]$rdsub_rd_age_band_pp <- x
     plan
   })
-  expect_identical(cell(s[["Effect modification"]], 6L, "C4"), "older")
-  expect_true(is.na(s[["Effect modification"]][["C5"]][6L]))
-  expect_identical(cell(s[["Effect modification"]], 6L, "C16"), "0.59")
+  d <- .wb_body(s$Subgroups, 3L)
+  x <- d[d[, "Level"] == "older", ]
+  expect_identical(x[["Level"]], "older")
+  expect_true(is.na(x[["PP RD per 10,000"]]))
+  expect_identical(x[["ITT RR"]], "0.59")
 
   # 3. A Table 1 panel that carries an SMD column whose every value is NA. The
   # column is part of the stored panel, so the sheet keeps it.

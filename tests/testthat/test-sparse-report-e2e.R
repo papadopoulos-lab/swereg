@@ -38,7 +38,11 @@ spr_e2e_get <- function() {
 
 spr_e2e_sheet <- function(sheet, ...) {
   return(openxlsx::read.xlsx(
-    spr_e2e_get()$path,
+    if (sheet %in% c("Study Specification", "Rare conditions by comparison")) {
+      spr_e2e_get()$feas_path
+    } else {
+      spr_e2e_get()$path
+    },
     sheet = sheet,
     colNames = FALSE,
     skipEmptyRows = FALSE,
@@ -85,7 +89,7 @@ test_that("the loaded plan, the Rare conditions by comparison sheet and the Attr
   expect_identical(d$smallest[1], 0L)
   expect_true(d$smallest[2] >= 10L)
 
-  sheets <- openxlsx::getSheetNames(e$path)
+  sheets <- openxlsx::getSheetNames(e$feas_path)
   expect_true("Rare conditions by comparison" %in% sheets)
   expect_false("Rare conditions" %in% sheets)
   r <- spr_e2e_rare()
@@ -97,11 +101,21 @@ test_that("the loaded plan, the Rare conditions by comparison sheet and the Attr
   expect_identical(x[["01 (decides)"]][1:2], as.character(d$smallest))
   col <- match("01 (decides)", names(x))
   expect_identical(
-    .ff_fill(e$path, "Rare conditions by comparison", r$header_row + 1L, col),
+    .ff_fill(
+      e$feas_path,
+      "Rare conditions by comparison",
+      r$header_row + 1L,
+      col
+    ),
     "#F4B6B6"
   )
   expect_identical(
-    .ff_fill(e$path, "Rare conditions by comparison", r$header_row + 2L, col),
+    .ff_fill(
+      e$feas_path,
+      "Rare conditions by comparison",
+      r$header_row + 2L,
+      col
+    ),
     "#D9EAD3"
   )
   # The Rare conditions sheet of the specification workbook still shows the
@@ -112,7 +126,8 @@ test_that("the loaded plan, the Rare conditions by comparison sheet and the Attr
   expect_identical(sr[[4]][5:6], c("<10", as.character(d$smallest[2])))
 
   for (eid in c("01", "02")) {
-    att <- spr_e2e_sheet(paste0("Attrition_", eid), startRow = 3L)
+    att <- spr_e2e_sheet("Flow", startRow = 3L, skipEmptyCols = FALSE)
+    att <- att[c(1L, which(att[[1L]] == eid)), -1L]
     step <- att[[1]][-1L]
     label <- att[[10]][-1L]
     k <- which(step == SPR_E2E_CRITERION)
@@ -141,7 +156,7 @@ test_that("Table 1 of the real run drops the excluded condition and names it in 
     paste0(
       "Not shown: Prior rare condition B. The rare-condition rule made each ",
       "of these conditions an exclusion criterion. See the Rare ",
-      "conditions by comparison sheet."
+      "conditions by comparison sheet. The sheet is in feasibility.xlsx."
     )
   )
 })
@@ -245,8 +260,9 @@ test_that("workbook, CONSORT, TARGET 6a/6g and protocol table name the same excl
   # Protocol table, as the workbook wrote it.
   pt <- openxlsx::read.xlsx(
     e$path,
-    sheet = "Target trial protocol",
-    startRow = 3L
+    sheet = "Specification",
+    rows = 3:10,
+    cols = 1:3
   )
   excluded$protocol <- spr_report_list_after(
     strsplit(pt[[3]][1], "\n")[[1]],
@@ -301,8 +317,9 @@ test_that("no text that states the rule says it never looked at outcomes", {
   ss <- spr_e2e_sheet("Study Specification")
   pt <- openxlsx::read.xlsx(
     e$path,
-    sheet = "Target trial protocol",
-    startRow = 3L
+    sheet = "Specification",
+    rows = 3:10,
+    cols = 1:3
   )
   states_rule <- list(
     target_6a = paste(spr_report_item(txt, "6a", "6b"), collapse = " "),
@@ -322,7 +339,7 @@ test_that("no text that states the rule says it never looked at outcomes", {
     unlist(ss),
     unlist(pt),
     unlist(spr_e2e_sheet("Table 1")),
-    unlist(spr_e2e_sheet("Attrition_01"))
+    unlist(spr_e2e_sheet("Flow"))
   )
   for (phrase in SPR_REPORT_FORBIDDEN) {
     expect_false(
@@ -332,12 +349,11 @@ test_that("no text that states the rule says it never looked at outcomes", {
   }
 })
 
-test_that("with a rare_condition_rule, tables.xlsx after Provenance and Summary begins with the sheets of feasibility.xlsx", {
+test_that("the rare-condition diagnostic stays in feasibility.xlsx", {
   e <- spr_e2e_get()
   tables <- openxlsx::getSheetNames(e$path)
   feas <- openxlsx::getSheetNames(e$feas_path)
   expect_true("Rare conditions by comparison" %in% feas)
-  expect_identical(tables[1:2], c("Provenance", "Summary"))
-  expect_identical(tables[2L + seq_along(feas)], feas)
-  expect_identical(tables[3L + length(feas)], "Target trial protocol")
+  expect_identical(tables, .wb_sheets)
+  expect_length(intersect(tables, feas), 0L)
 })

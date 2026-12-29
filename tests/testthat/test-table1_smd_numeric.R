@@ -198,7 +198,7 @@ test_that(".render_love_plot draws the 0.1 line and both weighting series", {
 })
 
 
-test_that(".write_love_plot adds a sheet and writes PNG + PDF sidecars", {
+test_that(".write_love_plot writes PNG and PDF sidecars", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("openxlsx")
 
@@ -206,15 +206,12 @@ test_that(".write_love_plot adds a sheet and writes PNG + PDF sidecars", {
   tmp <- withr::local_tempdir()
   wb <- openxlsx::createWorkbook()
   paths <- swereg:::.write_love_plot(
-    wb,
-    "Love plot",
     t1_unweighted = t1,
     t1_weighted = t1,
-    title = "Love plot: covariate balance",
     img_dir = tmp,
     img_basename = "tables_love_plot"
   )
-  expect_true("Love plot" %in% openxlsx::sheets(wb))
+  expect_identical(basename(paths$pdf), "tables_love_plot.pdf")
   expect_true(file.exists(file.path(tmp, "tables_love_plot.png")))
   expect_true(file.exists(file.path(tmp, "tables_love_plot.pdf")))
   expect_identical(basename(paths$png), "tables_love_plot.png")
@@ -242,70 +239,15 @@ test_that("smd_numeric never reaches a rendered table", {
 })
 
 
-test_that("export_tables appends a TOC name and a TOC description in lockstep", {
-  # The sheet ritual is three steps: write the sheet, append to toc_names,
-  # append to toc_desc. Dropping the third step misaligns every later row of
-  # the table of contents and raises no error, so count the appends in the
-  # method body directly. This is a syntax-tree count of assignments of the
-  # form `x <- c(x, ...)`; it proves the two vectors grow the same number of
-  # times, not that each pair describes the same sheet.
-  count_appends <- function(expr, target) {
-    n <- 0L
-    sym <- as.name(target)
-    walk <- function(e) {
-      if (!is.call(e)) {
-        return(invisible(NULL))
-      }
-      if (
-        length(e) >= 3L &&
-          identical(e[[1L]], quote(`<-`)) &&
-          identical(e[[2L]], sym) &&
-          is.call(e[[3L]]) &&
-          identical(e[[3L]][[1L]], quote(c)) &&
-          length(e[[3L]]) >= 2L &&
-          identical(e[[3L]][[2L]], sym)
-      ) {
-        n <<- n + 1L
-      }
-      for (i in seq_along(e)) {
-        part <- e[[i]]
-        ok <- tryCatch(
-          {
-            is.call(part)
-            TRUE
-          },
-          error = function(...) FALSE
-        )
-        if (ok) walk(part)
-      }
-      invisible(NULL)
-    }
-    walk(expr)
-    n
-  }
-
-  # The function and every helper extracted from it. The name of each helper
-  # starts with the name of the function.
-  ns <- asNamespace("swereg")
-  export_fns <- mget(
-    ls(ns, pattern = "^\\.plan_export_tables(_|$)", all.names = TRUE),
-    envir = ns
-  )
-  expect_true(".plan_export_tables" %in% names(export_fns))
-  count_all <- function(target) {
-    return(sum(vapply(
-      export_fns,
-      function(f) count_appends(body(utils::removeSource(f)), target),
-      integer(1)
-    )))
-  }
-  n_names <- count_all("toc_names")
-  n_desc <- count_all("toc_desc")
-
-  expect_gt(n_names, 10L)
-  expect_identical(n_names, n_desc)
+test_that("the contents describe the sheets of the saved workbook in order", {
+  path <- file.path(withr::local_tempdir(), "tables.xlsx")
+  suppressWarnings(suppressMessages(.xp_plan("new")$export_tables(path = path)))
+  d <- openxlsx::read.xlsx(path, "Overview", rows = 1:9, cols = 4:6)
+  expect_identical(d$Name, openxlsx::getSheetNames(path))
+  expect_identical(d$Sheet, as.numeric(seq_along(.wb_sheets)))
+  expect_false(anyNA(d$Description))
+  expect_true(all(nzchar(d$Description)))
 })
-
 
 # =============================================================================
 # The headline Table 1 panel: it carries an SMD, and a stale one is detected
@@ -641,8 +583,6 @@ test_that(".write_love_plot adds no sheet when no numeric SMDs are stored", {
   tmp <- withr::local_tempdir()
   wb <- openxlsx::createWorkbook()
   paths <- swereg:::.write_love_plot(
-    wb,
-    "Love_01",
     t1_unweighted = NULL,
     t1_weighted = NULL,
     img_dir = tmp,

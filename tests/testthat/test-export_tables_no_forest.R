@@ -1,18 +1,4 @@
-# =============================================================================
-# `$export_tables()` writes no forest plot, and the protocol sheet is named
-# =============================================================================
-#
-# The supplement workbook reports every emulated trial on the `PP results` and
-# `ITT results` sheets. A forest image repeated a subset of those numbers, so
-# `$export_tables()` no longer draws one. `$export()` still does, for a
-# manuscript.
-#
-# Removing the images removed the only consumer of `featured_etts`, except one:
-# it also decided which trial the `Target trial protocol` sheet documents. That
-# pick is now the explicit `protocol_ett_id` argument.
-#
-# The plan fixture is `.xp_plan()` from `helper-export_parity.R`. It holds
-# eight emulated trials over two enrollments.
+# The workbook links to the sidecars and documents the selected protocol.
 
 skip_if_not_installed("openxlsx")
 skip_if_not_installed("ggplot2")
@@ -20,14 +6,15 @@ skip_if_not_installed("patchwork")
 skip_if_not_installed("data.table")
 skip_if_not_installed("withr")
 
-#' The table of contents, read off the Provenance sheet as a two-column frame
+#' The table of contents, read off the Overview sheet as a two-column frame
 #' of sheet name and description. It occupies columns 4 to 6 of that sheet, and
 #' `openxlsx::read.xlsx()` drops the empty leading columns unless it is told
 #' not to, so pass `skipEmptyCols = FALSE`. Row 1 is the header.
 .nf_read_toc <- function(path) {
   d <- openxlsx::read.xlsx(
     path,
-    sheet = "Provenance",
+    sheet = "Overview",
+    rows = 1:9,
     colNames = FALSE,
     skipEmptyRows = FALSE,
     skipEmptyCols = FALSE
@@ -64,50 +51,30 @@ test_that("export_tables writes no forest sheet and no forest image", {
   ))
   expect_true(any(grepl("consort_.*\\.png$", files)))
 
-  # The table of contents lives on the Provenance sheet. It MUST NOT advertise
-  # a sheet the workbook does not hold, so it names every sheet in workbook
-  # order and then one extra row for the CONSORT sidecar files.
-  expect_false(any(grepl("forest", .nf_toc$sheet, ignore.case = TRUE)))
-  expect_identical(.nf_toc$sheet[seq_along(sheets)], sheets)
-  # The Protocol adherence sheet is the last feasibility sheet. It follows
-  # Table 1 (filterable), so its row follows the row of that sheet.
+  expect_identical(.nf_toc$sheet, sheets)
+  expect_identical(sheets, .wb_sheets)
+  expect_true(all(nzchar(.nf_toc$description)))
+  expect_false(any(startsWith(
+    utils::unzip(.nf_path, list = TRUE)$Name,
+    "xl/media/"
+  )))
+  flow <- .wb_read(.nf_path, "Flow")
+  incomplete <- flow[flow$enrollment_id == "02", ]
   expect_identical(
-    .nf_toc$sheet[match("Table 1 (filterable)", sheets) + 0:1],
-    c("Table 1 (filterable)", "Protocol adherence")
+    incomplete$step,
+    c("unavailable", "analysis_dataset_itt", "analysis_dataset")
   )
-  expect_identical(
-    .nf_toc$sheet[-seq_along(sheets)],
-    c(
-      "CONSORT sidecars (standalone files)",
-      "Love plot sidecars (standalone files)"
-    )
-  )
-  # The same rule, stated as the rule and not as a position. Every name in the
-  # table of contents is a sheet of this workbook, or the one sidecar row.
-  expect_identical(
-    setdiff(
-      .nf_toc$sheet,
-      c(
-        sheets,
-        "CONSORT sidecars (standalone files)",
-        "Love plot sidecars (standalone files)"
-      )
-    ),
-    character(0)
-  )
-
-  # And an enrollment the export SKIPS is what makes that rule bite. The
-  # fixture's enrollment 02 carries a legacy attrition table, and one criterion
-  # has no global row. `.attrition_overall()` therefore returns NULL. The
-  # export writes no attrition sheet and renders no CONSORT sidecar.
-  expect_identical(grep("^Attrition_", sheets, value = TRUE), "Attrition_01")
+  expect_equal(incomplete$n_person_trials, c(NA, 1000, 640))
+  expect_equal(incomplete$n_intervention, c(NA, 300, 210))
+  expect_equal(incomplete$n_comparator, c(NA, 700, 430))
+  expect_true(all(is.na(incomplete$n_persons)))
   expect_false(any(grepl("consort_02\\.png$", files)))
   expect_true(any(grepl("consort_01\\.png$", files)))
 })
 
 
 test_that("the missing-data sheet reports what the follow-up fill supplied", {
-  sheet <- "Table S1 Missing data"
+  sheet <- "Data checks"
   expect_true(sheet %in% openxlsx::getSheetNames(.nf_path))
 
   # Row 1 is the caption and row 3 is the header, so the data starts at row 4.
@@ -124,7 +91,8 @@ test_that("the missing-data sheet reports what the follow-up fill supplied", {
   got <- data.table::as.data.table(openxlsx::read.xlsx(
     .nf_path,
     sheet = sheet,
-    startRow = 3L
+    rows = 3:7,
+    cols = 1:8
   ))
   want <- data.table::rbindlist(list(
     cbind(enrollment_id = "01", .xp_fill_summary(1L)),
@@ -138,7 +106,7 @@ test_that("the missing-data sheet reports what the follow-up fill supplied", {
   expect_identical(names(got), names(want))
   expect_equal(got, want)
 
-  # The Provenance sheet advertises it.
+  # The Overview sheet advertises it.
   expect_true(sheet %in% .nf_toc$sheet)
 })
 
@@ -151,7 +119,7 @@ test_that("a plan with no stored fill summary still gets the missing-data sheet"
   plan <- .xp_plan("new", subgroups = FALSE, fill_summary = FALSE)
   suppressMessages(suppressWarnings(plan$export_tables(path = path)))
 
-  sheet <- "Table S1 Missing data"
+  sheet <- "Data checks"
   expect_true(sheet %in% openxlsx::getSheetNames(path))
   expect_true(sheet %in% .nf_read_toc(path)$sheet)
 
@@ -163,31 +131,33 @@ test_that("a plan with no stored fill summary still gets the missing-data sheet"
     skipEmptyCols = FALSE
   )
   expect_match(cells[[1]][1], "carry forward", fixed = TRUE)
-  expect_identical(cells[[1]][3], "No follow-up confounder value was filled.")
+  expect_identical(cells[[1]][3], "enrollment_id")
+  expect_identical(cells[[1]][4], "No follow-up fill summary was stored.")
 })
 
 
-# The supplementary tables are numbered from S1, and S1 is the missing-data
-# sheet. There is no S0. Every combined-baselines sheet therefore starts at S2.
-test_that("the missing-data sheet holds S1 and the baselines start at S2", {
-  sheets <- openxlsx::getSheetNames(.nf_path)
-  numbered <- grep("^Table S[0-9]", sheets, value = TRUE)
-
+test_that("Data checks lists baseline diagnostics for each comparison after missing data", {
+  d <- openxlsx::read.xlsx(.nf_path, "Data checks", colNames = FALSE)
   expect_identical(
-    numbered,
-    c("Table S1 Missing data", "Table S2", "Table S3")
+    grep("^Enrollment ", d[[1]], value = TRUE),
+    c(
+      "Enrollment 01 (Enrollment one) -- Baseline characteristics",
+      "Enrollment 02 (Enrollment two) -- Baseline characteristics"
+    )
   )
-  expect_false(any(grepl("^Table S0", sheets)))
-
-  # The table of contents advertises the same names, in the same order.
-  toc <- .nf_toc$sheet
-  expect_identical(toc[grepl("^Table S[0-9]", toc)], numbered)
+  expect_lt(
+    which(d[[1]] == "Follow-up missing data"),
+    which(d[[1]] == "Skipped analyses")
+  )
+  expect_lt(
+    which(d[[1]] == "Skipped analyses"),
+    min(grep("^Enrollment ", d[[1]]))
+  )
 })
-
 
 test_that("the protocol sheet documents the requested trial", {
   toc <- .nf_toc
-  row <- toc[toc[[1]] == "Target trial protocol", ]
+  row <- toc[toc[[1]] == "Specification", ]
   expect_equal(nrow(row), 1L)
   expect_match(row[[2]], "ETT00003", fixed = TRUE)
 
@@ -207,7 +177,7 @@ test_that("an absent protocol_ett_id falls back to the Table 1 enrollment", {
   suppressMessages(suppressWarnings(plan$export_tables(path = path)))
 
   toc <- .nf_read_toc(path)
-  row <- toc[toc[[1]] == "Target trial protocol", ]
+  row <- toc[toc[[1]] == "Specification", ]
   # Enrollment 01 carries the most baseline observations, and ETT00001 is its
   # first trial in the grid.
   expect_match(row[[2]], "ETT00001", fixed = TRUE)
@@ -227,7 +197,7 @@ test_that("an unknown protocol_ett_id warns and falls back", {
   )
 
   toc <- .nf_read_toc(path)
-  row <- toc[toc[[1]] == "Target trial protocol", ]
+  row <- toc[toc[[1]] == "Specification", ]
   expect_match(row[[2]], "ETT00001", fixed = TRUE)
 })
 
@@ -328,18 +298,23 @@ test_that("every enrollment gets its own Love plot", {
     plan$export_tables(path = path, table1_enrollment = "01")
   ))
   sheets <- openxlsx::getSheetNames(path)
-  expect_true(all(c("Love_01", "Love_02") %in% sheets))
-  expect_false("Love plot" %in% sheets)
+  expect_false(any(startsWith(sheets, "Love")))
+  figures <- openxlsx::read.xlsx(path, "Overview", startRow = 12L, cols = 4:8)
   for (eid in c("01", "02")) {
-    title <- openxlsx::read.xlsx(
-      path,
-      sheet = paste0("Love_", eid),
-      colNames = FALSE
-    )[1, 1]
-    expect_match(title, paste0("Enrollment ", eid, " ("), fixed = TRUE)
-    expect_true(file.exists(
-      file.path(dir, paste0("tables_love_plot_", eid, ".png"))
-    ))
+    row <- figures[
+      which(figures$Enrollment == eid & figures$Figure == "Love plot"),
+    ]
+    expect_equal(nrow(row), 1L)
+    expect_match(
+      row$Description,
+      swereg:::.enrollment_label(plan, eid),
+      fixed = TRUE
+    )
+    for (ext in c("png", "pdf")) {
+      name <- paste0("tables_love_plot_", eid, ".", ext)
+      expect_identical(row[[toupper(ext)]], name)
+      expect_true(file.exists(file.path(dir, name)))
+    }
   }
 })
 
@@ -370,10 +345,12 @@ test_that("an enrollment with no SMDs gets no Love plot, and the contents say so
   ))
   expect_false(any(file.exists(stale)))
   sheets <- openxlsx::getSheetNames(path)
-  expect_true("Love_01" %in% sheets)
-  expect_false("Love_02" %in% sheets)
-  toc <- .nf_read_toc(path)
-  row <- toc[toc$sheet == "Love plot sidecars (standalone files)", ]
-  expect_match(row$description, "no numeric SMDs are stored: 02.", fixed = TRUE)
+  expect_false(any(startsWith(sheets, "Love")))
+  figures <- openxlsx::read.xlsx(path, "Overview", startRow = 12L, cols = 4:8)
+  row <- figures[
+    which(figures$Figure == "Love plot" & figures$Enrollment == "02"),
+  ]
+  expect_match(row$Description, "No numeric SMDs stored", fixed = TRUE)
+  expect_true(is.na(row$PNG) && is.na(row$PDF))
   expect_false(file.exists(file.path(dir, "tables_love_plot_02.png")))
 })

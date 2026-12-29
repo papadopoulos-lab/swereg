@@ -1,4 +1,4 @@
-# The Effect modification sheet reads the per-level decision of the
+# The Subgroups sheet reads the per-level decision of the
 # minimum-events rule.
 #
 # The fixture of helper-horizon-subgroup.R runs the real `$s3_analyze()` and
@@ -9,11 +9,11 @@
 
 skip_if_not_installed("data.table")
 
-# The rows of the Effect modification sheet for one ETT and `rd_sg`, as text.
+# The rows of the Subgroups sheet for one ETT and `rd_sg`, as text.
 .sr_rows <- function(xlsx, ett) {
   m <- openxlsx::read.xlsx(
     xlsx,
-    sheet = "Effect modification",
+    sheet = "Subgroups",
     colNames = FALSE,
     skipEmptyRows = FALSE,
     skipEmptyCols = FALSE
@@ -57,6 +57,14 @@ test_that("(1) the thin level reads NE in its PP and ITT ratio and interval cell
   expect_null(fx$export_error)
   r <- .sr_rows(fx$xlsx, "ETT00001")
   expect_identical(sort(r$Level), c("all", "big", "thin"))
+  expect_identical(
+    .sr_cell(r, "thin", "PP horizon status"),
+    "below minimum-events rule: both arms, weeks 0-52"
+  )
+  expect_identical(
+    .sr_cell(r, "all", "PP joint RD status"),
+    "below minimum-events rule: subgroup level thin"
+  )
   for (est in names(SR_RATIO)) {
     for (col in SR_RATIO[[est]]) {
       expect_identical(.sr_cell(r, "thin", col), "NE", info = col)
@@ -93,6 +101,11 @@ test_that("(4) a passing level can still lack an interval and a joint test", {
   fx <- .hl_fixture()
   r <- .sr_rows(fx$xlsx, "ETT00006")
   expect_identical(sort(r$Level), c("all", "big", "thin"))
+  expect_identical(.sr_cell(r, "thin", "PP horizon status"), "all windows pass")
+  expect_identical(
+    .sr_cell(r, "all", "PP joint RD status"),
+    "too few replicates with a difference"
+  )
   for (lv in c("all", "big", "thin")) {
     for (est in names(SR_RATIO)) {
       cols <- SR_RATIO[[est]]
@@ -129,6 +142,14 @@ test_that("(5) a part-year ETT and an exempt enrollment follow their own per-lev
   }
   # ETT00005 is exempt: its failing level "thin" is reported.
   r <- .sr_rows(fx$xlsx, "ETT00005")
+  expect_equal(
+    as.numeric(.sr_cell(r, "thin", "PP RD difference per 10,000")),
+    -2100
+  )
+  expect_identical(
+    .sr_cell(r, "thin", "PP horizon status"),
+    "exempt from minimum-events rule"
+  )
   for (est in names(SR_RATIO)) {
     expect_true(.sr_num(.sr_cell(r, "thin", SR_RATIO[[est]][1L])), info = est)
     for (col in SR_EM[[est]]) {

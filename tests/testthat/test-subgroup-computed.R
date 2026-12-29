@@ -123,8 +123,7 @@ SGC_EIDS <- c("01", "02")
     plan = plan,
     books = c(
       s3_feasibility = fz_xlsx,
-      export_feasibility = file.path(dirs[3], "feasibility.xlsx"),
-      tables = xlsx
+      export_feasibility = file.path(dirs[3], "feasibility.xlsx")
     )
   )
   return(.sgc_cache$fx)

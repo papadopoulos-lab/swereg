@@ -113,59 +113,16 @@
 }
 
 
-#' Write the CONSORT attrition numbers for one enrollment to a sheet.
-#' Carries `criterion`, `n_persons`, `n_person_trials`, `n_intervention`,
-#' and `n_comparator`, aggregated across trials. Companion to the
-#' CONSORT PNG/PDF sidecars: readers can cite exact numbers without
-#' measuring pixels. The counts come from `$get_attrition()` and
-#' `$get_matching()`.
-#'
-#' @return `TRUE` when the sheet was added to `wb`, and `FALSE` when it was
-#'   not. The caller MUST read this before it names the sheet in the table of
-#'   contents. Two states write nothing: an absent attrition table, and an
-#'   attrition table that `.build_cohort_flow()` refuses.
+#' One comparison in the Flow sheet, from the same source as the diagram
 #' @noRd
-.write_attrition_sheet <- function(wb, sheet_name, plan, eid) {
+.workbook_flow_rows <- function(plan, eid) {
   ec <- .plan_cohort_counts(plan, eid)
-  if (is.null(ec$attrition) || nrow(ec$attrition) == 0L) {
-    return(invisible(FALSE))
-  }
-  # Same single source of truth as the CONSORT diagram, so the sheet and the
-  # picture cannot disagree. Includes the comparator draw (selection) and per-
-  # protocol analysis steps, each tagged by `kind`/`change_kind` so the draw
-  # and the time-zero deviation are NOT mislabelled as exclusions.
   flow <- .plan_cohort_flow(plan, eid, ec = ec)
   if (is.null(flow) || nrow(flow) == 0L) {
-    return(invisible(FALSE))
+    return(.workbook_partial_flow(plan, eid, ec$matching))
   }
-
-  openxlsx::addWorksheet(wb, sheet_name)
-  label <- .enrollment_label(plan, eid)
-  title <- paste0(
-    "Enrollment ",
-    eid,
-    " (",
-    label,
-    ") -- cohort derivation (CONSORT)"
-  )
-  openxlsx::writeData(wb, sheet_name, title, startRow = 1L)
-  openxlsx::addStyle(
-    wb,
-    sheet_name,
-    style = openxlsx::createStyle(textDecoration = "bold", fontSize = 12),
-    rows = 1L,
-    cols = 1L
-  )
-
   out <- data.table::copy(flow)
-
-  # `step` is the key, so it is written verbatim and never relabelled: a
-  # reader parsing this sheet matches on it. `step_label` carries the same
-  # sentence the CONSORT box and the manuscript renderers use, from the one
-  # lookup all of them share, so a human does not meet `landmark_observed`
-  # raw. It stays column 10. The two per-arm change columns follow it, so a
-  # reader that addresses this sheet by cell reference finds every earlier
-  # column where it was.
+  data.table::set(out, j = "enrollment_id", value = eid)
   step_labels <- .build_criterion_label_lookup(plan, eid, out$step)
   data.table::set(
     out,
@@ -195,33 +152,44 @@
     )
   )
 
-  header_style <- openxlsx::createStyle(
-    textDecoration = "bold",
-    fgFill = "#EFEFEF",
-    border = "bottom"
+  return(out)
+}
+
+
+# Incomplete attrition cannot establish distinct persons or changes between steps.
+# The draw and the analysis sets still have their stored person-trial counts.
+.workbook_partial_flow <- function(plan, eid, matching) {
+  missing <- data.table::data.table(
+    step = "unavailable",
+    step_label = "No complete set of overall attrition counts."
   )
-  openxlsx::writeData(
-    wb,
-    sheet_name,
-    out,
-    startRow = 3L,
-    headerStyle = header_style
+  draw <- .flow_draw_row(matching)
+  counts <- .itt_analysis_counts(plan, eid)
+  itt <- .flow_itt_row(
+    draw,
+    !is.null(counts),
+    counts$n_intervention,
+    counts$n_comparator
   )
-  # Counts are already real numbers (writeData on a numeric data.table); add a
-  # thousands-separator display format so they read cleanly. Columns 1/2/7/10
-  # are text (step / kind / change_kind / step_label).
-  if (nrow(out) > 0L) {
-    openxlsx::addStyle(
-      wb,
-      sheet_name,
-      style = openxlsx::createStyle(numFmt = "#,##0"),
-      rows = 4L:(3L + nrow(out)),
-      cols = c(3L, 4L, 5L, 6L, 8L, 9L, 11L, 12L),
-      gridExpand = TRUE,
-      stack = TRUE
+  base <- plan$get_baselines()
+  total <- .baseline_count(base, eid, "n_baseline")
+  pp <- if (!is.na(total)) {
+    .flow_analysis_row(
+      total,
+      .baseline_count(base, eid, "n_baseline_intervention"),
+      .baseline_count(base, eid, "n_baseline_comparator")
     )
   }
-  openxlsx::setColWidths(wb, sheet_name, cols = 1L, widths = 45)
-  openxlsx::setColWidths(wb, sheet_name, cols = c(2L:9L, 11L, 12L), widths = 18)
-  return(invisible(TRUE))
+  rows <- data.table::rbindlist(
+    list(missing, draw, itt, pp),
+    use.names = TRUE,
+    fill = TRUE
+  )
+  rows$enrollment_id <- eid
+  labels <- c(
+    enrolled_after_comparator_draw = "Enrolled after comparator draw",
+    .FLOW_ANALYSIS_LABELS
+  )
+  rows$step_label[-1L] <- labels[rows$step[-1L]]
+  return(rows)
 }

@@ -6,8 +6,7 @@
 # DiagrammeR, DiagrammeRsvg and rsvg, and it has no text fallback.
 
 #' @noRd
-.write_combined_baseline <- function(wb, sheet_name, plan, eid) {
-  openxlsx::addWorksheet(wb, sheet_name)
+.write_combined_baseline <- function(wb, sheet_name, plan, eid, start) {
   label <- .enrollment_label(plan, eid)
   title <- paste0(
     "Enrollment ",
@@ -16,12 +15,12 @@
     label,
     ") -- Baseline characteristics"
   )
-  openxlsx::writeData(wb, sheet_name, title, startRow = 1L)
+  openxlsx::writeData(wb, sheet_name, title, startRow = start)
   openxlsx::addStyle(
     wb,
     sheet_name,
     style = openxlsx::createStyle(textDecoration = "bold", fontSize = 12),
-    rows = 1L,
+    rows = start,
     cols = 1L
   )
 
@@ -30,29 +29,19 @@
   # Surfacing both numbers protects against the common reviewer confusion
   # where a 22M-person-week figure is mistaken for 22M participants.
   summary_line <- .format_enrollment_summary(plan, eid)
-  header_row <- 2L
-  data_row <- 3L
+  header_row <- start + 1L
+  data_row <- start + 2L
   if (!is.null(summary_line)) {
-    openxlsx::writeData(wb, sheet_name, summary_line, startRow = 2L)
+    openxlsx::writeData(wb, sheet_name, summary_line, startRow = start + 1L)
     openxlsx::addStyle(
       wb,
       sheet_name,
       style = openxlsx::createStyle(fontSize = 10, textDecoration = "italic"),
-      rows = 2L,
+      rows = start + 1L,
       cols = 1L
     )
-    header_row <- 4L
-    data_row <- 5L
-  }
-
-  if (!eid %in% .plan_analysed_enrollment_ids(plan)) {
-    openxlsx::writeData(
-      wb,
-      sheet_name,
-      "No results for this enrollment.",
-      startRow = header_row + 1L
-    )
-    return(invisible(NULL))
+    header_row <- start + 3L
+    data_row <- start + 4L
   }
 
   # As on Table 1, the conditions the rare-condition rule excluded are
@@ -81,7 +70,18 @@
   # before ncol() decides the merged header width for each panel.
   panels <- lapply(panels, .t1_drop_numeric)
   if (length(panels) == 0L) {
-    return(invisible(NULL))
+    return(.workbook_section(
+      wb,
+      sheet_name,
+      header_row,
+      "Baseline panels",
+      data.frame(
+        Variable = character(),
+        Level = character(),
+        Overall = character()
+      ),
+      "No supplementary panels were stored for this enrollment."
+    ))
   }
 
   start_col <- 1L
@@ -145,16 +145,5 @@
     }
     start_col <- start_col + ncols + 1L
   }
-  # The Table 1 footnote, two rows below the longest panel, as
-  # `.write_tableone_sheet()` places it.
-  footnote <- .tte_sparse_table1_footnote(plan)
-  if (!is.null(footnote)) {
-    openxlsx::writeData(
-      wb,
-      sheet_name,
-      footnote,
-      startRow = data_row + max(vapply(panels, nrow, integer(1))) + 2L
-    )
-  }
-  return(invisible(NULL))
+  return(data_row + max(vapply(panels, nrow, integer(1))) + 2L)
 }

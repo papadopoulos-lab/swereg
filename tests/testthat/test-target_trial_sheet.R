@@ -496,46 +496,24 @@ test_that(".write_spec_summary() still writes at most two columns", {
   expect_lte(ncol(d2), 2L)
 })
 
-# --- assertion 6: the three-step sheet ritual stays balanced ----------------
-#
-# `.plan_export_tables()` adds a sheet in three steps: write it, append to
-# `toc_names`, append to `toc_desc`. Miss the third and every later
-# description shifts by one, silently. Assert EQUALITY, not a literal count,
-# so a later phase adding a sheet does not have to edit this test.
-
-test_that("export_tables() sheet ritual stays balanced", {
-  src_path <- testthat::test_path("..", "..", "R", "tteplan_export.R")
-  skip_if_not(
-    file.exists(src_path),
-    "R/tteplan_export.R not found (installed pkg?)"
+test_that("the selected trial in the contents matches the written protocol", {
+  path <- file.path(withr::local_tempdir(), "tables.xlsx")
+  plan <- .xp_plan("new")
+  suppressMessages(suppressWarnings(plan$export_tables(
+    path = path,
+    protocol_ett_id = "ETT00003"
+  )))
+  toc <- openxlsx::read.xlsx(path, "Overview", rows = 1:9, cols = 4:6)
+  expect_identical(toc$Name, .wb_sheets)
+  expect_match(toc$Description[toc$Name == "Specification"], "ETT00003")
+  protocol <- openxlsx::read.xlsx(
+    path,
+    "Specification",
+    rows = 3:10,
+    cols = 1:3,
+    sep.names = " "
   )
-  src <- readLines(src_path, warn = FALSE)
-  n_names <- sum(grepl(
-    "toc_names[[:space:]]*<-[[:space:]]*c\\(toc_names,",
-    src
-  ))
-  n_desc <- sum(grepl("toc_desc[[:space:]]*<-[[:space:]]*c\\(", src))
-  expect_gt(n_names, 0L)
-  expect_equal(n_names, n_desc)
-})
-
-test_that("export_tables() performs all three ritual steps for the protocol sheet", {
-  src_path <- testthat::test_path("..", "..", "R", "tteplan_export.R")
-  skip_if_not(
-    file.exists(src_path),
-    "R/tteplan_export.R not found (installed pkg?)"
-  )
-  src <- paste(readLines(src_path, warn = FALSE), collapse = "\n")
-  expect_true(grepl(".write_protocol_table(", src, fixed = TRUE))
-  # Whitespace-tolerant: `air format` may reflow either append across lines.
-  expect_true(grepl(
-    "toc_names[[:space:]]*<-[[:space:]]*c\\([[:space:]]*toc_names,[[:space:]]*\"Target trial protocol\"",
-    src
-  ))
-  expect_true(grepl(
-    "toc_desc[[:space:]]*<-[[:space:]]*c\\([[:space:]]*toc_desc,[^)]*Dickerman Table S1",
-    src
-  ))
+  expect_equal(protocol, as.data.frame(plan$get_protocol_table("ETT00003")))
 })
 
 # --- lock, NOT a discriminator ---------------------------------------------

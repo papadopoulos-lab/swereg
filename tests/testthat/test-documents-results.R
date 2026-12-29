@@ -631,12 +631,9 @@ test_that("$export_tables() writes the results, with the numbers of tables.xlsx"
   pp <- pp[pp$weights == "truncated" & pp$estimand == "pp"]
   checked <- 0L
   for (analysis in c("Per-protocol", "Intention-to-treat")) {
-    sheet <- openxlsx::read.xlsx(
-      plan$tables_xlsx,
-      sheet = if (analysis == "Per-protocol") "PP results" else "ITT results",
-      startRow = 3L,
-      sep.names = " "
-    )
+    sheet <- .wb_read(plan$tables_xlsx, "Results")
+    target <- if (analysis == "Per-protocol") "PP" else "ITT"
+    sheet <- sheet[sheet$Estimand == target, ]
     lines <- res_cells(main, sheet$Outcome[1L])
     lines <- Filter(function(v) return(v[3L] == analysis), lines)
     expect_length(lines, nrow(sheet))
@@ -644,27 +641,28 @@ test_that("$export_tables() writes the results, with the numbers of tables.xlsx"
       s <- sheet[i, ]
       expect_identical(
         lines[[i]][5L],
-        sprintf("%.2f (%s)", s[["Risk ratio"]], s[["Risk ratio 95% CI"]])
+        sprintf("%.2f (%.2f to %.2f)", s$RR, s[["RR lower"]], s[["RR upper"]])
       )
       expect_identical(
         lines[[i]][4L],
         sprintf(
-          "%+.2f (%s)",
-          s[["Risk difference per 10,000"]],
-          s[["Risk difference 95% CI"]]
+          "%+.2f (%+.2f to %+.2f)",
+          s[["RD per 10,000"]],
+          s[["RD lower"]],
+          s[["RD upper"]]
         )
       )
       checked <- checked + 1L
       if (analysis == "Per-protocol") {
-        expect_equal(s[["Events (int)"]], pp$events_int[i])
-        expect_equal(s[["Events (cmp)"]], pp$events_cmp[i])
+        expect_equal(s[["Weighted events (int)"]], pp$events_int[i])
+        expect_equal(s[["Weighted events (cmp)"]], pp$events_cmp[i])
         expect_true(res_has(
           main,
           paste0(
             "there were ",
             swereg:::.results_number(pp$events_unweighted_int[i], 0L),
             " events during ",
-            swereg:::.results_number(s[["PY (int)"]], 0L),
+            swereg:::.results_number(s[["Weighted PY (int)"]], 0L),
             " person-years in the intervention arm and ",
             swereg:::.results_number(pp$events_unweighted_cmp[i], 0L)
           )

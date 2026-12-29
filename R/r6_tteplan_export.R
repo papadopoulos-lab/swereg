@@ -14,29 +14,33 @@
 #' refreshed in-process via `$recompute_baselines()` using the analysis
 #' files in `output_dir`.
 #'
-#' The second sheet, `Summary`, holds one row per ETT. It shows these values
-#' from the `ITT results` and `PP results` sheets:
-#' \itemize{
-#'   \item the persons with an event in each arm, for each estimand;
-#'   \item the per-protocol person-years of each arm, as a percentage of the
-#'     intention-to-treat person-years;
-#'   \item the per-protocol risk difference per 10,000 and its interval.
+#' The results workbook has these sheets in order.
+#' \describe{
+#'   \item{Overview}{The settings, versions and names of the PNG and PDF files beside the workbook.}
+#'   \item{Specification}{The selected trial protocol, treatment definitions, enrollments and emulated trials.}
+#'   \item{Flow}{Attrition and enrollment by comparison. The sheet distinguishes persons from person-trials.}
+#'   \item{Table 1}{Baseline characteristics before and after weighting for the selected enrollment.}
+#'   \item{Results}{The per-protocol (PP) and intention-to-treat (ITT) estimates with truncated weights.}
+#'   \item{Subgroups}{Risk differences (RDs), risk ratios (RRs) and effect modification for both estimands.
+#'     The whole comparison shows the joint test of equal RDs.
+#'     Each level shows the difference in RDs and the ratio of RRs relative to the reference level.}
+#'   \item{Sensitivity}{PP and ITT estimates with untruncated weights.}
+#'   \item{Data checks}{Missing data, skipped analyses and baseline diagnostics for each comparison.}
 #' }
-#' Each per-protocol value uses the truncated weights. The header is row 1
-#' and carries an autofilter. A `Family` column shows when the spec sets an
-#' enrollment `family`.
+#' Results and Sensitivity identify each row by trial, outcome, follow-up, estimand and arm pair.
+#' Both sheets show arm risks, the RD per 10,000, the RR, the signed number needed to treat and its direction.
+#' They also show competing death risks, the death RD per 10,000, observed events, person-years and weighted rates.
+#' The confidence level applies to the lower and upper bounds.
+#' The PP rows show the percentage of ITT person-years retained in each arm.
+#' The Family column appears when the specification assigns a family.
+#' The workbook contains no embedded figures. Use `$export()` for forest plots.
 #'
-#' A ratio, risk difference or number needed to treat that the minimum-events
-#' rule withheld reads `NE` on every sheet. Its events and person-years stay.
-#' The method stops, and names `$s3_analyze()`, when a stored result was
-#' judged with a `min_expected_events_per_arm_per_year` other than the one in
-#' the spec.
+#' A withheld estimate reads `NE`. The status columns explain why.
+#' The events and person-years remain visible.
+#' The method stops if the stored minimum-events threshold differs from `min_expected_events_per_arm_per_year` in the specification.
+#' Run `$s3_analyze()` again in that case.
 #'
-#' The sheets of `feasibility.xlsx` follow the Summary sheet, in the order
-#' of `$s3_feasibility()`. The results sheets follow them. The method also
-#' writes `feasibility.xlsx` to the directory of the workbook, and it holds
-#' those sheets and no other.
-#'
+#' The method writes the feasibility sheets to a separate `feasibility.xlsx` beside the results workbook.
 #' The `Minimum events` and `Longest reportable` sheets hold one row per
 #' comparison, for the per-protocol estimand. One row per subgroup level
 #' follows the row of its comparison, and its cells come from the record of
@@ -72,16 +76,7 @@
 #' one row per comparison and arm, with `N (ITT)`, `N (PP)` and `%` from
 #' `$get_adherence()`. It shows weeks 13 and 26 and every multiple of 52 up
 #' to the last stored week. An enrollment without an adherence table gets no
-#' row. When no enrollment has one, neither workbook holds such a sheet.
-#'
-#' The `PP results` and `ITT results` sheets show arm totals, rates,
-#' risk differences and risk ratios with intervals.
-#' The `Effect modification` sheet gives the risk difference and risk ratio
-#' for each subgroup level and estimand.
-#' The first row for each variable shows the whole comparison and
-#' the joint test of equal risk differences across levels.
-#' Each other row compares its risk ratio with the reference level's risk ratio.
-#' The workbook carries no forest plot. `$export()` draws one for a manuscript.
+#' row. When no enrollment has one, the method omits this sheet.
 #'
 #' The method also writes `results.qs2` to the directory of the workbook. A
 #' manuscript reads that file, and needs no plan for these fields. It is a
@@ -165,7 +160,7 @@
 #'   that is not an analysed enrollment stops with an error that lists the
 #'   analysed ids.
 #' @param protocol_ett_id Optional character(1) ETT id. The
-#'   `Target trial protocol` sheet describes this one emulated trial. An id
+#'   `Specification` sheet describes this one emulated trial. An id
 #'   the plan does not hold raises a warning and falls back. When `NULL`
 #'   (default), the sheet describes the first ETT of the Table 1
 #'   enrollment, and otherwise the first ETT in the grid.

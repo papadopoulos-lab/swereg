@@ -20,8 +20,8 @@
 #      A literal keeps printing 156 weeks on a 52-week figure.
 #   5. The EXPORT PATH computes the numbers and passes them to the renderer. A
 #      column only a unit test can populate is not wired.
-#   6. The per-arm distinct-person event counts reach the `PP results` and
-#      `ITT results` sheets. The figure stopped drawing them on 2026-08-06, so
+#   6. The per-arm distinct-person event counts reach the Results
+#      sheet. The figure stopped drawing them on 2026-08-06, so
 #      the workbook is now the only place they appear, and they are NOT the
 #      weighted `Events (int)` / `Events (cmp)` columns beside them.
 #
@@ -501,7 +501,7 @@ test_that("a curve without the decision columns gives a row with NA, not a guess
 
 test_that("the figure no longer draws the per-arm person counts", {
   # Retired from the figure on 2026-08-06. The counts now live on the
-  # `PP results` / `ITT results` sheets; see the workbook test below.
+  # Results sheet; see the workbook test below.
   drawn <- rd_drawn_labels(rd_render())
   expect_false(any(grepl("People with event", drawn, fixed = TRUE)))
   expect_false("12 vs 30" %in% drawn)
@@ -790,7 +790,7 @@ test_that("export path reads the cached risk difference and passes it to the ren
   expect_identical(got_out$text$txt_nnt[row], "")
 
   # The row s3 stored is the row the sheet reads. That cache is the only source
-  # the `PP results` sheet has for these counts. s3 now fills it whether or not
+  # the Results sheet has for these counts. s3 now fills it whether or not
   # any figure asks for it.
   cached <- plan$results_ett[["ETT00001"]][["rd_pp_trunc"]]
   expect_false(is.null(cached))
@@ -928,10 +928,7 @@ test_that("the export path shows the stored risk difference by default", {
 
 # --- assertion 6: the workbook keeps what the figure stopped drawing -------
 #
-# The figure dropped its person-count column on 2026-08-06. The counts and the
-# risk difference now reach the reader through the `PP results` / `ITT results`
-# sheets, so these tests are the only thing standing between that decision and
-# losing both quantities from the deliverable.
+# The Results sheet reports both estimands and distinguishes people from events.
 
 # One ETT, with a cached risk-difference row of the shape `.forest_rd_row()`
 # builds. Every number below is synthetic. Two of them carry a property the
@@ -999,166 +996,84 @@ rd_results_plan <- function(rd_row = NULL) {
   plan
 }
 
-# The written sheet, read back as raw cells. `read.xlsx()` with column names on
-# mangles every space to a dot, so the header row is read as data instead.
-rd_sheet_cells <- function(plan, sheet_name, rates_slot, rd_slot) {
+rd_sheet_cells <- function(plan) {
   wb <- openxlsx::createWorkbook()
-  swereg:::.write_results_single(
-    wb,
-    sheet_name,
-    plan,
-    rates_slot = rates_slot,
-    rd_slot = rd_slot,
-    title = sheet_name
-  )
+  d <- swereg:::.workbook_estimates(plan, plan$get_estimates())
+  swereg:::.workbook_result_sheet(wb, "Results", d[d$weights == "truncated"])
   p <- tempfile(fileext = ".xlsx")
   on.exit(unlink(p), add = TRUE)
   openxlsx::saveWorkbook(wb, p, overwrite = TRUE)
-  raw <- openxlsx::read.xlsx(
-    p,
-    sheet = sheet_name,
-    startRow = 3,
-    colNames = FALSE
-  )
-  list(
-    header = as.character(unlist(raw[1, ])),
-    row = as.character(unlist(raw[2, ]))
-  )
+  return(.wb_read(p, "Results"))
 }
 
-test_that("PP results carries the person counts and the signed risk difference", {
+test_that("both estimands keep the person counts, weighted events and signed risk difference", {
   skip_if_not_installed("openxlsx")
-  got <- rd_sheet_cells(
-    rd_results_plan(rd_results_row()),
-    "PP results",
-    "rates_pp_trunc",
-    "rd_pp_trunc"
-  )
-
-  expect_identical(
-    got$header[12:15],
-    c(
-      "Persons with event (int)",
-      "Persons with event (cmp)",
-      "Risk difference per 10,000",
-      "Risk difference 95% CI"
-    )
-  )
-  # Distinct PEOPLE, unweighted.
-  expect_identical(got$row[12:13], c("20", "200"))
-  # Signed, per 10,000, at the horizon the `Follow-up (weeks)` column states.
-  expect_identical(got$row[14], "-5.1234")
-  expect_identical(got$row[15], "-8.00 to -2.00")
-})
-
-test_that("the decision columns add no column to the results sheet", {
-  skip_if_not_installed("openxlsx")
-  # The cache STORES the decision. The sheet RENDERS nothing new from it. A
-  # rendered benefit-or-harm column is a separate decision for a later phase,
-  # and this assertion is what stops it arriving by accident.
-  without <- rd_results_row()
-  with <- data.table::copy(without)
-  with[, nnt := 1951.4]
-  with[, nnt_direction := "benefit"]
-
-  got_without <- rd_sheet_cells(
-    rd_results_plan(without),
-    "PP results",
-    "rates_pp_trunc",
-    "rd_pp_trunc"
-  )
-  got_with <- rd_sheet_cells(
-    rd_results_plan(with),
-    "PP results",
-    "rates_pp_trunc",
-    "rd_pp_trunc"
-  )
-
-  expect_identical(got_with$header, got_without$header)
-  expect_identical(got_with$row, got_without$row)
-  expect_length(got_with$header, 15L)
-  expect_false(any(grepl("NNT", got_with$header, fixed = TRUE)))
-  expect_false(any(grepl("benefit", got_with$row, fixed = TRUE)))
-})
-
-test_that("the sheet keeps the weighted events distinct from the person counts", {
-  skip_if_not_installed("openxlsx")
-  got <- rd_sheet_cells(
-    rd_results_plan(rd_results_row()),
-    "PP results",
-    "rates_pp_trunc",
-    "rd_pp_trunc"
-  )
-  # `Events (int)` is a WEIGHTED sum over event ROWS and reads 20.1234 on the
-  # same row where 20 distinct people had the outcome. Two columns that read as
-  # the same quantity and are not is the defect; the headers are what separate
-  # them.
-  expect_identical(got$header[6], "Events (int)")
-  expect_identical(got$row[6], "20.1234")
-  expect_identical(got$header[12], "Persons with event (int)")
-  expect_identical(got$row[12], "20")
-  expect_false(identical(got$row[6], got$row[12]))
-})
-
-test_that("ITT results carries the same four columns from its own slot", {
-  skip_if_not_installed("openxlsx")
-  got <- rd_sheet_cells(
-    rd_results_plan(rd_results_row()),
-    "ITT results",
-    "rates_itt",
-    "rd_itt"
-  )
-  expect_identical(got$header[12], "Persons with event (int)")
-  expect_identical(got$header[14], "Risk difference per 10,000")
-  expect_identical(got$row[14], "-5.1234")
-})
-
-test_that("a risk difference without an interval reads NE on both results sheets", {
-  skip_if_not_installed("openxlsx")
-  # An arm with no event: `.tte_rd_curve()` keeps the point and sets both
-  # bounds to NA. The sheet shows NE in the point and the interval cell, as
-  # the forest figure does. The two person counts stay.
-  row <- rd_results_row()
-  row[, `:=`(rd_lo = NA_real_, rd_hi = NA_real_)]
-  row[, interval_status := "zero-event arm"]
-  plan <- rd_results_plan(row)
-  for (s in list(
-    c("PP results", "rates_pp_trunc", "rd_pp_trunc"),
-    c("ITT results", "rates_itt", "rd_itt")
-  )) {
-    got <- rd_sheet_cells(plan, s[1], s[2], s[3])
-    expect_identical(got$header[14], "Risk difference per 10,000", info = s[1])
-    expect_identical(got$row[12:13], c("20", "200"), info = s[1])
-    expect_identical(got$row[14:15], c("NE", "NE"), info = s[1])
+  d <- rd_sheet_cells(rd_results_plan(rd_results_row()))
+  expect_setequal(d$Estimand, c("PP", "ITT"))
+  for (est in c("PP", "ITT")) {
+    x <- d[d$Estimand == est, ]
+    expect_equal(x[["Persons with event (int)"]], 20)
+    expect_equal(x[["Persons with event (cmp)"]], 200)
+    expect_equal(x[["Weighted events (int)"]], 20.1234)
+    expect_equal(x[["Weighted events (cmp)"]], 200.4321)
+    expect_equal(x[["RD per 10,000"]], -5.1234)
+    expect_equal(x[["RD lower"]], -8)
+    expect_equal(x[["RD upper"]], -2)
   }
 })
 
-test_that("with no risk difference cached the sheet keeps its 11 columns", {
+test_that("the stored decision affects only the NNT and direction cells", {
   skip_if_not_installed("openxlsx")
-  # Computing the risk difference costs minutes per ETT, so most exports have
-  # none. Four empty columns would claim a quantity nobody computed.
-  got <- rd_sheet_cells(
-    rd_results_plan(NULL),
-    "PP results",
-    "rates_pp_trunc",
-    "rd_pp_trunc"
-  )
-  expect_length(got$header, 11L)
-  expect_false(any(grepl("Risk difference", got$header, fixed = TRUE)))
-  expect_false(any(grepl("Persons with event", got$header, fixed = TRUE)))
+  row <- rd_results_row()
+  before <- rd_sheet_cells(rd_results_plan(row))
+  row[, nnt := 1951.4]
+  row[, nnt_direction := "benefit"]
+  after <- rd_sheet_cells(rd_results_plan(row))
+  expect_identical(names(before), names(after))
+  keep <- setdiff(names(before), c("NNT", "NNT direction"))
+  expect_identical(before[keep], after[keep])
+  expect_true(all(is.na(before[c("NNT", "NNT direction")])))
+  expect_equal(after$NNT, rep(1951.4, 2L))
+  expect_identical(after[["NNT direction"]], rep("benefit", 2L))
 })
 
-test_that("the interval header states the level the bounds were computed at", {
+test_that("a risk difference without an interval reads NE for both estimands", {
+  skip_if_not_installed("openxlsx")
+  row <- rd_results_row()
+  row[, `:=`(rd_lo = NA_real_, rd_hi = NA_real_)]
+  row[, interval_status := "zero-event arm"]
+  d <- rd_sheet_cells(rd_results_plan(row))
+  expect_setequal(d$Estimand, c("PP", "ITT"))
+  expect_equal(d[["Persons with event (int)"]], c(20, 20))
+  expect_equal(d[["Persons with event (cmp)"]], c(200, 200))
+  expect_identical(d[["RD status"]], rep("zero-event arm", 2L))
+  for (name in c("RD per 10,000", "RD lower", "RD upper")) {
+    expect_identical(d[[name]], c("NE", "NE"))
+  }
+})
+
+test_that("absent risk differences keep their headers and status", {
+  skip_if_not_installed("openxlsx")
+  d <- rd_sheet_cells(rd_results_plan(NULL))
+  expect_identical(d[["RD status"]], rep("not computed", 2L))
+  for (name in c(
+    "RD per 10,000",
+    "RD lower",
+    "RD upper",
+    "Persons with event (int)",
+    "Persons with event (cmp)"
+  )) {
+    expect_true(name %in% names(d))
+    expect_true(all(is.na(d[[name]])))
+  }
+})
+
+test_that("the confidence level accompanies the bounds", {
   skip_if_not_installed("openxlsx")
   rd90 <- rd_results_row()
   rd90$conf_level <- 0.90
-  got <- rd_sheet_cells(
-    rd_results_plan(rd90),
-    "PP results",
-    "rates_pp_trunc",
-    "rd_pp_trunc"
-  )
-  expect_identical(got$header[15], "Risk difference 90% CI")
+  d <- rd_sheet_cells(rd_results_plan(rd90))
+  expect_equal(d[["Confidence level"]], rep(0.90, 2L))
 
   # And two levels under one header is refused, not averaged or picked from.
   expect_error(

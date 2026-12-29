@@ -158,17 +158,7 @@ test_that("the exported forest places each RD and its interval beside its RR and
 
 fr_workbook <- function(plan) {
   wb <- openxlsx::createWorkbook()
-  swereg:::.plan_export_tables_effect_modification(wb, plan, plan$ett, list())
-  for (est in c("pp", "itt")) {
-    slot <- if (est == "pp") "pp_trunc" else "itt"
-    swereg:::.write_results_single(
-      wb,
-      est,
-      plan,
-      paste0("rates_", slot),
-      paste0("rd_", slot)
-    )
-  }
+  swereg:::.workbook_results(wb, plan)
   file <- tempfile(fileext = ".xlsx")
   openxlsx::saveWorkbook(wb, file)
   read <- function(name, start) {
@@ -176,25 +166,12 @@ fr_workbook <- function(plan) {
     names(d) <- as.character(d[1, ])
     return(d[-1, , drop = FALSE])
   }
+  d <- read("Results", 1)
   return(list(
-    sub = read("Effect modification", 3),
-    pp = read("pp", 1),
-    itt = read("itt", 1)
+    sub = read("Subgroups", 3),
+    pp = d[d$Estimand == "PP", ],
+    itt = d[d$Estimand == "ITT", ]
   ))
-}
-
-fr_ratio_ci <- function(r, lo, hi) {
-  ci <- sprintf("%.2f to %.2f", lo, hi)
-  ci[!is.finite(lo)] <- "no CI"
-  ci[!is.finite(r)] <- NA_character_
-  return(ci)
-}
-
-fr_number <- function(got, want, ne = rep(FALSE, length(want))) {
-  expect_identical(which(got == "NE"), which(ne))
-  got[ne] <- NA_character_
-  want[ne] <- NA_real_
-  expect_equal(as.numeric(got), as.numeric(want), tolerance = 1e-12)
 }
 
 test_that("the results and effect modification cells match the stored contrasts and tests", {
@@ -212,53 +189,17 @@ test_that("the results and effect modification cells match the stored contrasts 
   )
   for (est in c("pp", "itt")) {
     .tte_main <- which(e$estimand == est & e$weights == "truncated")
-    .tte_sub <- which(s$measure == "rd" & s$estimand == est)
     x <- e[.tte_main]
-    g <- s[.tte_sub]
     main <- wb[[est]]
-    fr_number(main[["Risk difference per 10,000"]], 10000 * x$rd)
-    expect_identical(
-      main[["Risk difference 95% CI"]],
-      sprintf("%+.2f to %+.2f", 10000 * x$rd_lo, 10000 * x$rd_hi)
-    )
-    fr_number(main[["Risk ratio"]], x$rr)
-    expect_identical(
-      main[["Risk ratio 95% CI"]],
-      fr_ratio_ci(x$rr, x$rr_lo, x$rr_hi)
-    )
-
-    cells <- function(label) return(wb$sub[[paste(toupper(est), label)]])
-    all <- seq(1, 48, 3)
-    fr_number(cells("RD per 10,000")[all], rep(10000 * x$rd, each = 2))
-    fr_number(cells("RR")[all], rep(x$rr, each = 2))
-    first <- seq(1, 32, 2)
-    joint_ne <- startsWith(g$em_rd_status[first], "below minimum-events rule")
-    fr_number(
-      cells("joint RD statistic")[all],
-      g$em_rd_statistic[first],
-      joint_ne
-    )
-    fr_number(cells("joint RD df")[all], g$em_rd_df[first], joint_ne)
-    fr_number(cells("joint RD p")[all], g$em_rd_pvalue[first], joint_ne)
-    expect_true(all(is.na(cells("joint RD p")[-all])))
-    withheld <- startsWith(g$interval_status, "below minimum-events rule")
-    no_ci <- !is.finite(g$rd_lo)
-    fr_number(cells("RD per 10,000")[-all], 10000 * g$rd, no_ci)
-    rd_ci <- sprintf("%+.2f to %+.2f", 10000 * g$rd_lo, 10000 * g$rd_hi)
-    rd_ci[no_ci] <- "NE"
-    rd_ci[withheld] <- "Withheld (minimum-events rule)"
-    expect_identical(cells("RD 95% CI")[-all], rd_ci)
-    fr_number(cells("RR")[-all], g$rr, withheld)
-    rr_ci <- fr_ratio_ci(g$rr, g$rr_lo, g$rr_hi)
-    rr_ci[withheld] <- "NE"
-    expect_identical(cells("RR 95% CI")[-all], rr_ci)
-    ratio_ne <- startsWith(g$rr_ratio_status, "below minimum-events rule")
-    fr_number(cells("ratio of RRs")[-all], g$rr_ratio, ratio_ne)
-    ci <- fr_ratio_ci(g$rr_ratio, g$rr_ratio_lo, g$rr_ratio_hi)
-    ci[g$rr_ratio_status == "reference level"] <- "reference"
-    ci[ratio_ne] <- "NE"
-    expect_identical(cells("ratio of RRs 95% CI")[-all], ci)
+    expect_identical(main$ETT, x$ett_id)
+    .wb_number(main[["RD per 10,000"]], 10000 * x$rd)
+    .wb_number(main[["RD lower"]], 10000 * x$rd_lo)
+    .wb_number(main[["RD upper"]], 10000 * x$rd_hi)
+    .wb_number(main$RR, x$rr)
+    .wb_number(main[["RR lower"]], x$rr_lo)
+    .wb_number(main[["RR upper"]], x$rr_hi)
   }
+  .wb_expect_subgroups(wb$sub, e, s)
 })
 
 test_that("one trial can have two contrasts with separate arm pairs", {

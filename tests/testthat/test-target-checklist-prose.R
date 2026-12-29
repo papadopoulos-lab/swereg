@@ -1,5 +1,5 @@
-# The TARGET checklist and the supplement's Table S1 caption are manuscript
-# prose. A paper carries item 6f, the item 7a-h paragraph and the Table S1
+# The TARGET checklist and the supplement's missing data caption are manuscript
+# prose. A paper carries item 6f, the item 7a-h paragraph and the Data checks
 # caption verbatim. A wrong sentence in any of them is a false methods claim
 # that no other test has an opinion about.
 #
@@ -93,7 +93,7 @@ skip_if_not_installed("withr")
   return(paste(lines[i:(j - 1L)], collapse = "\n"))
 }
 
-# The caption of the "Table S1 Missing data" sheet, read back off one real
+# The caption of the "Data checks" sheet, read back off one real
 # export. `.xp_plan()` comes from `helper-export_parity.R`. The export writes
 # that sheet for every plan. `fill_summary = TRUE` is what puts the table in
 # it, in place of the one line a plan that filled nothing gets.
@@ -107,7 +107,7 @@ skip_if_not_installed("withr")
     ))
     cells <- openxlsx::read.xlsx(
       path,
-      sheet = "Table S1 Missing data",
+      sheet = "Data checks",
       colNames = FALSE,
       skipEmptyRows = FALSE,
       skipEmptyCols = FALSE
@@ -385,7 +385,7 @@ test_that("checklist items 6h and 13 name the absolute scale", {
 })
 
 
-test_that("the Table S1 caption names the plan's impute_fn", {
+test_that("the missing data caption names the plan's impute_fn", {
   cap <- .tcp_caption()
   expect_false(is.na(cap))
 

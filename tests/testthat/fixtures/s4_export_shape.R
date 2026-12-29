@@ -29,7 +29,7 @@ plan <- .xp_plan("new")
 plan$output_dir <- s4_dir_out
 
 # The emulated trials the manuscript figures report, label to id. The workbook
-# needs one of them for the `Target trial protocol` sheet.
+# needs one of them for the `Specification` sheet.
 featured_etts <- list(
   "Contrast one" = "ETT00001",
   "Contrast two" = "ETT00003"
@@ -97,11 +97,11 @@ MANUSCRIPT <- list(
 exhibits$export(MANUSCRIPT, dir = s4_dir_out)
 
 # --- Workbook -----------------------------------------------------------------
-# The supplement. It carries no forest figure, because the `PP results` and
-# `ITT results` sheets already report every emulated trial.
+# The supplement. It carries no forest figure, because the Results
+# sheet already reports every emulated trial.
 #
 # `featured_etts` reaches the manuscript exhibits only. The workbook needs one
-# id, for the emulated trial the `Target trial protocol` sheet describes.
+# id, for the emulated trial the `Specification` sheet describes.
 plan$export_tables(
   path = file.path(s4_dir_out, "tables.xlsx"),
   table1_enrollment = "01",

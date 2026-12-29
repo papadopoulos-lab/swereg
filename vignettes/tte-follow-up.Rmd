@@ -310,6 +310,6 @@ trial$time_zero_deviation[,
 
 SWITCH has `censor_deviation = 1` on the last row. Loss would give `censor_loss = 1`. ZERO remains in the enrolled and intention-to-treat sets but has no per-protocol row. See [Censoring weights](tte-weights.html#censoring-weights) for the three risk sets.
 
-The attrition sheet and CONSORT diagram report "Deviated from assigned strategy at time zero" by arm. The diagram puts that box between enrollment and the per-protocol analysis set. A separate box above it counts entries with no follow-up because the administrative period already ended.
+The Flow sheet and CONSORT diagram report "Deviated from assigned strategy at time zero" by arm. The diagram puts that box between enrollment and the per-protocol analysis set. A separate box above it counts entries with no follow-up because the administrative period already ended.
 
 Follow-up and outcomes correspond to TARGET items 6d, 7d, 6e and 7e. The package tests `test-interval-convention.R` and `test-competing-death.R` check the exclusive boundaries where an inclusive stop gives a different result.

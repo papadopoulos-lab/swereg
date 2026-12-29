@@ -7,7 +7,7 @@
 # `results_enrollment` and `results_ett`. s3 calls the methods of the
 # serialised analysis enrollment, so an analysis file from another release
 # computes with that release's estimators. s3 warns when that happens, the
-# Provenance sheet prints both versions, and the export warns when either
+# Overview sheet prints both versions, and the export warns when either
 # differs from the exporting version.
 #
 # The dispatcher is mocked in the first tests, so they drive the driver's own
@@ -99,13 +99,13 @@ skip_if_not_installed("qs2")
   return(invisible(plan))
 }
 
-# The Provenance sheet, read back as a named vector of Value by Item.
+# The Overview sheet, read back as a named vector of Value by Item.
 .sv_provenance <- function(plan) {
   wb <- openxlsx::createWorkbook()
   swereg:::.write_provenance(wb, plan)
   path <- withr::local_tempfile(fileext = ".xlsx")
   openxlsx::saveWorkbook(wb, path)
-  d <- openxlsx::read.xlsx(path, sheet = "Provenance", colNames = FALSE)
+  d <- openxlsx::read.xlsx(path, sheet = "Overview", colNames = FALSE)
   return(stats::setNames(d[[2L]], d[[1L]]))
 }
 
@@ -188,7 +188,7 @@ test_that("the stamps survive a save and load round trip", {
   )
 })
 
-test_that("the Provenance sheet shows the versions that s3 stamped", {
+test_that("the Overview sheet shows the versions that s3 stamped", {
   skip_if_not_installed("openxlsx")
   plan <- .sv_plan()
   suppressWarnings(.sv_run_s3(plan, "27.1.0"))
@@ -239,7 +239,7 @@ test_that("export warns once and the sheet shows a fixture stamped by an old ver
   expect_match(hit, "s2: 26.1.0. s3: 27.9.0, 27.10.0. export: ", fixed = TRUE)
   expect_match(hit, paste0("export: ", .sv_running(), "."), fixed = TRUE)
 
-  d <- openxlsx::read.xlsx(path, sheet = "Provenance", colNames = FALSE)
+  d <- openxlsx::read.xlsx(path, sheet = "Overview", colNames = FALSE)
   prov <- stats::setNames(d[[2L]], d[[1L]])
   expect_identical(unname(prov["swereg version (s2)"]), "26.1.0")
   expect_identical(unname(prov["swereg version (s3)"]), "27.9.0, 27.10.0")
@@ -284,7 +284,7 @@ test_that("export names unknown when only some results carry a version", {
   )
   expect_no_match(hit, "other versions computed", fixed = TRUE)
 
-  d <- openxlsx::read.xlsx(path, sheet = "Provenance", colNames = FALSE)
+  d <- openxlsx::read.xlsx(path, sheet = "Overview", colNames = FALSE)
   prov <- stats::setNames(d[[2L]], d[[1L]])
   expect_identical(unname(prov["swereg version (s2)"]), mixed)
   expect_identical(unname(prov["swereg version (s3)"]), mixed)
@@ -306,7 +306,7 @@ test_that("export names unknown when only some results carry a version", {
     plan$export_tables(path = path)
   ))
   expect_length(grep("recorded version|other versions computed", ws), 0L)
-  d <- openxlsx::read.xlsx(path, sheet = "Provenance", colNames = FALSE)
+  d <- openxlsx::read.xlsx(path, sheet = "Overview", colNames = FALSE)
   prov <- stats::setNames(d[[2L]], d[[1L]])
   expect_identical(unname(prov["swereg version (s2)"]), "unknown")
   expect_identical(unname(prov["swereg version (s3)"]), "unknown")
@@ -369,7 +369,7 @@ test_that("one ETT keeps the s2 version of both its PP and ITT analysis files", 
   expect_match(hit, "s2: 26.1.0, 27.2.0. s3: ", fixed = TRUE)
 
   # An unstamped ITT analysis file adds NA to the stamp and `unknown` to the
-  # Provenance cell and the warning.
+  # Overview cell and the warning.
   plan <- .sv_run_s3_pp_itt(pp = "27.2.0", itt = NA_character_)
   expect_identical(
     plan$results_ett[["ETT00001"]]$swereg_version_s2,

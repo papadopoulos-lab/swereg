@@ -157,11 +157,11 @@
 #
 # Enrollment 01 stores every baseline panel. Enrollment 02 stores NO raw panel
 # and NO matching block, and one of its attrition criteria has no global row.
-# That last one costs enrollment 02 its attrition sheet and its CONSORT
+# That last one costs enrollment 02 its overall attrition counts and its CONSORT
 # sidecars, so the export path is exercised on an enrollment it SKIPS.
 #
 # `fill_summary = TRUE` puts a hand-chosen `tteenrollment_fill_summary()` table
-# on each enrollment. The "Table S1 Missing data" sheet is written either way.
+# on each enrollment. The missing data section of Data checks is written either way.
 # The flag decides its BODY: the table, or the one line a plan that filled
 # nothing gets. It defaults to FALSE, and `.xp_capture_all()` turns it on for
 # ONE case, so the snapshot pins the table once and the one line seven times.
@@ -264,7 +264,7 @@
     global_max_isoyearweek = "2020-52",
     ett = ett
   )
-  # Fixed, so the Provenance sheet carries no clock reading but the one the
+  # Fixed, so the Overview sheet carries no clock reading but the one the
   # capture masks.
   plan$created_at <- as.POSIXct("2026-01-04 05:06:07", tz = "UTC")
   plan$registry_study_created_at <- as.POSIXct(
@@ -620,8 +620,8 @@
       )
     ),
     # LEGACY attrition: `prior_disease` has no global row, so
-    # `.attrition_overall()` returns NULL and this enrollment gets no attrition
-    # sheet, no table-of-contents row and no CONSORT sidecar. And no matching.
+    # `.attrition_overall()` returns NULL and this enrollment lacks overall attrition
+    # counts, no table-of-contents row and no CONSORT sidecar. And no matching.
     `02` = list(
       attrition = data.table::data.table(
         enrollment_period_id = c(1L, 2L, NA, 1L, 2L, NA, 1L, 2L),
@@ -674,8 +674,8 @@
 
 # --- the four project shapes -------------------------------------------------
 #
-# `protocol_ett_id` names the trial the Target trial protocol sheet documents,
-# and `subgroups` decides whether the effect-modification sheet exists at all.
+# `protocol_ett_id` names the trial in Specification.
+# `subgroups` decides whether Subgroups contains estimates.
 # The four shapes mirror the four projects that call `$export_tables()`.
 #
 # `protocol_explicit` and `protocol_explicit_alt` name DIFFERENT trials, so the
@@ -767,7 +767,7 @@
 }
 
 
-# The `Provenance` rows whose value is a property of the MACHINE, not of the
+# The Overview rows whose value is a property of the MACHINE, not of the
 # export path. `.write_provenance()` writes a clock reading and five version
 # strings. Every one of them changes without any change to the code under test,
 # so the capture masks the value and keeps the label under comparison.
@@ -806,7 +806,7 @@
     # Mask the six machine-dependent values named in
     # `.XP_MASKED_PROVENANCE_ROWS`. Every other cell of the sheet, and every
     # label in column 1, stays under comparison.
-    if (identical(s, "Provenance") && ncol(d) >= 2L) {
+    if (identical(s, "Overview") && ncol(d) >= 2L) {
       hit <- which(!is.na(d[[1L]]) & d[[1L]] %in% .XP_MASKED_PROVENANCE_ROWS)
       if (length(hit) > 0L) d[hit, 2L] <- "<masked>"
     }
@@ -915,6 +915,10 @@
   })
   names(imgs) <- files
   list(
+    path = path,
+    estimates = plan$get_estimates(),
+    subgroups = plan$get_subgroups(),
+    feasibility = .xp_read_sheets(file.path(dir, "feasibility.xlsx"))$sheets,
     sheet_names = sheets$sheet_names,
     sheets = sheets$sheets,
     image_names = files,
@@ -925,7 +929,7 @@
 
 # ONE case carries a follow-up fill summary, and that is deliberate.
 #
-# The "Table S1 Missing data" sheet reports what s1 filled. Neither the fixture
+# The missing data section of Data checks reports what s1 filled. Neither the fixture
 # nor the protocol shape touches the fill, so the table is the same under all
 # eight. One case pins that table. Eight would pin the same cells eight times,
 # and would leave no case pinning the one-line body of a plan that filled
@@ -1004,4 +1008,434 @@
   on.exit(unlink(root, recursive = TRUE), add = TRUE)
   qs2::qs_save(.xp_snapshot(root), path)
   return(invisible(path))
+}
+
+.wb_sheets <- c(
+  "Overview",
+  "Specification",
+  "Flow",
+  "Table 1",
+  "Results",
+  "Subgroups",
+  "Sensitivity",
+  "Data checks"
+)
+
+.wb_read <- function(path, sheet) {
+  return(openxlsx::read.xlsx(
+    path,
+    sheet,
+    sep.names = " ",
+    skipEmptyCols = FALSE,
+    startRow = if (sheet %in% c("Subgroups", "Flow")) 3L else 1L,
+    na.strings = character(0)
+  ))
+}
+
+# Use the full contrast key even when one trial has several pairs.
+.wb_key <- function(id, outcome, weeks, estimand, intervention, comparator) {
+  return(paste(
+    id,
+    outcome,
+    weeks,
+    toupper(estimand),
+    intervention,
+    comparator,
+    sep = "|"
+  ))
+}
+
+.wb_expect_estimates <- function(path, e) {
+  measures <- c(
+    "Observed events (int)" = "events_unweighted_int",
+    "Observed events (cmp)" = "events_unweighted_cmp",
+    "Observed PY (int)" = "py_unweighted_int",
+    "Observed PY (cmp)" = "py_unweighted_cmp",
+    "Weighted events (int)" = "events_int",
+    "Weighted events (cmp)" = "events_cmp",
+    "Weighted PY (int)" = "py_int",
+    "Weighted PY (cmp)" = "py_cmp",
+    "Weighted rate/100k PY (int)" = "rate_int",
+    "Weighted rate/100k PY (cmp)" = "rate_cmp",
+    "Persons with event (int)" = "persons_event_int",
+    "Persons with event (cmp)" = "persons_event_cmp",
+    "Confidence level" = "conf_level",
+    "Reportable weeks" = "horizon_reportable_weeks"
+  )
+  effects <- c(
+    "Risk (int)" = "risk_int",
+    "Risk (cmp)" = "risk_cmp",
+    "RD per 10,000" = "rd",
+    "RD lower" = "rd_lo",
+    "RD upper" = "rd_hi",
+    RR = "rr",
+    "RR lower" = "rr_lo",
+    "RR upper" = "rr_hi",
+    NNT = "nnt",
+    "NNT lower" = "nnt_lo",
+    "NNT upper" = "nnt_hi",
+    "Death risk (int)" = "risk_death_int",
+    "Death risk (cmp)" = "risk_death_cmp",
+    "Death RD per 10,000" = "rd_death",
+    "Death RD lower" = "rd_death_lo",
+    "Death RD upper" = "rd_death_hi"
+  )
+  for (sheet in c("Results", "Sensitivity")) {
+    weight <- if (sheet == "Results") "truncated" else "untruncated"
+    s <- .wb_read(path, sheet)
+    x <- e[which(e$weights == weight)]
+    expect_identical(unique(s$Weights), weight)
+    key <- .wb_key(
+      s$ETT,
+      s[["Outcome variable"]],
+      s[["Follow-up (weeks)"]],
+      s$Estimand,
+      s$Intervention,
+      s$Comparator
+    )
+    expect_false(anyDuplicated(key) > 0L)
+    want <- .wb_key(
+      x$ett_id,
+      x$outcome_var,
+      x$follow_up,
+      x$estimand,
+      x$intervention_name,
+      x$comparator_name
+    )
+    at <- match(want, key)
+    expect_false(anyNA(at))
+    missing <- !key %in% want
+    expect_true(all(s[["Rates status"]][missing] == "not computed"))
+    expect_true(all(s[["RD status"]][missing] == "not computed"))
+    absent <- c(
+      names(measures),
+      names(effects),
+      "NNT direction",
+      "PP PY retention (int / cmp)",
+      "Horizon status",
+      "RR status",
+      "Death RD status"
+    )
+    for (nm in absent) {
+      expect_true(
+        all(is.na(s[missing, nm])),
+        info = paste(sheet, "unmatched key", nm)
+      )
+    }
+    g <- s[at, ]
+    expect_identical(g[["Enrollment ID"]], x$enrollment_id)
+    expect_identical(g$Enrollment, x$enrollment_name)
+    expect_identical(g$Outcome, x$outcome_name)
+    expect_identical(as.character(g[["Horizon status"]]), x$horizon_status)
+    expect_identical(
+      as.character(g[["RD status"]]),
+      ifelse(x$rd_stored, x$interval_status, "not computed")
+    )
+    expect_identical(as.character(g[["RR status"]]), x$rr_status)
+    expect_identical(as.character(g[["Death RD status"]]), x$rd_death_status)
+    expect_identical(
+      g[["Rates status"]],
+      ifelse(x$rates_stored, "stored", "not computed")
+    )
+    expect_true(all(c(names(measures), names(effects)) %in% names(g)))
+    for (nm in names(measures)) {
+      expect_equal(
+        as.numeric(g[[nm]]),
+        x[[measures[[nm]]]],
+        tolerance = 1e-10,
+        info = paste(sheet, nm)
+      )
+    }
+    held <- function(s) {
+      return(!is.na(s) & startsWith(s, "below minimum-events rule"))
+    }
+    withheld <- held(x$horizon_status) | held(x$interval_status)
+    no_ci <- is.finite(x$rd) & (!is.finite(x$rd_lo) | !is.finite(x$rd_hi))
+    for (nm in names(effects)) {
+      field <- effects[[nm]]
+      ne <- withheld
+      if (grepl("^rd($|_lo|_hi)", field)) {
+        ne <- ne | no_ci
+      }
+      if (startsWith(field, "rr")) {
+        ne <- ne | held(x$rr_status)
+      }
+      if (grepl("death", field)) {
+        ne <- ne | held(x$rd_death_status)
+      }
+      scale <- if (startsWith(field, "rd")) 10000 else 1
+      expect_identical(
+        which(g[[nm]] == "NE"),
+        which(ne),
+        info = paste(sheet, nm)
+      )
+      expect_equal(
+        as.numeric(g[[nm]][!ne]),
+        scale * x[[field]][!ne],
+        tolerance = 1e-10,
+        info = paste(sheet, nm)
+      )
+    }
+    direction <- x$nnt_direction
+    direction[withheld] <- "NE"
+    expect_identical(as.character(g[["NNT direction"]]), direction)
+  }
+}
+
+.wb_body <- function(x, header = 1L) {
+  m <- unname(as.matrix(x))
+  colnames(m) <- m[header, ]
+  return(m[-seq_len(header), , drop = FALSE])
+}
+
+.wb_expect_feasibility <- function(got, want) {
+  table1 <- "Table 1 (filterable)"
+  want[[table1]]$C4 <- iri_wording(
+    want[[table1]]$C4,
+    6,
+    "Covariate",
+    "Confounder"
+  )
+  spec <- "Study Specification"
+  want[[spec]]$C2 <- iri_models(want[[spec]]$C2, 16, iri_unknown)
+  expect_identical(names(got), names(want)[3:11])
+  for (sheet in names(got)) {
+    expect_equal(got[[sheet]], want[[sheet]], info = sheet)
+  }
+}
+
+# Both saved workbooks predate the current sheet layout. Read their original
+# blocks in place and locate the corresponding blocks by heading.
+.wb_expect_migration <- function(got, want) {
+  cells <- function(s) return(unname(as.matrix(s)))
+  g <- lapply(got, cells)
+  w <- lapply(want, cells)
+  check <- function(target, old, first = 1L) {
+    ref <- w[[old]]
+    last <- nrow(ref)
+    note <- grep("^Not shown:", ref[, 1])
+    if (length(note)) {
+      expect_true(
+        paste(ref[note, 1], "The sheet is in feasibility.xlsx.") %in%
+          g[[target]][, 1]
+      )
+      last <- note - 2L
+    }
+    ref <- ref[first:last, , drop = FALSE]
+    at <- if (old == "Enrollments") {
+      match("Enrollments", g[[target]][, 1]) + 1L
+    } else {
+      match(ref[1, 1], g[[target]][, 1])
+    }
+    expect_false(is.na(at), info = old)
+    expect_equal(
+      g[[target]][
+        at - 1L + seq_len(nrow(ref)),
+        seq_len(ncol(ref)),
+        drop = FALSE
+      ],
+      ref,
+      info = old
+    )
+  }
+  n <- max(which(!is.na(w$Provenance[, 1])))
+  expect_identical(g$Overview[seq_len(n), 1:2], w$Provenance[seq_len(n), 1:2])
+  expect_identical(g$Overview[2:9, 5], .wb_sheets)
+  for (sheet in c("Target trial protocol", "Enrollments", "ETTs")) {
+    check("Specification", sheet)
+  }
+  check("Table 1", "Table 1", 3L)
+  for (sheet in c("Table S2", "Table S3")) {
+    check("Data checks", sheet)
+  }
+  missing <- w[["Table S1 Missing data"]]
+  expect_identical(g[["Data checks"]][1, 1], missing[1, 1])
+  if (ncol(missing) > 1L) {
+    check("Data checks", "Table S1 Missing data", 3L)
+  } else {
+    expect_true(
+      "No follow-up fill summary was stored." %in% g[["Data checks"]][, 1]
+    )
+  }
+  for (sheet in grep("^Attrition_", names(w), value = TRUE)) {
+    id <- sub("Attrition_", "", sheet)
+    rows <- which(g$Flow[, 1] == id)
+    expect_equal(g$Flow[c(3L, rows), 2:13], w[[sheet]][-(1:2), ], info = sheet)
+  }
+  for (i in seq_len(nrow(w$Enrollments) - 1L)) {
+    id <- w$Enrollments[i + 1L, 1L]
+    count <- w$Enrollments[i + 1L, 7L]
+    at <- which(g$Flow[, 1] == id & g$Flow[, 2] == "analysis_dataset")
+    expect_identical(g$Flow[at, 5], count, info = id)
+  }
+  .wb_expect_contrasts(g, w)
+}
+
+.wb_expect_contrasts <- function(g, w) {
+  summary <- w$Summary[-1L, ]
+  main <- .wb_body(g$Results)
+  alt <- .wb_body(g$Sensitivity)
+  for (est in c("PP", "ITT")) {
+    x <- main[main[, "Estimand"] == est, ]
+    expect_setequal(x[, "ETT"], summary[, 1])
+    x <- x[match(summary[, 1], x[, "ETT"]), ]
+    expect_identical(
+      paste(x[, "Enrollment ID"], x[, "Enrollment"], sep = ": "),
+      summary[, 2]
+    )
+    expect_identical(x[, "Outcome"], summary[, 3])
+    expect_identical(x[, "Follow-up (weeks)"], summary[, 4])
+    if (est == "PP") {
+      expect_identical(x[, "PP PY retention (int / cmp)"], summary[, 9])
+    }
+    events <- ifelse(
+      is.na(x[, "Persons with event (int)"]),
+      NA_character_,
+      paste(
+        x[, "Persons with event (int)"],
+        x[, "Persons with event (cmp)"],
+        sep = " / "
+      )
+    )
+    expect_identical(events, summary[, if (est == "PP") 7L else 5L])
+    key <- function(m) return(do.call(paste, as.data.frame(m)))
+    labels <- c(
+      "Enrollment",
+      "Intervention",
+      "Comparator",
+      "Outcome",
+      "Follow-up (weeks)"
+    )
+    old <- w[[paste(est, "results")]][-(1:3), ]
+    at <- match(key(old[, 1:5]), key(x[, labels]))
+    expect_false(anyNA(at))
+    expect_equal(unname(x[at, 34:39]), old[, 6:11])
+    if (ncol(old) >= 20L) {
+      expect_equal(unname(x[at, c(30, 31, 13)]), old[, 18:20])
+    }
+    sensitivity <- w[[paste0("Weight truncation (", est, ")")]][-(1:4), ]
+    y <- alt[alt[, "Estimand"] == est, ]
+    at <- match(key(sensitivity[, 1:5]), key(y[, labels]))
+    expect_false(anyNA(at))
+    absent <- which(sensitivity[, 18] == "not computed")
+    expect_true(all(y[at[absent], "Rates status"] == "not computed"))
+    sensitivity[absent, 18:23] <- NA_character_
+    absent <- which(sensitivity[, 27] == "not computed")
+    expect_true(all(y[at[absent], "RD status"] == "not computed"))
+    sensitivity[absent, 27] <- NA_character_
+    expect_equal(unname(y[at, 34:39]), sensitivity[, 18:23])
+    if (ncol(sensitivity) >= 27L) expect_equal(y[at, 13], sensitivity[, 27])
+  }
+}
+
+.wb_ratio_ci <- function(r, lo, hi) {
+  ci <- sprintf("%.2f to %.2f", lo, hi)
+  ci[!is.finite(lo)] <- "no CI"
+  ci[!is.finite(r)] <- NA_character_
+  return(ci)
+}
+
+.wb_number <- function(got, want, ne = rep(FALSE, length(want))) {
+  expect_identical(which(got == "NE"), which(ne))
+  got[ne] <- NA_character_
+  want[ne] <- NA_real_
+  expect_equal(as.numeric(got), as.numeric(want), tolerance = 1e-12)
+}
+
+
+# The independent fixture stores both measures for every subgroup level.
+# Compare the whole comparison to its main estimates and the joint test to
+# the subgroup records. A literal "all" is a level when Scope says so.
+.wb_expect_subgroups <- function(out, e, s) {
+  all <- which(out$Scope == "Whole comparison")
+  expect_identical(
+    which(out$Scope == "Subgroup level"),
+    seq_len(nrow(out))[-all]
+  )
+  key <- function(id, variable, level) {
+    return(paste(id, variable, level, sep = "|"))
+  }
+  rows <- key(out$ETT[-all], out$Subgroup[-all], out$Level[-all])
+  expect_identical(anyDuplicated(rows), 0L)
+  for (est in c("pp", "itt")) {
+    x <- e[which(e$estimand == est & e$weights == "truncated")]
+    g <- s[which(s$measure == "rd" & s$estimand == est)]
+    labels <- x[match(out$ETT, x$ett_id)]
+    expect_identical(out$Outcome, labels$outcome_name)
+    expect_equal(as.numeric(out[["Follow-up (weeks)"]]), labels$follow_up)
+    expect_identical(out$Intervention, labels$intervention_name)
+    expect_identical(out$Comparator, labels$comparator_name)
+    expect_identical(out[["Enrollment ID"]], labels$enrollment_id)
+    x <- labels[all]
+    want <- key(g$ett_id, g$subgroup_var, g$subgroup_level)
+    expect_identical(anyDuplicated(want), 0L)
+    expect_setequal(rows, want)
+    g <- g[match(rows, want)]
+    cells <- function(label) return(out[[paste(toupper(est), label)]])
+    expect_identical(cells("horizon status")[-all], g$horizon_status)
+    expect_identical(cells("RD status")[-all], g$interval_status)
+    expect_identical(cells("RR status")[-all], g$rr_status)
+    expect_identical(cells("ratio of RRs status")[-all], g$rr_ratio_status)
+    expect_identical(cells("horizon status")[all], x$horizon_status)
+    expect_identical(cells("RD status")[all], x$interval_status)
+    expect_identical(cells("RR status")[all], x$rr_status)
+    expect_identical(
+      cells("RD 95% CI")[all],
+      sprintf("%+.2f to %+.2f", 10000 * x$rd_lo, 10000 * x$rd_hi)
+    )
+    expect_identical(
+      cells("RR 95% CI")[all],
+      .wb_ratio_ci(x$rr, x$rr_lo, x$rr_hi)
+    )
+    .wb_number(cells("RD per 10,000")[all], 10000 * x$rd)
+    .wb_number(cells("RR")[all], x$rr)
+    first <- match(
+      paste(out$ETT[all], out$Subgroup[all]),
+      paste(g$ett_id, g$subgroup_var)
+    )
+    expect_false(anyNA(first))
+    expect_identical(cells("joint RD status")[all], g$em_rd_status[first])
+    joint_ne <- startsWith(g$em_rd_status[first], "below minimum-events rule")
+    .wb_number(
+      cells("joint RD statistic")[all],
+      g$em_rd_statistic[first],
+      joint_ne
+    )
+    .wb_number(cells("joint RD df")[all], g$em_rd_df[first], joint_ne)
+    .wb_number(cells("joint RD p")[all], g$em_rd_pvalue[first], joint_ne)
+    expect_true(all(is.na(cells("joint RD p")[-all])))
+    withheld <- startsWith(g$interval_status, "below minimum-events rule")
+    no_ci <- !is.finite(g$rd_lo)
+    .wb_number(cells("RD per 10,000")[-all], 10000 * g$rd, no_ci)
+    rd_ci <- sprintf("%+.2f to %+.2f", 10000 * g$rd_lo, 10000 * g$rd_hi)
+    rd_ci[no_ci] <- "NE"
+    rd_ci[withheld] <- "Withheld (minimum-events rule)"
+    expect_identical(cells("RD 95% CI")[-all], rd_ci)
+    .wb_number(cells("RR")[-all], g$rr, withheld)
+    rr_ci <- .wb_ratio_ci(g$rr, g$rr_lo, g$rr_hi)
+    rr_ci[withheld] <- "NE"
+    expect_identical(cells("RR 95% CI")[-all], rr_ci)
+    difference_ne <- startsWith(g$rd_diff_status, "below minimum-events rule")
+    .wb_number(
+      cells("RD difference per 10,000")[-all],
+      10000 * g$rd_diff,
+      difference_ne
+    )
+    expect_identical(cells("RD difference status")[-all], g$rd_diff_status)
+    diff_ci <- sprintf(
+      "%+.2f to %+.2f",
+      10000 * g$rd_diff_lo,
+      10000 * g$rd_diff_hi
+    )
+    diff_ci[!is.finite(g$rd_diff_lo)] <- NA_character_
+    diff_ci[g$rd_diff_status == "reference level"] <- "reference"
+    diff_ci[difference_ne] <- "NE"
+    expect_identical(cells("RD difference 95% CI")[-all], diff_ci)
+    ratio_ne <- startsWith(g$rr_ratio_status, "below minimum-events rule")
+    .wb_number(cells("ratio of RRs")[-all], g$rr_ratio, ratio_ne)
+    ci <- .wb_ratio_ci(g$rr_ratio, g$rr_ratio_lo, g$rr_ratio_hi)
+    ci[g$rr_ratio_status == "reference level"] <- "reference"
+    ci[ratio_ne] <- "NE"
+    expect_identical(cells("ratio of RRs 95% CI")[-all], ci)
+  }
 }

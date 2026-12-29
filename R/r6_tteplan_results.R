@@ -213,7 +213,7 @@ TTEPlan$set("public", "get_adherence", function() {
 #' Collapsing to one row per criterion is a RENDERER's decision, and
 #' `.attrition_overall()` makes it. That renderer reads the global rows and
 #' nothing else. It returns NULL when one criterion carries no global row,
-#' and the enrollment then gets no attrition sheet and no CONSORT diagram.
+#' and the Flow sheet records the absence. The export omits the CONSORT diagram.
 #' This method makes no such decision. It returns every stored row, and the
 #' renderer needs the per-trial rows to see a criterion that has only
 #' those.
@@ -340,9 +340,9 @@ TTEPlan$set("public", "get_horizon_windows", function() {
 #' `Protocol component`, `Target trial specification` and
 #' `Target trial emulation`.
 #'
-#' It is the table that the "Target trial protocol" sheet of
-#' `$export_tables()` and `$excel_spec_summary()` holds, built by the same
-#' two calls. The sheet adds a title row and a note row above it.
+#' `$export_tables()` puts the table on the Specification sheet.
+#' `$excel_spec_summary()` puts it on the Target trial protocol sheet.
+#' Both sheets add a title and a note above it.
 #'
 #' The specification column holds the clinical fields of the spec and the
 #' prose under `target_trial`. The emulation column states the rules of the
@@ -564,7 +564,7 @@ TTEPlan$set(
   # Carry forward every field the worker did not return. The key is
   # ABSENCE from `new_result`, not `NA` in it. `fill_summary` is the field
   # this protects. s1 measures it and the s3 worker never sees it.
-  # `$export_tables()` reads it for the "Table S1 Missing data" sheet.
+  # `$export_tables()` reads it for the Data checks sheet.
   if (!is.null(prev)) {
     for (k in setdiff(names(prev), names(new_result))) {
       new_result[[k]] <- prev[[k]]

@@ -65,32 +65,31 @@ test_that(".sensitivity_row_fmt returns numeric measurements", {
   expect_true(is.na(empty[["Events (int)"]]))
 })
 
-test_that(".write_results_single: cells round-trip as real numbers", {
+test_that("the workbook stores events, person-years and rates as real numbers", {
   plan <- make_min_plan()
   wb <- openxlsx::createWorkbook()
-  swereg:::.write_results_single(
-    wb,
-    "PP results",
-    plan,
-    rates_slot = "rates_pp_trunc",
-    title = "PP results"
-  )
+  d <- swereg:::.workbook_estimates(plan, plan$get_estimates())
   p <- tempfile(fileext = ".xlsx")
   on.exit(unlink(p), add = TRUE)
+  swereg:::.workbook_result_sheet(wb, "Results", d[d$weights == "truncated"])
+  swereg:::.workbook_result_sheet(
+    wb,
+    "Sensitivity",
+    d[d$weights == "untruncated"]
+  )
   openxlsx::saveWorkbook(wb, p, overwrite = TRUE)
-  # title row 1, blank row 2, header row 3, data row 4
-  d <- openxlsx::read.xlsx(
-    p,
-    sheet = "PP results",
-    startRow = 3,
-    sep.names = " ",
-    skipEmptyCols = FALSE
-  )
-  expect_identical(
-    names(d)[c(6, 7, 8)],
-    c("Events (int)", "PY (int)", "Rate/100k (int)")
-  )
-  expect_true(is.numeric(d[[6]])) # Events (int)
-  expect_true(is.numeric(d[[7]])) # PY (int)
-  expect_equal(d[[7]][1], 62816)
+  for (sheet in c("Results", "Sensitivity")) {
+    x <- .wb_read(p, sheet)
+    x <- x[x$Estimand == "PP", ]
+    for (nm in c(
+      "Weighted events (int)",
+      "Weighted PY (int)",
+      "Weighted rate/100k PY (int)"
+    )) {
+      expect_true(is.numeric(x[[nm]]))
+    }
+    expect_equal(x[["Weighted events (int)"]], 10.4)
+    expect_equal(x[["Weighted PY (int)"]], 62816)
+    expect_equal(x[["Weighted rate/100k PY (int)"]], 16.9)
+  }
 })

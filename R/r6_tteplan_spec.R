@@ -498,10 +498,10 @@ TTEPlan$set("public", "enrollment_spec", function(i = 1L) {
 #' `$spec` still hashes to `$sparse_rule_hash`, and s1 completed for it.
 #' Without one, the Study Specification sheet reads the rule as not decided
 #' yet.
-#' The workbook is available from s0. For the same plan state and
-#' `protocol_ett_id`, the Study Specification and Target trial protocol
-#' sheets match those of `$export_tables()`. The former describes the
-#' censoring settings of the reported ETTs, the latter those of one ETT.
+#' The workbook is available from s0.
+#' For the same plan state, Study Specification matches the sheet in `feasibility.xlsx`.
+#' For the same `protocol_ett_id`, Target trial protocol matches the protocol on the Specification sheet in `tables.xlsx`.
+#' The first describes censoring for all reported ETTs. The second describes censoring for the selected ETT.
 #' See `$get_protocol_table()` for the source of these settings.
 #' The export reports rare conditions by comparison.
 #'

@@ -97,7 +97,7 @@
   withr::defer(unlink(dir, recursive = TRUE), envir = parent.frame())
   path <- file.path(dir, "tables.xlsx")
   suppressMessages(suppressWarnings(plan$export_tables(path = path)))
-  return(path)
+  return(file.path(dir, "feasibility.xlsx"))
 }
 
 test_that("the largest passing cut is the largest grid value the smallest expected events reach", {
@@ -122,8 +122,7 @@ test_that("$export_tables() writes Minimum events and Longest reportable after A
   ))
   att <- match("Attrition by arm", sheets)
   expect_identical(sheets[att + 1:2], c("Minimum events", "Longest reportable"))
-  # The two sheets sit in the feasibility block, before the results sheets.
-  expect_lt(att + 2L, match("Target trial protocol", sheets))
+  expect_false("Target trial protocol" %in% sheets)
   expect_lt(match("Study Specification", sheets), att)
 })
 
@@ -299,14 +298,17 @@ test_that("the exporters refuse an intention-to-treat result decided on its own"
   return(setdiff(names(wide$yn), c("Outcome", "#", "Comparison")))
 }
 
-test_that("(e) follow-ups 52 and 156 give one column per whole year, in both workbooks", {
+test_that("(e) follow-ups 52 and 156 give one column per whole year in the feasibility workbook", {
   skip_if_not_installed("openxlsx")
   skip_if_not_installed("qs2")
   skip_if_not_installed("withr")
   path <- .hs_export(.hs_plan())
-  feas <- file.path(dirname(path), "feasibility.xlsx")
-  expect_true(file.exists(feas))
-  for (xlsx in c(path, feas)) {
+  expect_true(file.exists(path))
+  expect_false(
+    "Minimum events" %in%
+      openxlsx::getSheetNames(file.path(dirname(path), "tables.xlsx"))
+  )
+  for (xlsx in path) {
     g <- .ff_grid(xlsx, "Minimum events")
     for (o in paste("Outcome", LETTERS[1:6])) {
       expect_identical(

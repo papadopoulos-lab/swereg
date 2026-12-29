@@ -660,7 +660,7 @@ test_that("a window that only the comparator fails reads 'no' and matches s3's r
 
 # The s3 run and export of `helper-feasibility_follow_up.R`: follow-ups 52 and
 # 104, and `feasibility_follow_up_weeks: 260`.
-test_that("(k) both workbooks of $export_tables() show years 1 to 5, years 3 to 5 from the 260-week ETT", {
+test_that("(k) the feasibility workbook of $export_tables() shows years 1 to 5, years 3 to 5 from the 260-week ETT", {
   .ff_skip()
   fx <- .ff_fixture(TRUE)
   plan <- fx$plan
@@ -687,7 +687,8 @@ test_that("(k) both workbooks of $export_tables() show years 1 to 5, years 3 to 
   ett <- plan$ett
   # The spec threshold of `.ff_spec()`.
   expect_equal(plan$spec$min_expected_events_per_arm_per_year, 1)
-  for (xlsx in c(fx$xlsx, feas_xlsx)) {
+  expect_false(any(FF_MIN_SHEETS %in% openxlsx::getSheetNames(fx$xlsx)))
+  for (xlsx in feas_xlsx) {
     cut <- .ff_grid(xlsx, "Minimum events")
     lr <- .ff_grid(xlsx, "Longest reportable")
     expect_identical(
@@ -734,7 +735,7 @@ test_that("(k) both workbooks of $export_tables() show years 1 to 5, years 3 to 
   # all one verdict, and the horizon at the spec threshold ends at year 3.
   by5 <- plan$results_ett$ETT00005$horizon_pp$by_year
   expect_true(any(by5$reportable) && !all(by5$reportable))
-  lr <- .ff_grid(fx$xlsx, "Longest reportable")
+  lr <- .ff_grid(feas_xlsx, "Longest reportable")
   expect_identical(
     .ff_grid_cell(lr, "01", "Outcome A", "threshold 1"),
     "3 years"

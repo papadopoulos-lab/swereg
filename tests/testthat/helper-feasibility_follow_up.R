@@ -191,7 +191,7 @@ FF_ADMIN <- "2023-52"
     swereg_dev_path = swereg:::.swereg_dev_path()
   )))
   xlsx <- file.path(root, "results", "tables.xlsx")
-  # One export time for both workbooks, so every Provenance cell compares.
+  # One export time for both workbooks, so every Overview cell compares.
   testthat::local_mocked_bindings(
     .export_timestamp = function() FF_EXPORT_TIME,
     .package = "swereg"
@@ -204,6 +204,7 @@ FF_ADMIN <- "2023-52"
     dir = dir,
     plan = plan,
     xlsx = xlsx,
+    feasibility = file.path(dirname(xlsx), "feasibility.xlsx"),
     spec_xlsx = spec_xlsx,
     out = out
   )

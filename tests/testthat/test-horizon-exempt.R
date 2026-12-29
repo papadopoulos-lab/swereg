@@ -11,7 +11,7 @@
 #   (a) the spec key: a non-logical value stops, and an absent key reads FALSE;
 #   (b) s3 reports the exempt ETT and withholds the other one;
 #   (c) the workbook and the forest data;
-#   (c2) get_estimates() and the Summary sheet;
+#   (c2) get_estimates() and the Results sheet;
 #   (c3) subgroups, the sensitivity sheet and the survival renderer;
 #   (d) a flipped key after s3 makes the writers stop;
 #   (e) the generated prose;
@@ -405,27 +405,37 @@ test_that("(b) without the key, s3 withholds both ETTs", {
 
 # The columns of the results sheets that the rule withholds.
 HX_RESULT_COLS <- c(
-  "Risk ratio",
-  "Risk ratio 95% CI",
-  "Risk difference per 10,000",
-  "Risk difference 95% CI"
+  "RR",
+  "RR lower",
+  "RR upper",
+  "RD per 10,000",
+  "RD lower",
+  "RD upper"
 )
 
-test_that("(c) the PP and ITT results sheets show numbers for the exempt ETT and NE for the other", {
+test_that("(c) both estimands show numbers for the exempt trial and NE for the other", {
   .hx_skip()
   fx <- .hx_fixture(TRUE)
-  for (sh in c("PP results", "ITT results")) {
-    s <- .hx_sheet(fx$xlsx, sh, "Risk ratio")
+  for (sh in c("PP", "ITT")) {
+    s <- .wb_read(fx$xlsx, "Results")
+    s <- s[s$Estimand == sh, ]
     x <- s[s$Enrollment == "Enrollment two", ]
     w <- s[s$Enrollment == "Enrollment one", ]
     expect_identical(nrow(x), 1L, info = sh)
     expect_identical(nrow(w), 1L, info = sh)
     for (nm in HX_RESULT_COLS) {
-      expect_false(x[[nm]] %in% c("NE", NA, ""), info = paste(sh, "exempt", nm))
+      if (nm %in% c("RR lower", "RR upper")) {
+        expect_true(is.na(x[[nm]]), info = nm)
+      } else {
+        expect_false(
+          x[[nm]] %in% c("NE", NA, ""),
+          info = paste(sh, "exempt", nm)
+        )
+      }
       expect_identical(w[[nm]], "NE", info = paste(sh, "withheld", nm))
     }
     expect_false(
-      is.na(suppressWarnings(as.numeric(x[["Risk ratio"]]))),
+      is.na(suppressWarnings(as.numeric(x[["RR"]]))),
       info = sh
     )
   }
@@ -481,7 +491,10 @@ test_that("(c) Minimum events and Longest reportable show the verdict of the rul
   # Longest reportable, at the spec threshold 5: both 104-week ETTs fail in
   # year 2, so both report 1 year. The exempt comparison shows the verdict
   # of the rule, never the reporting of s3.
-  lr <- .ff_grid(fx$xlsx, "Longest reportable")
+  lr <- .ff_grid(
+    file.path(dirname(fx$xlsx), "feasibility.xlsx"),
+    "Longest reportable"
+  )
   # A subgroup level row has no ID and follows the row of its comparison.
   cmp <- lr$id != ""
   expect_identical(
@@ -514,12 +527,18 @@ test_that("(c) Minimum events and Longest reportable show the verdict of the rul
       " (exempt): the specification exempts the comparison, so s3 reports ",
       "its estimates to the full follow-up whatever the cell shows. Black:"
     ),
-    .hx_head(fx$xlsx, "Longest reportable")[2L],
+    .hx_head(
+      file.path(dirname(fx$xlsx), "feasibility.xlsx"),
+      "Longest reportable"
+    )[2L],
     fixed = TRUE
   ))
   # Minimum events carries the same comparison text. Its cells are the
   # largest passing cut, 2, for both ETTs, and its note names the cut 5.
-  cut <- .ff_grid(fx$xlsx, "Minimum events")
+  cut <- .ff_grid(
+    file.path(dirname(fx$xlsx), "feasibility.xlsx"),
+    "Minimum events"
+  )
   expect_identical(cut$comparison, lr$comparison)
   expect_identical(
     vapply(
@@ -530,7 +549,10 @@ test_that("(c) Minimum events and Longest reportable show the verdict of the rul
     ),
     c("2", "2")
   )
-  cut_head <- .hx_head(fx$xlsx, "Minimum events")
+  cut_head <- .hx_head(
+    file.path(dirname(fx$xlsx), "feasibility.xlsx"),
+    "Minimum events"
+  )
   expect_identical(
     cut_head[1L],
     "Minimum events: the largest cut each per-protocol estimate passes"
@@ -551,7 +573,10 @@ test_that("(c) Minimum events and Longest reportable show the verdict of the rul
   none <- .hx_fixture(NULL)
   for (s2 in c("Minimum events", "Longest reportable")) {
     expect_identical(
-      .ff_grid(none$xlsx, s2)$comparison,
+      .ff_grid(
+        file.path(dirname(none$xlsx), "feasibility.xlsx"),
+        s2
+      )$comparison,
       c(
         "Enrollment one",
         "Enrollment one | Subgroup: a",
@@ -563,7 +588,10 @@ test_that("(c) Minimum events and Longest reportable show the verdict of the rul
       info = s2
     )
   }
-  lr0 <- .ff_grid(none$xlsx, "Longest reportable")
+  lr0 <- .ff_grid(
+    file.path(dirname(none$xlsx), "feasibility.xlsx"),
+    "Longest reportable"
+  )
   expect_identical(
     vapply(
       lr0$id[lr0$id != ""],
@@ -575,7 +603,7 @@ test_that("(c) Minimum events and Longest reportable show the verdict of the rul
   )
 })
 
-test_that("(c2) get_estimates() reports the exempt ETT to its follow-up, and the Summary sheet shows its ratio", {
+test_that("(c2) get_estimates() reports the exempt ETT to its follow-up, and the Results sheet shows its ratio", {
   .hx_skip()
   fx <- .hx_fixture(TRUE)
   e <- fx$plan$get_estimates()
@@ -604,13 +632,13 @@ test_that("(c2) get_estimates() reports the exempt ETT to its follow-up, and the
     c(FALSE, FALSE)
   )
 
-  s <- .hx_sheet(fx$xlsx, "Summary", "ETT")
-  sx <- s[s$ETT == "ETT00002", ]
-  sw <- s[s$ETT == "ETT00001", ]
-  for (nm in "PP RD per 10,000 (CI)") {
-    expect_match(sx[[nm]], "^-?[0-9.]+ \\(", info = paste("exempt", nm))
-    expect_identical(sw[[nm]], "NE", info = paste("withheld", nm))
-  }
+  s <- .wb_read(fx$xlsx, "Results")
+  expect_identical(s[["Reportable weeks"]], c(52, 52, 104, 104))
+  expect_identical(
+    s[["Horizon status"]][3:4],
+    rep("exempt from minimum-events rule", 2L)
+  )
+  .wb_expect_estimates(fx$xlsx, e)
 })
 
 test_that("(c3) subgroups, the joint test status and sensitivity estimates are reported for the exempt ETT only", {
@@ -635,17 +663,17 @@ test_that("(c3) subgroups, the joint test status and sensitivity estimates are r
       expect_true(all(is.na(w[[nm]])), info = paste(est, "withheld", nm))
     }
   }
-  s <- .hx_sheet(
-    fx$xlsx,
-    "Weight truncation (PP)",
-    "Risk difference per 10,000"
-  )
-  x <- s[s$Enrollment == "Enrollment two", ]
-  w <- s[s$Enrollment == "Enrollment one", ]
-  cols <- c("Risk difference per 10,000", "Risk difference 95% CI")
-  for (nm in c(cols, paste0(cols, ".1"))) {
-    expect_false(x[[nm]] %in% c("NE", NA, ""), info = paste("exempt", nm))
-    expect_identical(w[[nm]], "NE", info = paste("withheld", nm))
+  for (sheet in c("Results", "Sensitivity")) {
+    s <- .wb_read(fx$xlsx, sheet)
+    for (nm in HX_RESULT_COLS) {
+      values <- s[s$Enrollment == "Enrollment two", nm]
+      if (nm %in% c("RR lower", "RR upper")) {
+        expect_true(all(is.na(values)), info = nm)
+      } else {
+        expect_true(all(is.finite(as.numeric(values))), info = nm)
+      }
+      expect_identical(s[s$Enrollment == "Enrollment one", nm], rep("NE", 2L))
+    }
   }
 })
 

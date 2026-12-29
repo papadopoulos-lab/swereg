@@ -130,9 +130,9 @@ test_that("export_tables() reads the renamed key and writes no retired key", {
   suppressMessages(suppressWarnings(plan$export_tables(path = path)))
   sheets <- .xp_read_sheets(path)
 
-  expect_true("Attrition_01" %in% sheets$sheet_names)
+  expect_true("Flow" %in% sheets$sheet_names)
   expect_identical(
-    .epk_sheet_person_trials(sheets$sheets[["Attrition_01"]], "Before exclusions"),
+    .epk_sheet_person_trials(sheets$sheets[["Flow"]], "Before exclusions"),
     global_before$n_person_trials
   )
 

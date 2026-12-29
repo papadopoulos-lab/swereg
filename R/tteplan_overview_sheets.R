@@ -4,6 +4,10 @@
 #' @noRd
 .write_enrollment_overview <- function(wb, plan) {
   openxlsx::addWorksheet(wb, "Enrollments")
+  return(openxlsx::writeData(wb, "Enrollments", .enrollment_overview(plan)))
+}
+
+.enrollment_overview <- function(plan) {
   ett <- .plan_ett_reported(plan)
   enrollment_ids <- unique(ett$enrollment_id)
   baselines <- plan$get_baselines()
@@ -40,12 +44,16 @@
   # With a rare_condition_rule decision, a last column says whether each
   # enrollment drove the decision or inherited it.
   dt <- .tte_sparse_role_column(data.table::rbindlist(rows), plan)
-  return(openxlsx::writeData(wb, "Enrollments", dt))
+  return(dt)
 }
 
 #' @noRd
 .write_ett_overview <- function(wb, plan) {
   openxlsx::addWorksheet(wb, "ETTs")
+  return(openxlsx::writeData(wb, "ETTs", .ett_overview(plan)))
+}
+
+.ett_overview <- function(plan) {
   # `n_events` repeats on every estimate row of an emulated trial, so the first
   # row carries it. A trial that stored no estimate at all yields no row and
   # therefore no count.
@@ -66,5 +74,5 @@
     ))
   })
   dt <- .tte_sparse_role_column(data.table::rbindlist(rows), plan)
-  return(openxlsx::writeData(wb, "ETTs", dt))
+  return(dt)
 }

@@ -202,8 +202,7 @@ FS_MISSING_NOTE <- "because no estimate is made for it, so its cells read n/a."
 .fs_books <- function(fx) {
   return(c(
     s3_feasibility = fx$fz_xlsx,
-    export_feasibility = fx$ex_xlsx,
-    tables = fx$xlsx
+    export_feasibility = fx$ex_xlsx
   ))
 }
 
@@ -302,14 +301,15 @@ test_that("$export_tables(): feasibility.xlsx has a row per subgroup level in al
   .fs_expect_missing_rows(fx, fx$ex_xlsx)
 })
 
-test_that("$export_tables(): tables.xlsx has a row per subgroup level in all three sheets", {
+test_that("$export_tables() reports subgroup results separately from the feasibility sheets", {
   .fs_skip()
   fx <- .fs_fixture()
-  .fs_expect_book(fx, fx$xlsx, export = TRUE)
-  .fs_expect_missing_rows(fx, fx$xlsx)
+  expect_length(intersect(FS_SHEETS, openxlsx::getSheetNames(fx$xlsx)), 0L)
+  d <- openxlsx::read.xlsx(fx$xlsx, "Subgroups", startRow = 3L)
+  expect_setequal(d$Level, c("all", FS_LEVELS))
 })
 
-test_that("the subgroup rows agree between $s3_feasibility() and both workbooks of $export_tables()", {
+test_that("the subgroup rows agree between $s3_feasibility() and the feasibility workbook of $export_tables()", {
   .fs_skip()
   fx <- .fs_fixture()
   books <- .fs_books(fx)

@@ -83,9 +83,7 @@
 #'
 #' The method writes `feasibility.xlsx` to `self$dir_results`, the directory
 #' of `$export_tables()`. `$export_tables()` also writes it, from the s3
-#' results. `tables.xlsx` holds the same sheets, in the same order, after its
-#' Provenance and Summary sheets. The workbook holds these sheets, in this
-#' order:
+#' results. The feasibility sheets appear only in `feasibility.xlsx`, in this order.
 #' \describe{
 #'   \item{Study Specification}{The study design, the variables and their
 #'     ICD-10 and ATC codes.}
@@ -501,7 +499,7 @@ TTEPlan$set(
 #' Write feasibility.xlsx from the s3 results
 #'
 #' `$export_tables()` calls it, so a normal run gives the feasibility
-#' workbook beside `tables.xlsx`. Both workbooks, and `$s3_feasibility()`,
+#' workbook beside `tables.xlsx`. Both export methods
 #' write the feasibility sheets through `.write_feasibility_sheets()`. The
 #' Minimum events sheets read the per-protocol horizon records that s3
 #' stored, feasibility-horizon ETTs included, and the per-level records of
@@ -562,8 +560,7 @@ TTEPlan$set(
 #' Write the feasibility sheets into a workbook
 #'
 #' The one writer of the feasibility sheets. `feasibility.xlsx` holds these
-#' sheets and no other. `tables.xlsx` holds the same sheets, in the same
-#' order, after Provenance and Summary, and then the results sheets.
+#' sheets and no other.
 #'
 #' @param wb An openxlsx workbook.
 #' @param plan A TTEPlan.

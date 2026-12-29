@@ -211,24 +211,11 @@
 }
 
 
-#' Write the Love plot sheet: title, then the embedded PNG.
-#'
-#' PNG (300 dpi) and vector PDF sidecars are saved next to the workbook by
-#' `.save_plot_sidecars()`, and the PNG is the `openxlsx::insertImage()` source
-#' -- the same arrangement the forest plot sheets use.
-#'
-#' Takes the two panels rather than the plan so the sheet can be exercised
-#' without a full `TTEPlan`.
-#'
-#' @return The sidecar paths, invisibly, or `NULL` when nothing was plotted.
-#'   No sheet is added when the panels hold no numeric SMDs.
+#' Save both Love plot files when the panels have numeric SMDs
 #' @noRd
 .write_love_plot <- function(
-  wb,
-  sheet_name,
   t1_unweighted,
   t1_weighted,
-  title = NULL,
   img_dir,
   img_basename,
   labels = NULL
@@ -237,21 +224,6 @@
   if (is.null(df)) {
     return(invisible(NULL))
   }
-
-  openxlsx::addWorksheet(wb, sheet_name)
-  row_ptr <- 1L
-  if (!is.null(title)) {
-    openxlsx::writeData(wb, sheet_name, title, startRow = row_ptr)
-    openxlsx::addStyle(
-      wb,
-      sheet_name,
-      style = openxlsx::createStyle(textDecoration = "bold", fontSize = 12),
-      rows = row_ptr,
-      cols = 1L
-    )
-    row_ptr <- row_ptr + 2L
-  }
-
   rendered <- .render_love_plot(df, title = NULL)
 
   size <- .love_plot_size(data.table::uniqueN(df$variable))
@@ -261,17 +233,6 @@
     height = size$height,
     img_dir = img_dir,
     basename = img_basename
-  )
-  openxlsx::insertImage(
-    wb,
-    sheet_name,
-    paths$png,
-    startRow = row_ptr,
-    startCol = 1L,
-    width = size$width,
-    height = size$height,
-    units = "in",
-    dpi = 300
   )
   return(invisible(paths))
 }

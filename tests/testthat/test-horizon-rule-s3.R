@@ -755,86 +755,49 @@ test_that("(f) read-back matrix: estimates, subgroups and results.qs2", {
   expect_true(all(is.finite(cv$surv)))
 })
 
-test_that("(f) read-back matrix: PP results sheet", {
+test_that("(f) both estimands and weightings keep counts and withhold effects at 104 weeks", {
   .hz_skip()
   fx <- .hz_fixture()
-  s <- .hz_sheet(fx$xlsx, "PP results", "Risk ratio")
-  w <- s[s[["Follow-up (weeks)"]] == "104", ]
-  r <- s[s[["Follow-up (weeks)"]] == "52", ]
-  for (nm in c(
-    "Risk ratio",
-    "Risk ratio 95% CI",
-    "Risk difference per 10,000",
-    "Risk difference 95% CI"
-  )) {
-    expect_identical(w[[nm]], "NE", info = paste("withheld", nm))
-    expect_false(r[[nm]] %in% c("NE", NA, ""), info = paste("reported", nm))
-  }
-  expect_false(is.na(suppressWarnings(as.numeric(w[["PY (int)"]]))))
-  expect_false(is.na(suppressWarnings(as.numeric(w[[
-    "Persons with event (int)"
-  ]]))))
-})
-
-test_that("(f) read-back matrix: ITT results sheet", {
-  .hz_skip()
-  fx <- .hz_fixture()
-  s <- .hz_sheet(fx$xlsx, "ITT results", "Risk ratio")
-  w <- s[s[["Follow-up (weeks)"]] == "104", ]
-  r <- s[s[["Follow-up (weeks)"]] == "52", ]
-  for (nm in c(
-    "Risk ratio",
-    "Risk ratio 95% CI",
-    "Risk difference per 10,000",
-    "Risk difference 95% CI"
-  )) {
-    expect_identical(w[[nm]], "NE", info = paste("withheld", nm))
-    expect_false(r[[nm]] %in% c("NE", NA, ""), info = paste("reported", nm))
-  }
-  expect_false(is.na(suppressWarnings(as.numeric(w[["Events (int)"]]))))
-})
-
-test_that("(f) read-back matrix: Summary sheet", {
-  .hz_skip()
-  fx <- .hz_fixture()
-  s <- .hz_sheet(fx$xlsx, "Summary", "ETT")
-  w <- s[s$ETT == "ETT00002", ]
-  r <- s[s$ETT == "ETT00001", ]
-  for (nm in "PP RD per 10,000 (CI)") {
-    expect_identical(w[[nm]], "NE", info = paste("withheld", nm))
-    expect_false(r[[nm]] %in% c("NE", NA, ""), info = paste("reported", nm))
-  }
-  expect_match(w[["Events int/cmp (PP)"]], "^[0-9,]+ / [0-9,]+$")
-})
-
-test_that("(f) read-back matrix: Sensitivity sheet", {
-  .hz_skip()
-  fx <- .hz_fixture()
-  s <- .hz_sheet(
-    fx$xlsx,
-    "Weight truncation (PP)",
-    "Risk difference per 10,000"
-  )
-  w <- s[s[["Follow-up (weeks)"]] == "104", ]
-  r <- s[s[["Follow-up (weeks)"]] == "52", ]
-  rd_cols <- c(
-    "Risk difference per 10,000",
-    "Risk difference 95% CI",
-    "NNT (95% CI)"
-  )
-  for (nm in c(
-    rd_cols,
-    paste0(rd_cols, ".1")
-  )) {
-    expect_identical(w[[nm]], "NE", info = paste("withheld", nm))
-    expect_false(r[[nm]] %in% c("NE", NA, ""), info = paste("reported", nm))
+  .wb_expect_estimates(fx$xlsx, fx$plan$get_estimates())
+  for (sheet in c("Results", "Sensitivity")) {
+    s <- .wb_read(fx$xlsx, sheet)
+    w <- s[s$ETT == "ETT00002", ]
+    r <- s[s$ETT == "ETT00001", ]
+    expect_identical(w$Estimand, c("PP", "ITT"))
+    expect_identical(w[["Follow-up (weeks)"]], c(104, 104))
+    expect_identical(r[["Follow-up (weeks)"]], c(52, 52))
+    for (nm in c(
+      "RR",
+      "RR lower",
+      "RR upper",
+      "RD per 10,000",
+      "RD lower",
+      "RD upper",
+      "NNT",
+      "NNT lower",
+      "NNT upper",
+      "NNT direction"
+    )) {
+      expect_identical(w[[nm]], rep("NE", 2L), info = nm)
+      expect_false(any(r[[nm]] %in% c("NE", NA, "")), info = nm)
+    }
+    for (nm in c(
+      "Persons with event",
+      "Weighted PY",
+      "Weighted events",
+      "Observed events"
+    )) {
+      for (arm in c("(int)", "(cmp)")) {
+        expect_true(all(is.finite(w[[paste(nm, arm)]])), info = paste(nm, arm))
+      }
+    }
   }
 })
 
 test_that("(f) read-back matrix: Effect modification sheet", {
   .hz_skip()
   fx <- .hz_fixture()
-  s <- .hz_sheet(fx$xlsx, "Effect modification", "Subgroup")
+  s <- .hz_sheet(fx$xlsx, "Subgroups", "Subgroup")
   w <- s[s$ETT == "ETT00002", ]
   r <- s[s$ETT == "ETT00001", ]
   expect_identical(sort(w$Level), c("a", "all", "b"))
@@ -857,29 +820,6 @@ test_that("(f) read-back matrix: Effect modification sheet", {
     expect_false(
       is.na(suppressWarnings(as.numeric(r[r$Level == "all", nm]))),
       info = paste("reported", nm)
-    )
-  }
-})
-
-test_that("(f) read-back matrix: no workbook sheet carries a number needed to treat", {
-  # The number needed to treat reaches the forest figure and the Weight
-  # truncation (PP) sheet only. The PP results, ITT results and Summary
-  # sheets have no NNT column, so no withheld NNT can show there. This pins
-  # that, so a future NNT column arrives through a failing test and gets its
-  # own NE rule. The sensitivity read-back test above pins the NE rule of
-  # the Weight truncation (PP) sheet.
-  .hz_skip()
-  fx <- .hz_fixture()
-  for (sh in c("PP results", "ITT results", "Summary")) {
-    hdr <- names(.hz_sheet(
-      fx$xlsx,
-      sh,
-      if (sh == "Summary") "ETT" else "Risk ratio"
-    ))
-    expect_gt(length(hdr), 5L)
-    expect_false(
-      any(grepl("NNT|needed to treat", hdr, ignore.case = TRUE)),
-      info = sh
     )
   }
 })
@@ -1331,81 +1271,24 @@ test_that("#66 the stored horizon_pp is the record of the truncated weight", {
   expect_false(any(startsWith(names(out), "horizon_")))
 })
 
-test_that("#66 the Weight truncation (PP) sheet shows the RD, its interval and the NNT for each weight", {
+test_that("#66 both estimands keep the estimates of each weighting", {
   .hz66_skip()
   fx <- .hz66_fixture(5)
-  m <- .hz66_cells(fx$xlsx, "Weight truncation (PP)")
-  h <- which(m[, 1L] == "Enrollment")[1L]
-  meas <- c(
-    "Events (int)",
-    "PY (int)",
-    "Rate/100k (int)",
-    "Events (cmp)",
-    "PY (cmp)",
-    "Rate/100k (cmp)"
-  )
-  rd_h <- c(
-    "Risk difference per 10,000",
-    "Risk difference 95% CI",
-    "NNT (95% CI)"
-  )
-  ids <- c(
-    "Enrollment",
-    "Intervention",
-    "Comparator",
-    "Outcome",
-    "Follow-up (weeks)"
-  )
-  expect_identical(ncol(m), 23L)
-  expect_identical(unname(m[h, ]), c(ids, meas, rd_h, meas, rd_h))
-  expect_identical(
-    unname(m[h - 1L, c(6L, 15L)]),
-    c("Truncated weights", "Untruncated weights")
-  )
-
-  e <- fx$plan$get_estimates()
-  body <- m[-seq_len(h), , drop = FALSE]
-  for (side in list(
-    list(w = "truncated", col = 12L),
-    list(w = "untruncated", col = 21L)
-  )) {
-    for (eid in c("ETT00001", "ETT00002")) {
-      fu <- fx$plan$ett[ett_id == eid]$follow_up
-      cells <- body[body[, 5L] == as.character(fu), , drop = TRUE]
-      x <- e[ett_id == eid & estimand == "pp" & weights == side$w]
-      lab <- paste(side$w, eid)
-      got <- unname(cells[side$col + 0:2])
-      if (eid == "ETT00002") {
-        expect_identical(got, rep("NE", 3L), info = lab)
-        next
-      }
-      expect_equal(
-        as.numeric(got[1L]),
-        x$rd * 10000,
-        tolerance = 1e-10,
-        info = lab
-      )
-      expect_identical(
-        got[2L],
-        sprintf("%+.2f to %+.2f", x$rd_lo * 10000, x$rd_hi * 10000),
-        info = lab
-      )
-      expect_identical(
-        got[3L],
-        swereg:::.tte_nntb_cell(
-          x$nnt,
-          x$nnt_lo,
-          x$nnt_hi,
-          nnt_direction = x$nnt_direction
-        ),
-        info = lab
-      )
-      expect_match(got[3L], "^NNT[BH] [0-9,]+ \\([0-9,]+ to [0-9,]+\\)$")
-    }
+  .wb_expect_estimates(fx$xlsx, fx$plan$get_estimates())
+  a <- .wb_read(fx$xlsx, "Results")
+  b <- .wb_read(fx$xlsx, "Sensitivity")
+  expect_identical(names(a), names(b))
+  for (d in list(a, b)) {
+    expect_identical(d$ETT, rep(c("ETT00001", "ETT00002"), each = 2L))
+    expect_identical(d$Estimand, rep(c("PP", "ITT"), 2L))
+    expect_true(all(d[["NNT direction"]][1:2] %in% c("benefit", "harm")))
+    expect_identical(d$NNT[3:4], rep("NE", 2L))
   }
-  # The two weights give two different cells.
-  r1 <- body[body[, 5L] == "52", , drop = TRUE]
-  expect_false(identical(r1[[12L]], r1[[21L]]))
+  expect_true(all(a[["RD per 10,000"]][1:2] != b[["RD per 10,000"]][1:2]))
+  expect_false(identical(
+    a[["Weighted events (int)"]][2],
+    b[["Weighted events (int)"]][2]
+  ))
 })
 
 test_that("#66 a result saved without rd_pp exports, and its untruncated RD reads not computed", {
@@ -1440,112 +1323,14 @@ test_that("#66 a result saved without rd_pp exports, and its untruncated RD read
     0L
   )
 
-  m <- .hz66_cells(xlsx, "Weight truncation (PP)")
-  h <- which(m[, 1L] == "Enrollment")[1L]
-  body <- m[-seq_len(h), , drop = FALSE]
-  expect_identical(nrow(body), 2L)
-  for (r in seq_len(nrow(body))) {
-    expect_identical(
-      unname(body[r, 21:23]),
-      rep("not computed", 3L),
-      info = paste("row", r)
-    )
-  }
-  # The truncated block is the block of the export that held `rd_pp`.
-  full <- .hz66_cells(fx$xlsx, "Weight truncation (PP)")
-  expect_identical(body[, 1:20], full[-seq_len(h), 1:20, drop = FALSE])
-})
-
-test_that("the Weight truncation (ITT) sheet shows the RD, its interval and the NNT for each weight", {
-  .hz66_skip()
-  fx <- .hz66_fixture(5)
-  sheets <- openxlsx::getSheetNames(fx$xlsx)
+  s <- .wb_read(xlsx, "Sensitivity")
   expect_identical(
-    sheets[match("Weight truncation (PP)", sheets) + 1L],
-    "Weight truncation (ITT)"
+    s[["RD status"]][s$Estimand == "PP"],
+    rep("not computed", 2L)
   )
-  if (!("Weight truncation (ITT)" %in% sheets)) {
-    # The assertion above has failed. There is no sheet to read.
-    return(invisible(NULL))
-  }
-  m <- .hz66_cells(fx$xlsx, "Weight truncation (ITT)")
-  h <- which(m[, 1L] == "Enrollment")[1L]
-  pp <- .hz66_cells(fx$xlsx, "Weight truncation (PP)")
-  # The same 23 headers as the PP sheet, and the same two group labels.
-  expect_identical(ncol(m), 23L)
-  expect_identical(unname(m[h, ]), unname(pp[h, ]))
-  expect_identical(
-    unname(m[h - 1L, c(6L, 15L)]),
-    c("Truncated weights", "Untruncated weights")
-  )
-
-  e <- fx$plan$get_estimates()
-  body <- m[-seq_len(h), , drop = FALSE]
-  expect_identical(nrow(body), 2L)
-  for (side in list(
-    list(w = "truncated", col = 6L),
-    list(w = "untruncated", col = 15L)
-  )) {
-    for (eid in c("ETT00001", "ETT00002")) {
-      fu <- fx$plan$ett[ett_id == eid]$follow_up
-      cells <- unname(body[body[, 5L] == as.character(fu), , drop = TRUE])
-      x <- e[ett_id == eid & estimand == "itt" & weights == side$w]
-      lab <- paste(side$w, eid)
-      expect_identical(nrow(x), 1L, info = lab)
-      got <- cells[side$col + 0:8]
-      # Events, person-years and rates of each arm, which the rule keeps.
-      expect_equal(
-        as.numeric(got[1:6]),
-        c(
-          x$events_int,
-          x$py_int,
-          x$rate_int,
-          x$events_cmp,
-          x$py_cmp,
-          x$rate_cmp
-        ),
-        tolerance = 1e-10,
-        info = lab
-      )
-      if (eid == "ETT00002") {
-        expect_identical(got[7:9], rep("NE", 3L), info = lab)
-        next
-      }
-      expect_equal(
-        as.numeric(got[7L]),
-        x$rd * 10000,
-        tolerance = 1e-10,
-        info = lab
-      )
-      expect_identical(
-        got[8L],
-        sprintf("%+.2f to %+.2f", x$rd_lo * 10000, x$rd_hi * 10000),
-        info = lab
-      )
-      # An empty number-needed-to-treat cell reads back as NA.
-      nnt <- swereg:::.tte_nntb_cell(
-        x$nnt,
-        x$nnt_lo,
-        x$nnt_hi,
-        nnt_direction = x$nnt_direction
-      )
-      expect_identical(
-        got[9L],
-        if (nzchar(nnt)) nnt else NA_character_,
-        info = lab
-      )
-    }
-  }
-  # The two weights give two different cells.
-  r1 <- unname(body[body[, 5L] == "52", , drop = TRUE])
-  for (j in c(1L, 7L)) {
-    expect_false(
-      identical(r1[[5L + j]], r1[[14L + j]]),
-      info = paste("cell", j)
-    )
-  }
+  expect_identical(.wb_read(xlsx, "Results"), .wb_read(fx$xlsx, "Results"))
+  .wb_expect_estimates(xlsx, e)
 })
-
 
 # ---- the untruncated intention-to-treat estimates ---------------------------
 # s3 takes the intention-to-treat rates and risk difference on

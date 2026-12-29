@@ -2196,7 +2196,8 @@ test_that("the sheet shows each level with its own risk difference, whatever its
     return(list(
       level = all$Level[keep],
       rd = all[["PP RD per 10,000"]][keep],
-      ne = rows$ne_rows[keep]
+      ne = rows$ne_rows[keep],
+      columns = names(all)
     ))
   }
   base <- sheet("sg")
@@ -2214,7 +2215,17 @@ test_that("the sheet shows each level with its own risk difference, whatever its
     expected <- base$ne[c(1L, want)]
     raw <- unname(sg_special_names(i))
     if (sort(raw)[1L] == raw[1L]) {
-      expected[3:4] <- list(c(12L, 21L))
+      cols <- match(
+        c(
+          "PP RD difference per 10,000",
+          "PP ratio of RRs",
+          "ITT RD difference per 10,000",
+          "ITT ratio of RRs"
+        ),
+        x$columns
+      )
+      expect_false(anyNA(cols))
+      expected[3:4] <- list(cols)
     }
     expect_identical(x$ne[c(1L, at)], expected, info = names[1])
   }

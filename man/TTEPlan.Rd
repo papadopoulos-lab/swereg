@@ -456,29 +456,33 @@ If the cached baseline tables were produced by an older version of
 refreshed in-process via \verb{$recompute_baselines()} using the analysis
 files in \code{output_dir}.
 
-The second sheet, \code{Summary}, holds one row per ETT. It shows these values
-from the \verb{ITT results} and \verb{PP results} sheets:
-\itemize{
-\item the persons with an event in each arm, for each estimand;
-\item the per-protocol person-years of each arm, as a percentage of the
-intention-to-treat person-years;
-\item the per-protocol risk difference per 10,000 and its interval.
+The results workbook has these sheets in order.
+\describe{
+\item{Overview}{The settings, versions and names of the PNG and PDF files beside the workbook.}
+\item{Specification}{The selected trial protocol, treatment definitions, enrollments and emulated trials.}
+\item{Flow}{Attrition and enrollment by comparison. The sheet distinguishes persons from person-trials.}
+\item{Table 1}{Baseline characteristics before and after weighting for the selected enrollment.}
+\item{Results}{The per-protocol (PP) and intention-to-treat (ITT) estimates with truncated weights.}
+\item{Subgroups}{Risk differences (RDs), risk ratios (RRs) and effect modification for both estimands.
+The whole comparison shows the joint test of equal RDs.
+Each level shows the difference in RDs and the ratio of RRs relative to the reference level.}
+\item{Sensitivity}{PP and ITT estimates with untruncated weights.}
+\item{Data checks}{Missing data, skipped analyses and baseline diagnostics for each comparison.}
 }
-Each per-protocol value uses the truncated weights. The header is row 1
-and carries an autofilter. A \code{Family} column shows when the spec sets an
-enrollment \code{family}.
+Results and Sensitivity identify each row by trial, outcome, follow-up, estimand and arm pair.
+Both sheets show arm risks, the RD per 10,000, the RR, the signed number needed to treat and its direction.
+They also show competing death risks, the death RD per 10,000, observed events, person-years and weighted rates.
+The confidence level applies to the lower and upper bounds.
+The PP rows show the percentage of ITT person-years retained in each arm.
+The Family column appears when the specification assigns a family.
+The workbook contains no embedded figures. Use \verb{$export()} for forest plots.
 
-A ratio, risk difference or number needed to treat that the minimum-events
-rule withheld reads \code{NE} on every sheet. Its events and person-years stay.
-The method stops, and names \verb{$s3_analyze()}, when a stored result was
-judged with a \code{min_expected_events_per_arm_per_year} other than the one in
-the spec.
+A withheld estimate reads \code{NE}. The status columns explain why.
+The events and person-years remain visible.
+The method stops if the stored minimum-events threshold differs from \code{min_expected_events_per_arm_per_year} in the specification.
+Run \verb{$s3_analyze()} again in that case.
 
-The sheets of \code{feasibility.xlsx} follow the Summary sheet, in the order
-of \verb{$s3_feasibility()}. The results sheets follow them. The method also
-writes \code{feasibility.xlsx} to the directory of the workbook, and it holds
-those sheets and no other.
-
+The method writes the feasibility sheets to a separate \code{feasibility.xlsx} beside the results workbook.
 The \verb{Minimum events} and \verb{Longest reportable} sheets hold one row per
 comparison, for the per-protocol estimand. One row per subgroup level
 follows the row of its comparison, and its cells come from the record of
@@ -514,16 +518,7 @@ The \verb{Protocol adherence} sheet follows \verb{Table 1 (filterable)}. It hold
 one row per comparison and arm, with \code{N (ITT)}, \code{N (PP)} and \verb{\%} from
 \verb{$get_adherence()}. It shows weeks 13 and 26 and every multiple of 52 up
 to the last stored week. An enrollment without an adherence table gets no
-row. When no enrollment has one, neither workbook holds such a sheet.
-
-The \verb{PP results} and \verb{ITT results} sheets show arm totals, rates,
-risk differences and risk ratios with intervals.
-The \verb{Effect modification} sheet gives the risk difference and risk ratio
-for each subgroup level and estimand.
-The first row for each variable shows the whole comparison and
-the joint test of equal risk differences across levels.
-Each other row compares its risk ratio with the reference level's risk ratio.
-The workbook carries no forest plot. \verb{$export()} draws one for a manuscript.
+row. When no enrollment has one, the method omits this sheet.
 
 The method also writes \code{results.qs2} to the directory of the workbook. A
 manuscript reads that file, and needs no plan for these fields. It is a
@@ -619,7 +614,7 @@ Default: the enrollment with the most baseline observations. An id
 that is not an analysed enrollment stops with an error that lists the
 analysed ids.}
       \item{\code{protocol_ett_id}}{Optional character(1) ETT id. The
-\verb{Target trial protocol} sheet describes this one emulated trial. An id
+\code{Specification} sheet describes this one emulated trial. An id
 the plan does not hold raises a warning and falls back. When \code{NULL}
 (default), the sheet describes the first ETT of the Table 1
 enrollment, and otherwise the first ETT in the grid.}
@@ -759,9 +754,7 @@ first takes the decision of the ETT at the next whole year.
 
 The method writes \code{feasibility.xlsx} to \code{self$dir_results}, the directory
 of \verb{$export_tables()}. \verb{$export_tables()} also writes it, from the s3
-results. \code{tables.xlsx} holds the same sheets, in the same order, after its
-Provenance and Summary sheets. The workbook holds these sheets, in this
-order:
+results. The feasibility sheets appear only in \code{feasibility.xlsx}, in this order.
 \describe{
 \item{Study Specification}{The study design, the variables and their
 ICD-10 and ATC codes.}
@@ -1410,7 +1403,7 @@ per-trial rows and no global row.
 Collapsing to one row per criterion is a RENDERER's decision, and
 \code{.attrition_overall()} makes it. That renderer reads the global rows and
 nothing else. It returns NULL when one criterion carries no global row,
-and the enrollment then gets no attrition sheet and no CONSORT diagram.
+and the Flow sheet records the absence. The export omits the CONSORT diagram.
 This method makes no such decision. It returns every stored row, and the
 renderer needs the per-trial rows to see a criterion that has only
 those.
@@ -1569,9 +1562,9 @@ Dickerman et al., Table S1. Its three columns are
 \verb{Protocol component}, \verb{Target trial specification} and
 \verb{Target trial emulation}.
 
-It is the table that the "Target trial protocol" sheet of
-\verb{$export_tables()} and \verb{$excel_spec_summary()} holds, built by the same
-two calls. The sheet adds a title row and a note row above it.
+\verb{$export_tables()} puts the table on the Specification sheet.
+\verb{$excel_spec_summary()} puts it on the Target trial protocol sheet.
+Both sheets add a title and a note above it.
 
 The specification column holds the clinical fields of the spec and the
 prose under \code{target_trial}. The emulation column states the rules of the
@@ -1890,10 +1883,10 @@ is written only when the plan holds a current sparse decision: the rule in
 \verb{$spec} still hashes to \verb{$sparse_rule_hash}, and s1 completed for it.
 Without one, the Study Specification sheet reads the rule as not decided
 yet.
-The workbook is available from s0. For the same plan state and
-\code{protocol_ett_id}, the Study Specification and Target trial protocol
-sheets match those of \verb{$export_tables()}. The former describes the
-censoring settings of the reported ETTs, the latter those of one ETT.
+The workbook is available from s0.
+For the same plan state, Study Specification matches the sheet in \code{feasibility.xlsx}.
+For the same \code{protocol_ett_id}, Target trial protocol matches the protocol on the Specification sheet in \code{tables.xlsx}.
+The first describes censoring for all reported ETTs. The second describes censoring for the selected ETT.
 See \verb{$get_protocol_table()} for the source of these settings.
 The export reports rare conditions by comparison.
   \subsection{Usage}{

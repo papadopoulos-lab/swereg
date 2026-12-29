@@ -2,7 +2,7 @@
 # export_tables helpers (internal)
 # =============================================================================
 
-#' The clock that the Provenance sheet reads for "Exported at"
+#' The clock that the Overview sheet reads for "Exported at"
 #'
 #' One seam for the export time, so a test can pin it and compare two
 #' workbooks cell by cell.
@@ -15,7 +15,7 @@
 
 #' @noRd
 .write_provenance <- function(wb, plan) {
-  openxlsx::addWorksheet(wb, "Provenance")
+  openxlsx::addWorksheet(wb, "Overview")
   spec <- plan$spec
   impl <- if (!is.null(spec)) spec$study$implementation else NULL
 
@@ -65,10 +65,27 @@
     .provenance_add_reload_rows(add, plan)
   }
 
+  add("Confidence level", .s3_conf_level(spec))
+  add(
+    "Minimum expected events per arm per year",
+    spec[["min_expected_events_per_arm_per_year"]]
+  )
+  add("Main analysis", "Truncated weights")
+  add("Sensitivity analysis", "Untruncated weights")
+  add("Feasibility and adherence", .FILENAME_FEASIBILITY_XLSX)
+  add("RD and death RD", "Intervention minus comparator, per 10,000")
+  add("RR", "Intervention divided by comparator")
+  add(
+    "NNT",
+    "Signed number needed to treat. Direction comes from the stored estimate."
+  )
+  add("Arm suffixes", "int = intervention, cmp = comparator")
+  add("PY", "Person-years")
+  add("NE", "Withheld or not estimable. See the status columns.")
   dt <- data.table::rbindlist(rows)
   openxlsx::writeData(
     wb,
-    "Provenance",
+    "Overview",
     dt,
     headerStyle = openxlsx::createStyle(
       textDecoration = "bold"
@@ -76,13 +93,13 @@
   )
   return(openxlsx::setColWidths(
     wb,
-    "Provenance",
+    "Overview",
     cols = 1:2,
-    widths = c(30, 60)
+    widths = c(46, 76)
   ))
 }
 
-# A time stamp of the Provenance sheet. An absent timestamp prints as an empty
+# A time stamp of the Overview sheet. An absent timestamp prints as an empty
 # cell. `format(NA, "%Y-%m-%d")` reads the format string as the `trim`
 # argument of `format.default()` and stops with `invalid 'trim' argument`, so
 # a plan built without a RegistryStudy could not export at all.
@@ -93,7 +110,7 @@
   return(format(x, "%Y-%m-%d %H:%M:%S"))
 }
 
-# The spec rows of the Provenance sheet. `add` is the row writer of
+# The spec rows of the Overview sheet. `add` is the row writer of
 # `.write_provenance()`. The version, date and status rows appear only when
 # `impl` has them.
 .provenance_add_spec_rows <- function(add, spec, impl) {
@@ -111,7 +128,7 @@
   return(invisible(NULL))
 }
 
-# The spec reload rows of the Provenance sheet. `add` is the row writer of
+# The spec reload rows of the Overview sheet. `add` is the row writer of
 # `.write_provenance()`. The skipped-changes row appears only when the reload
 # skipped a structural change.
 .provenance_add_reload_rows <- function(add, plan) {

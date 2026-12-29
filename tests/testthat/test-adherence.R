@@ -447,11 +447,11 @@ ADH_SHEET <- "Protocol adherence"
   return(sub('^<mergeCell ref="([^"]+)"/>$', "\\1", mc))
 }
 
-# The table of contents of the Provenance sheet: the sheet names, in order.
+# The table of contents of the Overview sheet: the sheet names, in order.
 .adh_toc <- function(xlsx) {
   d <- openxlsx::read.xlsx(
     xlsx,
-    sheet = "Provenance",
+    sheet = "Overview",
     colNames = FALSE,
     skipEmptyRows = FALSE,
     skipEmptyCols = FALSE
@@ -491,7 +491,7 @@ ADH_SHEET <- "Protocol adherence"
 }
 
 
-test_that("the Protocol adherence sheet is identical in tables.xlsx and feasibility.xlsx of one plan", {
+test_that("the two feasibility exports agree on protocol adherence", {
   skip_on_cran()
   skip_if_not_installed("openxlsx")
   # The real s1 -> s2 -> s3 run. The raw file of each enrollment comes from
@@ -521,15 +521,16 @@ test_that("the Protocol adherence sheet is identical in tables.xlsx and feasibil
   suppressMessages(suppressWarnings(plan$export_tables(path = tables)))
   feas_export <- file.path(dir, "feasibility.xlsx")
 
-  for (xlsx in c(tables, feas_export, feas_s3)) {
+  expect_false(ADH_SHEET %in% openxlsx::getSheetNames(tables))
+  for (xlsx in c(feas_export, feas_s3)) {
     expect_true(ADH_SHEET %in% openxlsx::getSheetNames(xlsx), info = xlsx)
   }
-  want <- .adh_sheet_cells(tables)
+  want <- .adh_sheet_cells(feas_s3)
   # Rows 1 to 5 hold the title, the note and the header. Then one row per
   # enrollment and arm.
   expect_identical(nrow(want), 5L + 2L * 2L)
   expect_identical(.adh_sheet_cells(feas_export), want)
-  expect_identical(.adh_sheet_cells(feas_s3), want)
+  expect_identical(.adh_merges(feas_export), .adh_merges(feas_s3))
 })
 
 
@@ -543,7 +544,7 @@ test_that("the N (ITT), N (PP) and % cells equal get_adherence() and are numeric
   label <- swereg:::.tte_adherence_milestone_labels(52L, plan$spec)
   arm_label <- swereg:::.lookup_arm_labels(plan$spec, "02")[["comparator"]]
 
-  for (xlsx in c(x$tables, x$feasibility)) {
+  for (xlsx in x$feasibility) {
     m <- .adh_sheet_cells(xlsx)
     col <- which(unlist(m[4L, ]) == label)
     expect_length(col, 1L)
@@ -609,7 +610,7 @@ test_that("a 260-week panel has the milestones 13, 26, 52, 104, 156, 208 and 260
 
   # The sheet shows the same labels in row 4, one per block of three columns.
   x <- .adh_export(list(`01` = counts, `02` = NULL))
-  m <- .adh_sheet_cells(x$tables)
+  m <- .adh_sheet_cells(x$feasibility)
   row4 <- unlist(m[4L, ], use.names = FALSE)
   expect_identical(row4[1:3], c("#", "Comparison", "Arm"))
   expect_identical(row4[3L + 3L * (seq_along(want) - 1L) + 1L], want)
@@ -628,11 +629,11 @@ test_that("a zero N (ITT) gives a blank % cell", {
     )
   ]
   x <- .adh_export(list(`01` = tab, `02` = NULL))
-  m <- .adh_sheet_cells(x$tables)
+  m <- .adh_sheet_cells(x$feasibility)
   col <- which(unlist(m[4L, ]) == "13 weeks")
   row <- 7L
   expect_identical(m[[3L]][row], "Untreated")
-  sd <- .adh_sheet_data(x$tables)
+  sd <- .adh_sheet_data(x$feasibility)
   itt <- sd[sd$r == row & sd$c == col, ]
   pct <- sd[sd$r == row & sd$c == col + 2L, ]
   expect_identical(itt$t, 0L)
@@ -647,7 +648,7 @@ test_that("a zero N (ITT) gives a blank % cell", {
 test_that("the milestone labels merge across three columns, and the sheet and its TOC row sit in place", {
   skip_if_not_installed("openxlsx")
   x <- .adh_export(list(`01` = .adh_table(60L), `02` = .adh_table(110L, 2L)))
-  for (xlsx in c(x$tables, x$feasibility)) {
+  for (xlsx in x$feasibility) {
     m <- .adh_sheet_cells(xlsx)
     row4 <- unlist(m[4L, ], use.names = FALSE)
     cols <- which(!is.na(row4))[-(1:3)]
@@ -670,22 +671,11 @@ test_that("the milestone labels merge across three columns, and the sheet and it
   )
   expect_identical(sheets[length(sheets)], ADH_SHEET)
 
-  # tables.xlsx: the same place in the feasibility sheets, before the
-  # results sheets and the per-enrollment loop.
   sheets <- openxlsx::getSheetNames(x$tables)
-  expect_identical(
-    match(ADH_SHEET, sheets),
-    match("Table 1 (filterable)", sheets) + 1L
-  )
-  expect_identical(sheets[match(ADH_SHEET, sheets) + 1L], "Target trial protocol")
-  loop <- grep("^(Attrition_|Love_)", sheets)
-  expect_lt(match(ADH_SHEET, sheets), min(loop))
-  expect_identical(sum(sheets == ADH_SHEET), 1L)
-
-  # One TOC row, in workbook order.
+  expect_false(ADH_SHEET %in% sheets)
   toc <- .adh_toc(x$tables)
   expect_identical(toc[seq_along(sheets)], sheets)
-  expect_identical(sum(toc == ADH_SHEET), 1L)
+  expect_false(ADH_SHEET %in% toc)
 })
 
 
@@ -711,7 +701,7 @@ test_that("a plan with no adherence table exports with no Protocol adherence she
 
   # An enrollment without a table is left out when another has one.
   x <- .adh_export(list(`01` = NULL, `02` = .adh_table(30L)))
-  m <- .adh_sheet_cells(x$tables)
+  m <- .adh_sheet_cells(x$feasibility)
   expect_identical(nrow(m), 7L)
   expect_identical(m[[1L]][6L], "2")
   expect_identical(m[[2L]][6L], swereg:::.enrollment_label(x$plan, "02"))
@@ -723,7 +713,7 @@ test_that("no file named for adherence is written beside tables.xlsx", {
   x <- .adh_export(list(`01` = .adh_table(60L), `02` = .adh_table(110L, 2L)))
   files <- list.files(x$dir, recursive = TRUE)
   expect_true(all(c("tables.xlsx", "feasibility.xlsx") %in% files))
-  expect_true(ADH_SHEET %in% openxlsx::getSheetNames(x$tables))
+  expect_true(ADH_SHEET %in% openxlsx::getSheetNames(x$feasibility))
   expect_false(any(grepl("adherence", files, ignore.case = TRUE)))
 })
 
@@ -733,7 +723,7 @@ test_that("a milestone past the last stored week is blank, and # and Comparison 
   # Enrollment 01 stops at week 60 and 02 at week 110, so the union of the
   # milestones reaches 104 weeks.
   x <- .adh_export(list(`01` = .adh_table(60L), `02` = .adh_table(110L, 2L)))
-  for (xlsx in c(x$tables, x$feasibility)) {
+  for (xlsx in x$feasibility) {
     m <- .adh_sheet_cells(xlsx)
     col <- which(unlist(m[4L, ]) == "2 years")
     expect_length(col, 1L)

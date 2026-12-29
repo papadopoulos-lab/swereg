@@ -91,36 +91,7 @@ test_that("the vocabulary allows the risk ratio and sampling design", {
 IRI_TOL <- if (nzchar(Sys.getenv("CI"))) 1e-8 else 1e-12
 
 # Every output that stays, by hand. A new or a lost one fails a test below.
-IRI_SHEETS <- c(
-  "Provenance",
-  "Summary",
-  "Study Specification",
-  "Arm sizes",
-  "Coverage (whole dataset)",
-  "Coverage (ETT)",
-  "Attrition by arm",
-  "Rare conditions by comparison",
-  "Minimum events",
-  "Longest reportable",
-  "Table 1 (filterable)",
-  "Protocol adherence",
-  "Target trial protocol",
-  "Enrollments",
-  "ETTs",
-  "Table 1",
-  "PP results",
-  "ITT results",
-  "Weight truncation (PP)",
-  "Weight truncation (ITT)",
-  "Effect modification",
-  "Table S1 Missing data",
-  "Table S2",
-  "Table S3",
-  "Attrition_01",
-  "Love_01",
-  "Attrition_02",
-  "Love_02"
-)
+IRI_SHEETS <- .wb_sheets
 IRI_FEASIBILITY_SHEETS <- c(
   "Study Specification",
   "Arm sizes",
@@ -334,10 +305,10 @@ test_that("every workbook omits the rate ratio and detectable effect", {
   )) {
     expect_identical(retired_hits(c(names(b), unlist(b))), character(0))
   }
-  for (sheet in c("PP results", "ITT results")) {
+  for (sheet in c("Results", "Sensitivity")) {
     expect_identical(
-      iri$got$tables[[sheet]][3, 16:17],
-      c("Risk ratio", "Risk ratio 95% CI")
+      iri$got$tables[[sheet]][1L, 16:18],
+      c("RR", "RR lower", "RR upper")
     )
   }
 })
@@ -345,7 +316,20 @@ test_that("every workbook omits the rate ratio and detectable effect", {
 test_that("every other output agrees with the fixture", {
   want <- iri_retained(iri$fixture, TRUE)
   got <- iri_retained(iri$got, FALSE)
-  for (nm in names(want)) {
+  .wb_expect_migration(got$tables, want$tables)
+  old <- want$tables[["Effect modification"]][-(1:3), 1:4]
+  now <- .wb_body(got$tables$Subgroups, 3L)
+  expect_identical(unname(now[, 1:4]), unname(old))
+  .wb_expect_subgroups(
+    as.data.frame(now),
+    iri$fixture$accessors$get_estimates,
+    iri$fixture$accessors$get_subgroups
+  )
+  .wb_expect_estimates(
+    file.path(iri$root, "with", "tables.xlsx"),
+    iri$run$plan$get_estimates()
+  )
+  for (nm in setdiff(names(want), "tables")) {
     expect_same_output(got, want, nm)
   }
 })
@@ -366,16 +350,17 @@ test_that("the lists above name every output", {
 
 test_that("a results row keeps its events, person-years and rates without a rate ratio", {
   counts <- c(
-    "Events (int)",
-    "PY (int)",
-    "Rate/100k (int)",
-    "Events (cmp)",
-    "PY (cmp)",
-    "Rate/100k (cmp)"
+    "Weighted events (int)",
+    "Weighted PY (int)",
+    "Weighted rate/100k PY (int)",
+    "Weighted events (cmp)",
+    "Weighted PY (cmp)",
+    "Weighted rate/100k PY (cmp)"
   )
-  for (nm in c("PP results", "ITT results")) {
-    x <- iri$got$tables[[nm]]
-    cells <- x[4:11, match(counts, x[3L, ])]
+  x <- iri$got$tables$Results
+  for (est in c("PP", "ITT")) {
+    cells <- x[which(x[, 7L] == est), match(counts, x[1L, ])]
+    expect_identical(nrow(cells), 8L)
     expect_identical(sum(is.na(suppressWarnings(as.numeric(cells)))), 0L)
   }
 })

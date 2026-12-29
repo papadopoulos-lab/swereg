@@ -152,7 +152,7 @@ enrollments:
         seed: 4
 ```
 
-- `family` groups [enrollments](tte-spec-schema.html#the-enrollment-family) on the Summary sheet. The treatment block gives the two values of `rd_statin_status`, the sampling ratio and seed.
+- `family` groups [enrollments](tte-spec-schema.html#the-enrollment-family) on the Results and Sensitivity sheets. The treatment block gives the two values of `rd_statin_status`, the sampling ratio and seed.
 - The [washout](tte-eligibility.html#washout) checks `rd_statin_status` for any earlier `initiated` value. The first initiation can qualify. A later one cannot, even if `rx_c10aa` shows no use. The separate `rx_c10aa` exclusion covers earlier use without recorded initiation. Neither rule counts the current week.
 - For exclusions, clinicians review `name` and `rationale`. The implementation names the source column and [window](tte-spec-schema.html#the-windows). An infarction excludes for prior history only. A lookback of `104` covers the previous 104 weeks. A future infarction is an [outcome](tte-spec-schema.html#an-exclusion-on-an-outcome-variable). A non-outcome condition relevant regardless of timing can instead exclude on the whole record.
 - `rd_age_continuous` already exists. The [computed confounders](tte-spec-schema.html#confounder-entries) use rolling windows like exclusions. For diabetes the derived indicator is TRUE if no record of diabetes occurs in the preceding 52 weeks.
@@ -297,7 +297,7 @@ plan$export_tables()
 
 s3 checks run stamps and stores results in the plan. Read [Risks, RD and RR](tte-risks.html) for estimation. `r swereg:::.doc_paragraph("workflow_effects")`
 
-Export writes `results.qs2`, `feasibility.xlsx`, `tables.xlsx` and [study documents](tte-methods-sap.html#the-files-that-swereg-writes). In `tables.xlsx` the feasibility sheets follow Provenance and Summary and precede the results.
+Export writes `results.qs2`, `feasibility.xlsx`, `tables.xlsx` and [study documents](tte-methods-sap.html#the-files-that-swereg-writes). The feasibility sheets stay in `feasibility.xlsx`. The sheets in `tables.xlsx` are Overview, Specification, Flow, Table 1, Results, Subgroups, Sensitivity and Data checks.
 
 ## Inspect one analysis file
 

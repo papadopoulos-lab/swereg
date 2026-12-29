@@ -9,7 +9,7 @@
 #   3. s2 and s3. The workbook is written again, beside `$export_tables()`.
 #      The plan is saved and loaded back.
 #   4. A copy of the plan gets an excluded condition in each supplementary
-#      baseline panel, and `$export_tables()` writes its Table S2.
+#      baseline panel, and `$export_tables()` writes its baseline diagnostics.
 #   5. s2 runs again with other IPCW options. The results stored before it
 #      are put back, and every writer is called on them.
 #   6. s3 runs again, and `$export_tables()` writes.
@@ -134,6 +134,8 @@ sto_run <- function() {
   tables_path <- file.path(sto$root, "tables_s3.xlsx")
   sto$tables_s3 <- sto_try({
     plan$export_tables(path = tables_path, protocol_ett_id = STO_PROTOCOL_ETT)
+    sto$feasibility <- file.path(sto$root, "feasibility_s3.xlsx")
+    file.copy(file.path(sto$root, "feasibility.xlsx"), sto$feasibility)
     tables_path
   })
   sto$stored_s3 <- list(
@@ -161,7 +163,7 @@ sto_run <- function() {
     utils::capture.output(stale$print_spec_summary())
   ))
 
-  # 4. Table S2 of a copy with an excluded condition in its panels.
+  # 4. Data checks for a copy with an excluded condition in its panels.
   copy <- sto_inject_excluded(plan$clone(deep = TRUE))
   sto$injected_baselines <- copy$get_baselines()
   s2_path <- file.path(sto$root, "tables_injected.xlsx")
@@ -268,14 +270,16 @@ test_that("the preregistration sheets equal the sheets of export_tables", {
   s <- sto_run()
   expect_null(s$tables_s3$error)
   tables_sheets <- openxlsx::getSheetNames(s$tables_s3$value)
-  # tables.xlsx holds Rare conditions by comparison in place of the Rare
-  # conditions sheet of the preregistration workbook.
-  shared <- setdiff(STO_PREREG_SHEETS, "Rare conditions")
-  expect_true(all(shared %in% tables_sheets))
-  expect_false("Rare conditions" %in% tables_sheets)
-  expect_true("Rare conditions by comparison" %in% tables_sheets)
-  for (sheet in shared) {
-    want <- sto_cells(s$tables_s3$value, sheet)
+  expect_identical(tables_sheets, .wb_sheets)
+  expect_true(
+    "Rare conditions by comparison" %in% openxlsx::getSheetNames(s$feasibility)
+  )
+  for (sheet in setdiff(STO_PREREG_SHEETS, "Rare conditions")) {
+    want <- if (sheet == "Study Specification") {
+      sto_cells(s$feasibility, sheet)
+    } else {
+      sto_cells(s$tables_s3$value, "Specification")[1:10, 1:3]
+    }
     # The same plan state.
     expect_identical(sto_cells(s$spec_s3$value, sheet), want, label = sheet)
     # Before s2 the two descriptions give the defaults. This run used them.
@@ -298,10 +302,10 @@ test_that("the preregistration sheets equal the sheets of export_tables", {
   decisions <- sto_decisions(s$spec_s3$value, "Rare conditions")
   expect_length(decisions, 2L)
   expect_identical(
-    sto_decisions(s$tables_s3$value, "Rare conditions by comparison"),
+    sto_decisions(s$feasibility, "Rare conditions by comparison"),
     decisions
   )
-  protocol <- sto_cells(s$tables_s3$value, "Target trial protocol")
+  protocol <- sto_cells(s$tables_s3$value, "Specification")
   expect_match(protocol[[1]][1L], STO_PROTOCOL_ETT, fixed = TRUE)
 })
 
@@ -316,7 +320,8 @@ test_that("the supplementary baseline sheets drop the excluded conditions and ca
       b$variable == STO_EXCLUDED_VAR
   ))
   expect_null(s$tables_injected$error)
-  x <- sto_cells(s$tables_injected$value, "Table S2")
+  x <- sto_cells(s$tables_injected$value, "Data checks")
+  x <- x[which(startsWith(x[[1]], "Enrollment 01 "))[1]:nrow(x), ]
   expect_match(x[[1]][1L], "Enrollment 01", fixed = TRUE)
   expect_false(any(grepl(STO_EXCLUDED_VAR, unlist(x), fixed = TRUE)))
   # The adjusted condition is still there.
@@ -331,7 +336,7 @@ test_that("the supplementary baseline sheets drop the excluded conditions and ca
     paste0(
       "Not shown: Prior rare condition B. The rare-condition rule made each ",
       "of these conditions an exclusion criterion. See the Rare ",
-      "conditions by comparison sheet."
+      "conditions by comparison sheet. The sheet is in feasibility.xlsx."
     )
   )
 })
