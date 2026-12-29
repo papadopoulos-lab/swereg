@@ -121,7 +121,7 @@ test_that("no template or vignette says the negative-control trials share the el
   expect_false(grepl("same eligibility criteria", sap, fixed = TRUE))
   expect_false(grepl("same eligibility criteria", methods, fixed = TRUE))
   # The vignette source exists in a source tree, not in an installed package.
-  vig <- testthat::test_path("..", "..", "vignettes", "tte-methodology.Rmd")
+  vig <- testthat::test_path("..", "..", "vignettes", "tte-risks.Rmd")
   skip_if_not(file.exists(vig), "vignette source not available")
   txt <- paste(readLines(vig, warn = FALSE), collapse = "\n")
   expect_false(grepl("same eligibility criteria", txt, fixed = TRUE))

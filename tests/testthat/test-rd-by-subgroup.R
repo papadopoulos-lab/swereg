@@ -1793,11 +1793,11 @@ test_that("a status that the rule wrote before stays", {
 # ---------------------------------------------------------------------------
 
 sg_section <- function() {
-  file <- testthat::test_path("..", "..", "vignettes", "tte-methodology.Rmd")
+  file <- testthat::test_path("..", "..", "vignettes", "tte-risks.Rmd")
   skip_if_not(file.exists(file), "source tree not available")
   lines <- readLines(file, warn = FALSE)
-  from <- grep("^### 1.8.8 ", lines)
-  to <- grep("^### 1.8.9 ", lines)
+  from <- which(lines == "# Heterogeneity and subgroups")
+  to <- which(lines == "# Limitations")
   return(list(
     section = gsub(
       "\n",

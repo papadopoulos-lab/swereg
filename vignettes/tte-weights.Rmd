@@ -1,0 +1,298 @@
+---
+title: "Weights"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Weights}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+
+How does swereg weight each person-trial? Both analyses adjust for baseline confounding. The per-protocol (PP) analysis also adjusts for selection through loss and deviation. See [Which method to use](tte-choice.html) for the intention-to-treat (ITT) analogue and PP.
+
+# Treatment weights
+
+Person $i$ enters trial $m$ in arm $A_{i,m,0}$, where 1 denotes intervention and 0 comparator. Write $L_{i,m}^{\mathrm R}$ for the confounders at the [recruiting week](tte-eligibility.html#assignment-procedures). The formulas omit $i$ where clear.
+
+`r swereg:::.doc_paragraph("article_treatment")`
+
+$$
+\mathrm{logit}\,\mathrm{Pr}(A_{m,0} = 1 \mid L_{m}^{\mathrm{R}}, m)
+  = \gamma_{0} + \gamma^\top L_{m}^{\mathrm{R}} + f^{A}(m).
+$$
+
+`$s2_ipw()` fits one model across all trials of the enrollment. A value measured at time zero could already reflect treatment. The trial term $f^A$ accounts for variation in arm proportions. The [comparator draw](tte-eligibility.html#comparator-draw) targets the same ratio in every trial. A shortage of comparators increases the intervention share.
+
+The stabilised treatment weight `ipw` uses the marginal intervention proportion $\bar p$ among person-trials. It stays constant within a person-trial.
+
+$$
+SW^{A} =
+  A_{m,0}\,\frac{\bar{p}}{\widehat{ps}} +
+  (1 - A_{m,0})\,\frac{1-\bar{p}}{1-\widehat{ps}},
+\qquad \bar{p} = \widehat{\mathrm{Pr}}(A_{m,0}=1),
+\qquad \widehat{ps} = \widehat{\mathrm{Pr}}(A_{m,0}=1 \mid L_{m}^{\mathrm{R}}, m).
+$$
+
+# Censoring weights
+
+Index [follow-up rows](tte-follow-up.html#confounder-changes) by $j=0,1,\ldots$ within each person-trial. Each row covers one interval or a part with constant confounders $L_{m,j}$. The indicators $C^L_{m,j}$ and $C^D_{m,j}$ mark rows stopped by loss and deviation respectively. Neither marks an outcome or competing death. A deviation at time zero, $D_{m,0}=1$, leaves no follow-up row.
+
+Set `estimate_ipcw_pp_separately_by_treatment = FALSE` to pool the arms. `r swereg:::.doc_paragraph("article_censoring")`
+
+1. `r swereg:::.doc_paragraph("article_loss")`
+2. `r swereg:::.doc_paragraph("article_protocol_deviation")`
+3. `r swereg:::.doc_paragraph("article_time_zero_model")`
+
+## Loss and deviation during follow-up
+
+`r swereg:::.doc_paragraph("article_link")` For cause $r$ (loss L or deviation D), the denominator model uses the following equation.
+
+$$
+\mathrm{cloglog}\,\mathrm{Pr}(C^{r}_{m,j} = 1 \mid \text{at risk of } r,\ u_{m,j}, c_{m,j}, L_{m,j}, \Delta_{m,j})
+  = \alpha^r_{a,0} + s^{r}_{a}(u_{m,j}) + g^{r}_{a}(c_{m,j}) + \alpha^{r\top}_{a} L_{m,j}
+  + \log \Delta_{m,j}.
+$$
+
+Here $u_{m,j}$ counts weeks from time zero to the row start, $c_{m,j}$ is the calendar period and $\Delta_{m,j}$ is row width in weeks. For linear predictor $\eta^r_{m,j}$ without the offset, the probability of remaining uncensored is
+
+$$
+q^r_{m,j} = \exp\{-\exp(\eta^r_{m,j})\Delta_{m,j}\}.
+$$
+
+For a fixed predictor, $q(4)=q(1)^4$. Exact stops and confounder changes shorten rows. Under the same predictor, the product of row probabilities equals the probability over the unsplit interval. A logit link lacks this property.
+
+The numerator $\bar q_a^r(j)$ comes from a second fit on the same risk set. It keeps the follow-up term $s_a^r$ and the same log duration offset. It omits the calendar term $g_a^r$ and confounders.
+
+## Deviation at time zero
+
+Let $L_m^{\mathrm Z}$ denote confounders in the last week before time zero. Deviation can change over calendar time, so this logistic model includes trial $m$ under either choice of follow-up model.
+
+$$
+\mathrm{logit}\,\mathrm{Pr}(D_{m,0} = 1 \mid L_{m}^{\mathrm{Z}}, m)
+  = \delta_{a} + \beta_{a}^\top L_{m}^{\mathrm{Z}} + f^{D}_{a}(m).
+$$
+
+Write $p_{m,0}$ for the fitted probability and $\bar p_a$ for the observed proportion deviating at time zero in group $a$. The numerator needs no fit. For a usable fitted probability above $1-10^{-8}$, swereg warns and names the group and trials.
+
+## The product through row start
+
+The stabilised censoring weight `ipcw_pp` for row $k$ is
+
+$$
+SW^{C}_{m,k}
+ = \frac{1 - \bar{p}_{a}}{1 - p_{m,0}}
+   \prod_{j=0}^{k-1} \frac{\bar{q}^{\mathrm{L}}_{a}(j)}{q^{\mathrm{L}}_{m,j}}
+   \prod_{j=0}^{k-1} \frac{\bar{q}^{\mathrm{D}}_{a}(j)}{q^{\mathrm{D}}_{m,j}}.
+$$
+
+The deviation model conditions on absence of loss. Thus $q^L_{m,j} q^D_{m,j}$ gives the joint uncensoring probability over row $j$ in the risk set. The denominator gives the joint probability of remaining uncensored through the start of row $k$. swereg stores the product and the time-zero, loss and deviation factors.
+
+The censored row stays in the risk set. Its own probability never enters its weight. Each product stops at $k-1$, so the first row receives only the time-zero factor. An inclusive product would apply if the analysis deleted the censoring row.
+
+A row outside a cause's risk set contributes 1 for that cause. swereg records the reason for each skipped fit. If the whole group deviates at time zero, no row needs a weight. swereg skips all three fits and continues. A nonempty follow-up risk set without an uncensored row stops the run. A failed model fit also stops it. swereg substitutes no marginal censoring rate.
+
+# Time terms
+
+Each row carries three time axes.
+
+| Axis | Symbol | Column |
+|:--|:--|:--|
+| Calendar period of the row | $c_{m,j}$ | `period_id` |
+| Trial, constant within a person-trial | $m$ | `enrollment_period_id` |
+| Weeks from time zero to row start | $u_{m,j}$ | `tstart` |
+
+The calendar periods have the [enrollment width](tte-eligibility.html#enrollment-periods) $w$. Each follow-up interval occupies one calendar period. Successive intervals of a trial span successive periods.
+
+$$
+c_{m,j} = m + \lfloor u_{m,j} / w \rfloor + 1 .
+$$
+
+The interval number $\lfloor u_{m,j}/w\rfloor+1$ is common to its rows. Figure A shows one row per interval.
+
+```{r time-term-libraries, include = FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+library(data.table)
+library(ggplot2)
+```
+
+```{r time-term-setup, include = FALSE}
+tt_theme <- theme_classic(base_size = 11) +
+  theme(
+    axis.line = element_line(colour = "black"),
+    axis.ticks = element_line(colour = "black"),
+    axis.text = element_text(colour = "black"),
+    plot.title = element_text(face = "bold"),
+    legend.position = "bottom"
+  )
+tt_col <- c(
+  "calendar period" = "#0072B2",
+  "trial" = "#8a1c1c",
+  "time since time zero" = "#E69F00",
+  "not in the model" = "grey80"
+)
+```
+
+```{r time-term-lexis, fig.width = 7, fig.height = 5.2, fig.cap = "Figure A. Each line is one person-trial from its time zero, and the black lines are one person in three successive trials. The dashed lines are one calendar period, one trial and one time since time zero."}
+w <- 4
+pt <- data.table(
+  who = c(rep("other person-trials", 2), rep("one person, three successive trials", 3), rep("other person-trials", 3)),
+  enrollment_period_id = c(0, 1, 2, 3, 4, 5, 6, 1),
+  n_intervals = c(6, 4, 1, 1, 5, 3, 4, 7)
+)
+pt[, `:=`(
+  x = enrollment_period_id + 1,
+  xend = enrollment_period_id + 1 + n_intervals,
+  yend = n_intervals * w
+)]
+pt[, who := factor(who, levels = c("one person, three successive trials", "other person-trials"))]
+ggplot(pt) +
+  geom_vline(xintercept = 7, colour = tt_col[["calendar period"]], linetype = "dashed") +
+  geom_abline(slope = w, intercept = 0, colour = tt_col[["trial"]], linetype = "dashed") +
+  geom_hline(yintercept = 12, colour = tt_col[["time since time zero"]], linetype = "dashed") +
+  geom_segment(aes(x = x, y = 0, xend = xend, yend = yend, colour = who, linewidth = who)) +
+  annotate("label", x = 7, y = 27, label = "vertical: one calendar period", colour = tt_col[["calendar period"]], size = 3.2, hjust = 0) +
+  annotate("label", x = 4.7, y = 20, label = "diagonal: one trial", colour = tt_col[["trial"]], size = 3.2, hjust = 1) +
+  annotate("label", x = 9.3, y = 12, label = "horizontal: one time since time zero", colour = tt_col[["time since time zero"]], size = 3.2, vjust = -0.3) +
+  scale_colour_manual(NULL, values = c("black", "grey55")) +
+  scale_linewidth_manual(NULL, values = c(1.3, 0.6)) +
+  scale_x_continuous("Calendar period", breaks = 0:12) +
+  scale_y_continuous("Time since time zero (weeks)", breaks = seq(0, 28, 4)) +
+  coord_fixed(ratio = 1 / w, xlim = c(0, 12), ylim = c(0, 28), expand = FALSE) +
+  labs(title = "Three time axes on one Lexis diagram") +
+  tt_theme
+```
+
+## Which axes enter each model
+
+All fitted weight models use the binomial family. The treatment and time-zero models use a logit link without an offset.
+
+The loss and deviation denominators use calendar period and time since time zero. Early discontinuation depends on time on protocol. A change in prescribing practice can affect every open trial in one calendar period.
+
+`r swereg:::.doc_paragraph("article_time_terms")`
+
+At time zero $c_{m,0}=m+1$. At interval boundaries, calendar period depends linearly on trial and elapsed time, as in the age-period-cohort identity. A third linear term adds nothing. Only curvature can improve the fit there, and the data can identify it weakly. A row starting inside an interval retains its period but starts later. The floor identity still holds, but a third linear term can now add information. Such rows are few if confounders rarely change.
+
+For example, take ten trials and eight whole intervals per trial. An intercept and natural cubic splines with three degrees of freedom each for trial and elapsed time give rank seven. Adding linear calendar period leaves the rank at seven. Adding a natural cubic spline with three degrees of freedom for calendar period raises it to nine.
+
+```{r time-term-models, fig.width = 8, fig.height = 3, fig.cap = "Figure B. The panels use the axes of Figure A. Coloured lines are the axes that the model holds, and grey lines mark omitted axes."}
+w <- 4
+lexis_panel <- function(title, used, x_title = NULL, y_title = NULL) {
+  axis <- c("calendar period", "trial", "time since time zero")
+  role <- ifelse(axis %in% used, axis, "not in the model")
+  names(role) <- axis
+  # One segment layer for the three families of lines, so that every panel
+  # draws the same legend and patchwork can collect it.
+  seg <- rbind(
+    data.table(x = 1:11, y = 0, xend = 1:11, yend = 28, role = role[["calendar period"]]),
+    data.table(x = 0, y = seq(4, 24, w), xend = 12, yend = seq(4, 24, w), role = role[["time since time zero"]]),
+    data.table(x = 0:11, y = 0, xend = 0:11 + 7, yend = 28, role = role[["trial"]])
+  )
+  seg <- seg[order(role != "not in the model")]
+  ggplot(seg) +
+    geom_segment(aes(x = x, y = y, xend = xend, yend = yend, colour = role), linewidth = 0.6, show.legend = TRUE) +
+    scale_colour_manual(NULL, values = tt_col, limits = names(tt_col), guide = guide_legend(nrow = 1)) +
+    scale_x_continuous(x_title, breaks = seq(0, 12, 4)) +
+    scale_y_continuous(y_title, breaks = seq(0, 28, 8)) +
+    coord_fixed(ratio = 1 / w, xlim = c(0, 12), ylim = c(0, 28), expand = FALSE) +
+    labs(title = title) +
+    tt_theme +
+    theme(plot.title = element_text(size = 10))
+}
+patchwork::wrap_plots(
+  lexis_panel("Censoring denominators", c("calendar period", "time since time zero"), y_title = "Weeks since time zero"),
+  lexis_panel("Censoring numerators", "time since time zero", x_title = "Calendar period"),
+  lexis_panel("Baseline models", "trial"),
+  nrow = 1
+) +
+  patchwork::plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+```
+
+A [baseline-conditional numerator](tte-methodology.html#weighting-methods) would require corresponding outcome adjustment. The weighted risks include no confounders or trial term. A calendar spline or factor can also lie outside the span of trial and elapsed time, as the rank example illustrates. swereg uses marginal stabilisation, conditional on arm by default and on follow-up time for the two row models. Omitting baseline predictors of censoring can increase weight variability.
+
+## Row start and stop
+
+A last row can end early at an event or censoring. A flexible time term evaluated at `tstop` could distinguish those rows and fit the events separately. At `tstart`, interval $k$ begins at $(k-1)w$ weeks regardless of its eventual length. A new row within an interval starts at the confounder change. The shorter width still enters the offset. Figure C compares both readings.
+
+```{r time-term-intervals, fig.width = 7, fig.height = 3.4, fig.cap = "Figure C. Bars are the rows of two person-trials, and the red row ends at an event in week 10. Dots place each row at its interval start, and crosses place it at its interval stop."}
+rows <- data.table(
+  trial = c(rep("person-trial A", 4), rep("person-trial B", 3)),
+  tstart = c(0, 4, 8, 12, 0, 4, 8),
+  tstop = c(4, 8, 12, 16, 4, 8, 10),
+  row = c(rep("whole interval", 6), "event, interval cut short")
+)
+rows[, y := as.numeric(factor(trial, levels = c("person-trial B", "person-trial A")))]
+pts <- rbind(
+  rows[, .(y = y + 0.2, time = tstart, reading = "time read at the interval start")],
+  rows[, .(y = y - 0.2, time = tstop, reading = "time read at the interval stop")]
+)
+ggplot(rows) +
+  geom_vline(xintercept = seq(0, 16, 4), colour = "grey85") +
+  geom_rect(aes(xmin = tstart, xmax = tstop, ymin = y - 0.08, ymax = y + 0.08, fill = row), colour = "black") +
+  geom_point(aes(x = time, y = y, shape = reading), data = pts, size = 2.6) +
+  scale_fill_manual(NULL, values = c("whole interval" = "grey70", "event, interval cut short" = "#8a1c1c")) +
+  scale_shape_manual(NULL, values = c("time read at the interval start" = 16, "time read at the interval stop" = 4)) +
+  scale_x_continuous("Weeks since time zero", breaks = seq(0, 16, 4)) +
+  scale_y_continuous(NULL, breaks = 1:2, labels = c("person-trial B", "person-trial A"), limits = c(0.6, 2.4)) +
+  labs(title = "Where each row sits on the time axis") +
+  tt_theme +
+  theme(legend.box = "vertical")
+```
+
+## Form of the time terms
+
+`r swereg:::.doc_paragraph("time_terms")`
+
+Each cause counts distinct row starts and calendar periods separately in its own risk set and fitting group. Rows of zero width contribute no person-time and do not enter either count. The penalised spline uses the mgcv default of ten basis functions. The natural spline needs four values for its three parameters and the intercept. A factor needs at least two.
+
+The baseline models count distinct trials among the person-trials they fit, excluding those with missing confounders.
+
+`r swereg:::.doc_paragraph("article_fallback")`
+
+# Truncation
+
+The primary analysis truncates the following analysis weight.
+
+$$
+W_{i,m,j} = SW^{A}_{i,m} \times SW^{C}_{i,m,j} \;\; \text{(per-protocol)},
+\qquad
+W_{i,m,j} = SW^{A}_{i,m} \;\; \text{(intention-to-treat)}.
+$$
+
+`r swereg:::.doc_paragraph("article_truncation")`
+
+Each person-trial contributes once per row, so a split can change the percentiles. `$s3_truncate_weights()` uses the default limits for `ipw_trunc`. The PP analysis writes `analysis_weight_pp_trunc` `r swereg:::.doc_paragraph("article_truncation_fixed")`
+
+Truncation can increase bias when large weights represent people like those lost to follow-up. With limited overlap, tighter limits moved the ITT estimate toward zero in the [stress example](tte-methodology.html#stress-matrix). At 10 and 20 intervals, truncated PP bias increased as loss depended more strongly on a measured cause of the outcome. The trend did not hold at five intervals. In scenario s3 at 20 intervals, truncation increased PP bias but reduced root mean squared error. See [bias and spread](tte-methodology.html#truncation-bias-and-spread) for the settings and contrary results.
+
+# Sensitivity analyses
+
+For TARGET item 7h.ii, each primary analysis MUST include its untruncated sensitivity analysis. The pipeline runs both by default and reports the results together. The sensitivity analysis uses `ipw` for ITT and `analysis_weight_pp` for PP. Each gives the risk difference and its bootstrap interval, risk ratio and number needed to treat under the same [reporting rule](tte-reporting.html#minimum-events-rule).
+
+A substantial change indicates unstable weights. Check the raw distribution and positivity for treatment and censoring. Restrict eligibility if extreme weights reflect structural lack of overlap. Tighter truncation cannot restore overlap.
+
+To assess the influence of penalised splines, refit the follow-up models as generalised linear models. Both numerators keep the follow-up term and offset. See [the spline thresholds](#form-of-the-time-terms).
+
+# Missing data
+
+`r swereg:::.doc_paragraph("article_imputation")`
+
+`r swereg:::.doc_paragraph("article_fill")`
+
+The split uses carried values. `$s1b_fill_followup_confounders()` writes the values into the panel. Until the first observed value, a person-trial uses its imputed entry value. That first observation starts a new row. If a week has several records, only the first supplies a value. A row counts as filled when its first week lacks a value. swereg reports filled rows and person-trials for each confounder and enrollment.
+
+With the required `observed_var`, [loss of observation](tte-follow-up.html#loss-to-follow-up) ends both analyses. In a direct design without `observed_var`, a week without a record counts as missing. Even an interval without records between time zero and the last record gets a row.
+
+Missing treatment has separate rules for [washout and assignment](tte-eligibility.html#assignment-procedures) and [follow-up](tte-follow-up.html#protocol-deviation). See [subgroups](tte-risks.html#heterogeneity-and-subgroups) for missing levels and [inference](tte-risks.html#inference) for imputation uncertainty.
+
+# Baseline characteristics
+
+Table 1 describes the arms at time zero, unweighted and with treatment weights. It reads confounders at recruitment and reports a standardised mean difference between arms for each variable.
+
+Each continuous variable has three rows. They give mean (SD), median (Q1, Q3) and range (minimum, maximum). Sort distinct values and accumulate normalised weights. The median is the first value reaching 0.5. At exactly 0.5, average that value and the next distinct value. Q1 and Q3 use 0.25 and 0.75. Equal weights give the sample median and type 2 quantiles of [Hyndman and Fan (1996)](https://doi.org/10.1080/00031305.1996.10473566).
+
+The range uses positive weights, so it agrees across panels when all weights are positive.
+
+# Software
+
+swereg runs in R. The default follow-up models use `mgcv::bam()`. If discrete prediction fails with an object not found, swereg refits the same formula with `discrete = FALSE`. Other prediction errors stop s2. The generalised linear models use `stats::glm()`.

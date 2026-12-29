@@ -250,6 +250,7 @@ test_that("(c) a spec without the key gives the grid, print and OSF text of 27.3
     osf_want,
     fixed = TRUE
   )
+  osf_want <- iri_osf_articles(osf_want)
   osf_want <- iri_osf_weights(osf_want)
   osf_want <- iri_wording(
     osf_want,

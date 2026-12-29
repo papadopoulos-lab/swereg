@@ -11,6 +11,7 @@
 
 ## Changes
 
+* Separated the articles on method choice, weights, risks and minimum events. Updated the OSF form to link to the methods by topic.
 * Split the trial design examples into Eligibility and enrollment, Follow-up and Matched sets. Corrected the description of missing treatment during washout.
 * Added timelines and a flow diagram to the SAP. The articles illustrated enrollment, follow-up, comparator sampling and the files of each stage.
 * The study documents used the recorded censoring settings. Before s2 the specification workbook and `tteplan_osf_text()` gave the defaults. The SAP still required a feasibility or results run. The methods and registration texts described the subgroup reporting rule.

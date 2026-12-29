@@ -1,9 +1,13 @@
 article_dir <- file.path(val_package_root(), "vignettes")
 
-design_articles <- c(
+tte_articles <- c(
   "tte-eligibility" = "Eligibility and enrollment",
   "tte-follow-up" = "Follow-up",
-  "tte-matched-sets" = "Matched sets"
+  "tte-matched-sets" = "Matched sets",
+  "tte-choice" = "Which method to use",
+  "tte-weights" = "Weights",
+  "tte-risks" = "Risks, RD and RR",
+  "tte-reporting" = "What is reported"
 )
 
 article_lines <- function(name) {
@@ -13,10 +17,10 @@ article_lines <- function(name) {
   ))
 }
 
-test_that("the design articles have distinct names and topics", {
-  for (name in names(design_articles)) {
+test_that("the design and method articles have distinct names and topics", {
+  for (name in names(tte_articles)) {
     path <- file.path(article_dir, paste0(name, ".Rmd"))
-    title <- design_articles[[name]]
+    title <- tte_articles[[name]]
     expect_true(file.exists(path), info = name)
     expect_identical(rmarkdown::yaml_front_matter(path)$title, title)
     expect_true(any(
@@ -26,8 +30,44 @@ test_that("the design articles have distinct names and topics", {
   }
 })
 
-test_that("linked design headings name the intended sections", {
+test_that("linked design and method headings name the intended sections", {
   headings <- list(
+    "tte-choice" = c(
+      "# Sequential trials",
+      "# Analysis options",
+      "## As-treated analysis"
+    ),
+    "tte-weights" = c(
+      "# Treatment weights",
+      "# Censoring weights",
+      "## Deviation at time zero",
+      "# Time terms",
+      "## Which axes enter each model",
+      "## Form of the time terms",
+      "# Truncation",
+      "# Sensitivity analyses",
+      "# Missing data",
+      "# Baseline characteristics",
+      "# Software"
+    ),
+    "tte-risks" = c(
+      "# Causal contrasts",
+      "# Identifying assumptions",
+      "# Weighted risks",
+      "# Inference",
+      "## Number needed to treat",
+      "# Heterogeneity and subgroups",
+      "# Limitations",
+      "# Negative control exposures"
+    ),
+    "tte-reporting" = c(
+      "# Minimum-events rule",
+      "## Part-year horizons",
+      "# Withheld estimates",
+      "## Subgroup levels",
+      "# Planning and feasibility",
+      "# Protocol adherence"
+    ),
     "tte-eligibility" = c(
       "# Enrollment periods",
       "# Eligibility criteria",
@@ -62,9 +102,78 @@ test_that("linked design headings name the intended sections", {
   }
 })
 
-test_that("readers reach the design rules from the referring articles", {
+test_that("readers reach the design and method rules from the referring articles", {
   links <- list(
+    "tte-choice" = c(
+      "tte-follow-up.html#protocol-deviation",
+      "tte-follow-up.html#stops-and-ties",
+      "tte-eligibility.html#qualification-at-time-zero",
+      "tte-risks.html#identifying-assumptions",
+      "tte-reporting.html#minimum-events-rule",
+      "tte-weights.html",
+      "tte-risks.html"
+    ),
+    "tte-risks" = c(
+      "tte-choice.html",
+      "tte-choice.html#as-treated-analysis",
+      "tte-weights.html#truncation",
+      "tte-weights.html#censoring-weights",
+      "tte-weights.html#sensitivity-analyses",
+      "tte-weights.html#time-terms",
+      "tte-follow-up.html#stops-and-ties",
+      "tte-methodology.html#risk-differences-against-exact-truths",
+      "tte-methodology.html#stress-matrix",
+      "tte-methodology.html#truncation-bias-and-spread",
+      "tte-methodology.html#coverage-calibration",
+      "tte-reporting.html#withheld-estimates",
+      "tte-reporting.html#subgroup-levels",
+      "tte-spec-schema.html#the-minimum-events-exemption"
+    ),
+    "tte-weights" = c(
+      "tte-choice.html",
+      "tte-eligibility.html#assignment-procedures",
+      "tte-follow-up.html#protocol-deviation",
+      "tte-follow-up.html#loss-to-follow-up",
+      "tte-methodology.html#weighting-methods",
+      "tte-methodology.html#stress-matrix",
+      "tte-methodology.html#truncation-bias-and-spread",
+      "#form-of-the-time-terms",
+      "tte-risks.html#inference",
+      "tte-risks.html#heterogeneity-and-subgroups",
+      "tte-reporting.html#minimum-events-rule"
+    ),
+    "tte-reporting" = c(
+      "tte-risks.html#heterogeneity-and-subgroups",
+      "tte-risks.html#inference",
+      "tte-spec-schema.html#the-minimum-events-exemption",
+      "tte-spec-schema.html#the-feasibility-horizon",
+      "tte-workflow.html#feasibility-after-s2-s3_feasibility"
+    ),
+    "tte-preregistration" = c(
+      "tte-weights.html#time-terms",
+      "tte-weights.html#missing-data",
+      "tte-weights.html#sensitivity-analyses",
+      "tte-risks.html#inference",
+      "tte-risks.html#weighted-risks",
+      "tte-risks.html#heterogeneity-and-subgroups",
+      "tte-reporting.html#minimum-events-rule",
+      "tte-reporting.html#planning-and-feasibility",
+      "tte-methods-sap.html#values-your-protocol-must-state"
+    ),
     "tte-methods-sap" = c(
+      "tte-weights.html#treatment-weights",
+      "tte-weights.html#censoring-weights",
+      "tte-weights.html#time-terms",
+      "tte-weights.html#truncation",
+      "tte-weights.html#missing-data",
+      "tte-weights.html#sensitivity-analyses",
+      "tte-weights.html#software",
+      "tte-risks.html#causal-contrasts",
+      "tte-risks.html#weighted-risks",
+      "tte-risks.html#inference",
+      "tte-risks.html#heterogeneity-and-subgroups",
+      "tte-risks.html#negative-control-exposures",
+      "tte-reporting.html#minimum-events-rule",
       "tte-eligibility.html#washout",
       "tte-eligibility.html#eligibility-criteria",
       "tte-eligibility.html#treatment-strategies",
@@ -82,39 +191,64 @@ test_that("readers reach the design rules from the referring articles", {
       "tte-follow-up.html#protocol-deviation",
       "tte-follow-up.html#confounder-changes",
       "tte-matched-sets.html",
-      "tte-methodology.html#treatment-weights"
+      "tte-weights.html#treatment-weights"
     ),
     "tte-follow-up" = c(
       "tte-eligibility.html#qualification-at-time-zero",
       "tte-eligibility.html#enrollment-periods",
       "tte-eligibility.html#outcomes-before-entry",
       "tte-spec-schema.html#the-death-column",
-      "tte-methodology.html#limitations",
-      "tte-methodology.html#censoring-weights"
+      "tte-risks.html#limitations",
+      "tte-weights.html#censoring-weights"
     ),
-    "tte-spec-schema" = "tte-follow-up.html#stops-and-ties",
+    "tte-spec-schema" = c(
+      "tte-follow-up.html#stops-and-ties",
+      "tte-reporting.html#part-year-horizons",
+      "tte-reporting.html#subgroup-levels",
+      "tte-risks.html#heterogeneity-and-subgroups"
+    ),
     "tte-matched-sets" = c(
       "tte-eligibility.html#assignment-procedures",
       "tte-eligibility.html#comparator-draw"
     ),
     "tte-workflow" = c(
+      "tte-choice.html",
+      "tte-reporting.html#protocol-adherence",
+      "tte-reporting.html#minimum-events-rule",
+      "tte-risks.html#heterogeneity-and-subgroups",
       "tte-eligibility.html#eligibility-criteria",
       "tte-eligibility.html#qualification-at-time-zero",
       "tte-eligibility.html#assignment-procedures",
       "tte-eligibility.html#comparator-draw"
     ),
     "tte-nomenclature" = c(
+      "tte-choice.html#analysis-options",
+      "tte-reporting.html#minimum-events-rule",
+      "tte-reporting.html#withheld-estimates",
+      "tte-weights.html#time-terms",
       "tte-eligibility.html#enrollment-periods",
       "tte-eligibility.html#qualification-at-time-zero",
       "tte-follow-up.html#protocol-deviation",
       "tte-eligibility.html#comparator-draw"
     ),
     "tte-timing" = c(
+      "tte-choice.html",
+      "tte-methodology.html#validation-evidence",
       "tte-eligibility.html",
       "tte-follow-up.html",
       "tte-matched-sets.html"
     ),
     "tte-methodology" = c(
+      "tte-choice.html#sequential-trials",
+      "tte-choice.html#analysis-options",
+      "tte-choice.html#as-treated-analysis",
+      "tte-weights.html#which-axes-enter-each-model",
+      "tte-weights.html#deviation-at-time-zero",
+      "tte-weights.html#baseline-characteristics",
+      "tte-risks.html#identifying-assumptions",
+      "tte-risks.html#number-needed-to-treat",
+      "tte-reporting.html#protocol-adherence",
+      "tte-reporting.html#minimum-events-rule",
       "tte-eligibility.html#eligibility-criteria",
       "tte-eligibility.html#qualification-at-time-zero",
       "tte-eligibility.html#treatment-strategies",

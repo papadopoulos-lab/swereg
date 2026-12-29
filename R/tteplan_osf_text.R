@@ -22,9 +22,9 @@
   "Code list"
 )
 
-#' The address of the swereg methods article
+#' The online articles for the OSF fields
 #' @noRd
-.OSF_METHODS_URL <- "https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html"
+.OSF_ARTICLES <- "https://papadopoulos-lab.github.io/swereg/articles/"
 
 #' Write the OSF preregistration text that a spec determines
 #'
@@ -133,7 +133,7 @@
 #' unlink(spec_dir, recursive = TRUE)
 #'
 #' @family tte_spec
-#' @seealso [tteplan_excel_spec_summary()], `vignette("tte-methodology")`, section 1
+#' @seealso [tteplan_excel_spec_summary()], `vignette("tte-choice")`, `vignette("tte-weights")`
 #' @export
 tteplan_osf_text <- function(
   spec_path,
@@ -671,9 +671,9 @@ tteplan_osf_text <- function(
     paste0(
       "The analysis uses the R package swereg, version ",
       ctx$swereg_version,
-      " at registration. The version used will be reported with the results. swereg implements sequential target trial emulation as described in its methods article (",
-      .OSF_METHODS_URL,
-      ")."
+      " at registration. The version used will be reported with the results. swereg implements sequential target trial emulation (",
+      .OSF_ARTICLES,
+      "tte-choice.html#sequential-trials)."
     ),
     .doc_paragraph(
       "osf_weights",
@@ -698,7 +698,10 @@ tteplan_osf_text <- function(
     "In each comparison, the treatment is coded 1 for the intervention strategy and 0 for the comparator strategy. Each outcome is a binary indicator.",
     .doc_paragraph("osf_intervals", width = ctx$width),
     .doc_paragraph("osf_covariates"),
-    .doc_paragraph("osf_time_terms")
+    .doc_paragraph(
+      "osf_time_terms",
+      url = paste0(.OSF_ARTICLES, "tte-weights.html#time-terms")
+    )
   ))
 }
 
@@ -1151,7 +1154,11 @@ tteplan_osf_text <- function(
 #' @noRd
 .osf_missing <- function(ctx) {
   return(.osf_paragraphs(
-    .doc_paragraph("osf_imputation", person = ctx$one, url = .OSF_METHODS_URL),
+    .doc_paragraph(
+      "osf_imputation",
+      person = ctx$one,
+      url = paste0(.OSF_ARTICLES, "tte-weights.html#missing-data")
+    ),
     if (length(ctx$spec$subgroups %||% list()) > 0L) {
       .doc_paragraph("missing_subgroup")
     },

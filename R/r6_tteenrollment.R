@@ -106,8 +106,8 @@
 #' interval share `period_id` and `trial_week`.
 #' `$s1b_fill_followup_confounders()` fills a missing `<v>` from the last
 #' observed value of the same person-trial. See
-#' `vignette("tte-methodology")`, section 1.8.7, for the full rule and
-#' `vignette("tte-nomenclature")` for the trade-off between bias and statistical
+#' `vignette("tte-weights")`, section "Missing data", for the full rule and
+#' `vignette("tte-eligibility")` for the trade-off between bias and statistical
 #' power.
 #'
 #' @section Weeks without a record:

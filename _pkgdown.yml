@@ -134,6 +134,7 @@ articles:
   contents:
   - skeleton-pipeline
   - caching-and-resume
+  - tte-choice
   - tte-workflow
   - tte-spec-schema
 
@@ -143,6 +144,13 @@ articles:
   - tte-eligibility
   - tte-follow-up
   - tte-matched-sets
+
+- title: TTE methods
+  navbar: TTE methods
+  contents:
+  - tte-weights
+  - tte-risks
+  - tte-reporting
 
 - title: TTE reference
   navbar: TTE reference

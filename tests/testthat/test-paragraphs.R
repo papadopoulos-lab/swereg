@@ -63,7 +63,7 @@ paragraph_destinations <- list(
     osf = "osf_weights",
     target = "target_treatment",
     protocol = "protocol_treatment",
-    methodology = "article_treatment"
+    weights = "article_treatment"
   ),
   censoring = c(
     sap = "censoring_weights time_zero_model",
@@ -73,7 +73,7 @@ paragraph_destinations <- list(
     protocol = "protocol_censoring",
     rare = "adjustment_models",
     spec = "spec_censoring",
-    methodology = "article_censoring article_time_zero_model",
+    weights = "article_censoring article_time_zero_model article_loss article_protocol_deviation article_link",
     follow = "timing_censoring"
   ),
   truncation = c(
@@ -82,7 +82,8 @@ paragraph_destinations <- list(
     osf = "osf_weights",
     target = "target_truncation",
     protocol = "protocol_truncation",
-    methodology = "article_truncation truncation_short article_truncation_fixed",
+    weights = "article_truncation article_truncation_fixed",
+    methodology = "truncation_short",
     nomenclature = "truncation_limits",
     workflow = "truncation_limits",
     article = "truncation_limits"
@@ -94,7 +95,7 @@ paragraph_destinations <- list(
     target = "target_time_terms",
     spec = "spec_calendar",
     workflow = "spec_calendar",
-    methodology = "article_time_terms article_fallback"
+    weights = "article_time_terms time_terms article_fallback"
   ),
   competing_death = c(
     sap = "competing_death effects",
@@ -104,7 +105,7 @@ paragraph_destinations <- list(
     target = "target_effects",
     protocol = "protocol_effect",
     follow = "article_competing_death article_death",
-    methodology = "article_total"
+    risks = "article_total"
   ),
   bootstrap = c(
     sap = "risk",
@@ -112,7 +113,7 @@ paragraph_destinations <- list(
     osf = "osf_effects",
     target = "target_bootstrap",
     protocol = "protocol_effect",
-    methodology = "article_bootstrap article_refit",
+    risks = "article_bootstrap article_refit",
     workflow = "workflow_effects"
   ),
   minimum_events = c(
@@ -122,9 +123,10 @@ paragraph_destinations <- list(
     workbook = "target_minimum target_null",
     results = "longest_horizon none_withheld rule_off",
     protocol = "protocol_minimum protocol_rule_off",
-    methodology = "article_minimum article_rule",
-    nomenclature = "term_expected term_year term_reportable",
-    registration = "registration_null registration_rule"
+    reporting = paste(
+      "article_minimum article_rule article_threshold",
+      "term_expected term_year term_reportable registration_null registration_rule"
+    )
   ),
   subgroups = c(
     sap = "subgroup_risk subgroup_test subgroup_ratio subgroup_rule no_subgroups",
@@ -132,7 +134,7 @@ paragraph_destinations <- list(
     osf = "osf_subgroup_risk osf_subgroup_rule",
     workbook = "target_subgroup_rule",
     protocol = "protocol_subgroup_rule",
-    methodology = "article_subgroups article_ratio article_joint_test",
+    risks = "article_subgroups article_ratio article_joint_test article_subgroup_rule article_resampling",
     workflow = "workflow_subgroups",
     article = "osf_subgroup_risk",
     estimation = "level_week"
@@ -142,7 +144,7 @@ paragraph_destinations <- list(
     methods = "imputation",
     osf = "osf_imputation",
     target = "target_imputation target_missing",
-    methodology = "article_imputation article_fill",
+    weights = "article_imputation article_fill",
     article = "registration_missing"
   ),
   rare = c(
@@ -184,6 +186,9 @@ paragraph_sources <- c(
   spec = "R/tteplan_spec_summary_sheet.R",
   rare = "R/tteplan_sparse_report.R",
   methodology = "vignettes/tte-methodology.Rmd",
+  weights = "vignettes/tte-weights.Rmd",
+  reporting = "vignettes/tte-reporting.Rmd",
+  risks = "vignettes/tte-risks.Rmd",
   eligibility = "vignettes/tte-eligibility.Rmd",
   follow = "vignettes/tte-follow-up.Rmd",
   nomenclature = "vignettes/tte-nomenclature.Rmd",
@@ -277,6 +282,7 @@ test_that("the truncation percentiles reach each report and article together", {
       gregexpr(phrase, text, fixed = TRUE)
     ))))
   }
+  weights <- article("weights")
   methodology <- article("methodology")
   actual <- c(
     sap = count(swereg:::.doc_template("sap")$text),
@@ -287,8 +293,8 @@ test_that("the truncation percentiles reach each report and article together", {
     workflow = count(article("workflow")),
     nomenclature = count(article("nomenclature")),
     article = count(article("article")),
-    below = count(methodology, "the 5th percentile"),
-    above = count(methodology, "the 95th percentile"),
+    below = count(weights, "the 5th percentile"),
+    above = count(weights, "the 95th percentile"),
     summary = count(methodology, "5th/95th percentiles")
   )
   expect_identical(

@@ -550,7 +550,7 @@ Follow-up is split into intervals of `[width]` weeks from time zero. An interval
 Confounders are included in the weight models as main effects, without interactions or splines. Numeric confounders are included as one linear term, binary confounders as one term, and categorical confounders as indicator variables with the first level as the reference. The choice of reference does not change the fitted weights. The categories are listed under 'Code list'.
 
 <!-- paragraph osf_time_terms -->
-The time since time zero, the trial and calendar time are each included as a spline, as a factor, or not at all, depending on the number of distinct values, as described in section 1.8.9 of the methods article. Only the treatment model and the model for deviation at time zero have one more rule: if the spline of the trial cannot be fitted, <!-- use spline_replacement --> it.
+The time since time zero, the trial and calendar time are each included as a spline, as a factor, or not at all, depending on the number of distinct values, as described under Time terms in Weights (`[url]`). Only the treatment model and the model for deviation at time zero have one more rule: if the spline of the trial cannot be fitted, <!-- use spline_replacement --> it.
 
 <!-- paragraph osf_minimum -->
 `[intro]` requires at least <!-- use threshold -->
@@ -599,7 +599,7 @@ Subgroup analyses estimate the risks and contrasts within each level of `[subgro
 Within each level, the subgroup analyses estimate <!-- use subgroup_estimates -->. <!-- use subgroup_test --> <!-- use subgroup_ratio -->
 
 <!-- paragraph osf_imputation -->
-A missing confounder value at the recruiting week is replaced by one value drawn at random from the observed values of that confounder (single hot-deck imputation). <!-- use last_observed -->. Weeks with a missing treatment value are not used for assignment in the enrollment period, and during follow-up they are handled as described under 'Study design'. The rules are given in section 1.8.7 of the methods article (`[url]`).
+A missing confounder value at the recruiting week is replaced by one value drawn at random from the observed values of that confounder (single hot-deck imputation). <!-- use last_observed -->. Weeks with a missing treatment value are not used for assignment in the enrollment period, and during follow-up they are handled as described under 'Study design'. See Missing data in Weights (`[url]`).
 
 <!-- paragraph osf_imputation_counts -->
 The number of missing values of each baseline confounder will be reported before imputation.
@@ -821,10 +821,10 @@ The risk of an outcome is its cumulative incidence. <!-- use death_event -->, an
 A person who dies without the outcome never has it, and stays in the denominator. The risk difference is therefore a total effect, and it includes an effect of the intervention through death.
 
 <!-- paragraph article_treatment -->
-The baseline row of each person-trial is its first follow-up row, at follow-up week 0. A logistic regression of the assigned arm is fit there. It holds the confounders at the recruiting week, as main effects, and the trial:
+The baseline row of each person-trial is its first follow-up row, at follow-up week 0. A logistic regression of assigned arm uses these rows. It includes confounders at the recruiting week as main effects and a term for trial.
 
 <!-- paragraph article_censoring -->
-swereg fits one model for each cause, separately in each arm by default. It can also pool both arms. The index ${a}$ denotes the arm or the pooled group. <!-- use skipped_cause --> Each model fits on the rows where its cause can be observed:
+By default swereg fits a separate model for each cause in each arm. The index $a$ denotes the arm or pooled group. <!-- use skipped_cause --> Each fit uses the risk set for its cause.
 
 <!-- paragraph article_loss -->
 Loss is observed at the end of a row, after the outcome or the death of that row. The loss model fits on the rows without an outcome and without a competing death.
@@ -836,28 +836,28 @@ A deviation is observed at the start of the next row, and a person who is lost c
 The time-zero model fits on every person-trial under follow-up at time zero, including those that deviate there and keep no row.
 
 <!-- paragraph article_link -->
-Both models use the complementary log-log link in discrete time, with the log interval length as an offset. By default they are generalised additive models. Setting `estimate_ipcw_pp_with_gam = FALSE` selects generalised linear models.
+The loss and deviation models during follow-up use a complementary log-log link in discrete time with log row length as an offset. By default they are generalised additive models. Setting `estimate_ipcw_pp_with_gam = FALSE` selects generalised linear models.
 
 <!-- paragraph article_truncation -->
-Truncation sets a weight below the <!-- use truncation_lower --> percentile to the <!-- use truncation_lower --> percentile, and a weight above the <!-- use truncation_upper --> percentile to the <!-- use truncation_upper --> percentile. It removes no row. The percentiles come from all rows of the panel, pooled over arms and trials. The intention-to-treat analysis truncates the treatment weight once per enrollment, before the outcome is prepared. The per-protocol analysis truncates the product and not its components, so extreme components can offset each other. It takes the percentiles over all rows of each analysis, one per comparison, outcome and follow-up.
+Weights below the <!-- use truncation_lower --> percentile take the value of the <!-- use truncation_lower --> percentile. Weights above the <!-- use truncation_upper --> percentile take the value of the <!-- use truncation_upper --> percentile. Truncation removes no row. The percentiles use all panel rows, pooled over arms and trials. ITT truncates the treatment weight once per enrollment before outcome preparation. PP truncates the product for each comparison, outcome and follow-up, so extreme components can offset each other.
 
 <!-- paragraph article_truncation_fixed -->
 with 0.01 and 0.99 fixed in the code.
 
 <!-- paragraph article_bootstrap -->
-The interval of the risk difference is a percentile interval from a person-level (cluster) bootstrap, with `[n_boot]` replicates and a fixed seed. Each analysis runs four bootstraps, one for each risk difference of 1.8.5, with the same replicate count and seed. Each replicate draws ${N}$ persons with replacement, and a drawn person brings all of their person-trials. One resample serves both arms.
+The RD interval is a percentile interval from a person-level (cluster) bootstrap with `[n_boot]` replicates and seed 1. Each analysis runs four bootstraps with the same replicate count and seed. Each replicate draws $N$ persons with replacement. Each person brings all their person-trials. One resample serves both arms.
 
 <!-- paragraph article_refit -->
-The weights keep their estimated values in every replicate: the models of 1.8.1 and 1.8.2 are not refitted.
+The bootstrap keeps the estimated weights fixed. It refits neither treatment nor censoring models.
 
 <!-- paragraph article_minimum -->
-The minimum-events rule decides whether an estimand is reported. Follow-up is cut into years of 52 weeks from time zero
+The rule uses successive 52-week years from time zero.
 
 <!-- paragraph article_threshold -->
-A year passes when $E_{0,y}$ and $E_{1,y}$ both reach the threshold that the specification states: the minimum expected events per arm per year. <!-- use osf_reportable -->
+A year passes if $E_{0,y}$ and $E_{1,y}$ both reach the threshold. <!-- use osf_reportable -->
 
 <!-- paragraph article_rule -->
-The rule decides the per-protocol estimand. The intention-to-treat estimand of the same analysis follows that decision: it is reported exactly when the per-protocol estimand is, to the same reportable horizon. The decision covers the intention-to-treat estimates on the truncated and on the untruncated treatment weight. One decision then holds for both estimands and both weights of a comparison.
+The per-protocol (PP) decision uses the truncated product weight. It applies to both weights of each estimand. The intention-to-treat (ITT) analysis thus has the same decision and reportable horizon as PP. Untruncated weights never determine reporting.
 
 <!-- paragraph article_imputation -->
 A missing confounder value at the recruiting week is singly imputed. The default draws one hot-deck value from the observed values, under a fixed seed.
@@ -866,7 +866,7 @@ A missing confounder value at the recruiting week is singly imputed. The default
 A later missing weekly value takes the last observed weekly value of the same person, from the recruiting week on. This happens before the rows are split, so a change from observed to missing starts no new row.
 
 <!-- paragraph article_subgroups -->
-The pipeline also estimates the risks, the risk difference and the risk ratio within each level, at the end of follow-up and for both estimands. Each estimate is that of 1.8.5 on the person-trials of the level. <!-- use level_week --> The number of person-trials with a missing level is reported.
+At the end of follow-up, the pipeline estimates risks, RD and RR for each level under both estimands. It applies the weighted risk estimator to person-trials in that level. <!-- use level_week --> swereg reports the number of person-trials with a missing level.
 
 <!-- paragraph article_joint_test -->
 The test of effect modification on the absolute scale asks whether the risk difference is the same in every level. It is one Wald test of the ${K}-1$ <!-- use level_comparison -->.
@@ -878,7 +878,7 @@ The test of effect modification on the absolute scale asks whether the risk diff
 All levels share one bootstrap draw of persons.
 
 <!-- paragraph article_subgroup_rule -->
-A level fails the minimum-events rule (1.8.6). That level then has no risk, no risk difference and no risk ratio.
+The minimum-events rule withholds the comparison or a level.
 
 <!-- paragraph article_time_terms -->
 The loss and deviation numerators use one axis, the time since time zero, with the same log interval length offset. The treatment-weight model and the time-zero model use only the trial axis.
@@ -896,13 +896,13 @@ The earliest boundary ends follow-up. If boundaries coincide, apply the followin
 The per-protocol censoring weight accounts for loss, deviation during follow-up and deviation at time zero. The first two models use the shortened rows. The third uses `$time_zero_deviation`, including person-trials that retain no row.
 
 <!-- paragraph term_year -->
-One 52-week window of follow-up from time zero: `(0, 52]`, `(52, 104]`, and so on. In whole weeks, these are weeks 1 to 52 and weeks 53 to 104. A `follow_up` that is not a multiple of 52 weeks takes the decision of the ETT at the next whole year. The rule does not judge its partial last year.
+The windows are $(0,52]$, $(52,104]$ and so on. In whole weeks these are weeks 1 to 52, weeks 53 to 104 and so on.
 
 <!-- paragraph term_expected -->
-An arm's expected events in a follow-up year: its weighted person-years multiplied by the pooled weighted event rate of both arms in that year. They are computed under the null.
+Under the null of no treatment effect, expected events equal the pooled weighted rate across both arms times the weighted person-years of the arm.
 
 <!-- paragraph term_reportable -->
-The end of the last follow-up year before the first year in which either arm has fewer than `min_expected_events_per_arm_per_year` expected events. It is 0 when the first year fails, and the ETT's `follow_up` when no year fails.
+The reportable horizon is zero if the first year fails. If no year fails, it is the full follow-up of the analysis.
 
 <!-- paragraph repeat_person -->
 A person can be an intervention individual in one trial and a comparator individual in another.
@@ -917,10 +917,10 @@ A joint Wald test assesses whether the risk differences are equal across levels.
 Each candidate confounder held by fewer than `min_n` persons in at least one arm of the driving comparisons <!-- use exclusion_rule --> The other candidates stay confounders.
 
 <!-- paragraph registration_null -->
-The minimum-events rule computes the same expected events under the null for each follow-up year of 52 weeks. The expected events of an arm are the pooled weighted rate of both arms times the weighted person-years of the arm.
+Use the same null hypothesis as for the minimum-events rule, with one external rate for both arms.
 
 <!-- paragraph registration_rule -->
-At s3, the pooled rate holds the observed events of both arms. So the years that pass depend on the outcome data. <!-- use reporting_rule --> The rule decides the per-protocol estimand, and the intention-to-treat estimand follows that decision.
+At s3, the pooled rate uses observed events from both arms. Whether a year passes therefore depends on the outcomes. <!-- use reporting_rule -->
 
 <!-- paragraph registration_missing -->
 include a single hot-deck imputation of a missing confounder value at entry.

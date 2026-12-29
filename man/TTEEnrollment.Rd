@@ -57,8 +57,8 @@ confounder changes. So \verb{<v>} holds in every week of its row. The rows of on
 interval share \code{period_id} and \code{trial_week}.
 \verb{$s1b_fill_followup_confounders()} fills a missing \verb{<v>} from the last
 observed value of the same person-trial. See
-\code{vignette("tte-methodology")}, section 1.8.7, for the full rule and
-\code{vignette("tte-nomenclature")} for the trade-off between bias and statistical
+\code{vignette("tte-weights")}, section "Missing data", for the full rule and
+\code{vignette("tte-eligibility")} for the trade-off between bias and statistical
 power.
 }
 

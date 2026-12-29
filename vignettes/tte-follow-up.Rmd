@@ -75,7 +75,7 @@ split$split_report
 
 DX contributes `[0, 2)` without the diagnosis and `[2, 4)` with it. The deviation at boundary 7 uses information through week 7. A new diagnosis in week 8 would start a row at the stop. The analysis would discard that row. Even with exact registry dates, the weekly skeleton cannot establish which came first.
 
-`r swereg:::.doc_paragraph("article_lag")` See [limitations](tte-methodology.html#limitations).
+`r swereg:::.doc_paragraph("article_lag")` See [limitations](tte-risks.html#limitations).
 
 # Outcomes
 
@@ -308,7 +308,7 @@ trial$time_zero_deviation[,
 ]
 ```
 
-SWITCH has `censor_deviation = 1` on the last row. Loss would give `censor_loss = 1`. ZERO remains in the enrolled and intention-to-treat sets but has no per-protocol row. See [Censoring weights](tte-methodology.html#censoring-weights) for the three risk sets.
+SWITCH has `censor_deviation = 1` on the last row. Loss would give `censor_loss = 1`. ZERO remains in the enrolled and intention-to-treat sets but has no per-protocol row. See [Censoring weights](tte-weights.html#censoring-weights) for the three risk sets.
 
 The attrition sheet and CONSORT diagram report "Deviated from assigned strategy at time zero" by arm. The diagram puts that box between enrollment and the per-protocol analysis set. A separate box above it counts entries with no follow-up because the administrative period already ended.
 

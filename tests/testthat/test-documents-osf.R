@@ -84,6 +84,27 @@ test_that("the form holds every section of the OSF form, in order", {
   )
 })
 
+test_that("the OSF fields link to the corresponding methods without section numbers", {
+  plan <- doc_plan()
+  form <- doc_osf(plan)
+  fields <- suppressWarnings(swereg::tteplan_osf_text(plan$spec_path))
+  for (text in list(form, fields)) {
+    text <- paste(text, collapse = "\n")
+    for (target in c(
+      "tte-choice.html#sequential-trials",
+      "tte-weights.html#time-terms",
+      "tte-weights.html#missing-data"
+    )) {
+      expect_match(
+        text,
+        paste0("https://papadopoulos-lab.github.io/swereg/articles/", target),
+        fixed = TRUE
+      )
+    }
+    expect_false(grepl("tte-methodology[.]html|section [0-9]+[.][0-9]+", text))
+  }
+})
+
 test_that("the fields are those of tteplan_osf_text(), from the plan and not from the file", {
   plan <- doc_plan()
   want <- suppressWarnings(swereg::tteplan_osf_text(

@@ -29,15 +29,11 @@ This vignette defines the terms used throughout the swereg target trial emulatio
 
 # Time axes
 
-Each trial-level row carries three time axes. One is a function of the other two: `period_id` = `enrollment_period_id` + interval number, where the interval number is `tstart %/% period_width + 1`.
+See [time terms](tte-weights.html#time-terms) for the three axes, their relationship and their roles in each model.
 
-| Term | Meaning |
-|:-----|:--------|
-| **`period_id`** | The calendar period of a row: of a skeleton week before enrollment, and of a follow-up interval after it. `.assign_period_ids()` sets it from a fixed calendar origin. The IPCW denominator reads it. |
-| **`enrollment_period_id`** | The trial: the enrollment period of the person-trial, which ends at time zero. It is constant within a person-trial. The comparator draw and the outcome models read it. The attrition table and the comparator-draw counts that `$get_matching()` returns carry it as a key column. |
-| **time since time zero** | The weeks from time zero to the start of the row, held in `tstart` (`design$tstart_var`). A row starts with a follow-up interval, or inside one where a confounder changes. Every outcome and censoring model reads the time at the start of the row, and not at `tstop`. On the last row of a person-trial, `tstop` is the week where follow-up stops, which can fall inside the interval. |
-
-`vignette("tte-methodology")` section 1.8.9 states which axes each model holds, and why.
+- `period_id` identifies a skeleton week's calendar period before enrollment and a follow-up interval's period afterwards. `.assign_period_ids()` uses a fixed calendar origin.
+- `enrollment_period_id` identifies the trial for the comparator draw. It is a key in the attrition table and in the comparator counts from `$get_matching()`.
+- `tstart` (`design$tstart_var`) and `tstop` delimit the row. A [confounder change](tte-follow-up.html#confounder-changes) can start a row within an interval. A stop can shorten the last row.
 
 # Classes
 
@@ -121,26 +117,11 @@ All output files live in the project-specific data directory.
 
 # Analysis types
 
-The target trial emulation literature describes three analysis strategies:
-
-| Analysis | Description | swereg support |
-|:---------|:------------|:---------------|
-| **Intention-to-treat (ITT)** | Compare initiators vs non-initiators regardless of subsequent adherence. No censoring at treatment switching. | **Yes**. `$s4_prepare_for_analysis(estimand = "itt")` keeps follow-up through switching (no IPCW); analyse with `$irr(weight_col = "ipw_trunc")`. |
-| **Per-protocol** | Censor at protocol deviation (treatment switching), adjust for informative censoring with IPCW. | **Yes**. `$s4_prepare_for_analysis(estimand = "pp")` (default) applies per-protocol censoring, then estimates IPCW-PP weights. The final combined weight `analysis_weight_pp = ipw × ipcw_pp` is used in `$irr()`. |
-| **As-treated** | Model time-varying treatment status with time-varying IPW. | **Not implemented.** Requires time-varying treatment weights P(A_t | A_{t-1}, L_t), which is a different modeling approach (Danaei 2013, Section 4.3). |
-
-The production pipeline produces **both** estimands per ETT: per-protocol via `$irr(weight_col = "analysis_weight_pp_trunc")` and intention-to-treat via `$irr(weight_col = "ipw_trunc")`, reported side by side (and as separate forest plots) in the exported tables. It also repeats each estimand on its untruncated weight, `analysis_weight_pp` and `ipw`, as the sensitivity analysis of `vignette("tte-methodology")` section 1.9.
+See [Analysis options](tte-choice.html#analysis-options) for the estimands and weights.
 
 # Minimum-events rule
 
-The flat key `min_expected_events_per_arm_per_year` of the specification sets the threshold. `vignette("tte-methodology")` section 1.8.6 states the rule.
-
-| Term | Meaning |
-|:-----|:--------|
-| **follow-up year** | `r swereg:::.doc_paragraph("term_year")` |
-| **expected events** | `r swereg:::.doc_paragraph("term_expected")` |
-| **reportable horizon** | `r swereg:::.doc_paragraph("term_reportable")` |
-| **NE** | Not estimable. An IRR, risk difference or number needed to treat that the minimum-events rule withheld reads `NE` in the workbook and in the forest figure. |
+See the [minimum-events rule](tte-reporting.html#minimum-events-rule) for follow-up years, expected events, reportable horizons and [withheld estimates](tte-reporting.html#withheld-estimates).
 
 # Enrollment period width
 

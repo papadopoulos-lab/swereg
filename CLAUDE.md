@@ -68,8 +68,7 @@ Run the checks that match the change:
 - **Documentation or reporting only** (vignettes, roxygen, `NEWS.md`,
   generated prose): run the test files of the change, then `R CMD check`
   before you push.
-- **A validation claim of `vignette("tte-methodology")`** (TTE methodology:
-  estimators, reference papers and validation): run
+- **A validation claim of `vignette("tte-methodology")`** (TTE reference papers and validation): run
   `tests/testthat/test-vignette-claims.R`.
 - **An estimator change**, that is, any file in `.VAL_ESTIMATOR_FILES` of
   `tests/testthat/helper-tte_validation.R`: run the test files of the change
@@ -630,7 +629,11 @@ The package vignettes follow a progressive learning structure:
 - `vignette("tte-matched-sets")` covers repeated copies and clustering.
 - `vignette("tte-timing")` links to the design articles.
 - `vignette("tte-nomenclature")`: nomenclature
-- `vignette("tte-methodology")`: estimators, reference papers and validation
+- `vignette("tte-choice")` covers method choice.
+- `vignette("tte-weights")` covers treatment and censoring weights, time terms and missing data.
+- `vignette("tte-risks")` covers estimands, assumptions, risk estimation and inference.
+- `vignette("tte-reporting")` covers the minimum-events rule and adherence counts.
+- `vignette("tte-methodology")` covers reference papers and validation.
 - `vignette("tte-methods-sap")`: manuscript methods and the SAP, and the files that swereg writes for a study
 
 ### Generated study documents

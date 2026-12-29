@@ -16,84 +16,9 @@ knitr::opts_chunk$set(
 
 # Target trial emulation with swereg
 
-This vignette describes the target trial emulation (TTE) workflow in
-swereg, from skeleton files on disk to ETT-level per-protocol effect
-estimates. It covers the epidemiological rationale and the R6 and
-subprocess mechanics together. Read it from the top down.
+The target trial emulation (TTE) workflow runs from skeleton files to per-protocol and intention-to-treat estimates. It uses R6 classes and worker processes. Start with [Which method to use](tte-choice.html) and [qualification at time zero](tte-eligibility.html#qualification-at-time-zero).
 
-For the methodological mapping to reference papers (Hernán 2008/2016,
-Danaei 2013, Caniglia 2023, Cashin 2025) see Section 2 of
-`vignette("tte-methodology")`. For a one-page glossary of the terms
-used in this vignette see `vignette("tte-nomenclature")`. For how the
-skeleton files are built in the first place see
-`vignette("skeleton-pipeline")`.
-
-## The TTE concept in one page
-
-A randomized trial of an intervention identifies the causal effect
-directly when the randomization is valid. Treatment assignment is
-then independent of potential outcomes, so a comparison of observed
-outcomes across arms is an unbiased estimator of the effect.
-
-Most clinically important questions cannot be randomized. Common
-reasons:
-
-- The intervention is a drug that is already approved and widely
-  used.
-- Randomization would be unethical.
-- The outcome is too rare to power a feasible trial.
-
-Target trial emulation analyses observational data as if they came
-from a trial. First write down the protocol of the target trial:
-eligibility, treatment arms, assignment, outcome, follow-up and
-analysis plan. Then use observational data to build a dataset that
-follows that protocol as closely as possible. The emulation differs
-from the trial in specific, named ways, and each difference has a
-specific statistical correction.
-
-### The emulation failures
-
-Hernán and Robins (2016) name four specific failure modes that
-observational analyses suffer which randomized trials do not:
-
-1. **Treatment assignment is not random.** People who choose the
-   intervention differ systematically from people who do not. The
-   correction is baseline confounder adjustment, typically by inverse
-   probability of treatment weighting (IPW).
-
-2. **Time zero is not well-defined.** In a trial, time zero is the
-   moment of randomization. In observational data there is no such
-   moment, so you have to define one. swereg uses *enrollment
-   periods*: each enrollment period of `period_width` weeks opens one
-   trial, and it classifies the arm.
-   See [Qualification at time zero](tte-eligibility.html#qualification-at-time-zero).
-
-3. **Follow-up is informatively truncated.** People drop out of
-   observation (emigration, death, end of data) in ways that depend
-   on their baseline or time-varying characteristics. The correction
-   is inverse probability of censoring weighting (IPCW).
-
-4. **Treatment is not adherent.** In a trial, adherence is
-   enforced (or non-adherence is measured and modeled). In
-   observational data, people switch treatments over time. swereg
-   reads the weekly treatment assessments and censors per-protocol
-   follow-up at the start of the first discordant week beyond the
-   arm's tolerance. IPCW-PP then corrects for the selection that
-   censoring creates.
-
-### The sequence-of-nested-trials construction
-
-The canonical observational TTE (Hernán et al. 2008; Danaei et al.
-2013) builds one trial per eligible enrollment period. Within each
-period, a new-user design identifies people initiating the treatment
-("intervention arm") and people eligible but not initiating ("comparator
-arm"). Each person can appear in multiple sequential trials as long
-as they remain eligible and non-initiated.
-
-This produces a *long panel*: one row per person per trial per
-follow-up week. The panel is large, and its structure is uniform. On
-that panel the statistical operations are standard: the comparator
-draw, IPW, and pooled logistic or Poisson regression.
+See the [skeleton pipeline](skeleton-pipeline.html) for the input files, [terms](tte-nomenclature.html) for the vocabulary and [reference papers](tte-methodology.html#the-papers) for the method comparisons.
 
 ## The swereg TTE model
 
@@ -509,7 +434,7 @@ enrollment$survival_curve(weight_col = "analysis_weight_pp_trunc")
 
 ### Effect modification by a baseline subgroup
 
-`$rd_by_subgroup()` gives the risks, risk difference and risk ratio in each level. The subgroup variable MUST be a confounder. `r swereg:::.doc_paragraph("workflow_subgroups")` The column `em_pvalue` holds its p-value. The column `em_status` explains why a test was withheld.
+`$rd_by_subgroup()` gives the risks, risk difference and risk ratio in each level. The subgroup variable MUST be a confounder. `r swereg:::.doc_paragraph("workflow_subgroups")` The column `em_pvalue` holds its p-value. The column `em_status` explains why a test was withheld. See [subgroup inference](tte-risks.html#heterogeneity-and-subgroups).
 
 ```{r, eval = FALSE}
 enrollment$rd_by_subgroup(
@@ -572,12 +497,7 @@ visually distinct from a dataset column inside the loop body.
 
 ## Feasibility after s2: `$s3_feasibility()`
 
-`$s3_feasibility()` runs after s2 and before s3. It applies the
-minimum-events rule of `vignette("tte-methodology")`, section 1.8.6, to the
-per-protocol estimand
-of each ETT, and it fits no outcome model. The intention-to-treat estimand
-follows the per-protocol decision. Use it to choose the comparisons and the
-horizons before you register the study.
+`$s3_feasibility()` runs after s2 and before s3. It applies the [minimum-events rule](tte-reporting.html#minimum-events-rule) to each ETT without estimating effects. Use it to choose the comparisons and horizons before registration.
 
 ```r
 plan$s3_feasibility(n_workers = 4L)
@@ -610,7 +530,7 @@ The two Coverage sheets show whether the data holds what the spec asks for. Cove
 
 The Arm sizes sheet holds one row per enrollment. It shows the person-trials eligible for each arm, summed over trials, the comparators per intervention they give, the ratio the spec asks for, and the person-trials the comparator draw took. A row is flagged red when fewer person-trials are eligible for the comparator than for the intervention. The draw then cannot fill a 1:1 or larger ratio, and reversing the arms of that enrollment in a new spec version lets it fill. A row is flagged yellow when the comparator pool is larger than the intervention arm but short of the target ratio. `$s3_feasibility()` also names each red enrollment on the console.
 
-The Protocol adherence sheet shows how much per-protocol follow-up each arm keeps. For each comparison and arm, `N (ITT)` counts the person-trials still observed and `N (PP)` those still on protocol. The sheet shows weeks 13 and 26 and every multiple of 52, up to the last follow-up week of the raw panel. Section 1.8.5 of `vignette("tte-methodology")` defines the counts.
+See [Protocol adherence](tte-reporting.html#protocol-adherence) for the counts, percentages and weeks shown for each comparison and arm.
 
 Minimum events and Longest reportable hold one row per comparison and one
 column group per outcome, for the per-protocol estimand. Each cell of Minimum
@@ -743,7 +663,8 @@ For further reading:
 
 - `vignette("skeleton-pipeline")`: how swereg builds and
   incrementally rebuilds the skeleton files that a `TTEPlan` consumes.
-- `vignette("tte-methodology")`: estimators, reference papers and validation.
+- [Weights](tte-weights.html), [Risks, RD and RR](tte-risks.html) and [reporting](tte-reporting.html) describe estimation.
+- [Comparison and validation](tte-methodology.html) covers the reference papers and simulations.
 - `vignette("tte-nomenclature")`: one-page glossary.
 - `?TTEPlan`, `?TTEEnrollment`, `?TTEDesign`: full method
   reference.

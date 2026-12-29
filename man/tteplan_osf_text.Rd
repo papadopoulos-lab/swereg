@@ -123,7 +123,7 @@ unlink(spec_dir, recursive = TRUE)
 
 }
 \seealso{
-\code{\link[=tteplan_excel_spec_summary]{tteplan_excel_spec_summary()}}, \code{vignette("tte-methodology")}, section 1
+\code{\link[=tteplan_excel_spec_summary]{tteplan_excel_spec_summary()}}, \code{vignette("tte-choice")}, \code{vignette("tte-weights")}
 
 Other tte_spec:
 \code{\link[=tteplan_apply_derived_confounders]{tteplan_apply_derived_confounders()}},

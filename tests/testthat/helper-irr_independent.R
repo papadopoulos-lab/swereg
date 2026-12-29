@@ -592,7 +592,30 @@ iri_osf_weights <- function(x) {
   ))
 }
 
+iri_osf_articles <- function(x, doc = FALSE) {
+  fields <- if (doc) c(147L, 151L, 169L) else c(6L, 7L, 10L)
+  x <- iri_wording(
+    x,
+    fields[1],
+    "as described in its methods article (https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html)",
+    "(https://papadopoulos-lab.github.io/swereg/articles/tte-choice.html#sequential-trials)"
+  )
+  x <- iri_wording(
+    x,
+    fields[2],
+    "as described in section 1.8.9 of the methods article.",
+    "as described under Time terms in Weights (https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#time-terms)."
+  )
+  return(iri_wording(
+    x,
+    fields[3],
+    "The rules are given in section 1.8.7 of the methods article (https://papadopoulos-lab.github.io/swereg/articles/tte-methodology.html).",
+    "See Missing data in Weights (https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#missing-data)."
+  ))
+}
+
 iri_osf_terms <- function(x, doc = TRUE, candidates = 5L) {
+  x <- iri_osf_articles(x, doc)
   if (doc) {
     x <- iri_wording(
       x,

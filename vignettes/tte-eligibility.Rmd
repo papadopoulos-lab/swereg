@@ -190,7 +190,7 @@ patchwork::wrap_plots(draw(3L), draw(1L), ncol = 1)
 
 Within one period, recruiting weeks can differ by up to `period_width - 1` weeks. `r swereg:::.doc_paragraph("repeat_person")` A comparator remains available for later draws while eligible. See [Matched sets](tte-matched-sets.html) for repeated copies of one person.
 
-`r swereg:::.doc_paragraph("article_adjustment")` See [Treatment weights](tte-methodology.html#treatment-weights).
+`r swereg:::.doc_paragraph("article_adjustment")` See [Treatment weights](tte-weights.html#treatment-weights).
 
 An alternative is to keep all eligible non-initiators and use treatment weights alone for baseline adjustment. Keeping everyone can improve precision at greater computational cost. Matching on the estimated propensity score adds complexity and can improve balance.
 

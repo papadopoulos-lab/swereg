@@ -14,9 +14,9 @@ knitr::opts_chunk$set(
 )
 ```
 
-This vignette gives two texts for a target trial emulation (TTE) study that uses swereg. `vignette("tte-methodology")` specifies the estimators that both texts describe.
+This vignette gives two texts for a target trial emulation (TTE) study that uses swereg. See [Weights](tte-weights.html) and [Risks, RD and RR](tte-risks.html) for the estimators.
 
-- **Manuscript methods**. Short past-tense text for the methods section of a journal article, in the order of Section 1 of `vignette("tte-methodology")`.
+- **Manuscript methods**. Short past-tense text for the methods section of a journal article, in target trial protocol order.
 - **Statistical analysis plan**. The values that each study states, and the checklist of what each study statistical analysis plan (SAP) states.
 
 swereg also writes both texts for a study, with the values of the plan filled in. See "The files that swereg writes".
@@ -100,17 +100,11 @@ that swereg uses when the specification is silent, or says that there is none.
 - The specification MUST list the analysis horizons and state the administrative end of study (`admin_censoring_isoyearweek`). Neither has a default ([administrative end](tte-follow-up.html#administrative-end)).
 - The tolerance for each arm. Default: 0 weeks in each arm, so the first
   discordant week is a deviation ([tolerance by arm](tte-follow-up.html#tolerance-by-arm)).
-- The confounders in the treatment weight model and in the censoring weight
-  model. No default. One list of confounders serves both models ([1.8.1](tte-methodology.html#treatment-weights),
-  [1.8.2](tte-methodology.html#censoring-weights)).
-- The truncation percentiles. Default: the `r swereg:::.doc_paragraph("truncation_limits")`, which
-  the pipeline holds fixed ([1.8.3](tte-methodology.html#truncation)).
-- The default is no subgroups. `r swereg:::.doc_paragraph("osf_subgroup_risk")` See [1.8.8](tte-methodology.html#heterogeneity-and-subgroups).
-- Missing data, and how it is handled. Default: the rules of [1.8.7](tte-methodology.html#missing-data). They
-  `r swereg:::.doc_paragraph("registration_missing")`
-- The threshold of the minimum-events rule: the minimum expected events per
-  arm in each year of follow-up, computed under the null. No default: the
-  specification states it, for example 5, or swereg stops ([1.8.6](tte-methodology.html#inference)).
+- State one list of confounders for the [treatment](tte-weights.html#treatment-weights) and [censoring](tte-weights.html#censoring-weights) models. There is no default.
+- The pipeline fixes [truncation](tte-weights.html#truncation) at the default `r swereg:::.doc_paragraph("truncation_limits")`.
+- The default is no subgroups. `r swereg:::.doc_paragraph("osf_subgroup_risk")` See [subgroups](tte-risks.html#heterogeneity-and-subgroups).
+- The default [missing data rules](tte-weights.html#missing-data) `r swereg:::.doc_paragraph("registration_missing")`
+- State the [minimum expected events](tte-reporting.html#minimum-events-rule) per arm in each follow-up year under the null, for example 5. There is no default. Without the threshold swereg stops.
 
 ## What each study SAP states
 
@@ -126,17 +120,17 @@ Each study SAP states the items below. The numbers in parentheses are the items 
 - The assignment ([arm classification](tte-eligibility.html#assignment-procedures) and [comparator draw](tte-eligibility.html#comparator-draw)).
 - The follow-up ([intervals](tte-follow-up.html#follow-up-intervals) and [stops and ties](tte-follow-up.html#stops-and-ties)).
 - The outcomes ([weekly indicators](tte-follow-up.html#outcomes)).
-- The weights (sections [1.8.1](tte-methodology.html#treatment-weights), [1.8.2](tte-methodology.html#censoring-weights) and [1.8.3](tte-methodology.html#truncation)).
-- The models: the outcome model and its time terms (sections [1.8.4](tte-methodology.html#outcome-model) and [1.8.9](tte-methodology.html#time-terms)).
-- The missing data (section [1.8.7](tte-methodology.html#missing-data)).
-- The sensitivity analyses (section [1.9](tte-methodology.html#sensitivity-analyses)).
-- The negative control exposures (section [1.11](tte-methodology.html#negative-control-exposures)).
-- The software (section [1.12](tte-methodology.html#software)).
-- The estimation framework, the confidence level, the significance threshold and the multiplicity adjustment (12, 16 to 18).
+- The weights ([treatment](tte-weights.html#treatment-weights), [censoring](tte-weights.html#censoring-weights) and [truncation](tte-weights.html#truncation)).
+- The models ([time terms](tte-weights.html#time-terms) and [risk estimation](tte-risks.html#weighted-risks)).
+- The missing data ([rules](tte-weights.html#missing-data)).
+- The sensitivity analyses ([untruncated weights](tte-weights.html#sensitivity-analyses)).
+- The negative control exposures ([analysis](tte-risks.html#negative-control-exposures)).
+- The software ([R packages](tte-weights.html#software)).
+- The estimation framework, the confidence level, the significance threshold and the multiplicity adjustment (12, 16 to 18). See [Inference](tte-risks.html#inference).
 - The flow diagram (23).
 - The subgroups (27f).
 
-Seven items of the guideline need no entry of their own. Randomization (10) is the [assignment procedure](tte-eligibility.html#assignment-procedures). Adherence (19) defines the per-protocol estimand (section [1.6](tte-methodology.html#causal-contrasts)). Interim analyses (13), screening (21), separate harms (30) and signatures (6) do not apply. A study with one SAP version has no revision history (4).
+Seven items of the guideline need no entry of their own. Randomization (10) is the [assignment procedure](tte-eligibility.html#assignment-procedures). Adherence (19) defines the per-protocol estimand ([causal contrasts](tte-risks.html#causal-contrasts)). Interim analyses (13), screening (21), separate harms (30) and signatures (6) do not apply. A study with one SAP version has no revision history (4).
 
 ## References
 

@@ -13,4 +13,4 @@ To check which weeks count, start with the question for your trial.
 - [Follow-up](tte-follow-up.html) covers person-time, outcomes, competing death and censoring.
 - [Matched sets](tte-matched-sets.html) explains how repeated copies of one person enter the analysis.
 
-The [workflow](tte-workflow.html) runs the analysis. See [methods and validation](tte-methodology.html), [manuscript methods and SAP](tte-methods-sap.html) and [terms and files](tte-nomenclature.html).
+The [workflow](tte-workflow.html) runs the analysis. See [Which method to use](tte-choice.html), [validation](tte-methodology.html#validation-evidence), [manuscript methods and SAP](tte-methods-sap.html) and [terms and files](tte-nomenclature.html).
