@@ -155,11 +155,21 @@ plan$ett[, .(ett_id, enrollment_id, outcome_var, follow_up, file_analysis)]
 #> ...
 ```
 
-Every row in `plan$ett` points at three files. `file_raw` is
-post-enrollment and pre-imputation. `file_imp` is post-imputation and
-post-IPW, and it is reused across outcomes within one
-`enrollment_id`. `file_analysis` is one per ETT. Loop 1 produces the
-first two, and Loop 2 produces the third.
+Each enrollment has a raw file before imputation and one imputed file with treatment weights. All outcomes and horizons of the enrollment reuse the imputed file. Each ETT has separate per-protocol and intention-to-treat files.
+
+Use `plan$save()` to write the plan after s0. Call it again after each stage that you run directly. `tte_stage()` saves the plan for you.
+
+```{r stages, echo = FALSE, fig.width = 6.25, fig.height = 4.6, fig.cap = "Figure 1. Main files for enrollment 01 and ETT00001. A plus sign marks the optional feasibility check and the export.", fig.alt = "Stage s1 writes the raw and imputed enrollments. Stage s2 reads the imputed file and writes the two analysis panels. Stage s3 stores results in the plan for export."}
+example_plan <- swereg::TTEPlan$new("my_study", "skeleton_1.qs2", "2025-01")
+example_plan$add_one_ett(
+  enrollment_id = "01", outcome_var = "osd_i21_to_i24",
+  outcome_name = "Myocardial infarction", follow_up = 52L,
+  confounder_vars = "rd_age_continuous", time_treatment_var = "rd_statin_status",
+  eligible_var = "eligible", observed_var = list(sentinel = "row_presence"),
+  argset = list(age_group = "40-75", age_min = 40, age_max = 75)
+)
+swereg:::.tte_stages(example_plan$ett[1L], "v001")
+```
 
 ## The spec YAML
 

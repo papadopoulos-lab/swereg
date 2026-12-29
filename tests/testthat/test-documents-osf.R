@@ -478,6 +478,7 @@ test_that("a direct call stops on an error, and a failed pandoc run is an error"
 test_that("after one document fails, the next one is still written", {
   plan <- doc_plan()
   testthat::local_mocked_bindings(
+    .sap_images = function(plan, lines, dir) return(lines),
     .sap_document = function(plan, stage) return("later text"),
     .osf_document = function(plan, stage) stop("planted error", call. = FALSE),
     .tte_documents_pandoc = function(docs) "",
@@ -583,6 +584,7 @@ test_that("a document that fails gives one warning, leaves no outdated file, and
   testthat::local_mocked_bindings(
     .osf_document = function(plan, stage) stop("planted error", call. = FALSE),
     .methods_document = function(plan, stage) return("text of this run"),
+    .sap_images = function(plan, lines, dir) return(lines),
     .sap_document = function(plan, stage) return("text of this run"),
     .tte_documents_pandoc = function(docs) "",
     .package = "swereg"

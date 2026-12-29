@@ -636,6 +636,7 @@ The package vignettes follow a progressive learning structure:
 - Read the censoring settings with `.doc_ipcw_settings()`. Each s3 result carries its settings. Before s3, the plan holds them with the s2 run stamp.
 - Use `<!-- use name -->` in `sap.md` and `methods.md`. The article `tte-methods-sap` shows the expanded methods template.
 - `.doc_table_widths()` sets the column widths of every table from its content, as dashes of the separator line. `inst/templates/table-widths.lua` gives them to pandoc, whose CommonMark reader ignores them, and puts an empty paragraph before and after each table. The "Table" style of `inst/templates/reference.docx` sets a 9-point font and every border.
+- `.sap_images()` adds the timeline and the flow diagram after `.doc_fill()`. The flow uses the first reported comparison. Keep the Markdown images beside the SAP.
 - The headings of `sap.md` follow the list "What each study SAP states" of `tte-methods-sap`. `test-documents-sap.R` compares them.
 
 ## Function documentation improvements

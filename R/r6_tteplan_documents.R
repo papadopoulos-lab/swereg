@@ -38,6 +38,11 @@
 #' each only when the directory holds no Word file and no Markdown file of that
 #' name. It never replaces or removes one.
 #'
+#' The SAP shows a timeline for each distinct schedule.
+#' Its flow diagram shows persons and person-trials through enrollment for the first reported comparison.
+#' Without DiagrammeR, DiagrammeRsvg or rsvg, the SAP omits the flow diagram and gives one message.
+#' The Markdown version links to PNG files in the same directory.
+#'
 #' The documents mark in red, as `[PI: <what to write>]`, each text that the
 #' plan does not hold. Below the title of the OSF form and of the SAP, two
 #' such blanks give the two preregistration statements: the PI keeps the one

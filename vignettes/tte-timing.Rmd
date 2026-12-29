@@ -170,6 +170,24 @@ tte_prepare <- function(trial, estimand = "pp") {
 }
 ```
 
+In the first trial, the enrollment period ends in ISO week `r weeks[PW]`. Follow-up starts in ISO week `r weeks[PW + 1L]`. The timeline uses the default tolerances of the worked example.
+
+```{r timeline, echo = FALSE, fig.width = 6.25, fig.height = 4.2, fig.cap = "Figure 1. Enrollment and follow-up for the first trial. The last ISO week is included.", fig.alt = "The four-week enrollment period precedes twelve weeks of follow-up. Neither arm tolerates a week off its strategy."}
+timing <- list(
+  period_width = PW,
+  inclusion_criteria = list(isoyears = c(2020L, 2020L)),
+  admin_censoring_isoyearweek = weeks[PW + FU],
+  enrollments = list(list(
+    id = "01",
+    intervention_tolerance_weeks = 0L,
+    comparator_tolerance_weeks = 0L,
+    treatment = list(implementation = list(comparator_to_intervention_ratio = 2L, seed = 4L))
+  )),
+  follow_up = list(list(weeks = FU))
+)
+swereg:::.tte_timeline(timing)
+```
+
 A woman with no boundary of any kind bills three whole follow-up intervals:
 
 ```{r whole}
@@ -389,6 +407,22 @@ CBAD has the outcome in week 2 of her enrollment period, so she cannot
 qualify. The draw returns two comparators for one initiator, and it takes both
 from the
 qualified pool. CBAD is not among them.
+
+Keep one person in the intervention arm and change the number of qualified comparators. The draw cannot fill the target from a pool of one.
+
+```{r sampling, echo = FALSE, fig.width = 6.25, fig.height = 4.8, fig.cap = "Figure 2. Two draws without replacement. The ratio gives the target number of comparators per intervention person-trial. Each arrow marks a selected comparator.", fig.alt = "One intervention person-trial calls for two comparators. The draw takes two of three, or one of one."}
+draw <- function(available) {
+  tx <- timing$enrollments[[1L]]$treatment$implementation
+  ratio <- tx$comparator_to_intervention_ratio
+  pool <- tte_fillers(ni = 0L, nc = available)
+  d <- rbindlist(list(tte_person("I1", rep(TRUE, n)), pool))
+  m <- tte_enroll(d, tte_design(), ratio = ratio, seed = tx$seed)
+  selected <- unique(m$data$id[m$data$id != "I1"])
+  stopifnot(length(selected) == min(2L, available))
+  swereg:::.tte_comparator_draw(unique(pool$id), selected, 1L, ratio, PW, tx$seed)
+}
+patchwork::wrap_plots(draw(3L), draw(1L), ncol = 1)
+```
 
 # Protocol deviation is read weekly
 
