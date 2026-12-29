@@ -19,7 +19,7 @@
 #   4. the drawn CONSORT diagram: the deviation is its own censoring box
 #      between the "Enrolled" box and the per-protocol analysis box.
 #
-# The fixture is the worked skeleton of `vignette("tte-timing")`: 16 weeks,
+# The fixture is the worked skeleton of `vignette("tte-follow-up")`: 16 weeks,
 # `period_width = 4`, `follow_up_time = 12`, one enrollment period. It holds
 # three named intervention person-trials and 20 concordant fillers:
 #

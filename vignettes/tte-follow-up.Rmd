@@ -1,0 +1,315 @@
+---
+title: "Follow-up"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Follow-up}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Which weeks contribute person-time, and what happens when an outcome, death or censoring falls in the same week? Follow-up starts at the [landmark](tte-eligibility.html#qualification-at-time-zero), after the enrollment period.
+
+`r swereg:::.doc_paragraph("article_strategy")`
+
+# Follow-up intervals
+
+`r swereg:::.doc_paragraph("article_intervals")`
+
+The example uses the [enrollment skeleton](tte-eligibility.html#enrollment-periods). The first four ISO weeks determine the arm. Twelve weeks remain for follow-up. The initial tolerance is zero in both arms.
+
+```{r, child = "_tte-design.inc"}
+```
+
+The enrollment period ends in ISO week `r weeks[PW]`. Follow-up starts in ISO week `r weeks[PW + 1L]`.
+
+```{r timeline, echo = FALSE, fig.width = 6.25, fig.height = 4.2, fig.cap = "Figure 1. Enrollment and follow-up for the first trial. The last ISO week is included.", fig.alt = "The four-week enrollment period precedes twelve weeks of follow-up. Neither arm tolerates a week off its strategy."}
+timing <- list(
+  period_width = PW,
+  inclusion_criteria = list(isoyears = c(2020L, 2020L)),
+  admin_censoring_isoyearweek = weeks[PW + FU],
+  enrollments = list(list(
+    id = "01",
+    intervention_tolerance_weeks = 0L,
+    comparator_tolerance_weeks = 0L,
+    treatment = list(implementation = list(comparator_to_intervention_ratio = 2L, seed = 4L))
+  )),
+  follow_up = list(list(weeks = FU))
+)
+swereg:::.tte_timeline(timing)
+```
+
+## Person-time
+
+`r swereg:::.doc_paragraph("article_duration")`
+
+Follow-up week `f` spans `[f - 1, f)`. WHOLE completes all three intervals.
+
+```{r whole}
+whole <- rbindlist(list(tte_person("WHOLE", rep(TRUE, 16L)), tte_fillers()))
+tte_enroll(whole, tte_design())$data[
+  id == "WHOLE"
+][order(tstart), .(enrollment_period_id, period_id, tstart, tstop, person_weeks)]
+```
+
+The intervals `[0, 4)`, `[4, 8)` and `[8, 12)` contribute four weeks each. For inclusive week labels 1 through 4, `4 - 1 + 1` gives four. Adding one to each half-open duration would silently inflate the denominator of a rate from 12 to 15 person-weeks.
+
+## Confounder changes
+
+`r swereg:::.doc_paragraph("article_change")`
+
+`r swereg:::.doc_paragraph("article_confounders")`
+
+`r swereg:::.doc_paragraph("article_censor_time")`
+
+DX receives a diagnosis in follow-up week 3 and stops treatment in week 8.
+
+```{r split}
+dx <- rbindlist(list(tte_person("DX", rep(TRUE, n), discordant_fu = 8:12), tte_fillers()))
+data.table::set(dx, j = "sick", value = dx$id == "DX" & dx$isoyearweek >= weeks[PW + 3L])
+dx_design <- tte_design()
+dx_design$confounder_vars <- c("age", "sick")
+split <- tte_enroll(dx, dx_design)
+split$data[id == "DX"][order(tstart), .(period_id, tstart, tstop, sick, weeks_to_protocol_deviation)]
+split$split_report
+```
+
+DX contributes `[0, 2)` without the diagnosis and `[2, 4)` with it. The deviation at boundary 7 uses information through week 7. A new diagnosis in week 8 would start a row at the stop. The analysis would discard that row. Even with exact registry dates, the weekly skeleton cannot establish which came first.
+
+`r swereg:::.doc_paragraph("article_lag")` See [limitations](tte-methodology.html#limitations).
+
+# Outcomes
+
+`r swereg:::.doc_paragraph("article_outcomes")`
+
+[Qualification](tte-eligibility.html#outcomes-before-entry) excludes outcomes during enrollment. Follow-up counts the first occurrence of the selected outcome from time zero.
+
+`r swereg:::.doc_paragraph("article_death")`
+
+# Stops and ties
+
+For each person-trial, compare these exclusive boundaries.
+
+| Boundary | Cause |
+|---|---|
+| `weeks_to_event` | `r swereg:::.doc_paragraph("stop_outcome")` |
+| `weeks_to_death` | `r swereg:::.doc_paragraph("stop_death")` |
+| `weeks_to_loss` | `r swereg:::.doc_paragraph("stop_loss")` |
+| `weeks_to_protocol_deviation` | `r swereg:::.doc_paragraph("stop_deviation")` |
+| `weeks_to_admin_end` | `r swereg:::.doc_paragraph("stop_end")` |
+| `follow_up` | `r swereg:::.doc_paragraph("stop_horizon")` |
+
+The end of the record (`weeks_to_record_end`) and a gap (`weeks_to_observation_gap`) can both set the loss boundary. The weekly calculations assume that the design declares `observed_var`. The specification also requires [`death_var`](tte-spec-schema.html#the-death-column). The skeleton MUST retain the week of death from any cause.
+
+`r swereg:::.doc_paragraph("timing_boundary")`
+
+1. `r swereg:::.doc_paragraph("tie_outcome")`
+2. `r swereg:::.doc_paragraph("tie_death")`
+3. `r swereg:::.doc_paragraph("tie_horizon")`
+4. `r swereg:::.doc_paragraph("tie_loss")`
+
+Outcomes and deaths stop follow-up at the end of their week. An outcome and a death in one week therefore share a boundary.
+
+`r swereg:::.doc_paragraph("article_competing_death")`
+
+`r swereg:::.doc_paragraph("tie_deviation")` This requires an observed treatment assessment. swereg does not assess deviation in a week marked unobserved.
+
+`r swereg:::.doc_paragraph("article_stops")`
+
+The examples check timing only. The helper suppresses warnings from separation in these small samples.
+
+```{r prepare}
+# The fixtures are small, so the censoring models separate and warn. That
+# warning is about the toy data and not about a boundary.
+tte_prepare <- function(trial, estimand = "pp") {
+  suppressWarnings({
+    trial$s2_ipw(stabilize = TRUE)
+    trial$s4_prepare_for_analysis(
+      outcome = "outcome", follow_up = FU, estimand = estimand,
+      estimate_ipcw_pp_with_gam = FALSE
+    )
+  })
+  trial$data
+}
+```
+
+## An event near a deviation
+
+SAME_WEEK and WEEK_BEFORE both deviate in week 6 with zero tolerance. Their outcomes occur in weeks 6 and 5 respectively.
+
+```{r tie}
+tie <- rbindlist(list(
+  tte_person("SAME_WEEK", rep(TRUE, n), discordant_fu = 6L, event_fu = 6L),
+  tte_person("WEEK_BEFORE", rep(TRUE, n), discordant_fu = 6L, event_fu = 5L),
+  tte_fillers()
+))
+events <- tte_prepare(tte_enroll(tie, tte_design(ik = 0L)))
+events[
+  id %chin% c("SAME_WEEK", "WEEK_BEFORE")
+][order(id, tstart), .(id, tstart, tstop, person_weeks, event, censor_this_period)]
+stopifnot(
+  events[id == "SAME_WEEK", sum(event)] == 0,
+  events[id == "WEEK_BEFORE", sum(event)] == 1
+)
+```
+
+For SAME_WEEK, the deviation at boundary 5 precedes the event at boundary 6. The event does not count and `censor_this_period` is 1. For WEEK_BEFORE both boundaries equal 5. The event counts and `censor_this_period` is 0.
+
+## The last row
+
+`r swereg:::.doc_paragraph("article_week")`
+
+EVENT7 has the outcome in week 7. GONE has records through week 10.
+
+```{r clip}
+clip <- rbindlist(list(tte_person("EVENT7", rep(TRUE, n), event_fu = 7L), tte_fillers()))
+tte_prepare(tte_enroll(clip, tte_design()))[
+  id == "EVENT7"
+][order(tstart), .(tstart, tstop, person_weeks, event, weeks_to_event)]
+```
+
+```{r record-end}
+gone <- rbindlist(list(tte_person("GONE", rep(TRUE, n), absent_fu = 11:12), tte_fillers()))
+tte_prepare(tte_enroll(gone, tte_design()))[
+  id == "GONE"
+][order(tstart), .(tstart, tstop, person_weeks, event, weeks_to_loss)]
+```
+
+The event in `[6, 7)` shortens `[4, 8)` to three weeks. EVENT7 contributes seven weeks in total and GONE contributes ten. Rounding to the end of each interval would give eight and twelve respectively.
+
+## Administrative end
+
+The administrative week counts in full. `difftime()` counts the weeks between the ends of the baseline and administrative weeks. Add one to that difference to obtain the exclusive boundary.
+
+```{r admin}
+adm <- rbindlist(list(tte_person("ADM", rep(TRUE, n)), tte_fillers()))
+tte_prepare(tte_enroll(adm, tte_design(admin = weeks[10])))[
+  id == "ADM"
+][order(tstart), .(tstart, tstop, person_weeks, weeks_to_admin_end)]
+```
+
+ADM enters in skeleton week 5 and the administrative week is 10. The boundary is `10 - 5 + 1 = 6`. The rows contribute four and two weeks. A six-week horizon also stops at six, even with four-week intervals.
+
+# Protocol deviation
+
+`r swereg:::.doc_paragraph("article_discordance")`
+
+`r swereg:::.doc_paragraph("article_tolerance")`
+
+`r swereg:::.doc_paragraph("article_deviation")`
+
+`r swereg:::.doc_paragraph("article_itt")`
+
+A tolerance of zero stops follow-up at the first switch, as in [Danaei et al. (2013, p. 77)](https://doi.org/10.1177/0962280211403603). `TrialEmulation` uses `expand_until_switch()` to retain the rows before the first switch ([Su et al. 2024](https://arxiv.org/abs/2402.12083)).
+
+## Switch and return
+
+The four intervention person-trials differ only in the timing of discordant weeks. The calendar grid does not alter `weeks_to_protocol_deviation`.
+
+```{r deviation}
+dev <- rbindlist(list(
+  tte_person("SWITCH_3_4", rep(TRUE, n), discordant_fu = c(3L, 4L)),
+  tte_person("RETURN_2", rep(TRUE, n), discordant_fu = 2L),
+  tte_person("RETURN_2_3", rep(TRUE, n), discordant_fu = c(2L, 3L)),
+  tte_person("LATE_9", rep(TRUE, n), discordant_fu = 9L),
+  tte_fillers()
+))
+boundary <- function(ik) {
+  unique(tte_enroll(dev, tte_design(ik = ik))$data[
+    id %like% "_",
+  ][!id %like% "^F", .(id, weeks_to_protocol_deviation)])
+}
+merge(boundary(0L), boundary(1L), by = "id", suffixes = c("_tol0", "_tol1"))
+```
+
+With zero tolerance, RETURN_2 stops at boundary 1, the start of week 2. Allowing one week keeps RETURN_2 and LATE_9 under follow-up. For RETURN_2_3 the second discordant week starts at boundary 2. A run that never reaches `k + 1` weeks causes no deviation, even if follow-up ends during the run.
+
+## Tolerance by arm
+
+Use the protocol to set `intervention_tolerance_weeks` and `comparator_tolerance_weeks` independently. Each takes a non-negative whole number and defaults to zero. A short treatment gap for an initiator can reflect dispensing practice. For a comparator, initiation can define entry into the other strategy.
+
+```{r tolerances}
+asym <- rbindlist(list(
+  tte_person("INT", rep(TRUE, n), discordant_fu = c(2L, 3L)),
+  tte_person("CMP", rep(FALSE, n), discordant_fu = c(2L, 3L)),
+  tte_fillers()
+))
+unique(tte_enroll(asym, tte_design(ik = 0L, ck = 3L))$data[
+  id %chin% c("INT", "CMP"), .(id, exposed, weeks_to_protocol_deviation)
+])
+```
+
+Both differ from their assigned strategy in weeks 2 and 3. INT stops at boundary 1 with zero tolerance. CMP stays under follow-up with three weeks of tolerance.
+
+## Loss to follow-up
+
+`r swereg:::.doc_paragraph("article_gap")`
+
+GAP lacks week 5 and has the outcome in week 7. The intervention arm allows three consecutive discordant weeks.
+
+```{r gap}
+gap <- rbindlist(list(
+  tte_person("GAP", rep(TRUE, n), absent_fu = 5L, event_fu = 7L),
+  tte_fillers()
+))
+gap_trial <- tte_enroll(gap, tte_design(ik = 3L))
+unique(gap_trial$data[
+  id == "GAP", .(id, weeks_to_observation_gap, weeks_to_protocol_deviation)
+])
+rbind(
+  data.table(estimand = "pp", tte_prepare(tte_enroll(gap, tte_design(ik = 3L)), "pp")[
+    id == "GAP", .(tstart, tstop, person_weeks, event)
+  ]),
+  data.table(estimand = "itt", tte_prepare(tte_enroll(gap, tte_design(ik = 3L)), "itt")[
+    id == "GAP", .(tstart, tstop, person_weeks, event)
+  ])
+)
+```
+
+Both estimands stop at boundary 4, before the outcome in the same interval. `weeks_to_protocol_deviation` is missing because loss of observation differs from missing treatment in an observed week. A later return cannot restore follow-up.
+
+For an enrolled panel in memory with `observed_var` but no `weeks_to_observation_gap`, `s5_prepare_outcome()` warns that a later outcome may count. Run `$s1_generate_enrollments_and_ipw()` again to restore the column.
+
+# Analysis sets
+
+SWITCH stops treatment in week 5 with zero tolerance.
+
+```{r itt-pp}
+sw <- rbindlist(list(
+  tte_person("SWITCH", rep(TRUE, n), discordant_fu = 5:12), tte_fillers()
+))
+rbind(
+  data.table(estimand = "pp", tte_prepare(tte_enroll(sw, tte_design()), "pp")[
+    id == "SWITCH", .(tstart, tstop, person_weeks)
+  ]),
+  data.table(estimand = "itt", tte_prepare(tte_enroll(sw, tte_design()), "itt")[
+    id == "SWITCH", .(tstart, tstop, person_weeks)
+  ])
+)
+```
+
+SWITCH contributes four weeks per protocol and twelve under intention to treat.
+
+`r swereg:::.doc_paragraph("timing_censoring")`
+
+Only zero tolerance permits deviation at time zero. ZERO differs from the assigned arm from the first follow-up week.
+
+```{r pp-causes}
+zs <- rbindlist(list(
+  tte_person("ZERO", rep(TRUE, n), discordant_fu = 1:12),
+  tte_person("SWITCH", rep(TRUE, n), discordant_fu = 5:12),
+  tte_fillers()
+))
+trial <- tte_enroll(zs, tte_design())
+out <- tte_prepare(trial, "pp")
+out[id %in% c("ZERO", "SWITCH"), .(id, tstart, tstop, censor_loss, censor_deviation)]
+trial$time_zero_deviation[,
+  .(person_trials = .N, deviate_at_time_zero = sum(deviation_time_zero)),
+  keyby = exposed
+]
+```
+
+SWITCH has `censor_deviation = 1` on the last row. Loss would give `censor_loss = 1`. ZERO remains in the enrolled and intention-to-treat sets but has no per-protocol row. See [Censoring weights](tte-methodology.html#censoring-weights) for the three risk sets.
+
+The attrition sheet and CONSORT diagram report "Deviated from assigned strategy at time zero" by arm. The diagram puts that box between enrollment and the per-protocol analysis set. A separate box above it counts entries with no follow-up because the administrative period already ended.
+
+Follow-up and outcomes correspond to TARGET items 6d, 7d, 6e and 7e. The package tests `test-interval-convention.R` and `test-competing-death.R` check the exclusive boundaries where an inclusive stop gives a different result.

@@ -691,80 +691,131 @@ A person-trial whose deviation fell at time zero contributed no per-protocol fol
 <!-- paragraph prior_outcome -->
 An outcome before the enrollment period excludes the person only where an eligibility criterion says so.
 
+<!-- paragraph article_calendar -->
+swereg schedules one trial per enrollment period. The specification MUST set `period_width` to a whole number of weeks, at least 1. `TTEDesign$new()` defaults to 4 weeks. The same width sets the planned follow-up intervals.
+
+<!-- paragraph article_eligibility -->
+swereg assesses eligibility each week. It applies the study range of ISO years, global inclusion criteria, enrollment-specific inclusion criteria, global exclusions and enrollment-specific exclusions, in that order.
+
+<!-- paragraph article_ranges -->
+Each enrollment can add at most one age range and one range of ISO years. Its years MUST fall within the study range. If an enrollment period crosses a year boundary, only weeks in range can recruit. Follow-up can continue beyond that range.
+
+<!-- paragraph article_lookback -->
+A look-back window ends before the current week. It counts calendar ISO weeks, including weeks without a record. An annual record covers every ISO week of its year. A lifetime look-back includes all earlier weeks.
+
+<!-- paragraph article_washout -->
+The protocol defines new use. A finite washout excludes a week while the preceding window contains the specified treatment value. A lifetime washout checks the entire earlier history for that value. It defines a never-user at entry. Once treatment starts, that person cannot enter a later trial.
+
+<!-- paragraph article_prevalent -->
+Without a washout, otherwise eligible prevalent users can enter the intervention arm in successive trials. After they stop treatment, they can enter as comparators.
+
+<!-- paragraph article_qualification -->
+The check includes every occurrence of every outcome in `design$outcome_vars`, even when the analysis concerns only one outcome. One enrollment supplies the same person-trials for all its outcomes.
+
+<!-- paragraph article_adjustment -->
+Inverse probability of treatment weighting adjusts the drawn sample for the enrollment period and the confounders at recruitment. Sampling limits computation on large registries but can cost precision.
+
+<!-- paragraph article_outcomes -->
+The protocol names a primary outcome. Each outcome is a weekly indicator. swereg analyses each combination of enrollment, outcome and horizon separately.
+
+<!-- paragraph article_confounders -->
+Splitting an interval changes no count of outcomes, deaths, losses, deviations, persons, person-trials or person-weeks. A row `[a, b)` holds the same values in weeks `a` through `b - 1`.
+
+<!-- paragraph article_duration -->
+A row covers `[tstart, tstop)`. The stop excludes the week that starts there. The duration `person_weeks = tstop - tstart` MUST NOT include an extra week.
+
+<!-- paragraph article_stops -->
+`$s4_prepare_for_analysis()` keeps the rows before the stop and drops later rows. Its private method `s5_prepare_outcome()` shortens the last contributing row to the exact stop. That row records the event or censoring and contributes person-time only before the boundary.
+
+<!-- paragraph article_strategy -->
+The intention-to-treat analogue compares the arms as assigned, regardless of subsequent treatment. The per-protocol analysis compares sustained strategies and uses censoring weights to adjust for selection.
+
+<!-- paragraph article_censor_time -->
+During follow-up the loss and deviation models use updated confounders, the start of the row and its calendar period. The time-zero model uses the last week before time zero from `$confounders_before_time_zero`.
+
+<!-- paragraph article_lag -->
+No censoring model includes lagged treatment. Given the same model inputs, repeated nonadherence over several months looks like a first lapse. The model uses one row for up to `period_width` weeks. An outcome late in a row takes the weight at the start of that row.
+
+<!-- paragraph article_missing_treatment -->
+A missing treatment value drops that week from arm assignment. It does not prevent comparator assignment in another eligible week. Both `no_prior_value` and `only_prior_value` ignore missing treatment values in earlier weeks.
+
+<!-- paragraph article_recruit -->
+The recruiting week is the first eligible week with an arm value. swereg reads baseline confounders there in both arms. Recruitment can precede initiation if an eligible comparator week comes first.
+
 <!-- paragraph article_assignment -->
-Arm classification in an enrollment period reads only the weeks in which the person is eligible and holds one of the two arm values. It drops every other week first. A person enters the intervention arm when at least one of those weeks holds the intervention value. A person enters the comparator arm when all of them hold the comparator value. <!-- use drop_untreated -->.
+swereg first keeps the eligible weeks with an arm value in the enrollment period. <!-- use drop_untreated -->. One retained week on the intervention assigns the person to that arm. If all retained weeks have the comparator value, swereg assigns the person to the comparator arm.
 
 <!-- paragraph article_draw -->
-All intervention person-trials of an enrollment period are enrolled. Comparators enter by incidence density sampling from the same enrollment period, with a seed stated in the specification. A specification without a seed is refused, so every draw can be reproduced. The draw takes the comparator-to-intervention ratio times the number of intervention person-trials, rounded to a whole number. Where fewer qualified comparators remain, the draw takes all of them.
+All intervention person-trials that remain after the eligibility, landmark and rare-condition checks enter the trial. The draw <!-- use period_multiple --> remaining intervention person-trials as its target, rounded to a whole number. If fewer comparators remain, swereg takes all of them.
 
 <!-- paragraph article_draw_order -->
-The draw runs after the time-zero checks of 1.4, so it refills the ratio from qualified comparators alone. It is stratified by the enrollment period, not by the week, and it <!-- use draw_variables -->. It attaches no comparator to an intervention person-trial, <!-- use no_match_conditioning --> The weights carry all confounding adjustment (1.8.1). The draw bounds computation.
+<!-- use seeded_sampling --> without replacement. It is <!-- use period_sampling --> The draw <!-- use draw_variables -->. It attaches no comparator to an intervention person-trial, <!-- use no_match_conditioning -->
 
 <!-- paragraph article_landmark -->
-An outcome before the enrollment period excludes the person only through an eligibility criterion on the outcome column. <!-- use earlier_outcome --> <!-- use time_zero_event --> <!-- use immortal_time -->
+<!-- use earlier_outcome --> <!-- use time_zero_event --> <!-- use immortal_time -->.
 
 <!-- paragraph article_intervals -->
 Each enrolled person-trial is split into follow-up intervals of the same width as the enrollment period. Their number is the horizon divided by the width, rounded up. The first interval opens at time zero, and the last one ends at the horizon. Follow-up time counts weeks from time zero.
 
 <!-- paragraph article_change -->
-Each interval gives one row of the analysis data, or more. A row ends early when the value of a confounder differs from the week before, and a new row starts in that week.
+Each interval contributes one row until a confounder changes. A change from the preceding week starts a new row in the week of the change. Both rows keep the same `period_id`.
 
 <!-- paragraph stop_outcome -->
-the first outcome at or after time zero;
+First outcome at or after time zero
 
 <!-- paragraph stop_death -->
-death without the outcome, which is a competing event;
+Death without the outcome
 
 <!-- paragraph stop_loss -->
-loss to follow-up: the first week after time zero without observation, whether a gap in observation or the end of the record;
+First week without observation after time zero, including a gap or the end of the record
 
 <!-- paragraph stop_deviation -->
-under the per-protocol estimand only, a protocol deviation;
+Protocol deviation under the per-protocol estimand only
 
 <!-- paragraph stop_end -->
-the administrative end of study;
+End of the administrative week
 
 <!-- paragraph stop_horizon -->
-the analysis horizon.
+End of the requested follow-up
 
 <!-- paragraph article_competing_death -->
-The specification names the column that holds the week of death from any cause. A record that ends at a death is a competing event, and never loss. When the study marks the week of death alone as not observed, the death still counts. A gap in observation that starts in an earlier week stops follow-up as loss, and a later death is then not counted. When the outcome is death from any cause, no competing death exists.
+After qualification, the recorded death still counts if observation ends at death, even if that week alone lacks observation. If observation stops earlier, follow-up ends at that loss and the later death does not count. With all-cause mortality as the outcome, there is no competing death.
 
 <!-- paragraph article_deviation -->
-A protocol deviation stops per-protocol follow-up <!-- use first_off_week --> tolerance of the arm. <!-- use outcome_at_deviation --> or later is not counted, even in the same follow-up interval. The row that contains the deviation is kept, but it ends at the start of the deviation week and is marked as censored by deviation. It contributes its person-time before that week.
+A deviation stops per-protocol follow-up <!-- use first_off_week --> tolerance of the arm. <!-- use outcome_at_deviation --> or later does not count, even in the same interval.
 
 <!-- paragraph article_gap -->
-A gap is a week without observation between two observed weeks. It stops follow-up under both estimands at the start of its first absent week, and no tolerance applies. An outcome in that week or later is never counted, even in the same follow-up interval. The row that contains the gap is kept. It ends at the start of the first absent week and is marked as censored by loss to follow-up.
+A gap is a week without observation between two observed weeks. Both estimands stop at the start of the first absent week. No tolerance applies. An outcome in that week or later never counts, even in the same interval.
 
 <!-- paragraph tie_outcome -->
-an outcome counts, and the row is not censored;
+Count the outcome. The row has no censoring.
 
 <!-- paragraph tie_death -->
-a death without the outcome in that week is a competing event, and the row is not censored;
+Count a death without the outcome as a competing event. The row has no censoring.
 
 <!-- paragraph tie_horizon -->
-an administrative end or the horizon is complete follow-up, so a <!-- use no_later_censoring -->;
+The administrative end or the horizon completes follow-up. A <!-- use no_later_censoring -->.
 
 <!-- paragraph tie_loss -->
-loss to follow-up is labelled loss and not deviation, <!-- use loss_tie -->
+Label the stop as loss, <!-- use loss_tie -->
 
 <!-- paragraph tie_deviation -->
-A deviation stops follow-up at the start of its week. A deviation in the week of death therefore comes first, and the death is not counted.
+A deviation stops per-protocol follow-up at the start of its week. It precedes a death in that week and prevents it from counting.
 
 <!-- paragraph article_week -->
-Every stop is exact to the week. None is rounded to the edge of a follow-up interval. A trial whose time zero falls after the administrative end contributes no follow-up.
+Each stop is exact to the week, even inside an interval. A trial whose time zero falls after the administrative week contributes no follow-up.
 
 <!-- paragraph article_discordance -->
-Under the per-protocol estimand, deviation is read from the weekly records. A week is discordant when it does not hold the value of the assigned arm. A week with a missing treatment value and a week outside both arms are discordant in both arms.
+swereg reads `time_treatment_var` each week. A week is discordant if the treatment differs from the assigned strategy, including a value outside both arms. <!-- use missing_discordant -->
 
 <!-- paragraph article_tolerance -->
-Each arm has a tolerance ${k}$, the number of consecutive discordant weeks it allows. A concordant week resets the run. The deviation falls at the start of week $({k}+1)$ of a run of consecutive discordant weeks. A tolerance of 0 therefore places it at the start of the first discordant week.
+Each arm allows `k` consecutive discordant weeks. A concordant week resets the count. Week `k + 1` of a run of consecutive discordant weeks marks a deviation.
 
 <!-- paragraph article_itt -->
-A run that starts before time zero counts only its weeks from time zero. An absent week breaks a run. No grace period applies, and the pipeline does not clone person-trials. A treatment deviation never stops follow-up under the intention-to-treat analogue.
+Only weeks from time zero contribute to the run. An absent week breaks it. A treatment deviation never stops follow-up under the intention-to-treat analogue.
 
 <!-- paragraph article_death -->
-The risk of an outcome is its cumulative incidence. <!-- use death_event -->, and the end of observation censors follow-up (1.6).
+The risk of an outcome is its cumulative incidence. <!-- use death_event -->, and loss of observation censors follow-up.
 
 <!-- paragraph article_total -->
 A person who dies without the outcome never has it, and stays in the denominator. The risk difference is therefore a total effect, and it includes an effect of the intervention through death.
@@ -835,44 +886,14 @@ The loss and deviation numerators use one axis, the time since time zero, with t
 <!-- paragraph article_fallback -->
 The two baseline models have one more rule. The two interior knots of the natural spline are the tertiles of the trial over the fitted person-trials. The spline cannot be fitted when both knots are at the first trial, or both at the last. This happens when about two thirds of the person-trials or more are in that trial. The trial term is then a factor for 4 to 9 trials, and a linear term for 10 or more.
 
-<!-- paragraph article_sampling -->
-The draw is incidence density sampling, stratified by the `period_width`-week enrollment period, and it <!-- use draw_variables -->. It forms no matched set.
-
 <!-- paragraph article_grace -->
-Follow-up opens at time zero, <!-- use time_zero_week -->. Deviation thereafter censors <!-- use first_off_week --> arm's tolerance.
-
-<!-- paragraph timing_draw -->
-<!-- use seeded_sampling --> of qualified comparators, taken inside one enrollment period. Every qualified intervention person-trial enrolls. The draw then <!-- use period_multiple --> qualified intervention person-trials, or every remaining qualified comparator when the enrollment period holds fewer.
-
-<!-- paragraph timing_weight -->
-The sampling is <!-- use period_sampling --> Two individuals in one enrollment period are recruited up to `period_width - 1` weeks apart. The draw <!-- use draw_variables -->. It attaches no comparator to an intervention individual, so it forms no matched set. swereg adjusts for the remaining measured confounders afterwards, with inverse probability of treatment weights fitted on the confounders read at the recruiting week.
-
-<!-- paragraph timing_discordance -->
-An assessment is discordant when `time_treatment_var` does not hold the assigned arm of that person-trial. <!-- use missing_discordant -->
-
-<!-- paragraph timing_tolerance -->
-<!-- use allowed_weeks --> For tolerance `k`, follow-up stops at the left edge of the `(k + 1)`th consecutive discordant week. <!-- use outcome_at_deviation --> does not count. An observation gap stops follow-up the same way.
-
-<!-- paragraph timing_gap -->
-An internal gap in the weekly sequence stops follow-up at the first absent week, under both estimands. No tolerance applies, because loss to follow-up is not discordance. The person may return in a later week. She is still censored at the gap, and an outcome at or after the gap week never counts.
-
-<!-- paragraph timing_change -->
-The panel is one row per person-trial interval, and one more for each week in which a confounder changes inside it. Nothing is expanded weekly.
+The enrollment period allows initiation at different times before follow-up. A grace period would allow initiation after assignment without a deviation. swereg implements neither a grace period nor cloning.
 
 <!-- paragraph timing_boundary -->
-Follow-up stops at the earliest boundary. Every boundary is a week on one scale, so two of them can fall on the same week. One rule then labels the row.
-
-<!-- paragraph timing_tie_outcome -->
-An outcome event counts, and the row is not censored.
-
-<!-- paragraph timing_tie_horizon -->
-An administrative end or a requested follow-up end is complete follow-up. A <!-- use no_later_censoring -->.
-
-<!-- paragraph timing_tie_loss -->
-Loss to follow-up takes precedence over a protocol deviation, <!-- use loss_tie -->
+The earliest boundary ends follow-up. If boundaries coincide, apply the following rules in order.
 
 <!-- paragraph timing_censoring -->
-The censoring weight has one model for each way that per-protocol follow-up stops. `censor_loss` marks the row that a loss stops, and `censor_deviation` marks the row that a deviation stops. A woman who is discordant in follow-up week 1 stops at time zero, so she keeps no row. `$time_zero_deviation` keeps her, and the time-zero model of the censoring weight fits on that record.
+The per-protocol censoring weight accounts for loss, deviation during follow-up and deviation at time zero. The first two models use the shortened rows. The third uses `$time_zero_deviation`, including person-trials that retain no row.
 
 <!-- paragraph term_year -->
 One 52-week window of follow-up from time zero: `(0, 52]`, `(52, 104]`, and so on. In whole weeks, these are weeks 1 to 52 and weeks 53 to 104. A `follow_up` that is not a multiple of 52 weeks takes the decision of the ETT at the next whole year. The rule does not judge its partial last year.
@@ -883,32 +904,14 @@ An arm's expected events in a follow-up year: its weighted person-years multipli
 <!-- paragraph term_reportable -->
 The end of the last follow-up year before the first year in which either arm has fewer than `min_expected_events_per_arm_per_year` expected events. It is 0 when the first year fails, and the ETT's `follow_up` when no year fails.
 
-<!-- paragraph term_deviation -->
-Deviation after time zero censors per-protocol follow-up <!-- use first_off_week --> arm's tolerance.
-
-<!-- paragraph term_draw -->
-swereg uses **incidence density sampling** within each sequential trial. Within each enrollment period, it takes a seeded random sample of comparator individuals. The sample size is the stated comparator-to-intervention ratio, for example 5:1, applied to that period's count of intervention individuals. Where the enrollment period holds fewer comparators than that, the draw takes all of them. The draw is therefore <!-- use calendar_draw -->. It attaches no comparator individual to an intervention individual, <!-- use no_match_conditioning --> <!-- use repeat_person -->
-
 <!-- paragraph repeat_person -->
 A person can be an intervention individual in one trial and a comparator individual in another.
-
-<!-- paragraph workflow_draw -->
-Enrollment itself is the comparator draw in each enrollment period. Within each `period_width`-week enrollment period, swereg <!-- use period_multiple --> people assigned to the intervention. Where the enrollment period holds fewer comparators than that, swereg takes all of them. <!-- use seeded_sampling -->. It is <!-- use calendar_draw -->, and it attaches no comparator to a person assigned to the intervention, so it forms no matched set.
-
-<!-- paragraph workflow_assignment -->
-swereg reads only the weeks of an enrollment period in which the person is eligible and on one of the two strategies. One such week on the intervention suffices for assignment to that arm. All such weeks must be on the comparator for assignment to that arm. A week with `NA` treatment does not prevent comparator assignment. <!-- use drop_untreated -->, and enters neither arm.
 
 <!-- paragraph workflow_effects -->
 The risk difference is <!-- use risk_difference --> The risk ratio divides the first risk by the second. Both intervals use bootstrap samples of persons.
 
 <!-- paragraph workflow_subgroups -->
 A joint Wald test assesses whether the risk differences are equal across levels.
-
-<!-- paragraph matched_intervention -->
-Every eligible person on the intervention in at least one eligible week of the enrollment period is enrolled. This includes prevalent users when there is no washout.
-
-<!-- paragraph matched_comparator -->
-Comparators are sampled from the eligible comparators of that period, `comparator_to_intervention_ratio` times the number of interventions, with the spec's `seed`.
 
 <!-- paragraph registration_rare -->
 Each candidate confounder held by fewer than `min_n` persons in at least one arm of the driving comparisons <!-- use exclusion_rule --> The other candidates stay confounders.
@@ -921,9 +924,6 @@ At s3, the pooled rate holds the observed events of both arms. So the years that
 
 <!-- paragraph registration_missing -->
 include a single hot-deck imputation of a missing confounder value at entry.
-
-<!-- paragraph calendar_draw -->
-<!-- use period_sampling --> It <!-- use draw_variables -->
 
 <!-- paragraph loss_tie -->
 because a person who is not observed cannot be seen to deviate.

@@ -8,10 +8,7 @@ paragraph_destinations <- list(
     osf = "osf_time_zero",
     target = "target_follow_up target_stops",
     protocol = "landmark",
-    methodology = "entry article_grace",
-    timing = "landmark",
-    nomenclature = "entry prior_outcome",
-    workflow = "entry",
+    eligibility = "article_calendar entry article_qualification prior_outcome article_landmark article_grace",
     design = "landmark time_zero_week",
     qualification = "landmark earlier_outcome",
     periods = "landmark_week",
@@ -22,9 +19,7 @@ paragraph_destinations <- list(
     methods = "assignment",
     osf = "osf_assignment",
     target = "target_assignment",
-    methodology = "article_assignment",
-    workflow = "workflow_assignment",
-    matched = "matched_intervention"
+    eligibility = "article_eligibility article_ranges article_lookback article_washout article_prevalent article_assignment article_recruit article_missing_treatment"
   ),
   comparator_draw = c(
     sap = "comparator_draw",
@@ -32,11 +27,7 @@ paragraph_destinations <- list(
     osf = "osf_draw",
     target = "target_draw target_draw_size target_cap target_pairing",
     protocol = "protocol_draw protocol_draw_size protocol_pairing",
-    methodology = "article_draw article_draw_order",
-    timing = "timing_draw",
-    nomenclature = "term_draw",
-    workflow = "workflow_draw",
-    matched = "matched_comparator",
+    eligibility = "article_draw article_draw_order repeat_person article_adjustment",
     overview = "overview_draw",
     consort = "draw_variables"
   ),
@@ -46,8 +37,7 @@ paragraph_destinations <- list(
     osf = "osf_follow_up",
     target = "target_follow_up target_stops",
     protocol = "protocol_follow_up",
-    methodology = "stop_outcome stop_death stop_loss stop_end stop_horizon tie_outcome tie_death tie_horizon tie_loss tie_deviation",
-    timing = "timing_boundary timing_tie_outcome tie_death timing_tie_horizon timing_tie_loss tie_deviation",
+    follow = "article_strategy article_intervals article_duration article_outcomes stop_outcome stop_death stop_loss stop_deviation stop_end stop_horizon timing_boundary tie_outcome tie_death tie_horizon tie_loss tie_deviation article_stops article_week",
     workflow = "stopping_events death_event"
   ),
   deviation = c(
@@ -56,9 +46,7 @@ paragraph_destinations <- list(
     osf = "osf_deviation",
     target = "target_deviation target_pp",
     protocol = "protocol_follow_up",
-    methodology = "article_tolerance article_itt",
-    timing = "timing_tolerance",
-    nomenclature = "term_deviation",
+    follow = "article_discordance article_tolerance article_deviation article_itt article_gap",
     boundaries = "allowed_weeks missing_discordant loss_tie"
   ),
   confounder_change = c(
@@ -67,8 +55,7 @@ paragraph_destinations <- list(
     osf = "osf_weights osf_intervals",
     target = "target_change",
     spec = "spec_censoring",
-    methodology = "article_change",
-    timing = "timing_change"
+    follow = "article_change article_confounders article_censor_time article_lag"
   ),
   treatment = c(
     sap = "treatment_weights",
@@ -87,7 +74,7 @@ paragraph_destinations <- list(
     rare = "adjustment_models",
     spec = "spec_censoring",
     methodology = "article_censoring article_time_zero_model",
-    timing = "timing_censoring"
+    follow = "timing_censoring"
   ),
   truncation = c(
     sap = "truncation percentiles",
@@ -116,7 +103,8 @@ paragraph_destinations <- list(
     results = "death_event risk_difference through_death",
     target = "target_effects",
     protocol = "protocol_effect",
-    methodology = "article_death article_total"
+    follow = "article_competing_death article_death",
+    methodology = "article_total"
   ),
   bootstrap = c(
     sap = "risk",
@@ -196,7 +184,8 @@ paragraph_sources <- c(
   spec = "R/tteplan_spec_summary_sheet.R",
   rare = "R/tteplan_sparse_report.R",
   methodology = "vignettes/tte-methodology.Rmd",
-  timing = "vignettes/tte-timing.Rmd",
+  eligibility = "vignettes/tte-eligibility.Rmd",
+  follow = "vignettes/tte-follow-up.Rmd",
   nomenclature = "vignettes/tte-nomenclature.Rmd",
   workflow = "vignettes/tte-workflow.Rmd",
   registration = "vignettes/tte-preregistration.Rmd",
@@ -326,8 +315,7 @@ test_that("each shared rule has one source across its reports", {
       "time_zero",
       "osf_time_zero",
       "protocol",
-      "landmark_week",
-      "article_grace"
+      "landmark_week"
     ),
     assignment_rule = c("assignment", "osf_assignment"),
     no_matches = c("comparator_draw", "osf_draw"),
@@ -346,8 +334,14 @@ test_that("each shared rule has one source across its reports", {
     nnt_definition = c("nnt", "target_bootstrap"),
     rare_candidate = c("rare_decision", "rare_threshold"),
     level_comparison = c("article_joint_test", "subgroup_test"),
-    first_off_week = c("article_deviation", "term_deviation", "article_grace"),
-    period_multiple = c("overview_draw", "timing_draw", "workflow_draw"),
+    first_off_week = "article_deviation",
+    no_match_conditioning = "article_draw_order",
+    period_sampling = "article_draw_order",
+    draw_variables = c("article_draw_order", "overview_draw"),
+    missing_discordant = "article_discordance",
+    loss_tie = "tie_loss",
+    time_zero_event = "article_landmark",
+    period_multiple = c("overview_draw", "article_draw"),
     same_week = c("confounder_change", "target_change"),
     skipped_cause = c(
       "censoring_weights",

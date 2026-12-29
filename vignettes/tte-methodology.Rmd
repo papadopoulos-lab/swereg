@@ -70,188 +70,27 @@ Caniglia et al. 2023; Cashin et al. 2025).
 
 This section specifies the estimators as swereg implements them. A study statistical analysis plan (SAP) draws on it. `vignette("tte-methods-sap")` lists what a study SAP adds.
 
-Section 1 names no code beyond the one specification key of 1.11, so a statistician can reimplement the estimators from it. Sections 1.1 to 1.8 follow the rows of the target trial table in TARGET items 6 and 7 (Cashin et al. 2025). Sections 1.9 and 1.10 add the sensitivity analyses and the limitations. Sections 1.11 and 1.12 add the negative control exposures and the software. The validation documentation of the software reports the simulation evidence for its quantitative statements.
+The first five headings link to the design articles. Sections 1.1 to 1.8 follow the rows of the target trial table in TARGET items 6 and 7 (Cashin et al. 2025). Sections 1.9 and 1.10 add the sensitivity analyses and the limitations. Sections 1.11 and 1.12 add the negative control exposures and the software. The validation documentation of the software reports the simulation evidence for its quantitative statements.
 
 ## 1.1 Eligibility criteria
 
-TARGET items 6a and 7a.
-
-Calendar time is cut into consecutive enrollment periods of equal width. Each
-enrollment period opens one trial. Eligibility is assessed in every week of
-the data. A person can therefore be eligible in some weeks of an enrollment
-period and not in others.
-
-The study states global criteria: a range of ISO years, inclusion criteria and
-exclusion criteria. Each enrollment can add its own age range, range of ISO
-years, inclusion criteria and exclusion criteria. These apply after the global
-criteria. An enrollment takes one age range and one range of ISO years at
-most.
-
-An enrollment's range of ISO years limits trial entry week by week. An
-enrollment period that crosses a new year therefore recruits from its
-in-range weeks only. Follow-up continues past the end of the range. The range
-lies inside the global range of ISO years.
-
-A look-back window counts the calendar ISO weeks before the current week, not
-the data rows. A week with no data row still counts toward the window. An
-annual record covers every ISO week of its year. A lifetime window covers
-every earlier week. The current week is never inside its own window.
-
-One further exclusion window reads every week of the person, after baseline
-as well. It removes a person from every trial because of a later event, so
-eligibility then depends on the future.
-
-swereg imposes no new-user rule of its own. A washout exclusion on the
-treatment history makes the design a new-user design. Its window is a fixed
-number of weeks, for example 104 weeks as in Danaei et al. (2013). For a
-never-user design, the window is the whole earlier history.
-
-A lifetime washout lets each person start treatment in one enrollment period
-at most. Every later week is then ineligible, so the person leaves all later
-trials. A finite washout expires. It stops excluding the person once its
-window holds no week at the washed-out value.
-
-A protocol without any washout enrolls prevalent users in the intervention
-arm at every enrollment period. People who stop treatment can re-enter as
-comparators. That is a prevalent-user design, and it is rarely the intended
-estimand.
-
-swereg warns when no washout covers the intervention. A prevalent week is a
-week at the intervention value after an earlier week of the same person at
-that value. A washout covers the enrollment when it makes every prevalent week
-ineligible. A washout on a parent column can therefore cover a sub-type arm,
-and a washout on the right column at the wrong value cannot. The check reads
-the weekly rows of the first data batch only, so it misses a counterexample
-that exists only in a later batch.
+See [Eligibility criteria](tte-eligibility.html#eligibility-criteria) and [Qualification at time zero](tte-eligibility.html#qualification-at-time-zero).
 
 ## 1.2 Treatment strategies
 
-TARGET items 6b and 7b.
-
-The protocol compares two strategies, the intervention and the comparator. One
-column of the weekly data holds the treatment of each week. The protocol names
-the value of that column that marks each arm. A week that holds neither value
-is outside both arms.
-
-Under the per-protocol estimand, a person follows the assigned strategy while
-each week holds the value of the assigned arm. Section 1.4 states when a
-departure ends follow-up.
-
-One value per week cannot record two treatments in the same week. The washout
-exclusions cannot resolve that case either, because each one reads earlier
-weeks only. The protocol decides the rule when it builds the column. A week
-coded as missing drops out of the arm classification, and it has further
-effects under some washouts (1.8.7).
+See [Treatment strategies](tte-eligibility.html#treatment-strategies).
 
 ## 1.3 Assignment procedures
 
-TARGET items 6c and 7c.
-
-`r swereg:::.doc_paragraph("article_assignment")`
-
-A week outside both arms therefore does not prevent a comparator
-classification. The recruiting week is the earliest week of the enrollment
-period that is eligible and holds an arm value. The treatment weights read
-each confounder at the recruiting week (1.8.1).
-
-The worked example below shows the filter. A protocol compares intervention A
-with comparator B. One column holds the treatment of each week, and it reads
-A, B or missing. Two washout exclusions apply to both arms: no earlier A, and
-no earlier B. Each one covers the whole earlier history. One person starts B
-in week 1 of a four-week enrollment period, and starts A in week 3.
-
-| Week | Treatment | Eligible | Why |
-|---|---|---|---|
-| 1 | B | yes | no earlier week holds A or B |
-| 2 | missing | no | week 1 holds B |
-| 3 | A | no | week 1 holds B |
-| 4 | A | no | week 1 holds B |
-
-The classification keeps week 1 alone. That week holds the comparator value,
-so the person enters the comparator arm, and the recruiting week is week 1.
-The two A weeks change nothing, because the filter already dropped them.
-
-The current week is outside its own look-back window (1.1). The week of a
-first start therefore stays eligible. Under a lifetime washout on both arms,
-each person enters the arm of the treatment they started first. No separate
-rule is needed for a person who starts both treatments in one enrollment
-period.
-
-`r swereg:::.doc_paragraph("article_draw")`
-
-`r swereg:::.doc_paragraph("article_draw_order")`
+See [Assignment procedures](tte-eligibility.html#assignment-procedures) and the [Comparator draw](tte-eligibility.html#comparator-draw).
 
 ## 1.4 Follow-up
 
-TARGET items 6d and 7d.
-
-`r swereg:::.doc_paragraph("entry")`
-
-swereg checks both conditions on each candidate person-trial before the comparator draw. The outcome check reads every outcome of the enrollment, in every week of the enrollment period. It reads every occurrence, and not only the first one. `r swereg:::.doc_paragraph("article_landmark")` (Caniglia et al. 2023). Its width sets how long a newly eligible person waits for the next time zero.
-
-`r swereg:::.doc_paragraph("article_intervals")`
-
-`r swereg:::.doc_paragraph("article_change")` A row $[a, b)$ holds the values of each of its weeks ${a}$ to ${b} - 1$. A decision to deviate at the start of week ${b}$ is therefore modelled with the values up to week ${b} - 1$. A value recorded in week ${b}$ itself is not read, because weekly data do not show whether the diagnosis or the decision came first. A split changes no count of outcomes, deaths, losses, deviations, persons, person-trials or person-weeks.
-
-For each person-trial, follow-up stops at the first of these events:
-
-1. `r swereg:::.doc_paragraph("stop_outcome")`
-2. `r swereg:::.doc_paragraph("stop_death")`
-3. `r swereg:::.doc_paragraph("stop_loss")`
-4. `r swereg:::.doc_paragraph("stop_deviation")`
-5. `r swereg:::.doc_paragraph("stop_end")`
-6. `r swereg:::.doc_paragraph("stop_horizon")`
-
-`r swereg:::.doc_paragraph("article_competing_death")`
-
-`r swereg:::.doc_paragraph("article_deviation")` This is the rule of Danaei et al. (2013, p. 77). TrialEmulation (Su et al. 2024) applies it when it expands follow-up up to the treatment switch.
-
-`r swereg:::.doc_paragraph("article_gap")`
-
-Two stops can fall on the same week. One rule then labels the row:
-
-- `r swereg:::.doc_paragraph("tie_outcome")`
-- `r swereg:::.doc_paragraph("tie_death")`
-- `r swereg:::.doc_paragraph("tie_horizon")`
-- `r swereg:::.doc_paragraph("tie_loss")`
-
-`r swereg:::.doc_paragraph("tie_deviation")`
-
-`r swereg:::.doc_paragraph("article_week")`
-
-`r swereg:::.doc_paragraph("article_discordance")`
-
-`r swereg:::.doc_paragraph("article_tolerance")`
-
-`r swereg:::.doc_paragraph("article_itt")`
-
-Rows at and before the stop are kept, and rows after it are dropped. The row
-that contains the stop is kept, but it ends at that week. It holds the
-person-time before the stop and none after it. The row that holds the outcome
-ends at the week of the outcome and carries the event. Person-time is the
-stop minus the start, in weeks, on a half-open interval. The loss and
-deviation models of 1.8.2 fit on these shortened rows. A deviation at time zero leaves the person-trial no row, and the
-time-zero model of 1.8.2 keeps it in the weights.
-
-Only an arm with a tolerance of 0 can deviate at time zero. Such a person-trial
-has no per-protocol follow-up, so the per-protocol analysis set is smaller than
-the intention-to-treat analysis set by these person-trials. The
-intention-to-treat analysis keeps them. The CONSORT diagram shows them in a
-censoring box between the enrolled set and the per-protocol analysis set, with
-a count for each arm. The trials whose time zero falls at or after the
-administrative end get one box of their own above it.
+See [Follow-up intervals](tte-follow-up.html#follow-up-intervals), [Protocol deviation](tte-follow-up.html#protocol-deviation) and [Stops and ties](tte-follow-up.html#stops-and-ties).
 
 ## 1.5 Outcomes
 
-TARGET items 6e and 7e.
-
-Each outcome is a weekly indicator in the data, and the protocol names the
-primary one. Every combination of enrollment, outcome and horizon is one
-emulated trial, analysed on its own. Follow-up counts the first occurrence of
-the outcome at or after time zero. An earlier occurrence of any outcome of the
-enrollment excludes the candidate person-trial (1.4).
-
-`r swereg:::.doc_paragraph("article_death")`
+See [Outcomes](tte-follow-up.html#outcomes).
 
 ## 1.6 Causal contrasts
 
@@ -743,13 +582,7 @@ Each kind of missing value has one rule:
 - A missing subgroup value removes the row from the analyses of that subgroup
   (1.8.8).
 
-A missing treatment value also interacts with the washouts. One washout rule
-excludes a week when an earlier week in its window holds the washed-out value.
-Under that rule, a missing week makes every later week ineligible while the
-window holds it. Under a lifetime washout of that kind, one missing week
-removes the person from every later trial. The other washout rule excludes a
-week when an earlier observed week holds another value, and it skips missing
-weeks.
+See the [assignment rules](tte-eligibility.html#assignment-procedures) for missing treatment during washout.
 
 A week without observation is not a missing value. It causes loss to follow-up under both estimands (1.4). Neither the imputation nor the carry-forward
 propagates its uncertainty into the variance (1.8.6).
@@ -1165,11 +998,11 @@ This section maps the swereg target trial emulation (TTE) implementation to five
 
 1. **Hernán & Robins (2016)**: "Using big data to emulate a target trial when a randomized trial is not available." *Am J Epidemiol.* The theoretical framework. It defines the four emulation failures and their solutions.
 
-2. **Hernán et al. (2008)**: "Observational analyses of the effect of combined estrogen-progestin therapy on coronary heart disease." *Epidemiology.* The original "sequence of nested trials" paper. NHS/WHI hormone therapy example.
+2. **Hernán et al. (2008)**: "Observational studies analyzed like randomized experiments: an application to postmenopausal hormone therapy and coronary heart disease." *Epidemiology.* The original "sequence of nested trials" paper. NHS/WHI hormone therapy example.
 
-3. **Danaei et al. (2013)**: "Statins and coronary heart disease events." *Epidemiology.* The most detailed methods paper. It covers ITT, per-protocol and as-treated analyses, with SAS code.
+3. **Danaei et al. (2013)**: "Observational data for comparative effectiveness research: an emulation of randomised trials of statins and primary prevention of coronary heart disease." *Stat Methods Med Res.* The most detailed methods paper. It covers ITT, per-protocol and as-treated analyses, with SAS code.
 
-4. **Caniglia et al. (2023)**: "Emulating target trials in pregnancy." *Am J Epidemiol.* Discusses enrollment period granularity and residual immortal time bias.
+4. **Caniglia et al. (2023)**: "Emulating Target Trials to Avoid Immortal Time Bias -- An Application to Antibiotic Initiation and Preterm Delivery." *Epidemiology.* Discusses enrollment period granularity and residual immortal time bias.
 
 5. **Cashin et al. (2025)**: "TARGET Statement." *JAMA.* 21-item checklist for transparent reporting of target trial emulations.
 
@@ -1179,9 +1012,9 @@ This section maps the swereg target trial emulation (TTE) implementation to five
 
 | Method | Paper | swereg implementation |
 |:-------|:------|:---------------------|
-| Sequence of nested trials | Hernán 2008, Danaei 2013 | `TTEEnrollment$new(..., ratio=)`: Enrollment assesses eligibility and treatment status weekly, then collapses `period_width` consecutive weeks into one enrollment period. Each enrollment period opens exactly one trial. Initiation in any week of an enrollment period assigns the person to the trial of that period. `r swereg:::.doc_paragraph("entry")` See `vignette("tte-timing")`. |
-| Cloning + censoring | Hernán 2016 | Not used. Our comparator draw in each enrollment period is an alternative to cloning that is computationally more efficient for large registries. `r swereg:::.doc_paragraph("article_sampling")` |
-| Grace period | Hernán 2016 (Section 4.4) | **Not implemented.** A true grace period (initiation allowed within X weeks of assignment without deviation) requires cloning + censoring + weighting. `period_width` provides slack only for the *timing of initiation at enrollment*. Treatment that starts in any week of the enrollment period assigns the person to its trial. `r swereg:::.doc_paragraph("article_grace")` See `vignette("tte-nomenclature")`. |
+| Sequence of nested trials | Hernan 2008, Danaei 2013 | `TTEEnrollment$new(..., ratio = )` uses [weekly eligibility](tte-eligibility.html#eligibility-criteria), [arm assignment](tte-eligibility.html#assignment-procedures) and [landmark qualification](tte-eligibility.html#qualification-at-time-zero). |
+| Cloning and censoring | [Hernan et al. 2016](https://doi.org/10.1016/j.jclinepi.2016.04.014) | swereg uses a [comparator draw](tte-eligibility.html#comparator-draw) to reduce computation on large registries. It does not clone people. |
+| Grace period | Hernan et al. 2016, section 4.4 | See [What the landmark changes](tte-eligibility.html#what-the-landmark-changes) and [Protocol deviation](tte-follow-up.html#protocol-deviation). |
 
 ### Weighting methods
 
@@ -2103,10 +1936,10 @@ of the validation evidence.
 
 | Section | Step | Implementation |
 |:--|:--|:--|
-| 1.1, 1.4 | Width of the enrollment period | The required spec key `period_width`, which `tteplan_from_spec_and_registrystudy()` copies to the plan. It also sets the width of each follow-up interval. `vignette("tte-timing")` states the timing rules with worked examples |
-| 1.1 | Global and per-enrollment criteria | Global: `inclusion_criteria$isoyears`, `inclusion_criteria$criteria` and `exclusion_criteria`. Per enrollment: `additional_inclusion` (`age_range`, `isoyear_range`, `has_event`, washouts) and `additional_exclusion`, applied after the global criteria by `tteplan_apply_exclusions()`. `tteplan_read_spec()` refuses a second `age_range` in one enrollment, because every `age_range` writes the one column `eligible_age`. It also refuses a second `isoyear_range`, and an `isoyear_range` outside `inclusion_criteria$isoyears`. An `isoyear_range` writes a column of its own, so the age range still applies. TARGET item 6a lists the criteria per enrollment, and the protocol table states an enrollment-level exclusion as "is TRUE" |
+| 1.1, 1.4 | Width of the enrollment period | The required spec key `period_width`, which `tteplan_from_spec_and_registrystudy()` copies to the plan. It also sets the width of each follow-up interval. See [Enrollment periods](tte-eligibility.html#enrollment-periods) and [Follow-up intervals](tte-follow-up.html#follow-up-intervals) |
+| 1.1 | Global and per-enrollment criteria | For the [eligibility criteria](tte-eligibility.html#eligibility-criteria), `tteplan_apply_exclusions()` checks `inclusion_criteria$isoyears`, `inclusion_criteria$criteria` and `additional_inclusion`. It then checks `exclusion_criteria` followed by `additional_exclusion`. The enrollment can add `age_range`, `isoyear_range`, `has_event` and washouts under `additional_inclusion`. `tteplan_read_spec()` refuses a second `age_range` in one enrollment, because every `age_range` writes the one column `eligible_age`. It also refuses a second `isoyear_range`, and an `isoyear_range` outside `inclusion_criteria$isoyears`. An `isoyear_range` writes a column of its own, so the age range still applies. TARGET item 6a lists the criteria per enrollment, and the protocol table states an enrollment-level exclusion as "is TRUE" |
 | 1.1 | Look-back windows | `window` takes a number of weeks, `"N year"` or `"N years"` (read as 52N weeks), or `lifetime_before_baseline`. A value of 99999 or more, `Inf` included, means lifetime. The window counts calendar ISO weeks from `isoyearweek`, not rows (`any_events_prior_to()`). An exclusion with `window: lifetime_before_and_after_baseline` reads every row of the person, after baseline as well. `tteplan_read_spec()` refuses that window on an outcome variable |
-| 1.1, 1.8.7 | Washout / new-user exclusion | A washout rule in any of the four rule blocks. `type: no_prior_value` keeps a person-week when no prior week in the window holds `value`. A missing value in the window makes the rule `NA`, and the week is then ineligible. `type: only_prior_value` keeps a person-week when every prior week in the window that holds an observation holds `value`, so it skips missing weeks |
+| 1.1, 1.8.7 | Washout / new-user exclusion | A washout rule in any of the four rule blocks. `type: no_prior_value` keeps a person-week when no prior week in the window holds `value`. A missing value does not break this rule. `type: only_prior_value` keeps a person-week when every prior week in the window that holds an observation holds `value`, so it skips missing weeks |
 | 1.1 | Prevalent-user warning | `tteplan_validate_spec()` warns when no washout covers the enrollment's intervention level on the weekly rows of the first skeleton batch. A prevalent week is a week at that level after an earlier week of the same person at that level. A washout covers the enrollment when it makes every prevalent week ineligible. swereg skips the check and says so when the first skeleton file does not exist. Set `options(swereg.warn_prevalent_user = FALSE)` to silence it |
 | 1.2, 1.4 | Arm values and the weekly status | `treatment.implementation`: `variable`, `intervention_value` and `comparator_value`. The pipeline writes `rd_intervention`: `TRUE` at the intervention value, `FALSE` at the comparator value, `NA` otherwise. It also writes `eligible_valid_treatment`, which is `TRUE` where `rd_intervention` is not `NA` |
 | 1.3 | Arm classification, recruiting week | `R/tte_enrollment_periods.R`. Each confounder reaches the panel as `.tte_entry__<v>`, its value at the recruiting week. The panel column `enrollment_period_id` names the trial, and `period_id` names the calendar period of each follow-up interval |

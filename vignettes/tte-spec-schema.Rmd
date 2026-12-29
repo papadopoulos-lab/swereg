@@ -163,8 +163,7 @@ death_var: rd_death_any_cause
 
 The column holds death from any cause. swereg reads a death in a week without
 the outcome as a competing event, and never as loss to follow-up.
-`vignette("tte-methodology")`, section 1.4, gives the order of two stops in one
-week.
+See [Stops and ties](tte-follow-up.html#stops-and-ties) for the order of events in one week.
 
 - `tteplan_read_spec()` stops on a specification without the key, or with a
   value that is not one column name. The message shows the line to add.

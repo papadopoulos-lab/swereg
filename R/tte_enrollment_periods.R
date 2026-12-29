@@ -24,8 +24,8 @@
 #' Single source of truth for the
 #' `(person, enrollment period) -> baseline treatment` mapping.
 #' `.s1_eligible_tuples()` (s1a scout) and `enroll()` Phase C (direct
-#' enrollment) both call it. Section 1.3 of
-#' `vignette("tte-methodology")` states the same rule.
+#' enrollment) both call it. See "Assignment procedures" in
+#' `vignette("tte-eligibility")`.
 #'
 #' The function reads only the weeks of the enrollment period that are eligible
 #' and carry one of the two protocol arms. It drops every other week of the

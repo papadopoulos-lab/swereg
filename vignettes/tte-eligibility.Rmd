@@ -1,0 +1,221 @@
+---
+title: "Eligibility and enrollment"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Eligibility and enrollment}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+Who enters each trial, and when does swereg assign treatment? swereg checks weekly eligibility, assigns an arm and checks observation and outcomes before it samples comparators. Each enrollment of a person in a trial is one person-trial.
+
+# Enrollment periods
+
+`r swereg:::.doc_paragraph("article_calendar")`
+
+`r swereg:::.doc_paragraph("entry")`
+
+Use `period_width = 1` for a decision at a single time point. Consider a wider period for gradual initiation.
+
+| Width | Maximum wait from recruitment to time zero | Consequence over the same study period |
+|---|---|---|
+| 1 week | 1 week | More trials and a larger panel |
+| 4 weeks | 4 weeks | Fewer trials and less computation |
+
+The example uses a skeleton with one row per person per ISO week. Four weeks of enrollment precede twelve weeks of follow-up. Only the first period allows recruitment. The same skeleton illustrates [follow-up](tte-follow-up.html).
+
+```{r, child = "_tte-design.inc"}
+```
+
+## Calendar boundaries
+
+The calendar starts at ISO week `1900-01`. A week index `w` is its position in `cstime::dates_by_isoyearweek` minus one. Its period is `w %/% period_width`. Period `b` starts at `b * period_width` and ends just before `(b + 1) * period_width`. That next boundary is time zero for trial `b`.
+
+```{r anchoring}
+period_of <- function(w) {
+  (match(w, cstime::dates_by_isoyearweek$isoyearweek) - 1L) %/% PW
+}
+data.table(
+  isoyearweek = weeks[1:8],
+  study_a_from_week_1 = period_of(weeks[1:8]),
+  study_b_from_week_3 = c(NA, NA, period_of(weeks[3:8]))
+)
+```
+
+The example starts at week index 6264 in period 1566. Follow-up begins at index 6268 in period 1567. Study B starts two weeks later than study A. Its first period has only two weeks, but the next period starts on the same date in both studies.
+
+# Eligibility criteria
+
+`r swereg:::.doc_paragraph("article_eligibility")`
+
+`r swereg:::.doc_paragraph("article_ranges")`
+
+`r swereg:::.doc_paragraph("article_lookback")`
+
+The separate exclusion window `lifetime_before_and_after_baseline` uses the entire record. A later event can exclude a person from every trial. `tteplan_read_spec()` refuses this window on an outcome variable. See [What each rule computes](tte-spec-schema.html#what-each-rule-computes).
+
+## Washout
+
+`r swereg:::.doc_paragraph("article_washout")`
+
+A 104-week washout approximates the two years in [Danaei et al. (2013, section 3.2.1)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3613145/). The exclusion ends when the window no longer includes treatment.
+
+`r swereg:::.doc_paragraph("article_prevalent")`
+
+That design rarely answers a question about starting treatment. `tteplan_validate_spec()` warns if no washout covers the intervention. A prevalent week is an intervention week after earlier use by the same person. Coverage requires a rule that excludes every prevalent week.
+
+A parent treatment column can cover a subtype. A rule on the correct column with the wrong value can fail. The check uses weekly records in the first batch only and can miss a later counterexample.
+
+# Treatment strategies
+
+The protocol names one intervention value and one comparator value in a weekly treatment column. Other values belong to neither arm. If two treatments start in the same week, the protocol MUST specify how to code that week. One value cannot record both, and a washout sees only earlier weeks.
+
+# Assignment procedures
+
+`r swereg:::.doc_paragraph("article_assignment")`
+
+`r swereg:::.doc_paragraph("article_missing_treatment")` See [missing treatment during follow-up](tte-follow-up.html#protocol-deviation) for the different rule after entry.
+
+Consider a lifetime washout on both A (intervention) and B (comparator). Neither treatment appears before week 1.
+
+| Week | Treatment | Eligible | Why |
+|---|---|---|---|
+| 1 | B | yes | no earlier week holds A or B |
+| 2 | missing | no | week 1 holds B |
+| 3 | A | no | week 1 holds B |
+| 4 | A | no | week 1 holds B |
+
+Only week 1 qualifies. The first start remains eligible because the window excludes the current week. Starting A later in the period leaves the person in the comparator arm. With these washouts, the first start determines the arm without a separate rule for successive starts.
+
+## Recruiting week
+
+`r swereg:::.doc_paragraph("article_recruit")` A rule based solely on initiation would give no recruiting week for a non-initiator.
+
+EARLY takes the intervention from week 1. LATE has missing treatment in weeks 1 and 2 and starts in week 3. The artificial age increases each week until time zero so the values identify the weeks.
+
+```{r recruit}
+three <- rbindlist(list(
+  tte_person("EARLY", rep(TRUE, n)),
+  tte_person("LATE", c(NA, NA, rep(TRUE, n - 2L))),
+  tte_person("CMP1", rep(FALSE, n)),
+  tte_fillers()
+))
+tte_enroll(three, tte_design())$data[
+  id %chin% c("EARLY", "LATE", "CMP1") & tstart == 0
+][order(id), .(id, exposed, enrollment_period_id, period_id, .tte_entry__age, age)]
+```
+
+In this example, recruitment coincides with initiation. `.tte_entry__age` is 51 for EARLY and 53 for LATE. Both have `age = 55` at time zero. `$s2_ipw()` and `$table1()` read the entry values. See [confounder changes](tte-follow-up.html#confounder-changes) for the values used during follow-up.
+
+`enrollment_period_id` identifies the trial and `period_id` identifies the calendar period during follow-up. At `tstart = 0`, `period_id` equals `enrollment_period_id + 1`.
+
+# Qualification at time zero
+
+Arm assignment precedes qualification, so the attrition table can show both arms. Eligibility stays a baseline property. A new-user exclusion can make an initiator ineligible after initiation. Requiring eligibility again at time zero could remove the entire intervention arm.
+
+## Observation
+
+Each enrollment MUST declare `observed_var`. `tteplan_read_spec()` refuses a specification without it.
+
+- `observed_var: {column: rd_observed}` names a logical person-week column. It MUST be `TRUE` at time zero.
+- `observed_var: {sentinel: row_presence}` asserts that a row exists exactly when the person was under observation. Use it only after you remove every unobserved week.
+
+swereg cannot verify that assertion. A column that is `TRUE` on every retained row cannot describe absent weeks. If the data end before time zero, nobody qualifies for that trial.
+
+## Outcomes before entry
+
+`r swereg:::.doc_paragraph("article_qualification")`
+
+An event in week `w` excludes the candidate for period `b` when `w %/% period_width == b`. The check uses weekly `isoyearweek` values. An annual `YYYY-**` record before `isoyear_min` has no week index and cannot exclude anyone at this step.
+
+`r swereg:::.doc_paragraph("prior_outcome")` `r swereg:::.doc_paragraph("article_landmark")`
+
+W and K start treatment in week 4. Only W has the outcome in week 2.
+
+```{r qualify}
+qual <- rbindlist(list(
+  tte_person("W", c(NA, NA, NA, rep(TRUE, 13L)), event_entry = 2L),
+  tte_person("K", c(NA, NA, NA, rep(TRUE, 13L))),
+  tte_fillers()
+))
+tq <- tte_enroll(qual, tte_design())
+qualified <- sort(unique(tq$data[id %chin% c("W", "K")]$id))
+stopifnot(identical(qualified, "K"))
+qualified
+tq$landmark_attrition[is.na(enrollment_period_id)]
+```
+
+Only K qualifies. If follow-up started at the beginning of the period, W's outcome would precede initiation in the intervention arm. The CONSORT step "Event in the enrollment period" accounts for W. The counts for `landmark_candidates`, `landmark_observed` and `landmark_event_free` are cumulative.
+
+If the plan specifies `rare_condition_rule`, s1 then excludes person-trials with an excluded condition at recruitment.
+
+# Comparator draw
+
+`r swereg:::.doc_paragraph("article_draw_order")`
+
+`r swereg:::.doc_paragraph("article_draw")`
+
+The specification MUST supply `comparator_to_intervention_ratio` and `seed` in `treatment.implementation`. `tteplan_read_spec()` stops if either is absent. The seed makes the draw reproducible.
+
+The target is two comparators for one intervention person-trial (2:1). CBAD has an outcome in enrollment week 2. Does that leave enough comparators for I1?
+
+```{r comparator-draw}
+one_int <- rbindlist(list(
+  tte_person("I1", rep(TRUE, n)),
+  tte_person("CBAD", rep(FALSE, n), event_entry = 2L),
+  tte_fillers(ni = 0L, nc = 2L)
+))
+m <- tte_enroll(one_int, tte_design(), ratio = 2)
+m$data[tstart == 0, .N, by = exposed][order(exposed)]
+enrolled <- sort(unique(m$data$id))
+stopifnot(identical(enrolled, c("FC1", "FC2", "I1")))
+enrolled
+```
+
+CBAD drops out before sampling. Both remaining comparators enter. The figure varies the number available for the same target.
+
+```{r sampling, echo = FALSE, fig.width = 6.25, fig.height = 4.8, fig.cap = "Figure 1. Two draws without replacement. The ratio gives the target number of comparators per intervention person-trial. Each arrow marks a selected comparator.", fig.alt = "One intervention person-trial calls for two comparators. The draw takes two of three, or one of one."}
+draw <- function(available) {
+  ratio <- 2L
+  seed <- 4L
+  pool <- tte_fillers(ni = 0L, nc = available)
+  d <- rbindlist(list(tte_person("I1", rep(TRUE, n)), pool))
+  m <- tte_enroll(d, tte_design(), ratio = ratio, seed = seed)
+  selected <- unique(m$data$id[m$data$id != "I1"])
+  stopifnot(length(selected) == min(2L, available))
+  swereg:::.tte_comparator_draw(unique(pool$id), selected, 1L, ratio, PW, seed)
+}
+patchwork::wrap_plots(draw(3L), draw(1L), ncol = 1)
+```
+
+Within one period, recruiting weeks can differ by up to `period_width - 1` weeks. `r swereg:::.doc_paragraph("repeat_person")` A comparator remains available for later draws while eligible. See [Matched sets](tte-matched-sets.html) for repeated copies of one person.
+
+`r swereg:::.doc_paragraph("article_adjustment")` See [Treatment weights](tte-methodology.html#treatment-weights).
+
+An alternative is to keep all eligible non-initiators and use treatment weights alone for baseline adjustment. Keeping everyone can improve precision at greater computational cost. Matching on the estimated propensity score adds complexity and can improve balance.
+
+[Hernan et al. (2008)](https://pmc.ncbi.nlm.nih.gov/articles/PMC3731075/) and Danaei et al. (2013, section 4.1) compared initiators with non-initiators and adjusted outcome models for baseline confounders. Danaei et al. also adjusted for propensity score categories. In a separate sensitivity analysis they matched on the propensity score within each trial (p. 87).
+
+# What the landmark changes
+
+Both the intention-to-treat and per-protocol estimands concern people who survive to time zero under observation without an outcome during enrollment. Neither estimates effects for people who die or have such an outcome during enrollment. [Dafni (2011)](https://doi.org/10.1161/CIRCOUTCOMES.110.957951) describes survival conditional on group membership at the landmark.
+
+[Anderson et al. (1983)](https://doi.org/10.1200/JCO.1983.1.11.710) showed that the usual survival comparison by tumor response favors responders. This bias can give the false impression that response prolongs survival. A landmark analysis classifies patients by response at a fixed time and measures survival from that time.
+
+[Caniglia et al. (2023)](https://doi.org/10.1097/EDE.0000000000001601) found substantial immortal time bias when later antibiotic initiation defined exposure. Antibiotics appeared protective against preterm delivery. Even classification over days 1 to 7 can leave residual bias when follow-up starts on day 1. A shorter period can reduce that bias in their design. Here, classification ends before follow-up, so a narrower period shortens the wait without addressing that source of bias.
+
+`r swereg:::.doc_paragraph("article_grace")`
+
+[Hernan et al. (2016, section 4.4)](https://doi.org/10.1016/j.jclinepi.2016.04.014) explain how one person can satisfy both strategies during a grace period. [Hernan (2018)](https://doi.org/10.1136/bmj.k182) describes three steps. The analyst clones people across strategies, censors clones at deviation and applies inverse probability weights to adjust for selection.
+
+[Maringe et al. (2020)](https://doi.org/10.1093/ije/dyaa057) describe five steps. They specify the trial and eligibility criteria, clone patients and define censoring and survival times. They then estimate weights for informative censoring and analyse the weighted data.
+
+swereg also omits dynamic regimes such as starting within a fixed time after a covariate first crosses a threshold ([Cain et al. 2010](https://doi.org/10.2202/1557-4679.1212)).
+
+# Reporting and sources
+
+Eligibility, strategies and assignment correspond to TARGET items 6a to 6c and 7a to 7c ([Cashin et al. 2025](https://doi.org/10.1001/jama.2025.13350)). [Hernan and Robins (2016)](https://doi.org/10.1093/aje/kwv254) describe how observational data can emulate the target randomized trial. [Hernan et al. (2008)](https://doi.org/10.1097/EDE.0b013e3181875e61) classified eligible women by initiation of hormone therapy in sequential trials.
+
+Danaei G, Garcia Rodriguez LA, Cantero OF, Logan R, Hernan MA. [Observational data for comparative effectiveness research: an emulation of randomised trials of statins and primary prevention of coronary heart disease](https://doi.org/10.1177/0962280211403603). *Stat Methods Med Res.* 2013;22(1):70-96.
+
+Caniglia EC, Zash R, Fennell C, et al. [Emulating Target Trials to Avoid Immortal Time Bias -- An Application to Antibiotic Initiation and Preterm Delivery](https://doi.org/10.1097/EDE.0000000000001601). *Epidemiology.* 2023;34(3):430-438.

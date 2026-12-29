@@ -136,6 +136,12 @@ articles:
   - caching-and-resume
   - tte-workflow
   - tte-spec-schema
+
+- title: TTE design
+  navbar: TTE design
+  contents:
+  - tte-eligibility
+  - tte-follow-up
   - tte-matched-sets
 
 - title: TTE reference
