@@ -85,6 +85,8 @@ knitr::kable(
 
 # The study question and reporting choices
 
+Supply [document sources](tte-workflow.html#document-sources) separately at plan construction. The YAML file cannot establish which classifier built the exposure data.
+
 You MAY omit the study text and reporting choices for computation. For study documents, keep `study.title` and `study.implementation.version` and supply these fields under `study`.
 
 ```yaml

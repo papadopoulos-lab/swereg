@@ -302,7 +302,7 @@ test_that("(e) with feasibility_follow_up_weeks 52, the feasibility ETT is the s
   root <- tempfile(paste0("cy_", key, "_"))
   dir.create(root)
   withr::defer(unlink(root, recursive = TRUE), envir = testthat::teardown_env())
-  plan <- .ff_plan(.cy_spec(weeks, labels, min_events = k), root)
+  plan <- .ff_plan(doc_ready(.cy_spec(weeks, labels, min_events = k)), root)
   dir <- file.path(root, "tteplan")
   .ff_write_files(plan, dir, .ff_panel())
   plan$output_dir <- dir

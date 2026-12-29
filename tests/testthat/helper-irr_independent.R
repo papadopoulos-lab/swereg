@@ -87,13 +87,14 @@ iri_build_plan <- function(root, n_workers = 4L) {
   sk <- iri_skeleton()
   skeleton <- file.path(dirs[2L], SPR_SKELETON)
   qs2::qs_save(sk, skeleton)
-  spr_write_spec(iri_spec(max(sk$isoyearweek)), dirs[1L])
+  spr_write_spec(doc_ready(iri_spec(max(sk$isoyearweek))), dirs[1L])
   plan <- suppressMessages(swereg::tteplan_from_spec_and_registrystudy(
     study = list(skeleton_files = skeleton, data_meta_dir = dirs[4L]),
     candidate_dir_spec = dirs[1L],
     candidate_dir_tteplan = dirs[2L],
     candidate_dir_results = dirs[3L],
     spec_version = "v001",
+    document_sources = doc_sources(),
     check_skeletons = FALSE
   ))
   plan$code_registry <- doc_registry()
@@ -908,6 +909,13 @@ iri_printed <- function(p, old) {
     x <- iri_wording(x, 101, "covariates", "confounders")
     p$print_spec_summary <- iri_smaller(p$print_spec_summary, 47)
     p$tteplan_osf_text <- iri_osf_terms(p$tteplan_osf_text, FALSE)
+    p$tteplan_osf_text <- iri_wording(
+      p$tteplan_osf_text,
+      4,
+      ": invented event.",
+      ".",
+      2L
+    )
     x[155] <- sub(
       "The primary outcome model .*clustered standard errors[.]",
       "",
@@ -989,6 +997,7 @@ iri_retained <- function(x, old) {
   x$accessors$get_estimates <- est(x$accessors$get_estimates)
   x$accessors$get_subgroups <- subgroups(x$accessors$get_subgroups)
   x$accessors$get_protocol_table <- protocol(x$accessors$get_protocol_table)
+  x$results$spec <- doc_ready(x$results$spec)
   x$results$estimates <- est(x$results$estimates)
   x$results$subgroups <- subgroups(x$results$subgroups)
   x$results$protocol_table <- protocol(x$results$protocol_table)

@@ -119,6 +119,7 @@
 #' @return Character vector, the paths written.
 #' @noRd
 .tte_documents_write <- function(plan, stage) {
+  .doc_preflight(plan)
   docs <- .tte_documents_of(plan, stage)
   pandoc <- .tte_documents_pandoc(docs)
   return(vapply(
@@ -132,7 +133,8 @@
 
 #' Write the documents of one stage at the end of that stage
 #'
-#' Removes the files of an earlier run first, so a document that fails is
+#' Checks study inputs before it removes files of an earlier run.
+#' After that check, a document that fails is
 #' absent and not outdated. It removes no file of `.TTE_DOCUMENT_ONCE`. An
 #' error becomes one warning that names the document, and the next document is
 #' still tried. A plan without a results directory gives one warning.
@@ -142,6 +144,9 @@
 #' @return `NULL`, invisibly.
 #' @noRd
 .tte_documents_auto <- function(plan, stage) {
+  if (!is.null(plan$dir_results_cp)) {
+    .doc_preflight(plan)
+  }
   docs <- tryCatch(
     .tte_documents_of(plan, stage),
     error = function(e) {

@@ -347,7 +347,9 @@ test_that("the documents list unequal horizons and describe shared horizons toge
       "Comparison 3 (Eps versus Zeta): 1 year (52 weeks)"
     )
   )
-  check(doc_plan(), character(0))
+  shared <- doc_plan()
+  saved <- swereg::tteplan_load(shared$save())
+  check(saved, character(0))
 })
 
 test_that("the SAP omits feasibility-only schedules and keeps comparison numbers", {

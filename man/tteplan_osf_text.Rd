@@ -54,10 +54,11 @@ entry appears in the text: no criterion, confounder or outcome is left out.
 An exclusion entry whose name starts with "No " is printed as an inclusion
 criterion, because the name states what a person in the study has.
 
-The text uses the \code{name} of each criterion, confounder and outcome, the
-\code{arms} and \code{description} of each treatment, and the \code{description} of each
-outcome, as the spec writes them. Write those fields for a reader of the
-registration. An age range and an ISO-year range are written from their
+The text uses the \code{name} of each criterion, confounder and outcome and
+the \code{arms} of each treatment. It excludes private descriptions.
+The function cannot verify exposure build records. Use
+\link{TTEPlan}\verb{$write_documents()} for the complete form.
+An age range and an ISO-year range are written from their
 \code{min} and \code{max}, the values that run, and not from their \code{name}. The
 categories of each confounder are data values, so they appear in the code
 list only.

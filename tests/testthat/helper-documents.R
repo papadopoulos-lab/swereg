@@ -174,7 +174,7 @@ doc_attrition <- function(k) {
 #   Every 5-year ETT exists for the feasibility horizon only, and fails.
 doc_plan <- function(change = identity, env = parent.frame()) {
   root <- withr::local_tempdir(.local_envir = env)
-  plan <- .ff_plan(doc_spec(change), root)
+  plan <- .ff_plan(doc_ready(doc_spec(change)), root)
   plan$code_registry <- doc_registry()
   plan$enrollment_counts <- lapply(1:3, function(k) {
     return(list(
@@ -520,4 +520,72 @@ doc_study <- function(s) {
     prior_decisions = "No prior decisions."
   )
   return(s)
+}
+
+# The complete study fields for the design of each synthetic writer.
+doc_ready <- function(s) {
+  if (!is.null(s$study$reporting)) {
+    return(s)
+  }
+  s <- doc_study(s)
+  ids <- vapply(s$enrollments, function(e) return(as.character(e$id)), "")
+  outcomes <- vapply(
+    s$outcomes,
+    function(o) {
+      return(paste(unlist(o$implementation$variable), collapse = "__"))
+    },
+    ""
+  )
+  f <- s$follow_up[[1L]]
+  first <- if (is.null(f$only_enrollments)) {
+    ids[1L]
+  } else {
+    as.character(f$only_enrollments[[1L]])
+  }
+  roles <- stats::setNames(as.list(rep("sensitivity", length(ids))), ids)
+  roles[[first]] <- "main"
+  s$study$reporting <- list(comparisons = roles, outcomes = outcomes)
+  s$study$primary_result <- list(
+    enrollment = first,
+    outcome = outcomes[1L],
+    weeks = f$weeks,
+    estimand = "pp"
+  )
+  return(s)
+}
+
+doc_sources <- function() {
+  labels <- c(
+    rd_tx = "Treatment",
+    rd_age_continuous = "Age",
+    rd_death_any_cause = "Death",
+    rd_sex = "Sex",
+    rd_grp = "Group",
+    rd_sg = "Risk group",
+    rd_observed = "Observation",
+    osd_a = "Event A",
+    osd_b = "Event B",
+    osd_common = "Common event",
+    osd_rare_a = "Rare event A",
+    osd_rare_b = "Rare event B",
+    isoyear = "ISO year"
+  )
+  codes <- c(
+    osd_a = "^X10, ^X11",
+    osd_b = "^X20",
+    osd_rare_a = "^X30, !X301, !^X302, X3[34], X3^5"
+  )
+  return(list(
+    registers = "The example register records weekly visits.",
+    dates = "January 2010 through December 2023.",
+    population = "All residents of Example County.",
+    reused_identifiers = "Each person has a distinct identifier.",
+    variables = data.frame(
+      variable = names(labels),
+      label = unname(labels),
+      source = "Example register",
+      definition = paste("Weekly record of", tolower(labels)),
+      codes = unname(codes[names(labels)])
+    )
+  ))
 }

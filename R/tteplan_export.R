@@ -114,8 +114,7 @@
   feasibility_path <- file.path(dirname(path), .FILENAME_FEASIBILITY_XLSX)
   .plan_export_feasibility(plan, feasibility_path, enrollment_ids)
   cat("Saved:", feasibility_path, "\n")
-  # Last: every file above is then on disk, and a document that fails gives a
-  # warning only.
+  # Keep the exports even when document inputs are missing.
   .tte_documents_auto(plan, "results")
   return(invisible(path))
 }

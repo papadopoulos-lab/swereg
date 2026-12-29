@@ -85,7 +85,7 @@ SGC_EIDS <- c("01", "02")
   qs2::qs_save(sk, skel_path)
   spec <- .sgc_spec()
   spec$admin_censoring_isoyearweek <- sk[, max(isoyearweek, na.rm = TRUE)]
-  spr_write_spec(spec, dirs[1])
+  spr_write_spec(doc_ready(spec), dirs[1])
   dev <- swereg:::.swereg_dev_path()
   fz_xlsx <- file.path(root, "s3_feasibility.xlsx")
   xlsx <- file.path(dirs[3], "tables.xlsx")
@@ -98,6 +98,7 @@ SGC_EIDS <- c("01", "02")
         candidate_dir_tteplan = dirs[2],
         candidate_dir_results = dirs[3],
         spec_version = "v001",
+        document_sources = doc_sources(),
         check_skeletons = FALSE
       )
       plan$s1_generate_enrollments_and_ipw(

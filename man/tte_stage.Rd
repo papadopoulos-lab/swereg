@@ -37,9 +37,9 @@ Each call loads the plan from disk, and a Slurm job runs one stage per
 process. So every stage MUST save the plan. s2 stamps each ETT with its s2
 run, and s3 refuses an ETT without that stamp.
 
-The feasibility stage first removes the documents that an earlier run of the
-same spec version wrote. A document that fails gives one warning that names
-it, and the stage continues.
+The feasibility stage checks study fields and document sources after it
+saves the plan. An input error stops the stage before it removes earlier
+documents. A rendering error gives a warning and the stage continues.
 
 Every element of \code{...} MUST carry a name. \code{tte_stage()} matches each name
 against the formals of the stage method, and forwards by name.

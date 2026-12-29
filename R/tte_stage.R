@@ -34,9 +34,9 @@
 #' process. So every stage MUST save the plan. s2 stamps each ETT with its s2
 #' run, and s3 refuses an ETT without that stamp.
 #'
-#' The feasibility stage first removes the documents that an earlier run of the
-#' same spec version wrote. A document that fails gives one warning that names
-#' it, and the stage continues.
+#' The feasibility stage checks study fields and document sources after it
+#' saves the plan. An input error stops the stage before it removes earlier
+#' documents. A rendering error gives a warning and the stage continues.
 #'
 #' Every element of `...` MUST carry a name. `tte_stage()` matches each name
 #' against the formals of the stage method, and forwards by name.
@@ -128,8 +128,7 @@ tte_stage <- function(stage, dir_tteplan, ...) {
       plan$print_target_checklist()
     },
     # The feasibility step stores its decisions in the plan, so it MUST save.
-    # The documents come last: the workbook and the plan are then safe, and a
-    # document that fails gives a warning only.
+    # Keep the workbook and the plan even when document inputs are missing.
     feasibility = {
       plan$save()
       .tte_documents_auto(plan, "feasibility")

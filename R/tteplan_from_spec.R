@@ -53,6 +53,10 @@
 #'   directory, which on a large store is minutes over a network mount.
 #'   Pass `FALSE` only for a dev iteration you do not intend to trust,
 #'   typically alongside `n_skeleton_files`.
+#' @param document_sources A list of register and variable descriptions.
+#'   See `vignette("tte-workflow")` for the fields and the separate exposure
+#'   build record. `NULL` permits computation. The document writers stop
+#'   without these sources.
 #' @return A [TTEPlan] object with the full ETT grid, embedded
 #'   `registrystudy`, and CandidatePath fields populated.
 #'
@@ -78,7 +82,8 @@ tteplan_from_spec_and_registrystudy <- function(
   spec_version = NULL,
   project_id = NULL,
   n_skeleton_files = NULL,
-  check_skeletons = TRUE
+  check_skeletons = TRUE,
+  document_sources = NULL
 ) {
   if (is.null(study) || is.null(study$skeleton_files)) {
     stop(
@@ -135,6 +140,7 @@ tteplan_from_spec_and_registrystudy <- function(
   )
   plan$period_width <- spec[["period_width"]]
   plan$spec <- spec
+  plan$document_sources <- document_sources
   plan$spec_version <- spec_version
 
   # CandidatePath fields + embedded study

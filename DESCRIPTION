@@ -191,6 +191,8 @@ Collate:
     'tteplan_cohort_counts.R'
     'tteplan_combined_baseline_sheet.R'
     'tteplan_combined_rates_sheets.R'
+    'tteplan_document_sources.R'
+    'tteplan_document_variables.R'
     'tteplan_documents.R'
     'tteplan_documents_figures.R'
     'tteplan_documents_methods.R'

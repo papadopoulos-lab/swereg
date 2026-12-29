@@ -64,6 +64,7 @@ FF_ADMIN <- "2023-52"
     candidate_dir_tteplan = dirs[2],
     candidate_dir_results = dirs[3],
     spec_version = "v001",
+    document_sources = doc_sources(),
     check_skeletons = FALSE
   ))
   return(plan)
@@ -167,7 +168,7 @@ FF_ADMIN <- "2023-52"
   root <- tempfile(paste0("ff_", name, "_"))
   dir.create(root)
   withr::defer(unlink(root, recursive = TRUE), envir = testthat::teardown_env())
-  plan <- .ff_plan(.ff_spec(if (key) FF_W else NULL), root)
+  plan <- .ff_plan(doc_ready(.ff_spec(if (key) FF_W else NULL)), root)
   dir <- file.path(root, "tteplan")
   .ff_write_files(plan, dir, .ff_panel())
   plan$output_dir <- dir

@@ -49,7 +49,7 @@ FS_SHEETS <- c("Arm sizes", FF_MIN_SHEETS)
   root <- tempfile(paste0("fs_", name, "_"))
   dir.create(root)
   withr::defer(unlink(root, recursive = TRUE), envir = testthat::teardown_env())
-  plan <- .ff_plan(.fs_spec(subgroups), root)
+  plan <- .ff_plan(doc_ready(.fs_spec(subgroups)), root)
   dir <- file.path(root, "tteplan")
   panel <- .hl_panel(thin_events = 2L)
   panel <- panel[!panel$id %in% FS_DROP]

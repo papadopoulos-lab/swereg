@@ -57,6 +57,7 @@ skip_if_not_installed("withr")
     "rd_age_continuous",
     admin = sk[, max(isoyearweek, na.rm = TRUE)]
   )
+  yaml::write_yaml(doc_ready(yaml::read_yaml(spec_file)), spec_file)
   # s1 freezes the summary of the study. Its columns are not the ones the spec
   # reads, which no test here looks at.
   plan <- swereg::tteplan_from_spec_and_registrystudy(
@@ -80,6 +81,7 @@ skip_if_not_installed("withr")
     candidate_dir_tteplan = dirs$tteplan,
     candidate_dir_results = dirs$results,
     spec_version = "v001",
+    document_sources = doc_sources(),
     check_skeletons = FALSE
   )
   dev <- ttm_dev_path()

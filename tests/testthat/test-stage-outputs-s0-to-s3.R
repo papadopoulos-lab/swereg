@@ -94,13 +94,14 @@ sto_run <- function() {
   qs2::qs_save(sk, skel_path)
   spec <- spr_report_spec(spr_report_rule())
   spec$admin_censoring_isoyearweek <- sk[, max(isoyearweek, na.rm = TRUE)]
-  spr_write_spec(spec, dirs[1])
+  spr_write_spec(doc_ready(spec), dirs[1])
   plan <- suppressMessages(swereg::tteplan_from_spec_and_registrystudy(
     study = list(skeleton_files = skel_path, data_meta_dir = dirs[4]),
     candidate_dir_spec = dirs[1],
     candidate_dir_tteplan = dirs[2],
     candidate_dir_results = dirs[3],
     spec_version = "v001",
+    document_sources = doc_sources(),
     check_skeletons = FALSE
   ))
   dev_path <- swereg:::.swereg_dev_path()

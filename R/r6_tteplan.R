@@ -127,6 +127,10 @@ TTEPlan <- R6::R6Class(
     expected_skeleton_file_count = NULL,
     #' @field code_registry data.table from [RegistryStudy]`$summary_table()`, or NULL.
     code_registry = NULL,
+
+    #' @field document_sources The register and variable descriptions from
+    #'   [tteplan_from_spec_and_registrystudy()], or `NULL` for computation alone.
+    document_sources = NULL,
     #' @field expected_n_ids The number of distinct persons across all
     #'   batches, or NULL. On a matched-set study these are the persons of
     #'   the roster, not the skeleton IDs.

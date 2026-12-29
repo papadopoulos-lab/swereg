@@ -43,10 +43,11 @@
 #' An exclusion entry whose name starts with "No " is printed as an inclusion
 #' criterion, because the name states what a person in the study has.
 #'
-#' The text uses the `name` of each criterion, confounder and outcome, the
-#' `arms` and `description` of each treatment, and the `description` of each
-#' outcome, as the spec writes them. Write those fields for a reader of the
-#' registration. An age range and an ISO-year range are written from their
+#' The text uses the `name` of each criterion, confounder and outcome and
+#' the `arms` of each treatment. It excludes private descriptions.
+#' The function cannot verify exposure build records. Use
+#' [TTEPlan]`$write_documents()` for the complete form.
+#' An age range and an ISO-year range are written from their
 #' `min` and `max`, the values that run, and not from their `name`. The
 #' categories of each confounder are data values, so they appear in the code
 #' list only.
@@ -585,12 +586,7 @@ tteplan_osf_text <- function(
   items <- vapply(
     ctx$spec$enrollments,
     function(e) {
-      d <- e$treatment$description
-      return(paste0(
-        .osf_enrollment_label(e),
-        ".",
-        if (!is.null(d) && nzchar(trimws(d))) paste0(" ", trimws(d))
-      ))
+      return(paste0(.osf_enrollment_label(e), "."))
     },
     character(1)
   )
@@ -620,11 +616,7 @@ tteplan_osf_text <- function(
   items <- vapply(
     ctx$spec$outcomes,
     function(o) {
-      d <- o$description
-      return(paste0(
-        trimws(o$name),
-        if (!is.null(d) && nzchar(trimws(d))) paste0(": ", trimws(d)) else "."
-      ))
+      return(paste0(trimws(o$name), "."))
     },
     character(1)
   )

@@ -60,7 +60,8 @@ tteplan_load <- function(path) {
     "dir_spec_cp",
     "dir_results_cp",
     "registrystudy",
-    "n_skeleton_files_limit"
+    "n_skeleton_files_limit",
+    "document_sources"
   )
   for (f in fields) {
     val <- tryCatch(get(f, envir = old), error = function(e) NULL)

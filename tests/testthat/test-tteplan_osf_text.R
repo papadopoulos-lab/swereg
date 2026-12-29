@@ -255,13 +255,14 @@ test_that("the treatment weights hold the trial and the censoring weights hold c
   )
 })
 
-test_that("comparisons are numbered, never named by enrollment id, and carry the description", {
+test_that("comparisons are numbered, never named by enrollment id, and omit private descriptions", {
   x <- osf_text(osf_write_spec())[["Measured variables/Exposures"]]
   expect_match(
     x,
-    "- Comparison 1: Drug A versus Drug B.\n- Comparison 2: Drug C versus Drug D. Drug C includes the depot form.",
+    "- Comparison 1: Drug A versus Drug B.\n- Comparison 2: Drug C versus Drug D.",
     fixed = TRUE
   )
+  expect_false(grepl("Drug C includes the depot form.", x, fixed = TRUE))
   expect_false(grepl("\\b0[12]\\b", x))
 })
 
