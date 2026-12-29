@@ -265,7 +265,7 @@ rbind(
 )
 ```
 
-Both estimands stop at boundary 4, before the outcome in the same interval. `weeks_to_protocol_deviation` is missing because loss of observation differs from missing treatment in an observed week. A later return cannot restore follow-up.
+Both estimands stop at boundary 4, before the outcome in the same interval. `weeks_to_protocol_deviation` is missing because loss to follow-up differs from missing treatment in an observed week. A later return cannot restore follow-up.
 
 For an enrolled panel in memory with `observed_var` but no `weeks_to_observation_gap`, `s5_prepare_outcome()` warns that a later outcome may count. Run `$s1_generate_enrollments_and_ipw()` again to restore the column.
 

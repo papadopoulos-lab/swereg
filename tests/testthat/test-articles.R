@@ -375,7 +375,7 @@ if (file.exists(file.path(val_package_root(), ".Rbuildignore"))) {
     )
     links <- list(
       "tte-validation" = c(
-        "../CLAUDE.html#validation-evidence",
+        "https://github.com/papadopoulos-lab/swereg/blob/main/CLAUDE.md#validation-evidence",
         "tte-comparison.html#cross-package-validation-matrix",
         "tte-comparison.html#repeated-comparisons",
         "tte-comparison.html#treatment-confounder-feedback-across-packages",
@@ -450,6 +450,20 @@ if (file.exists(file.path(val_package_root(), ".Rbuildignore"))) {
     }
   })
 }
+
+test_that("the method articles use loss to follow-up consistently", {
+  texts <- list(
+    follow_up = article_lines("tte-follow-up"),
+    weights = article_lines("tte-weights"),
+    article_death = swereg:::.doc_paragraph("article_death")
+  )
+  for (name in names(texts)) {
+    expect_false(
+      any(grepl("loss of observation", texts[[name]], ignore.case = TRUE)),
+      info = name
+    )
+  }
+})
 
 test_that("the as-treated example conditions on history and current covariates", {
   expect_true(any(grepl(

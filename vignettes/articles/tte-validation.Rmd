@@ -37,7 +37,7 @@ col_var <- c(
 
 How accurate are the estimated risk differences (RDs), and how often do the intervals cover the truth? The RD is cumulative intervention risk minus cumulative comparator risk. Error is estimate minus truth. Bias is mean error across data sets.
 
-The tables and figures use [saved simulation results](../CLAUDE.html#validation-evidence). The run used swereg `r ev$meta$swereg` and TrialEmulation `r ev$meta$trialemulation` under `r ev$meta$r` on `r ev$meta$generated_utc`.
+The tables and figures use [saved simulation results](https://github.com/papadopoulos-lab/swereg/blob/main/CLAUDE.md#validation-evidence). The run used swereg `r ev$meta$swereg` and TrialEmulation `r ev$meta$trialemulation` under `r ev$meta$r` on `r ev$meta$generated_utc`.
 
 # Simulation design
 

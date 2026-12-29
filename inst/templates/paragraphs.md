@@ -815,7 +815,7 @@ Each arm allows `k` consecutive discordant weeks. A concordant week resets the c
 Only weeks from time zero contribute to the run. An absent week breaks it. A treatment deviation never stops follow-up under the intention-to-treat analogue.
 
 <!-- paragraph article_death -->
-The risk of an outcome is its cumulative incidence. <!-- use death_event -->, and loss of observation censors follow-up.
+The risk of an outcome is its cumulative incidence. <!-- use death_event -->, and loss to follow-up censors follow-up.
 
 <!-- paragraph article_total -->
 A person who dies without the outcome never has it, and stays in the denominator. The risk difference is therefore a total effect, and it includes an effect of the intervention through death.

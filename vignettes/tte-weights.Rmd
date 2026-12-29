@@ -281,7 +281,7 @@ To assess the influence of penalised splines, refit the follow-up models as gene
 
 The split uses carried values. `$s1b_fill_followup_confounders()` writes the values into the panel. Until the first observed value, a person-trial uses its imputed entry value. That first observation starts a new row. If a week has several records, only the first supplies a value. A row counts as filled when its first week lacks a value. swereg reports filled rows and person-trials for each confounder and enrollment.
 
-With the required `observed_var`, [loss of observation](tte-follow-up.html#loss-to-follow-up) ends both analyses. In a direct design without `observed_var`, a week without a record counts as missing. Even an interval without records between time zero and the last record gets a row.
+With the required `observed_var`, [loss to follow-up](tte-follow-up.html#loss-to-follow-up) ends both analyses. In a direct design without `observed_var`, a week without a record counts as missing. Even an interval without records between time zero and the last record gets a row.
 
 Missing treatment has separate rules for [washout and assignment](tte-eligibility.html#assignment-procedures) and [follow-up](tte-follow-up.html#protocol-deviation). See [subgroups](tte-risks.html#heterogeneity-and-subgroups) for missing levels and [inference](tte-risks.html#inference) for imputation uncertainty.
 
