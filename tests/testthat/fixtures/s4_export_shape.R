@@ -46,14 +46,16 @@ featured_etts <- list(
 suppressWarnings(plan$recompute_baselines(output_dir = s4_dir_out))
 
 # --- Manuscript exhibit set ---------------------------------------------------
-# The exhibits, in order: participant flow, Table 1, then one forest figure per
-# estimand. Every entry writes `NN_<label>`, and `NN` is its position here.
-#
-# The manifest carries no `survival` entry. That figure needs the count of
-# people at risk in each arm, and this plan stores no such count.
-#
-# `risk_difference = TRUE` is a DISPLAY switch. It adds two columns to the
-# figure and computes nothing.
+# The synthetic curve adds risk and head counts to a copy. The workbook
+# and the comparison with earlier exports use the original analysis fixture.
+exhibits <- plan$clone()
+curve <- data.table::copy(exhibits$results_ett$ETT00001$rd_curve_pp_trunc)
+curve$risk_comparator <- c(0.015, 0.025)
+curve$risk_intervention <- c(0.010, 0.015)
+curve$n_persons_at_risk_comparator <- c(517, 469)
+curve$n_persons_at_risk_intervention <- c(237, 193)
+exhibits$results_ett$ETT00001$rd_curve_pp_trunc <- curve
+
 MANUSCRIPT <- list(
   list(type = "consort", label = "fig1_consort", enrollment = "01"),
   list(type = "table1", label = "table1", enrollment = "01"),
@@ -80,10 +82,19 @@ MANUSCRIPT <- list(
       secondary = "Secondary outcomes"
     ),
     risk_difference = TRUE
+  ),
+  list(
+    type = "survival",
+    label = "fig5_risk",
+    enrollment = "01",
+    outcome = "osd_a",
+    age_group = "50_59",
+    follow_up = 52L,
+    estimands = "pp"
   )
 )
 
-plan$export(MANUSCRIPT, dir = s4_dir_out)
+exhibits$export(MANUSCRIPT, dir = s4_dir_out)
 
 # --- Workbook -----------------------------------------------------------------
 # The supplement. It carries no forest figure, because the `PP results` and

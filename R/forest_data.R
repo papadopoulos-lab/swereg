@@ -7,7 +7,8 @@
   plan,
   rates_slot = "rates_pp_trunc",
   keep_ett_ids = NULL,
-  group_labels = NULL
+  group_labels = NULL,
+  exposure_labels = NULL
 ) {
   combo <- .tte_slot_combo(rates_slot)
   est <- plan$get_estimates()
@@ -32,14 +33,18 @@
     if (!length(.tte_main) && !length(.tte_levels)) {
       return(NULL)
     }
-    return(.forest_df_row(
+    d <- .forest_df_row(
       plan,
       eid,
       est[.tte_main],
       sg[.tte_levels],
       group_labels[i] %||% NA_character_,
       ett$outcome_description[match(eid, ett$ett_id)] %||% NA_character_
-    ))
+    )
+    if (!is.null(exposure_labels)) {
+      data.table::set(d, j = "exposure_label", value = exposure_labels[i])
+    }
+    return(d)
   })
   if (all(vapply(rows, is.null, logical(1)))) {
     return(NULL)
@@ -72,8 +77,10 @@
   main_cols <- c(
     fields,
     names(labels),
-    "events_int",
-    "events_cmp",
+    "events_unweighted_int",
+    "events_unweighted_cmp",
+    "rate_int",
+    "rate_cmp",
     "py_int",
     "py_cmp",
     "nnt",
@@ -84,8 +91,20 @@
     "persons_event_cmp"
   )
   main <- data.table::as.data.table(as.list(main)[main_cols])
-  sub_cols <- c(fields, "subgroup_var", "subgroup_level")
+  sub_cols <- c(
+    fields,
+    "subgroup_var",
+    "subgroup_level",
+    "events_int",
+    "events_cmp"
+  )
   levels <- data.table::as.data.table(as.list(levels)[sub_cols])
+  # get_subgroups() stores observed events under shorter names.
+  data.table::setnames(
+    levels,
+    c("events_int", "events_cmp"),
+    c("events_unweighted_int", "events_unweighted_cmp")
+  )
   if (nrow(levels)) {
     totals <- lapply(seq_len(nrow(levels)), function(i) {
       v <- levels$subgroup_var[i]
@@ -109,8 +128,7 @@
 
 #' Sum the disjoint windows of this level and estimand
 #'
-#' The event counts of get_subgroups() are unweighted. The rule stores
-#' weighted events and person-years in the windows, including a partial year.
+#' The windows supply weighted person-years. No rate is stored for a level.
 #' @noRd
 .forest_arm_totals <- function(windows) {
   total <- function(values, arm) {
@@ -121,9 +139,7 @@
     return(sum(values[hit]))
   }
   return(list(
-    events_int = total(windows$events_weighted, "intervention"),
     py_int = total(windows$py_weighted, "intervention"),
-    events_cmp = total(windows$events_weighted, "comparator"),
     py_cmp = total(windows$py_weighted, "comparator")
   ))
 }

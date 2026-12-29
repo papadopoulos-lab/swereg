@@ -44,7 +44,7 @@ Imports:
     stringi,
     stringr,
     utils,
-    writeit (>= 2026.12.7),
+    writeit (>= 2027.1.9),
     yaml
 Remotes:
     papadopoulos-lab/batchit,
@@ -197,8 +197,10 @@ Collate:
     'tteplan_documents_results.R'
     'tteplan_documents_sap.R'
     'tteplan_excel_spec_summary.R'
+    'tteplan_exhibits.R'
     'tteplan_export.R'
     'tteplan_export_figure.R'
+    'tteplan_flow_diagram.R'
     'tteplan_forest_sheets.R'
     'tteplan_from_spec.R'
     'tteplan_horizon_rule.R'
@@ -215,6 +217,7 @@ Collate:
     'tteplan_result_accessors_rd.R'
     'tteplan_results_object.R'
     'tteplan_results_sheet.R'
+    'tteplan_risk_plot.R'
     'tteplan_s1_copies.R'
     'tteplan_s1_prepare.R'
     'tteplan_s1_workers.R'
@@ -227,6 +230,7 @@ Collate:
     'tteplan_spec_schema.R'
     'tteplan_spec_summary_sheet.R'
     'tteplan_summary_sheet.R'
+    'tteplan_table1.R'
     'tteplan_validate_spec.R'
     'tteplan_worker_paths.R'
     'validation_helpers.R'

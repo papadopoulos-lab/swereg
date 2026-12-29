@@ -15,9 +15,11 @@
     "follow_up",
     "intervention_name",
     "comparator_name",
-    "events_int",
+    "events_unweighted_int",
+    "rate_int",
     "py_int",
-    "events_cmp",
+    "events_unweighted_cmp",
+    "rate_cmp",
     "py_cmp",
     "rd",
     "rd_lo",
@@ -65,12 +67,18 @@
     .forest_text_col(
       texts,
       "txt_int",
-      paste0(arms[["intervention"]], "\nweighted events / PY")
+      paste0(
+        arms[["intervention"]],
+        "\nObserved events / weighted PY /\nweighted rate per 100,000 PY"
+      )
     ),
     .forest_text_col(
       texts,
       "txt_cmp",
-      paste0(arms[["comparator"]], "\nweighted events / PY")
+      paste0(
+        arms[["comparator"]],
+        "\nObserved events / weighted PY /\nweighted rate per 100,000 PY"
+      )
     )
   )
   rd <- .forest_rd_columns(texts, at, level)
@@ -111,13 +119,12 @@
 }
 
 
-#' Combine the weighted event count and person-years of one arm
+#' Show the stored quantities independently, including missing cells
 #' @noRd
-.forest_arm_cell <- function(e, p) {
-  if (!is.finite(e) && !is.finite(p)) {
-    return("-")
-  }
-  return(paste0(.ff_num(e, 1), " / ", .ff_num(p, 0)))
+.forest_arm_cell <- function(e, p, rate) {
+  cells <- c(.ff_num(e), .ff_num(p), .ff_num(rate, 1))
+  cells[is.na(cells)] <- "-"
+  return(paste(cells, collapse = " / "))
 }
 
 
@@ -150,6 +157,18 @@
   rd <- mapply(.ff_rd_ci, df$rd, df$rd_lo, df$rd_hi)
   rr <- mapply(.ff_rr_ci, df$rr, df$rr_lo, df$rr_hi)
   nnt <- .forest_nnt(df)
+  zero <- df$interval_status %in% "zero-event arm"
+  rd[zero] <- "not estimable"
+  nnt[zero | df$interval_status %in% "spans null"] <- ""
+  rr[which(startsWith(df$rr_status, "no event in "))] <- "not estimable"
+  few <- df$rr_status %in% "too few replicates with a ratio"
+  rr[few] <- vapply(
+    df$rr[few],
+    .ff_rr_ci,
+    character(1),
+    lo = NA_real_,
+    hi = NA_real_
+  )
   rd[withheld] <- "Withheld (minimum-events rule)"
   rr[withheld | .tte_horizon_withheld(df$rr_status)] <- "NE"
   nnt[withheld] <- "NE"
@@ -157,17 +176,28 @@
   data.table::set(
     df,
     j = "txt_int",
-    value = mapply(.forest_arm_cell, df$events_int, df$py_int)
+    value = mapply(
+      .forest_arm_cell,
+      df$events_unweighted_int,
+      df$py_int,
+      df$rate_int
+    )
   )
   data.table::set(
     df,
     j = "txt_cmp",
-    value = mapply(.forest_arm_cell, df$events_cmp, df$py_cmp)
+    value = mapply(
+      .forest_arm_cell,
+      df$events_unweighted_cmp,
+      df$py_cmp,
+      df$rate_cmp
+    )
   )
   data.table::set(df, j = "txt_rd", value = rd)
   data.table::set(df, j = "txt_rr", value = rr)
   data.table::set(df, j = "txt_nnt", value = nnt)
   draw <- !withheld &
+    !zero &
     is.finite(df$rd) &
     is.finite(df$rd_lo) &
     is.finite(df$rd_hi)
@@ -311,7 +341,7 @@
       )) +
       ggplot2::geom_point(ggplot2::aes(x = 10000 * rd), shape = 15, size = 2) +
       ggplot2::scale_y_reverse(
-        limits = c(nrow(lines) + 1, -1.1),
+        limits = c(nrow(lines) + 1, -2.1),
         breaks = NULL
       ) +
       ggplot2::labs(x = "Risk difference per 10,000", y = NULL) +
@@ -376,12 +406,12 @@
     )
   }
   p <- ggplot2::ggplot(data_text_df, ggplot2::aes(y = y_num)) +
-    # Column header row (bold)
+    # Anchor the multiline heading above the first estimate on a reversed axis.
     ggplot2::geom_text(
       data = data.table::data.table(y_num = header_y, h = header_label),
       ggplot2::aes(x = 0, y = y_num, label = h),
       hjust = hjust_val,
-      vjust = 1,
+      vjust = 0,
       size = 3.3,
       fontface = "bold"
     ) +
@@ -417,7 +447,7 @@
         expand = ggplot2::expansion(mult = 0)
       ) +
       ggplot2::scale_y_reverse(
-        limits = c(n_rows + 1, -1.1),
+        limits = c(n_rows + 1, -2.1),
         breaks = NULL
       ) +
       ggplot2::labs(x = NULL, y = NULL) +
@@ -471,7 +501,7 @@
 .forest_compose <- function(text_cols, rd_cols, p_rr, p_right, title) {
   has_rd <- !is.null(rd_cols)
   cols <- text_cols
-  col_widths <- c(4, 1.7, 1.7)
+  col_widths <- c(4, 2.8, 2.8)
   if (has_rd) {
     cols <- c(cols, rd_cols)
     col_widths <- c(col_widths, 2.9, 2.4)
@@ -495,5 +525,5 @@
         )
       )
   }
-  return(list(plot = combined, width = if (has_rd) 21 else 16.5))
+  return(list(plot = combined, width = if (has_rd) 23 else 18.5))
 }

@@ -317,33 +317,24 @@
       call. = FALSE
     )
   }
-  curve <- data.table::data.table(
-    follow_up_interval = as.numeric(cv$follow_up_interval),
-    surv = 1 - as.numeric(cv$risk),
-    n_persons_at_risk = as.numeric(cv$n_persons_at_risk),
-    group = data.table::fifelse(
-      cv$arm == "intervention",
-      arms[["intervention"]],
-      arms[["comparator"]]
-    )
+  hit <- which(
+    est_all$ett_id == id_ett &
+      est_all$estimand == combo[["estimand"]] &
+      est_all$weights == combo[["weights"]]
   )
-  data.table::setorderv(curve, c("group", "follow_up_interval"))
-  q <- .render_survival_curve(
-    curve = curve,
-    time_var = "follow_up_interval",
-    # The risk, and not 1 minus the risk: a rare outcome is unreadable
-    # as a curve pinned near 100%.
-    scale = "cumulative_failure",
-    # Title is just the outcome (the exposure/contrast is in the
-    # legend).
-    title = spec$title %||% ett_row$outcome_name,
-    ylim = ylim_plot,
-    int_lab = arms[["intervention"]],
-    cmp_lab = arms[["comparator"]],
-    horizon_weeks = est_all$horizon_reportable_weeks[which(
-      est_all$ett_id == id_ett & est_all$estimand == combo[["estimand"]]
-    )][1L],
+  d <- data.table::data.table(
+    arm = cv$arm,
+    week = cv$follow_up_interval,
+    risk = cv$risk,
+    at_risk = cv$n_persons_at_risk,
+    horizon_reportable_weeks = est_all$horizon_reportable_weeks[hit][1L],
     follow_up = as.numeric(ett_row$follow_up[1L])
+  )
+  q <- tteplan_risk_plot(
+    d,
+    unlist(arms),
+    title = spec$title %||% ett_row$outcome_name,
+    ylim = ylim_plot
   )
   out <- file.path(dir, paste0(base, "_", est, ".png"))
   ggplot2::ggsave(out, q, width = 8, height = 6, dpi = 300)
@@ -461,6 +452,7 @@
       keep_ids = keep_ids,
       keep_groups = keep_groups,
       default_label = default_label,
+      exposure_labels = grouping$exposure_labels,
       role_headers_vec = role_headers_vec,
       rd_conf_level = rd_conf_level
     )
@@ -552,9 +544,8 @@
     )
     keep_ids <- keep_ids[ord]
     keep_groups <- keep_groups[ord]
-    # Each row is one exposure, so its label is the manifest's exposure
-    # name. A label format keyed by ETT id carries that name per row.
-    default_label <- setNames(keep_exposures[ord], keep_ids)
+    # Repeated trials can have different labels at different positions.
+    default_label <- "{exposure_label}"
   } else {
     stop(
       "forest group_by must be 'exposure' or 'outcome', got '",
@@ -567,7 +558,8 @@
     group_by = group_by,
     keep_ids = keep_ids,
     keep_groups = keep_groups,
-    default_label = default_label
+    default_label = default_label,
+    exposure_labels = if (group_by == "outcome") keep_exposures[ord] else NULL
   ))
 }
 
@@ -615,6 +607,7 @@
 #' @param keep_ids Character vector, the ETT ids in row order.
 #' @param keep_groups Character vector, the group label of each ETT id.
 #' @param default_label The default row label format.
+#' @param exposure_labels Exposure labels in manifest order within outcomes.
 #' @param role_headers_vec `NULL`, or the named role sub-headers.
 #' @param rd_conf_level Numeric(1), the study level s3 used.
 #' @return Character(1), the written image path.
@@ -628,6 +621,7 @@
   keep_ids,
   keep_groups,
   default_label,
+  exposure_labels,
   role_headers_vec,
   rd_conf_level
 ) {
@@ -645,7 +639,7 @@
   img_base <- paste0(base, "_", est)
   out <- file.path(dir, paste0(img_base, ".png"))
   .plan_export_clear_image(out)
-  df <- .build_forest_df(plan, slot, keep_ids, keep_groups)
+  df <- .build_forest_df(plan, slot, keep_ids, keep_groups, exposure_labels)
   if (!is.null(df) && is.null(.forest_horizon(df))) {
     default_label[] <- paste0(default_label, " ({follow_up}w)")
   }
@@ -696,28 +690,18 @@
     }
     baselines <- plan$get_baselines()
     arms <- .baseline_arm_labels(baselines, eid)
-    tbl <- .baseline_panel(
-      baselines,
-      eid,
-      "imputed",
-      "ipw_trunc",
-      "main",
-      arms
-    ) %||%
-      .baseline_panel(
-        baselines,
-        eid,
-        "imputed",
-        "ipw_trunc",
-        "supplementary",
-        arms
-      )
-    if (is.null(tbl)) {
+    panel <- baselines[which(
+      baselines$enrollment_id == eid &
+        baselines$imputation == "imputed" &
+        baselines$weighting == "ipw_trunc"
+    )]
+    variant <- if ("main" %in% panel$variant) "main" else "supplementary"
+    selected <- which(panel$variant == variant)
+    if (!length(selected)) {
       stop("no Table 1 available for enrollment '", eid, "'", call. = FALSE)
     }
+    tbl <- tteplan_table1(panel[selected], arms)
     out <- file.path(dir, paste0(base, "_", eid, ".csv"))
-    # `.baseline_panel()` composes display columns only, so `smd_numeric`
-    # never reaches the file.
     data.table::fwrite(tbl, out)
     return(out)
   }

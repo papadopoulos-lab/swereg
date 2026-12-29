@@ -125,6 +125,7 @@
 #' @param ylim Numeric length-2 or NULL, passed to `coord_cartesian()`.
 #' @param int_lab Legend label for the intervention arm (red, listed first).
 #' @param cmp_lab Legend label for the comparator arm (blue).
+#' @param arm_labels Labels of the plotted arms in legend order.
 #' @param horizon_weeks Numeric(1) or `NULL`, the reportable horizon the
 #'   minimum-events rule stored. When it is below `follow_up`, both curves stop
 #'   at it. A grey band with the label "Not estimable" then covers
@@ -147,7 +148,8 @@
   int_lab = "Intervention",
   cmp_lab = "Comparator",
   horizon_weeks = NULL,
-  follow_up = NULL
+  follow_up = NULL,
+  arm_labels = c(int_lab, cmp_lab)
 ) {
   stop_time <- group <- plot_y <- arm_row <- n_at_risk <- tt <- NULL # nolint
 
@@ -161,23 +163,18 @@
     )
   }
 
-  # Prepend a risk of 0 at time zero per present arm, so each step curve starts
-  # there rather than mid-air at the first observed period.
-  origin_groups <- unique(curve$group)
+  # An explicit baseline observation already supplies its own origin.
+  times <- curve[[time_var]]
+  origin_groups <- setdiff(unique(curve$group), curve$group[times == 0])
+  values <- if (cumulative) {
+    curve[["risk"]] %||% (1 - curve$surv)
+  } else {
+    curve$surv
+  }
   pd <- data.table::data.table(
-    stop_time = c(rep(0L, length(origin_groups)), curve[[time_var]]),
-    surv = c(rep(1, length(origin_groups)), curve$surv),
+    stop_time = c(rep(0L, length(origin_groups)), times),
+    plot_y = c(rep(if (cumulative) 0 else 1, length(origin_groups)), values),
     group = c(origin_groups, curve$group)
-  )
-
-  # Transform AFTER the origin row is bound in, so the origin is converted
-  # with everything else. An untransformed origin would start a
-  # cumulative-failure curve at 1 and send it downwards -- plausible on
-  # screen, and completely wrong.
-  data.table::set(
-    pd,
-    j = "plot_y",
-    value = if (cumulative) 1 - pd$surv else pd$surv
   )
 
   # The minimum-events rule withheld the estimates beyond `horizon_weeks`. The
@@ -215,6 +212,11 @@
     ))
   }
 
+  colours <- if (length(arm_labels) == 2L) {
+    c("red", "blue")
+  } else {
+    scales::hue_pal()(length(arm_labels))
+  }
   p_curve <- ggplot2::ggplot(
     pd,
     ggplot2::aes(x = stop_time, y = plot_y, color = group)
@@ -242,8 +244,8 @@
   p_curve <- p_curve +
     ggplot2::geom_step(linewidth = 1) +
     ggplot2::scale_color_manual(
-      values = stats::setNames(c("blue", "red"), c(cmp_lab, int_lab)),
-      breaks = c(int_lab, cmp_lab)
+      values = stats::setNames(colours, arm_labels),
+      breaks = arm_labels
     ) +
     ggplot2::scale_y_continuous(labels = scales::percent) +
     x_scale() +
@@ -274,7 +276,7 @@
   # table from `at_risk` is the plausible wrong turn and would print weights
   # where a reader expects a head count.
   arm_present <- unique(curve$group)
-  arm_levels <- rev(intersect(c(int_lab, cmp_lab), arm_present))
+  arm_levels <- rev(intersect(arm_labels, arm_present))
   at_risk_tbl <- data.table::data.table(
     tt = curve[[time_var]],
     arm_row = factor(curve$group, levels = arm_levels),
@@ -315,7 +317,7 @@
     p_table,
     p_curve,
     design = "B\nA",
-    heights = c(4, 1),
+    heights = c(4, max(1, length(arm_levels) / 2)),
     guides = "collect"
   ))
 }

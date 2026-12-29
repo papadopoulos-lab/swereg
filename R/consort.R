@@ -129,8 +129,7 @@
 #'
 #' @noRd
 .attrition_overall <- function(att) {
-  n_persons <- n_person_trials <- n_intervention <- n_comparator <-
-    criterion <- enrollment_period_id <- NULL
+  criterion <- enrollment_period_id <- NULL
   if (is.null(att) || nrow(att) == 0L) {
     return(NULL)
   }
@@ -156,17 +155,18 @@
   # The global rows and NOTHING else. `att` on its own would add the global
   # rows to the per-trial rows for every criterion, which counts that
   # criterion twice.
-  src <- att[is.na(enrollment_period_id)]
-  overall <- src[,
-    .(
-      n_persons = sum(n_persons),
-      n_person_trials = sum(n_person_trials),
-      n_intervention = sum(n_intervention),
-      n_comparator = sum(n_comparator)
+  overall <- att[is.na(enrollment_period_id)]
+  overall <- overall[
+    match(crit_order, criterion),
+    c(
+      "criterion",
+      "n_persons",
+      "n_person_trials",
+      "n_intervention",
+      "n_comparator"
     ),
-    by = criterion
+    with = FALSE
   ]
-  overall <- overall[match(crit_order, criterion)]
   return(overall)
 }
 
@@ -747,9 +747,9 @@
   }
 
   # The intervention and the comparator label, each as given.
-  arms <- list(
-    .consort_esc(intervention_label %||% "intervention"),
-    .consort_esc(comparator_label %||% "comparator")
+  arms <- c(
+    intervention = intervention_label %||% "intervention",
+    comparator = comparator_label %||% "comparator"
   )
   lines <- .consort_dot_head(eid, box_width, label)
 
@@ -810,10 +810,10 @@
 # The counts of a CONSORT box, with a thousands separator.
 .consort_fmt <- function(x) format(x, big.mark = ",")
 
-# `s` without single and double quotes, which would end a DOT label.
+# grViz replaces apostrophes with double quotes before it parses DOT.
 .consort_esc <- function(s) {
-  s <- gsub("'", "", s, fixed = TRUE)
-  s <- gsub("\"", "", s, fixed = TRUE)
+  s <- gsub("'", "&#39;", s, fixed = TRUE)
+  s <- gsub("\"", "&#34;", s, fixed = TRUE)
   return(s)
 }
 
@@ -851,12 +851,13 @@
       box_width
     ),
     "  edge [arrowsize = 0.7];",
-    # Title
-    sprintf(
-      "  title [label = '%s', shape = plaintext, fontsize = 13];",
-      .consort_split_label(label)
-    ),
-    "  title -> n1 [style = invis];"
+    if (!is.null(label)) {
+      sprintf(
+        "  title [label = '%s', shape = plaintext, fontsize = 13];",
+        .consort_split_label(label)
+      )
+    },
+    if (!is.null(label)) "  title -> n1 [style = invis];"
   ))
 }
 
@@ -916,13 +917,10 @@
     lines,
     e1,
     sprintf(
-      "  n2 [label = 'Eligible cohort\\n%s persons\\n%s person-trials\\n(%s: %s person-trials, %s: %s person-trials)'];",
+      "  n2 [label = 'Eligible cohort\\n%s persons\\n%s person-trials\\n(%s)'];",
       .consort_fmt(last$n_persons),
       .consort_fmt(last$n_person_trials),
-      arms[[1L]],
-      .consort_fmt(last$n_intervention),
-      arms[[2L]],
-      .consort_fmt(last$n_comparator)
+      paste(.flow_arm_text(last, arms), collapse = ", ")
     ),
     "  n1 -> e1 [constraint = false];",
     "  {rank = same; n1; e1}",
@@ -954,13 +952,10 @@
   stratum <- .consort_draw_stratum(period_width)
   return(c(
     sprintf(
-      "  drawn [label = 'Enrolled after the comparator draw%s\\n%s person-trials\\n(%s: %s person-trials, %s: %s person-trials)', style = filled, fillcolor = '#E8F4FD'];",
+      "  drawn [label = 'Enrolled after the comparator draw%s\\n%s person-trials\\n(%s)', style = filled, fillcolor = '#E8F4FD'];",
       stratum,
       .consort_fmt(s$n_person_trials),
-      arms[[1L]],
-      .consort_fmt(s$n_intervention),
-      arms[[2L]],
-      .consort_fmt(s$n_comparator)
+      paste(.flow_arm_text(s, arms), collapse = ", ")
     ),
     sprintf("  %s -> drawn;", prev_node)
   ))
@@ -982,11 +977,8 @@
     !is.na(row$change_intervention) && !is.na(row$change_comparator)
   ) {
     sprintf(
-      "\\n(%s: %s person-trials, %s: %s person-trials)",
-      arms[[1L]],
-      .consort_fmt(row$change_intervention),
-      arms[[2L]],
-      .consort_fmt(row$change_comparator)
+      "\\n(%s)",
+      paste(.flow_arm_text(row, arms, "change_"), collapse = ", ")
     )
   } else {
     ""
@@ -1026,16 +1018,15 @@
   # Show the per-arm split when the worker recorded it; otherwise total.
   ana_label <- if (!is.na(a$n_intervention) && !is.na(a$n_comparator)) {
     sprintf(
-      "Analysis dataset (per-protocol)\\n%s person-trials\\n(%s: %s person-trials, %s: %s person-trials)",
+      "%s\\n%s person-trials\\n(%s)",
+      .FLOW_ANALYSIS_LABELS[["analysis_dataset"]],
       .consort_fmt(a$n_person_trials),
-      arms[[1L]],
-      .consort_fmt(a$n_intervention),
-      arms[[2L]],
-      .consort_fmt(a$n_comparator)
+      paste(.flow_arm_text(a, arms), collapse = ", ")
     )
   } else {
     sprintf(
-      "Analysis dataset (per-protocol)\\n%s person-trials",
+      "%s\\n%s person-trials",
+      .FLOW_ANALYSIS_LABELS[["analysis_dataset"]],
       .consort_fmt(a$n_person_trials)
     )
   }
@@ -1317,8 +1308,7 @@
     landmark_event_free = "Event in the enrollment period",
     landmark_candidates = "Candidate person-trials, before the time-zero checks",
     enrolled_after_comparator_draw = "Enrolled after the comparator draw",
-    analysis_dataset_itt = "Analysis dataset (intention-to-treat)",
-    analysis_dataset = "Analysis dataset (per-protocol)"
+    .FLOW_ANALYSIS_LABELS
   )
   return(c(labels, .tte_sparse_consort_labels(plan)))
 }
@@ -1630,7 +1620,7 @@
   return(NULL)
 }
 
-# The Graphviz DOT text of the CONSORT diagram. A build that stops gives a
+# The Graphviz widget for the CONSORT diagram. A build that stops gives a
 # warning that names `eid`, and the function returns NULL.
 .consort_sidecar_dot <- function(
   flow,
@@ -1642,15 +1632,16 @@
   period_width
 ) {
   return(tryCatch(
-    .build_consort_dot(
-      flow = flow,
-      eid = eid,
-      label = label,
-      intervention_label = arm_labels$intervention,
-      comparator_label = arm_labels$comparator,
-      criterion_labels = criterion_labels,
-      inclusion_steps = inclusion_steps,
-      period_width = period_width
+    tteplan_flow_diagram(
+      flow,
+      list(
+        eid = eid,
+        title = label,
+        arms = unlist(arm_labels),
+        criteria = criterion_labels,
+        inclusion_steps = inclusion_steps,
+        period_width = period_width
+      )
     ),
     error = function(e) {
       warning(
@@ -1671,7 +1662,7 @@
 .consort_sidecar_render <- function(dot, png_path, pdf_path, eid) {
   rendered <- tryCatch(
     {
-      g <- DiagrammeR::grViz(dot)
+      g <- if (inherits(dot, "grViz")) dot else DiagrammeR::grViz(dot)
       svg <- DiagrammeRsvg::export_svg(g)
       rsvg::rsvg_png(charToRaw(svg), png_path, width = 1600)
       rsvg::rsvg_pdf(charToRaw(svg), pdf_path)

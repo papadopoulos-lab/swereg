@@ -16,7 +16,8 @@
     intervention_name = "Intervention",
     comparator_name = "Comparator",
     group_label = "Exposure A",
-    events_int = 10, py_int = 1000, events_cmp = 20, py_cmp = 2000,
+    events_unweighted_int = 10, py_int = 1000, rate_int = 950,
+    events_unweighted_cmp = 20, py_cmp = 2000, rate_cmp = 990,
     rd = rd, rd_lo = lo, rd_hi = hi,
     rr = 1.1, rr_lo = 0.6, rr_hi = 2,
     interval_status = "ok", rr_status = "ok", horizon_status = "all windows pass"

@@ -220,7 +220,7 @@ TTEPlan$set(
 #' per 10,000 people with its interval.
 #' It shows the risk ratio and its interval beside the plot.
 #' The figure includes each stored subgroup level and shows the
-#' weighted events and person-years of both arms.
+#' observed events, weighted person-years and stored weighted rates of both arms.
 #' Each group MUST use one pair of arm names.
 #'
 #' The minimum-events rule applies to both figures.

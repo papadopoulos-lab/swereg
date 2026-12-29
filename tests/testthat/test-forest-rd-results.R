@@ -1,8 +1,5 @@
-# The original plan of test-no-rate-ratio.R. Its fixture holds every
-# estimate and the person-years of each subgroup level. The feasibility
-# records omit weighted events, so take them separately from the s2 panels.
+# The original plan of test-no-rate-ratio.R.
 fr_fixture <- readRDS(test_path("fixtures", IRI_FIXTURE))$outputs
-fr_events <- data.table::fread(test_path("fixtures", "forest-events.csv"))
 
 fr_plan <- function() {
   plan <- swereg::TTEPlan$new(
@@ -40,7 +37,14 @@ fr_values <- function(estimand) {
     )
     base <- list(label = label, y = -(5 * (i - 1) + 1 + ceiling(i / 4)))
     cols <- c("rd", "rd_lo", "rd_hi", "rr", "rr_lo", "rr_hi", "interval_status")
-    counts <- c("events_int", "py_int", "events_cmp", "py_cmp")
+    counts <- c(
+      "events_unweighted_int",
+      "py_int",
+      "rate_int",
+      "events_unweighted_cmp",
+      "py_cmp",
+      "rate_cmp"
+    )
     rows[[length(rows) + 1L]] <- c(base, as.list(x)[c(cols, counts)])
     names <- c(rd_sex = "Sex", rd_grp = "Group")
     .tte_levels <- which(
@@ -51,20 +55,16 @@ fr_values <- function(estimand) {
       v <- g$subgroup_var[j]
       l <- g$subgroup_level[j]
       w <- fr_fixture$decisions[[estimand]][[id]]$subgroups[[v]][[l]]$windows
-      hit <- which(
-        fr_events$ett_id == id &
-          fr_events$estimand == estimand &
-          fr_events$subgroup_var == v &
-          fr_events$subgroup_level == l
-      )
       .tte_j <- j
       rows[[length(rows) + 1L]] <- c(
         list(
           label = paste0(names[[v]], ": ", l),
           y = base$y - j,
-          events_int = fr_events$events_int[hit],
+          events_unweighted_int = g$events_int[j],
+          rate_int = NA_real_,
           py_int = w$py_weighted[w$arm == "intervention"],
-          events_cmp = fr_events$events_cmp[hit],
+          events_unweighted_cmp = g$events_cmp[j],
+          rate_cmp = NA_real_,
           py_cmp = w$py_weighted[w$arm == "comparator"]
         ),
         as.list(g[.tte_j])[cols]
@@ -121,13 +121,18 @@ test_that("the exported forest places each RD and its interval beside its RR and
     for (i in 1:6) {
       expect_equal(body(i)$y, x$y)
     }
+    arm_text <- function(events, py, rate) {
+      r <- formatC(rate, format = "f", digits = 1, big.mark = ",")
+      r[is.na(rate)] <- "-"
+      return(sprintf("%.0f / %.0f / %s", events, py, r))
+    }
     expect_identical(
       body(2)$label,
-      sprintf("%.1f / %.0f", x$events_int, x$py_int)
+      arm_text(x$events_unweighted_int, x$py_int, x$rate_int)
     )
     expect_identical(
       body(3)$label,
-      sprintf("%.1f / %.0f", x$events_cmp, x$py_cmp)
+      arm_text(x$events_unweighted_cmp, x$py_cmp, x$rate_cmp)
     )
     rd <- sprintf(
       "%+.2f (%+.2f to %+.2f)",
@@ -298,9 +303,11 @@ test_that("withholding only the risk ratio preserves both risk differences and t
     follow_up = 52,
     intervention_name = "Treated",
     comparator_name = "Untreated",
-    events_int = c(15, 30),
+    events_unweighted_int = c(15, 30),
+    rate_int = c(1503, 3034),
     py_int = 992,
-    events_cmp = 20,
+    events_unweighted_cmp = 20,
+    rate_cmp = 2045,
     py_cmp = 989,
     rd = c(-0.005, 0.01),
     rd_lo = c(-0.017, -0.002),

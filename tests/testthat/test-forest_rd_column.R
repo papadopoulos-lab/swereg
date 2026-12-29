@@ -564,13 +564,11 @@ test_that("a header that would contradict the computed interval is refused", {
   expect_true("Risk difference per 10,000\nat 52 wks (90% CI)" %in% drawn)
 })
 
-test_that("the weighted-events header still names its own quantity", {
+test_that("the forest distinguishes observed counts from weighted denominators and rates", {
   drawn <- rd_drawn_labels(rd_render())
-  # `events_weighted` is a weighted sum over event ROWS, not a head count of
-  # people. `PY` names the exposure measure, so this header takes no time
-  # reference: five repetitions of the horizon would be noise.
-  expect_true(any(grepl("weighted events / PY", drawn, fixed = TRUE)))
-  expect_false(any(grepl("weighted events / PY at", drawn, fixed = TRUE)))
+  expect_true(any(grepl("Observed events / weighted PY /", drawn, fixed = TRUE)))
+  expect_false(any(grepl("weighted events", drawn, fixed = TRUE)))
+  expect_true("- / 1,000 / 1,040.0" %in% drawn)
 })
 
 # --- assertion 3: the composed column order --------------------------------
@@ -584,8 +582,8 @@ test_that("the columns are composed in the prescribed reading order", {
     rd_column_headers(rd_render()),
     c(
       "",
-      "Intervention\nweighted events / PY",
-      "Comparator\nweighted events / PY",
+      "Intervention\nObserved events / weighted PY /\nweighted rate per 100,000 PY",
+      "Comparator\nObserved events / weighted PY /\nweighted rate per 100,000 PY",
       "Risk difference per 10,000\nat 52 wks (95% CI)",
       "Number needed to treat\nat 52 wks",
       "RR at 52 wks\n(95% CI)",
@@ -599,8 +597,8 @@ test_that("without a risk difference the remaining columns keep their order", {
     rd_column_headers(rd_render(rd_lookup = NULL)),
     c(
       "",
-      "Intervention\nweighted events / PY",
-      "Comparator\nweighted events / PY",
+      "Intervention\nObserved events / weighted PY /\nweighted rate per 100,000 PY",
+      "Comparator\nObserved events / weighted PY /\nweighted rate per 100,000 PY",
       "RR at 52 wks\n(95% CI)",
       NA_character_
     )

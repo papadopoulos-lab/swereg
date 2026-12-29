@@ -17,7 +17,8 @@ tteplan_forest_plot(
 \item{data}{A data frame with one row per contrast, in plot order.
 Use rows of \code{TTEPlan$get_estimates()} for one estimand and weighting.
 Supply \code{enrollment_name}, \code{outcome_name}, \code{follow_up} in weeks, \code{intervention_name} and \code{comparator_name}.
-Supply \code{events_int}, \code{py_int}, \code{events_cmp} and \code{py_cmp} for the intervention and comparator.
+Supply \code{events_unweighted_int}, \code{py_int}, \code{rate_int} and their \verb{_cmp} counterparts.
+A dash marks a missing value, including a subgroup rate that the analysis did not store.
 The estimates are \code{rd} (a probability difference), \code{rd_lo}, \code{rd_hi}, \code{rr}, \code{rr_lo} and \code{rr_hi}.
 The stored decisions are \code{interval_status}, \code{rr_status} and \code{horizon_status}.
 The optional columns \code{nnt}, \code{nnt_lo}, \code{nnt_hi} and \code{nnt_direction} give the number needed to treat.
@@ -42,13 +43,14 @@ A patchwork plot. The function writes no file.
 }
 \description{
 The forest plot shows signed risk differences per 10,000 people and risk ratios with their confidence intervals.
-Each arm contributes its weighted events and person-years.
+Each arm contributes observed events, weighted person-years and the weighted rate per 100,000 person-years.
 }
 \examples{
 d <- data.frame(
   enrollment_name = "Treatment", outcome_name = "Admission", follow_up = 52,
   intervention_name = "Treated", comparator_name = "Untreated",
-  events_int = 15, py_int = 992, events_cmp = 20, py_cmp = 989,
+  events_unweighted_int = 15, py_int = 992, rate_int = 1503,
+  events_unweighted_cmp = 20, py_cmp = 989, rate_cmp = 2045,
   rd = -0.005, rd_lo = -0.017, rd_hi = 0.007,
   rr = 0.75, rr_lo = 0.39, rr_hi = 1.46,
   interval_status = "spans null", rr_status = "ok",
@@ -63,7 +65,10 @@ Other tte_plan:
 \code{\link[=registrystudy_load]{registrystudy_load()}},
 \code{\link[=tte_s0_flags]{tte_s0_flags()}},
 \code{\link[=tte_stage]{tte_stage()}},
+\code{\link[=tteplan_flow_diagram]{tteplan_flow_diagram()}},
 \code{\link[=tteplan_load]{tteplan_load()}},
-\code{\link[=tteplan_locate_and_load]{tteplan_locate_and_load()}}
+\code{\link[=tteplan_locate_and_load]{tteplan_locate_and_load()}},
+\code{\link[=tteplan_risk_plot]{tteplan_risk_plot()}},
+\code{\link[=tteplan_table1]{tteplan_table1()}}
 }
 \concept{tte_plan}

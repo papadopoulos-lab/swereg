@@ -56,7 +56,9 @@ head(skeleton)
 | Build a TTE plan from a spec YAML | `tteplan_from_spec_and_registrystudy()` |
 | Run enrollment and baseline IPW | `TTEPlan$s1_generate_enrollments_and_ipw()` |
 | Run per-protocol censoring and IPCW | `TTEPlan$s2_generate_analysis_files_and_ipcw_pp()` |
-| Estimate rates, risk differences, risk ratios and survival curves | `TTEEnrollment$rates()`, `$risk_difference()`, `$survival_curve()` |
+| Estimate rates, risk differences, risk ratios and cumulative incidence | `TTEEnrollment$rates()`, `$risk_difference()`, `$survival_curve(scale = "cumulative_failure")` |
+| Draw study figures | `tteplan_flow_diagram()`, `tteplan_risk_plot()`, `tteplan_forest_plot()` |
+| Format baseline characteristics | `tteplan_table1()` |
 | Set the worker count for one pipeline stage | `default_n_workers()` |
 
 ## Two acronyms, two meanings
@@ -79,6 +81,8 @@ Start with these vignettes, in this order. The site lists the rest.
 4. [TTE workflow](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.html) takes a study from YAML to estimates. See [TTE terms](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.html) for definitions.
 
 At the R console use `vignette("skeleton-concept")`, `vignette("r6-class-overview")`, `vignette("skeleton-pipeline")`, `vignette("tte-workflow")` and `vignette("tte-nomenclature")`.
+
+The writeit guide [Writing a manuscript](https://www.rwhite.no/writeit/articles/writing-a-manuscript.html) explains how to use results in a paper. The [guide to blocks](https://www.rwhite.no/writeit/articles/set-up-the-files.html) explains how to check that counts sum to a total.
 
 ## Citation
 
