@@ -1,0 +1,673 @@
+---
+title: "Validation"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  echo = FALSE,
+  error = FALSE
+)
+library(data.table)
+library(ggplot2)
+ev <- readRDS("../tte-validation-evidence.rds")
+source("../validation-claims.R", local = TRUE)
+claims <- validation_claims(ev)
+claim <- function(name) {
+  at <- which(claims$id == name)
+  return(length(at) > 0 && all(claims$result[at]))
+}
+ci4 <- function(est, lo, hi) return(sprintf("%.4f [%.4f, %.4f]", est, lo, hi))
+sg4 <- function(x) return(sprintf("%+.4f", x))
+series <- function(x) return(paste(sg4(x), collapse = ", "))
+scen_lab <- function(s) {
+  fcase(
+    s == "s1", "s1: no confounding, no loss",
+    s == "s2", "s2: confounding, independent loss",
+    s == "s3", "s3: confounding, informative loss"
+  )
+}
+col_var <- c(
+  "truncated (primary)" = "#8a1c1c", # primary red
+  "untruncated (sensitivity)" = "#E69F00", # orange
+  "TrialEmulation (reference)" = "#0072B2" # blue
+)
+```
+
+How accurate are the estimated risk differences (RDs), and how often do the intervals cover the truth? The RD is cumulative intervention risk minus cumulative comparator risk. Error is estimate minus truth. Bias is mean error across data sets.
+
+The tables and figures use [saved simulation results](../CLAUDE.html#validation-evidence). The run used swereg `r ev$meta$swereg` and TrialEmulation `r ev$meta$trialemulation` under `r ev$meta$r` on `r ev$meta$generated_utc`.
+
+# Simulation design
+
+```{r, include = FALSE}
+stopifnot(claim("tri_s3_itt_design"))
+```
+
+Per protocol (PP) holds treatment at its assigned value throughout follow-up. Intention to treat (ITT) sets the baseline value and allows subsequent changes. Reference risks exclude loss to follow-up.
+
+In s3, loss depends on a cause of the outcome. [swereg and TrialEmulation](tte-comparison.html#cross-package-validation-matrix) can agree and miss the target. Compare their ITT means with the truth and the limit without loss weights.
+
+- For s1 to s4 and the stress and truncation scenarios without feedback, the calculations integrate over baseline covariates [by quadrature](#risk-differences-against-exact-truths).
+- For treatment-confounder feedback in Tables 8 and 15, the reference uses 2,000,000 simulated histories per arm. The Monte Carlo variance of the reference enters the variance of the estimated bias.
+- For the plan, a weekly calculation gives the 52-week RD in the [enrolled population](#plan-results).
+
+```{r}
+layers <- data.table(
+  layer = c(
+    "Cross-package matrix",
+    "Stress matrix",
+    "Plan",
+    "Coverage calibration",
+    "Exact risks"
+  ),
+  question = c(
+    "Do both packages recover the RD under the assumptions and agree when these fail?",
+    "How do extreme conditions affect the estimators?",
+    "Does the full analysis recover the known risks and distinguish PP from ITT under discontinuation?",
+    "How often do 95% percentile intervals cover the true RD?",
+    "How large is bias with either weight, and what is coverage without truncation?"
+  )
+)
+knitr::kable(
+  layers,
+  col.names = c("Test", "Question"),
+  align = "ll",
+  caption = "Table 1. Simulation designs."
+)
+```
+
+The Monte Carlo standard error (SE) is the standard deviation (SD) of errors divided by the square root of the replicate count. Repeated comparisons and Tables 6 and 11 to 17 use multiple fixed seeds.
+
+# Enrollment scenarios
+
+The comparisons with TrialEmulation and stress tests use a common person-period model. Person $i$ has standard-normal baseline confounder $L_{0i}$. For periods $t = 0, \ldots, 19$ the probabilities satisfy
+
+$$
+\mathrm{logit}\,\mathrm{Pr}(A_{i0} = 1) = -0.3 + \phi_A L_{0i}
+\qquad \text{(baseline initiation)}
+$$
+
+$$
+\mathrm{logit}\,\mathrm{Pr}(A_{it} = 1) = -3.0 + \phi_S L_{0i} + 8\,A_{i,t-1},
+\quad t \ge 1 \qquad \text{(switching with persistence)}
+$$
+
+$$
+\mathrm{logit}\,\mathrm{Pr}(Y_{it} = 1) = -3.5 + \theta A_{it} + \phi_Y L_{0i}
+\qquad \text{(outcome)}
+$$
+
+The contemporaneous log odds coefficient is $\theta = -0.7$ unless stated otherwise. Persistence of 8 keeps most initiators on treatment but permits switching. The resulting PP and ITT risks differ.
+
+Independent loss has a constant hazard of 0.06 per period. Under informative loss the hazard is $\mathrm{expit}(-2.4 + 0.9\,L_{0i})$. The baseline confounder then predicts loss, treatment and outcome. The treatment coefficient stays fixed across scenarios, although the marginal RD can change.
+
+```{r}
+dgp <- data.table(
+  scenario = c("s1", "s2", "s3"),
+  phi_a = c("0", "0.6", "0.6"),
+  phi_s = c("0", "0.4", "0.4"),
+  phi_y = c("0", "0.4", "0.4"),
+  loss = c("none", "independent (hazard 0.06)", "informative (expit(-2.4 + 0.9 L0))"),
+  induces = c(
+    "no confounding or selection",
+    "baseline confounding plus outcome-independent attrition",
+    "baseline confounding plus attrition that selects on the confounder"
+  )
+)
+knitr::kable(
+  dgp,
+  col.names = c(
+    "Scenario", "$\\phi_A$", "$\\phi_S$", "$\\phi_Y$",
+    "Loss to follow-up", "What it induces"
+  ),
+  align = "lccccl",
+  caption = "Table 2. Model parameters and loss to follow-up by scenario."
+)
+```
+
+Table 3 describes the data at seed 2026, with 20,000 people and 20 intervals per scenario before loss.
+
+```{r}
+td <- copy(ev$triangle_desc)
+knitr::kable(
+  td[, .(
+    scenario,
+    n_persons = format(n_persons, big.mark = ","),
+    person_periods = format(person_periods, big.mark = ","),
+    pct_lost = sprintf("%.0f%%", pct_periods_lost),
+    pct_init = sprintf("%.1f%%", pct_initiators),
+    first_events = format(first_event_persons, big.mark = ","),
+    risk = sprintf("%.2f%%", event_risk_follow_up_interval_pct)
+  )],
+  col.names = c(
+    "Scenario", "Persons", "Person-periods", "Person-periods lost",
+    "Initiators at baseline", "Persons with >=1 event", "Event risk per period"
+  ),
+  align = "lrrrrrr",
+  caption = "Table 3. Observed periods, loss, treatment and events."
+)
+```
+
+# Stress matrix
+
+Table 4 varies the [enrollment model](#enrollment-scenarios) to test each failure mode.
+
+```{r}
+st_note <- function(cl) {
+  .tte_at <- which(ev$stress$cell == cl & ev$stress$estimand == "pp")
+  return(ev$stress$note[.tte_at])
+}
+rare_pct <- sub("^event risk ([0-9.]+%).*$", "\\1", st_note("rare_outcome"))
+attr_pct <- sub("^([0-9]+%).*$", "\\1", st_note("informative_attrition"))
+sd_tab <- data.table(
+  cell = c(
+    "Rare outcome", "Null effect", "Informative attrition",
+    "Harmful effect, depletion", "Near-positivity violation",
+    "Treatment-confounder feedback", "Determinism"
+  ),
+  design = c(
+    paste0("Outcome intercept -6.0 (", rare_pct, " risk/period), no loss, N = 40,000, $\\theta$ = -0.7"),
+    "$\\theta$ = 0, independent loss, N = 20,000",
+    paste0("Dropout hazard expit(-1.3 + 0.9 L0): ", attr_pct, " of person-periods lost, selecting on the confounder; N = 30,000"),
+    "$\\theta$ = +0.7, independent loss, seeds 3001 to 3003 at N = 20,000, TrialEmulation comparison",
+    "Baseline treatment coefficient 2.5, no loss, N = 20,000. ITT uses three truncation levels.",
+    "AR(1) $L_t=0.7L_{t-1}-0.4A_{t-1}+\\epsilon_t$, normal noise (SD 0.5), switching term $0.8L_t+6A_{t-1}$, outcome term $0.5L_t$, N = 25,000",
+    "Independent loss, PP fit twice to identical data, N = 8,000"
+  ),
+  probes = c(
+    "Sparse events and the censoring model",
+    "Whether the ITT interval includes zero",
+    "Coverage of the PP and ITT intervals under strong selection",
+    "ITT errors and the difference between packages",
+    "The bias and variance of estimates with truncated weights",
+    "Estimation error under feedback",
+    "Uncontrolled stochastic steps anywhere in the fit"
+  )
+)
+knitr::kable(
+  sd_tab,
+  col.names = c("Cell", "Design deviation from the base DGP", "What it probes"),
+  align = "lll",
+  caption = "Table 4. Stress scenarios over 20 intervals at fixed seeds."
+)
+```
+
+```{r}
+st <- copy(ev$stress)
+set(st, j = "covers", value = fifelse(st$truth >= st$lo & st$truth <= st$hi, "yes", "no"))
+knitr::kable(
+  st[, .(
+    cell, estimand, truth = sprintf("%.4f", truth),
+    est = ci4(est, lo, hi), error = sg4(est - truth), covers
+  )],
+  col.names = c("Cell", "Estimand", "True RD", "Estimate [95% CI]", "Error", "Covers truth"),
+  align = "llrrrc",
+  caption = "Table 5. RD with truncated weights after 20 intervals, seed 2026."
+)
+x32a <- list(
+  rare_pp = st[cell == "rare_outcome" & estimand == "pp", sg4(est - truth)],
+  attr_pp = st[cell == "informative_attrition" & estimand == "pp", sg4(est - truth)],
+  attr_itt = st[cell == "informative_attrition" & estimand == "itt", sg4(est - truth)]
+)
+```
+
+```{r, include = FALSE}
+stopifnot(claim("stress_rare_covers"))
+stopifnot(claim("stress_null_covers"))
+stopifnot(claim("stress_attrition"))
+stopifnot(claim("stress_determinism"))
+```
+
+At an event risk of `r rare_pct` per interval, the PP fit completed with an error of `r x32a$rare_pp`. Both rare-outcome intervals covered the truth, with absolute errors below 0.005. Under the null, ITT covered zero with absolute error below 0.03.
+
+Informative loss removed `r attr_pct` of potential person-periods. The PP error was `r x32a$attr_pp` and the ITT error was `r x32a$attr_itt`. Both intervals covered their targets despite the prediction that ITT would miss.
+
+Two PP fits to identical data gave identical estimates and intervals. The maximum absolute difference was `r format(ev$stress_determinism$max_abs_delta)`.
+
+```{r}
+sh <- copy(ev$stress_harmful)
+knitr::kable(
+  sh[, .(
+    seed, truth = sprintf("%.3f", truth),
+    sw = sprintf("%.3f", sw_est), te = sprintf("%.3f", te_est),
+    bias_sw = sg4(sw_est - truth), gap = sg4(sw_est - te_est)
+  )],
+  col.names = c(
+    "Seed", "True RD", "swereg", "TrialEmulation",
+    "swereg - truth", "swereg - TE"
+  ),
+  align = "lrrrrr",
+  caption = "Table 6. Harmful treatment, ITT RD at 20 intervals. swereg uses truncated weights."
+)
+x32 <- list(
+  mb = sh[, sg4(mean(sw_est - truth))],
+  mg = sh[, sprintf("%.3f", max(abs(sw_est - te_est)))]
+)
+```
+
+```{r, include = FALSE}
+stopifnot(claim("stress_harmful"))
+```
+
+The swereg ITT estimate exceeded the truth at each seed. Across the three seeds the mean error was `r x32$mb`. The largest absolute package difference was `r x32$mg`, smaller than the smallest swereg error. Both the absolute bias and maximum gap were below 0.02. Report estimates by horizon when timing matters.
+
+```{r}
+tc <- copy(ev$stress_trunc)
+knitr::kable(
+  tc[, .(
+    trunc_percentiles, truth = sprintf("%.3f", truth),
+    est = sprintf("%.3f", est), bias = sg4(est - truth),
+    wmax = sprintf("%.0f", wmax_raw)
+  )],
+  col.names = c(
+    "Truncation percentiles (%)", "True RD", "Estimate",
+    "Error", "Maximum raw stabilised weight"
+  ),
+  align = "lrrrr",
+  caption = "Table 7. ITT RD after 20 intervals with limited overlap, seed 2026."
+)
+```
+
+```{r, include = FALSE}
+stopifnot(claim("stress_trunc_monotone"))
+```
+
+The maximum raw stabilised weight was `r tc[1, sprintf("%.0f", wmax_raw)]`. Each tighter limit increased the error and moved the estimate towards zero. If the extreme weights reflect structural lack of overlap, [restrict eligibility](tte-weights.html#sensitivity-analyses).
+
+```{r}
+tv <- copy(ev$stress_tv)
+knitr::kable(
+  tv[, .(
+    estimand, confounder, h, truth = sprintf("%.4f", truth),
+    se = sprintf("%.6f", truth_se), est = ci4(est, lo, hi),
+    error = sg4(est - truth), absolute = sprintf("%.4f", abs(est - truth))
+  )],
+  col.names = c("Estimand", "Covariate", "h", "True RD", "Truth SE", "Estimate [95% CI]", "Error", "Absolute error"),
+  align = "llrrrrrr",
+  caption = "Table 8. RD under feedback with truncated weights, seed 2026. The covariate varies over time or stays at baseline."
+)
+```
+
+```{r, include = FALSE}
+stopifnot(claim("stress_tv"))
+```
+
+Treatment changes a confounder that predicts both adherence and the outcome. In this simulation, each interval lasts one week. The PP fit with the baseline covariate had smaller absolute error at five weeks. Updating the covariate gave smaller errors at 10 and 20 weeks. All `r nrow(tv)` intervals covered their targets, including those for updated PP. [Truncation, bias and spread](#truncation-bias-and-spread) compares repeated fits and another feedback design.
+
+# Plan results
+
+Unlike tests on existing panels, these tests check the entire analysis.
+
+- the machine-readable specification
+- enrollment-period assignment
+- sequential eligibility with a lifetime new-user exclusion
+- the 2:1 comparator draw in each enrollment period
+- the worker subprocess chain
+- the dual PP/ITT analysis files
+- the weighted arm risks and their difference.
+
+Dates 2016-01-01 to 2021-06-30 give 287 weekly records per person before loss, including 53 in ISO year 2020. People either never start treatment or initiate in a period drawn uniformly from the first 56 four-week enrollment periods. In the discontinuation scenario, treatment duration is geometric with a 4% weekly hazard of stopping.
+
+In A, the weekly event hazard is 0.0025 without treatment and doubles during treatment. In B, a binary confounder with prevalence 30% doubles both initiation probability and event hazard. The reference averages the 52-week risks over enrolled person-trials. Repeated enrollment can change the proportion at high risk.
+
+Independent loss has a weekly hazard of 2%. Under informative loss, the weekly hazard is 1% at low risk and 3% at high risk. The weekly calculation for ITT under discontinuation allows treatment to stop after each event assessment. It compares initiation with never starting.
+
+```{r}
+pl <- copy(ev$plan)
+knitr::kable(
+  pl[, .(
+    cell, scenario, loss,
+    n = format(n_persons, big.mark = ","),
+    pw = format(sk_person_weeks, big.mark = ","),
+    tx_pw = format(sk_treated_person_weeks, big.mark = ","),
+    events = format(sk_events_n, big.mark = ",")
+  )],
+  col.names = c(
+    "Cell", "Scenario", "Loss", "Persons", "Person-weeks",
+    "Treated person-weeks", "Events"
+  ),
+  align = "lllrrrr",
+  caption = "Table 9. Skeleton descriptives per plan-layer cell (before eligibility and enrollment)."
+)
+```
+
+```{r}
+knitr::kable(
+  pl[, .(
+    cell, loss, truth_pp = sprintf("%.4f", truth_pp),
+    pp = ci4(pp_rd, pp_lo, pp_hi), covers_pp = pp_lo <= truth_pp & truth_pp <= pp_hi,
+    truth_itt = sprintf("%.4f", truth_itt),
+    itt = ci4(itt_rd, itt_lo, itt_hi), covers_itt = itt_lo <= truth_itt & truth_itt <= itt_hi
+  )],
+  col.names = c("Cell", "Loss", "PP truth", "PP RD [95% CI]", "Covers",
+    "ITT truth", "ITT RD [95% CI]", "Covers"),
+  align = "llrrcrrc",
+  caption = "Table 10. Plan results at 52 weeks with truncated weights, with and without confounding and under discontinuation."
+)
+b <- pl[cell == "B_none"]
+disc <- pl[cell == "DISC"]
+```
+
+```{r, include = FALSE}
+stopifnot(claim("plan_ipw_error"))
+stopifnot(claim("plan_disc"))
+```
+
+In B without loss, the crude ITT RD was `r sg4(b$crude_rd)`. After weighting it was `r sg4(b$itt_rd)` against a truth of `r sg4(b$truth_itt)`. The absolute error fell by more than 90%.
+
+Under discontinuation, the PP estimate exceeded ITT by `r sg4(disc$pp_rd - disc$itt_rd)`. The true difference was `r sg4(disc$truth_pp - disc$truth_itt)`. PP censors at deviation and excludes events from the first discordant week (see [protocol deviation](tte-follow-up.html#protocol-deviation)). Its interval covered the sustained-treatment RD. ITT retains follow-up after discontinuation and its interval missed the target in this run.
+
+One data set cannot separate systematic error from sampling variation. We repeated A and B without loss at eight seeds, with 6,000 people per data set.
+
+```{r}
+mc <- copy(ev$plan_mc)
+knitr::kable(
+  mc[, .(
+    scenario, seed, truth = sprintf("%.4f", truth),
+    pp = ci4(pp_rd, pp_lo, pp_hi), covers_pp = pp_lo <= truth & truth <= pp_hi,
+    itt = ci4(itt_rd, itt_lo, itt_hi), covers_itt = itt_lo <= truth & truth <= itt_hi
+  )],
+  col.names = c("Scenario", "Seed", "Truth", "PP RD [95% CI]", "Covers",
+    "ITT RD [95% CI]", "Covers"),
+  align = "llrrcrc",
+  caption = "Table 11. Plan results at 52 weeks by seed, with truncated weights."
+)
+mcs <- rbind(
+  mc[, .(estimand = "pp", bias = mean(pp_rd - truth), spread = sd(pp_rd - truth),
+    covered = sum(pp_lo <= truth & truth <= pp_hi), n = .N), by = scenario],
+  mc[, .(estimand = "itt", bias = mean(itt_rd - truth), spread = sd(itt_rd - truth),
+    covered = sum(itt_lo <= truth & truth <= itt_hi), n = .N), by = scenario]
+)
+setorder(mcs, scenario, -estimand)
+knitr::kable(
+  mcs[, .(scenario, estimand, bias = sg4(bias), sd = sprintf("%.4f", spread),
+    coverage = sprintf("%d/%d", covered, n))],
+  col.names = c("Scenario", "Estimand", "Bias", "SD of errors", "95% CI coverage"),
+  align = "llrrr",
+  caption = "Table 12. RD bias and coverage across seeds at 52 weeks with truncated weights."
+)
+```
+
+```{r, include = FALSE}
+stopifnot(claim("plan_mc"))
+```
+
+In each scenario both mean errors were within 3.5 Monte Carlo SE of zero. Each comparison met the criterion of at least six covering intervals. Coverage was `r sprintf("%d/%d (%.1f%%)", mcs$covered[1], mcs$n[1], 100 * mcs$covered[1] / mcs$n[1])` in each case, below the 92% reporting threshold. All four missed at seed `r unique(mc[pp_lo > truth | pp_hi < truth, seed])`. With independent draws and 95% coverage, the probability of five or fewer successes in eight draws is `r sprintf("%.3f", pbinom(5, 8, 0.95))`.
+
+# Coverage calibration
+
+Each scenario uses 200 data sets of 3,000 people and 200 bootstrap draws per data set. Both estimands use truncated weights. PP uses censoring weights for loss, including informative loss in s3. The ITT analysis omits them.
+
+```{r}
+cv_all <- copy(ev$coverage)
+setorder(cv_all, -estimand, scenario, h)
+knitr::kable(
+  cv_all[, .(
+    scenario, estimand, h, reps = sprintf("%d/%d", n_fit, M),
+    bias = sg4(mc_mean_bias), spread = sprintf("%.4f", mc_sd),
+    ratio = sprintf("%.3f", mc_mean_bias / mc_sd),
+    coverage = sprintf("%d/%d (%.1f%%)", covered_n, M, 100 * coverage)
+  )],
+  col.names = c("Scenario", "Estimand", "h", "Fits", "Bias", "SD", "Bias / SD", "95% CI coverage"),
+  align = "llrrrrrr",
+  caption = "Table 13. RD bias and coverage by horizon with truncated weights."
+)
+cv <- cv_all[estimand == "pp"]
+pp3 <- cv[scenario == "s3"]
+itt3 <- cv_all[scenario == "s3" & estimand == "itt"]
+```
+
+```{r, fig.width = 7, fig.height = 6, fig.cap = "Figure 1. PP RD estimates and 95% intervals at 20 intervals with truncated weights. The horizontal line marks the truth. Red intervals miss the truth."}
+pd <- copy(ev$coverage_reps)[estimand == "pp" & h == 20]
+set(pd, j = "scenario_lab", value = scen_lab(pd$scenario))
+setorder(pd, scenario, rd)
+set(pd, j = "idx", value = rowid(pd$scenario))
+q <- ggplot(pd, aes(x = idx))
+q <- q + geom_linerange(aes(ymin = rd_lo, ymax = rd_hi, colour = covered), linewidth = 0.35)
+q <- q + geom_point(aes(y = rd), size = 0.25, colour = "grey20")
+q <- q + geom_hline(aes(yintercept = truth), linewidth = 0.4)
+q <- q + facet_wrap(~scenario_lab, ncol = 1)
+q <- q + scale_colour_manual(values = c(`TRUE` = "grey65", `FALSE` = "#C00000"), guide = "none")
+q <- q + labs(x = "Replicate sorted by RD", y = "RD with 95% CI")
+q <- q + theme_minimal()
+q
+```
+
+```{r, include = FALSE}
+stopifnot(claim("coverage_nominal"))
+stopifnot(claim("coverage_pp_bias_sd"))
+stopifnot(claim("coverage_itt_s3_design"))
+```
+
+Coverage fell within the declared 90% to 99% range for PP in s1 to s3 and ITT in s1 and s2. The largest PP departure from 95% was `r sprintf("%.1f", 100 * max(abs(cv$coverage - 0.95)))` percentage points. At 95% coverage the binomial SE for 200 draws is `r sprintf("%.1f", 100 * sqrt(0.95 * 0.05 / min(cv$M)))` percentage points.
+
+PP bias stayed below 0.25 SD in absolute value except in s3 at 10 and 20 intervals. At 5, 10 and 20 intervals, s3 PP bias was `r paste(sprintf("%.3f", pp3$mc_mean_bias / pp3$mc_sd), collapse = ", ")` SD, respectively.
+
+The s3 ITT biases were `r series(itt3$mc_mean_bias)` at those horizons. Each was positive and below one third of the SD. The test compares the ITT mean with its limit without loss weights. Each mean was within 3.5 Monte Carlo SE of that limit. Coverage alone cannot establish that the RD estimate has little bias.
+
+
+# Truncation, bias and spread
+
+Each scenario tests whether truncation reduces the spread of PP estimates enough to offset any increase in bias. The designs change s3 in the following ways.
+
+- Dependence of loss on the confounder varies in strength (0.45, 0.9 and 1.5 on $L_0$).
+- Reversing that dependence ($-0.9$) selects low-risk person-time for loss.
+- Harmful treatment has coefficient $+0.7$.
+- An unmeasured prognostic factor $U$ drives dropout.
+- Under healthy adherence, treated people with high $U$ preferentially discontinue.
+
+In a separate simulation, treatment affects a time-varying predictor of adherence. Each grid uses ten paired data sets per scenario. The comparisons apply separately at 10 and 20 intervals. A preliminary run informed that choice. At five intervals, truncation did not reduce root mean squared error (RMSE) in most scenarios. Truncated bias did not increase consistently from mild to harsh.
+
+```{r}
+tg <- copy(ev$trunc_grid)
+g16 <- tg[, .(
+  n = .N, lost = mean(pct_lost), target = first(truth),
+  t = mean(b_sw_trunc), t_se = sd(b_sw_trunc) / sqrt(.N),
+  u = mean(b_sw_untrunc), u_se = sd(b_sw_untrunc) / sqrt(.N),
+  te = mean(b_te), te_se = sd(b_te) / sqrt(.N),
+  t_sd = sd(b_sw_trunc), u_sd = sd(b_sw_untrunc)
+), by = .(cell, h)]
+knitr::kable(
+  g16[, .(
+    cell, h, n, lost = sprintf("%.1f%%", lost), target = sprintf("%.4f", target),
+    sw_t = sprintf("%+.5f (%.5f)", t, t_se),
+    sw_u = sprintf("%+.5f (%.5f)", u, u_se),
+    ref = sprintf("%+.5f (%.5f)", te, te_se)
+  )],
+  col.names = c("Cell", "h", "Data sets", "Intervals lost", "True RD",
+    "Truncated", "Untruncated", "TrialEmulation"),
+  align = "lrrrrrrr",
+  caption = "Table 14. PP RD bias (Monte Carlo SE) by interval h. Each data set has 20,000 people."
+)
+harsh <- g16[cell == "harsh"]
+unmeasured <- g16[cell == "unmeasured_loss"]
+shift <- g16[, .(
+  largest = max(abs(t - u)[startsWith(cell, "unmeasured")]),
+  smallest = min(abs(t - u)[!startsWith(cell, "unmeasured")])
+), by = h]
+```
+
+```{r, include = FALSE}
+stopifnot(claim("grid_dose_truncated"))
+stopifnot(claim("grid_harsh_unstable"))
+stopifnot(claim("grid_te_measured"))
+stopifnot(claim("grid_reversed_harmful"))
+stopifnot(claim("grid_no_dominance"))
+```
+
+As the effect of the measured confounder on loss increased from mild through base to harsh, truncated PP bias increased at both horizons. Its 95% Monte Carlo interval excluded zero in each case. Under harsh selection the untruncated SD at 10 and 20 intervals was `r series(harsh$u_sd)`. The truncated SD was `r series(harsh$t_sd)`, less than half as large.
+
+The TrialEmulation intervals for bias included zero in mild and base. In harsh they excluded zero at both horizons. At 10 and 20 intervals the biases were `r paste(sprintf("%.3f", harsh$te / harsh$te_se), collapse = " and ")` SE, respectively.
+
+When loss selected people at lower risk, the 95% Monte Carlo intervals for all three mean errors included zero at both horizons. For example, the untruncated swereg biases at 10 and 20 intervals were `r series(g16[cell == "reversed", u])`. With harmful treatment only the truncated interval excluded zero, with biases of `r series(g16[cell == "harmful", t])`. No fit had the smallest absolute bias in every scenario, even when s3 replaced the base scenario.
+
+```{r, include = FALSE}
+stopifnot(claim("grid_unmeasured"))
+stopifnot(claim("grid_unmeasured_shift"))
+```
+
+An unmeasured cause of both loss and the outcome violates [assumption 5](tte-risks.html#identifying-assumptions). All three biases were positive and their intervals excluded zero. At 10 and 20 intervals, truncated swereg gave `r series(unmeasured$t)`, untruncated swereg `r series(unmeasured$u)` and TrialEmulation `r series(unmeasured$te)`. Loss can act differently on the survivors in each arm even when treatment does not affect loss.
+
+When the unmeasured factor affected adherence, truncation gave the smallest absolute bias at both horizons. At 10 intervals, all three intervals included zero. At 20 intervals, only the truncated interval included zero.
+
+The largest absolute change in bias after truncation in the two unmeasured scenarios was `r series(shift$largest)` at 10 and 20 intervals. The smallest change across the five measured scenarios was `r series(shift$smallest)`. Only at 20 intervals were both unmeasured changes smaller than every measured change. Agreement between weight variants cannot rule out selection on an unmeasured factor.
+
+```{r}
+fb <- merge(ev$feedback_summary, unique(ev$feedback_grid[, .(h, truth)]), by = "h")
+knitr::kable(
+  fb[, .(
+    h, reference = sg4(truth), updated = sprintf("%+.5f (%.5f)", updated, se_updated),
+    frozen = sprintf("%+.5f (%.5f)", frozen, se_frozen),
+    te = sprintf("%+.5f (%.5f)", te_baseline, se_te)
+  )],
+  col.names = c("h", "Reference RD", "Updated", "Frozen", "TrialEmulation"),
+  align = "rrrrr",
+  caption = paste0("Table 15. PP RD bias (combined SE) under feedback in ten data sets of 20,000 people. ",
+    "Both swereg fits use truncated weights. TrialEmulation adjusts for the baseline covariate.")
+)
+```
+
+```{r, include = FALSE}
+stopifnot(claim("feedback_boundary"))
+```
+
+```{r, include = FALSE}
+limits <- g16[, .(twice = 2 * max(abs(c(t, te)))), by = h]
+```
+
+At 10 intervals all three feedback biases exceeded 3.5 combined SE, and updated PP had the smallest absolute bias. At 20 intervals only frozen PP exceeded 3.5 combined SE. TrialEmulation had the smallest absolute bias. The comparison threshold was twice the largest absolute bias among truncated swereg and TrialEmulation in Table 14. No bias in Table 15 exceeded those thresholds of `r series(limits$twice)` at 10 and 20 intervals.
+
+Compare [four packages under feedback](tte-comparison.html#treatment-confounder-feedback-across-packages). See [alternative methods](tte-risks.html#identifying-assumptions).
+
+```{r}
+combined <- rbind(
+  ev$triangle_reps[estimand == "pp" & h %in% c(10, 20), .(
+    cell = scenario, h, t = sw_est - truth, u = sw_est_untrunc - truth, te = te_est - truth
+  )],
+  tg[, .(cell, h, t = b_sw_trunc, u = b_sw_untrunc, te = b_te)]
+)
+long <- melt(combined, id.vars = c("cell", "h"), variable.name = "fit", value.name = "error")
+sm <- long[, .(
+  bias = mean(error), half = qnorm(0.975) * sd(error) / sqrt(.N),
+  spread = sd(error), rmse = sqrt(mean(error^2))
+), by = .(cell, h, fit)]
+wide <- dcast(sm, cell + h ~ fit, value.var = c("bias", "spread", "rmse"))
+summary_pp <- wide[, .(
+  wins = sum(rmse_t < rmse_u), cells = .N,
+  largest_t = max(rmse_t), largest_u = max(rmse_u),
+  max_ratio = max(spread_u / spread_t)
+), by = h]
+strong <- wide[cell == "s3"]
+set(sm, j = "cell", value = factor(gsub("_", " ", sm$cell),
+  rev(unique(gsub("_", " ", sm$cell)))))
+set(sm, j = "fit", value = factor(as.character(sm$fit), c("t", "u", "te"), names(col_var)))
+grid_plot <- function(what, label) {
+  q <- ggplot(sm, aes(y = cell, x = .data[[what]], colour = fit, shape = fit))
+  pos <- position_dodge(width = 0.6, orientation = "y")
+  q <- q + geom_vline(xintercept = 0, colour = "grey50")
+  if (what == "bias") {
+    q <- q + geom_pointrange(aes(xmin = bias - half, xmax = bias + half),
+      position = pos, orientation = "y")
+  } else {
+    q <- q + geom_point(position = pos)
+  }
+  q <- q + facet_wrap(~h, labeller = label_both)
+  q <- q + scale_colour_manual(values = col_var)
+  q <- q + labs(x = label, y = NULL, colour = NULL, shape = NULL)
+  q <- q + theme_minimal() + theme(legend.position = "bottom")
+  return(q)
+}
+```
+
+```{r, include = FALSE}
+stopifnot(claim("grid_truncation_direction"))
+stopifnot(claim("pp_spread"))
+stopifnot(claim("pp_rmse"))
+```
+
+```{r, fig.width = 8, fig.height = 6, fig.cap = "Figure 2. PP RD bias and 95% Monte Carlo intervals after 10 and 20 intervals. Each of s1 to s3 uses 20 data sets. Each Table 14 scenario uses ten."}
+grid_plot("bias", "PP RD bias")
+```
+
+```{r, fig.width = 8, fig.height = 6, fig.cap = "Figure 3. SD of PP RD estimates across the same data sets as Figure 2."}
+grid_plot("spread", "SD of PP estimates")
+```
+
+```{r, fig.width = 8, fig.height = 6, fig.cap = "Figure 4. Root mean squared error of PP RD estimates across the same data sets as Figure 2."}
+grid_plot("rmse", "Root mean squared error")
+```
+
+Truncation increased mean error in mild, base, reversed and harmful, and decreased it in harsh. In s1, no PP estimate changed by as much as 0.0005. Across scenarios, truncated SD exceeded untruncated SD by at most 0.001. Harsh had the largest untruncated to truncated SD ratio, `r series(summary_pp$max_ratio)` at 10 and 20 intervals, respectively.
+
+In s3, loss depended strongly on a cause of the outcome. At 20 intervals, truncation increased PP bias from `r sg4(strong[h == 20, bias_u])` to `r sg4(strong[h == 20, bias_t])`. It reduced RMSE from `r sg4(strong[h == 20, rmse_u])` to `r sg4(strong[h == 20, rmse_t])`. This tradeoff supports the primary use of truncated weights.
+
+Truncation reduced RMSE in `r summary_pp$wins[1]` of `r summary_pp$cells[1]` scenarios at 10 intervals and `r summary_pp$wins[2]` of `r summary_pp$cells[2]` at 20. The largest relative reductions occurred in harsh and harmful. Untruncated weights gave lower absolute bias wherever they gave lower RMSE. At these horizons the maximum RMSE was `r series(summary_pp$largest_t)` with truncation and `r series(summary_pp$largest_u)` without it. No fit had the lowest RMSE throughout.
+
+Compare the untruncated sensitivity result with the primary estimate. A large difference warrants a check for unstable weights. Consider looser truncation limits or restrict eligibility if the data lack overlap. When treatment affects a cause of censoring, examine how the analysis handles feedback (Table 15).
+
+# Risk differences against exact truths
+
+The calculation integrates a forward recursion for cumulative risk over baseline covariates by quadrature. It uses the [enrollment equations](#enrollment-scenarios). Fast tests run s1 and s4 PP on each push. Weekly tests run all scenarios.
+
+Scenario s4 adds a second standard-normal baseline covariate, so that each censoring cause has its own driver. The covariate $L_0$ drives the arm, discordance in the first follow-up week and later deviation. The covariate $L_1$ drives loss to follow-up. Both drive the outcome. Because a person can deviate in the first follow-up week, s4 tests the [time-zero censoring model](tte-weights.html#deviation-at-time-zero).
+
+```{r}
+lim3 <- ev$itt_design_limit[scenario == "s3"]
+vs <- copy(ev$validation_summary)
+set(vs, j = "cell", value = sprintf("%+.4f (%.3f)", vs$bias, vs$z))
+t18 <- dcast(vs, scenario + estimand + weight + R ~ quantity, value.var = "cell")
+setorder(t18, scenario, -estimand, weight)
+knitr::kable(
+  t18[, .(scenario, estimand, weight, R, rd_h5, rd_h10, rd_h20)],
+  col.names = c("Scenario", "Estimand", "Weights", "Data sets", "h = 5", "h = 10", "h = 20"),
+  align = "lllrrrr",
+  caption = "Table 16. RD bias by horizon, with bias divided by Monte Carlo SE in brackets. Each data set has 20,000 people."
+)
+```
+
+```{r, include = FALSE}
+stopifnot(claim("exact_s1_unbiased"))
+stopifnot(claim("exact_pp_untruncated_unbiased"))
+stopifnot(claim("exact_itt_s2_unbiased"))
+```
+
+In s1, every mean was within 3.5 Monte Carlo SE of the exact RD. The largest absolute bias in SE units was `r sprintf("%.2f", max(abs(vs[scenario == "s1", z])))`. The maximum was `r sprintf("%.2f", max(abs(vs[estimand == "pp" & weight == "untruncated", z])))` for untruncated PP across s1 to s4. In s2 ITT, the maximum across both weights was `r sprintf("%.2f", max(abs(vs[scenario == "s2" & estimand == "itt", z])))`.
+
+```{r, include = FALSE}
+stopifnot(claim("exact_pp_truncation_shift"))
+stopifnot(claim("exact_pp_truncated_biased_s3_s4"))
+```
+
+At 20 intervals, truncation moved the mean PP RD upward and farther from the truth in s2, s3 and s4. The truncated bias exceeded 3.5 Monte Carlo SE in s3 and s4 (Table 16). In s1 the change in the PP mean stayed below 0.0005 at every horizon. [Truncation, bias and spread](#truncation-bias-and-spread) compares bias with spread.
+
+```{r, include = FALSE}
+stopifnot(claim("exact_itt_design_bias"))
+```
+
+In s3 and s4, both ITT means exceeded the truth at 5 and 10 intervals and fell below it at 20. Without loss weights the limit exceeded the truth by `r series(lim3$bias)` in s3 and `r series(ev$itt_design_limit[scenario == "s4", bias])` in s4. Every untruncated ITT mean was within 3.5 Monte Carlo SE of its limit. Table 16 uses more s3 data sets than the [package comparison](tte-comparison.html#repeated-comparisons), so the s3 means can differ.
+
+```{r}
+rc <- copy(ev$rd_coverage)
+knitr::kable(
+  rc[, .(
+    scenario, h,
+    coverage = sprintf("%d/%d (%.1f%%)", covered_n, R, 100 * coverage)
+  )],
+  col.names = c("Scenario", "Horizon h", "95% interval holds the truth"),
+  align = "lrr",
+  caption = paste0(
+    "Table 17. Coverage of the 95% percentile bootstrap interval of the ",
+    "per-protocol risk difference, untruncated weights, ",
+    rc[, max(R)], " datasets per scenario at N = 20,000, with ",
+    "200 bootstrap replicates each."
+  )
+)
+```
+
+```{r, include = FALSE}
+stopifnot(claim("rd_coverage_nominal"))
+```
+
+Across horizons in s1, s2 and s4, coverage ranged from `r rc[, sprintf("%.1f%%", 100 * min(coverage))]` to `r rc[, sprintf("%.1f%%", 100 * max(coverage))]` of data sets. The full test tier requires 90% to 99%. At a true coverage of 95% and `r rc[, max(R)]` datasets, the binomial standard error is `r rc[, sprintf("%.1f", 100 * sqrt(0.95 * 0.05 / max(R)))]` percentage points.

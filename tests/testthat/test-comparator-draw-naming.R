@@ -530,6 +530,7 @@ test_that("no source file carries either retired formulation", {
     list.files(
       file.path(root, "vignettes"),
       pattern = "\\.Rmd$",
+      recursive = TRUE,
       full.names = TRUE
     ),
     # The articles show the text of the templates.

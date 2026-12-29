@@ -155,8 +155,8 @@ articles:
   navbar: TTE reference
   contents:
   - tte-nomenclature
-  - tte-timing
-  - tte-methodology
+  - articles/tte-validation
+  - articles/tte-comparison
 
 - title: TTE writing
   navbar: TTE writing
@@ -172,7 +172,9 @@ articles:
   - charlson
 
 redirects:
-  - ["articles/tte-methods.html", "articles/tte-methodology.html"]
+  - ["articles/tte-methodology.html", "articles/tte-comparison.html"]
+  - ["articles/tte-timing.html", "articles/tte-eligibility.html"]
+  - ["articles/tte-methods.html", "articles/tte-comparison.html"]
   - ["articles/rowdep-rowind-concept.html", "articles/skeleton-concept.html"]
   - ["articles/skeleton-create.html", "articles/skeleton-concept.html"]
   - ["articles/skeleton-analyze.html", "articles/skeleton-concept.html"]

@@ -1,0 +1,278 @@
+---
+title: "Comparison with papers and packages"
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  echo = FALSE,
+  error = FALSE
+)
+library(data.table)
+library(ggplot2)
+ev <- readRDS("../tte-validation-evidence.rds")
+source("../validation-claims.R", local = TRUE)
+claims <- validation_claims(ev)
+claim <- function(name) {
+  at <- which(claims$id == name)
+  return(length(at) > 0 && all(claims$result[at]))
+}
+ci4 <- function(est, lo, hi) return(sprintf("%.4f [%.4f, %.4f]", est, lo, hi))
+sg4 <- function(x) return(sprintf("%+.4f", x))
+series <- function(x) return(paste(sg4(x), collapse = ", "))
+col_fit <- c(
+  "swereg, truncated weights" = "#8a1c1c", # primary red
+  "swereg, untruncated weights" = "#E69F00", # orange
+  "TrialEmulation" = "#0072B2" # blue
+)
+```
+
+How do swereg's methods compare with the [reference papers](#the-papers)? Do swereg and TrialEmulation [recover the same risk differences](#cross-package-validation-matrix)? See [Validation](tte-validation.html) for the simulations and [Weights](tte-weights.html) for the models and missing data.
+
+For a trial protocol, start with [method choice](tte-choice.html), [eligibility and enrollment](tte-eligibility.html) and [follow-up](tte-follow-up.html).
+
+# The papers
+
+- [Hernan and Robins (2016)](https://doi.org/10.1093/aje/kwv254) show how a target trial protocol guides the analysis of observational data.
+- [Hernan et al. (2008)](https://doi.org/10.1097/EDE.0b013e3181875e61) analysed hormone therapy in the Nurses' Health Study as nested trials. They compared results with the Women's Health Initiative trial.
+- Danaei et al. (2013) describe intention-to-treat (ITT), per-protocol (PP) and as-treated analyses of statin initiation. They give SAS code.
+- Caniglia et al. (2023) examine how the enrollment period affects residual immortal time bias.
+- [Cashin et al. (2025)](https://doi.org/10.1001/jama.2025.13350) give the 21-item TARGET checklist for reporting target trial emulations.
+
+Danaei G, Garcia Rodriguez LA, Cantero OF, Logan R, Hernan MA. [Observational data for comparative effectiveness research: an emulation of randomised trials of statins and primary prevention of coronary heart disease](https://doi.org/10.1177/0962280211403603). *Stat Methods Med Res.* 2013;22(1):70-96.
+
+Caniglia EC, Zash R, Fennell C, et al. [Emulating Target Trials to Avoid Immortal Time Bias -- An Application to Antibiotic Initiation and Preterm Delivery](https://doi.org/10.1097/EDE.0000000000001601). *Epidemiology.* 2023;34(3):430-438.
+
+# Enrollment and trial construction
+
+| Method | Paper | swereg implementation |
+|:-------|:------|:---------------------|
+| Sequence of nested trials | Hernan 2008, Danaei 2013 | `TTEEnrollment$new(..., ratio = 2)` uses [weekly eligibility](tte-eligibility.html#eligibility-criteria), [arm assignment](tte-eligibility.html#assignment-procedures) and [landmark qualification](tte-eligibility.html#qualification-at-time-zero). |
+| Cloning and censoring | [Hernan et al. 2016](https://doi.org/10.1016/j.jclinepi.2016.04.014) | swereg uses a [comparator draw](tte-eligibility.html#comparator-draw) to reduce computation on large registries. It does not assign clones to different strategies. |
+| Grace period | Hernan et al. 2016, section 4.4 | See [What the landmark changes](tte-eligibility.html#what-the-landmark-changes) and [Protocol deviation](tte-follow-up.html#protocol-deviation). |
+
+See [treatment strategies](tte-eligibility.html#treatment-strategies), [follow-up intervals](tte-follow-up.html#follow-up-intervals) and [outcomes](tte-follow-up.html#outcomes). The [matched sets](tte-matched-sets.html) article explains repeated copies.
+
+# Weighting methods
+
+| Method | Paper | swereg implementation |
+|:-------|:------|:---------------------|
+| Baseline adjustment | Hernan 2008 and Danaei 2013 adjusted outcome models for baseline confounders. Danaei also used propensity score categories. | `$s2_ipw()` fits a [treatment model](tte-weights.html#treatment-weights) on recruiting-week values `.tte_entry__<v>` and trial. |
+| Time-varying IPW | Danaei 2013, section 4.3 | See [as-treated analysis](tte-choice.html#as-treated-analysis). |
+| Censoring | Danaei 2013, section 4.2 | See [analysis options](tte-choice.html#analysis-options) and [censoring weights](tte-weights.html#censoring-weights). |
+| Stabilisation | Danaei 2013 used baseline covariates in the numerator and adjusted outcome model. | See [time terms](tte-weights.html#time-terms). |
+| Truncation | [Cole and Hernan 2008](https://doi.org/10.1093/aje/kwn164), p. 661. Danaei 2013 capped stabilised weights at 10. | Winsorisation at the `r swereg:::.doc_paragraph("truncation_short")` by default. See [sensitivity analyses](tte-weights.html#sensitivity-analyses). |
+
+See [stops and ties](tte-follow-up.html#stops-and-ties) and [protocol deviation](tte-follow-up.html#protocol-deviation) for PP and ITT. They handle switches, same-interval outcomes, deviations at time zero and loss differently. Both stop at an outcome, a competing death, the administrative end or the horizon.
+
+## Time in the reference models
+
+Danaei et al. (2013, p. 76) pooled 83 trials. They included "month at the trial's baseline" (1 to 83) and follow-up month within each trial. Both entered as continuous linear and quadratic terms. They tested heterogeneity with an interaction between initiation and trial month.
+
+Caniglia et al. (2023, author manuscript p. 5) pooled 13 trials and included trial number, "taking values from 1-13 and modeled with restricted cubic splines". Their log-binomial model estimates risk at delivery and omits follow-up time. [TrialEmulation](https://arxiv.org/abs/2402.12083) defaults to linear and quadratic terms for trial number and follow-up visit within trial (Su et al. 2024, pp. 16-17).
+
+In pooled models with a common treatment coefficient, trial terms adjust for differences in event rates across trials. Both Danaei and TrialEmulation index follow-up by interval.
+
+Danaei et al. (2013, p. 79) used inverse probability weights to account for selection from artificial censoring. Their treatment model included baseline calendar year and "calendar month of follow-up and its squared term".
+
+Su et al. (2024, pp. 6-7) discuss adjustment after equation 3. Covariates in the numerator of stabilised weights "must be included as covariates in the marginal structural model". This allows stabilisation without changing the estimand. See [the axes used by swereg](tte-weights.html#which-axes-enter-each-model).
+
+## Outcome models
+
+Hernan et al. (2008) used Cox models and weighted pooled logistic regression. Danaei et al. (2013) used pooled logistic regression. swereg estimates [weighted risks](tte-risks.html#weighted-risks) directly. See [inference](tte-risks.html#inference) for resampling persons and [number needed to treat](tte-risks.html#number-needed-to-treat) for the distinction from Altman (1998).
+
+# TARGET checklist
+
+`TTEEnrollment` and `TTEPlan` implement [sequential trials](tte-choice.html#sequential-trials). The design and analysis articles follow TARGET items 6 and 7. `plan$print_target_checklist()` maps the 21 items to the configuration and identifies what the authors need to report manually.
+
+- Specify the [causal contrasts](tte-risks.html#causal-contrasts), [assumptions](tte-risks.html#identifying-assumptions) and [subgroups](tte-risks.html#heterogeneity-and-subgroups).
+- Check [deviation at time zero](tte-weights.html#deviation-at-time-zero), [truncation](tte-weights.html#truncation) and [missing data](tte-weights.html#missing-data).
+- Report [baseline characteristics](tte-weights.html#baseline-characteristics), [protocol adherence](tte-reporting.html#protocol-adherence), the [minimum-events rule](tte-reporting.html#minimum-events-rule) and [negative control exposures](tte-risks.html#negative-control-exposures).
+- Describe [limitations](tte-risks.html#limitations) and [software](tte-weights.html#software). See [manuscript methods and SAP](tte-methods-sap.html) for study-specific additions.
+
+# What is not implemented
+
+| Method | Reason |
+|:-------|:-------|
+| As-treated analysis (time-varying IPW) | Requires a different model for time-varying treatment weights. |
+| Log-binomial models (risk ratios) | Caniglia (2023) uses these for pregnancy outcomes. Users can fit these externally on `$extract()` data. |
+| Baseline-conditional IPCW stabilisation | Would require the baseline covariates in the outcome model, which has none here. The row-level numerator models carry the follow-up-time term and no confounders. |
+
+# Cross-package validation matrix
+
+swereg and TrialEmulation estimate the marginal risk difference (RD) in the same simulated data at each horizon $h$. The RD is intervention risk minus comparator risk. Error is estimate minus truth. Bias is mean error across data sets.
+
+See the [simulation design](tte-validation.html#simulation-design) and [scenario definitions](tte-validation.html#enrollment-scenarios). Table 1 gives each estimate, its error against the exact RD and the difference between packages. TE denotes TrialEmulation.
+
+```{r}
+tri <- copy(ev$triangle)
+knitr::kable(
+  tri[, .(
+    scenario, estimand, h, truth = sprintf("%.4f", truth),
+    sw = ci4(sw_est, sw_lo, sw_hi), te = ci4(te_est, te_lo, te_hi),
+    sw_error = sg4(sw_est - truth), te_error = sg4(te_est - truth),
+    gap = sg4(sw_est - te_est)
+  )],
+  col.names = c("Scenario", "Estimand", "h", "True RD", "swereg [95% CI]",
+    "TrialEmulation [95% CI]", "swereg error", "TE error", "swereg - TE"),
+  align = "llrrrrrrr",
+  caption = "Table 1. RD at seed 2026 by interval, 20,000 people per scenario. swereg uses truncated weights."
+)
+miss <- tri[sw_lo > truth | truth > sw_hi]
+covered <- tri[, sum(sw_lo <= truth & truth <= sw_hi) + sum(te_lo <= truth & truth <= te_hi)]
+```
+
+```{r, include = FALSE}
+stopifnot(claim("tri_single_covers"))
+stopifnot(claim("tri_single_s3_itt_sign"))
+```
+
+Of `r 2 * nrow(tri)` intervals, `r covered` covered the exact RD. The swereg PP interval in s3 missed at `r miss$h` intervals. Its lower bound was `r sg4(miss$sw_lo)` and the truth was `r sg4(miss$truth)`.
+
+The s3 ITT errors at 5, 10 and 20 intervals were `r series(tri[scenario == "s3" & estimand == "itt", sw_est - truth])` for swereg. TrialEmulation gave `r series(tri[scenario == "s3" & estimand == "itt", te_est - truth])`. Only at 10 intervals did both estimates fall below the truth.
+
+## Marginal risks and baseline adjustment
+
+swereg weights observations to estimate marginal risks. TrialEmulation fits a pooled logistic model with the baseline covariate and treatment interactions with linear and quadratic follow-up time. The comparison uses its predictions of cumulative incidence for both assignments, standardised over the baseline cohort. The difference between those risks targets the same marginal RD. For PP, swereg uses censoring weights and the comparison fit adjusts for the baseline covariate without loss weights.
+
+```{r, include = FALSE}
+stopifnot(claim("tri_gap_pattern"))
+```
+
+```{r, include = FALSE}
+gaps <- tri[, .(
+  s1 = max(abs(sw_est - te_est)[scenario == "s1"]),
+  itt = max(abs(sw_est - te_est)[scenario != "s1" & estimand == "itt"]),
+  pp = min(abs(sw_est - te_est)[scenario != "s1" & estimand == "pp"])
+), by = h]
+```
+
+In s1, the larger absolute difference between packages at 5, 10 and 20 intervals was `r series(gaps$s1)`, respectively. Only at 20 intervals were both differences below 0.001. Across s2 and s3, the largest absolute ITT difference (`r series(gaps$itt)`) exceeded the smallest PP difference (`r series(gaps$pp)`) at each horizon. Table 1 gives the error against the exact RD for each fit.
+
+## Repeated comparisons
+
+Repeating the comparison on 20 independent data sets per scenario reduces the SE of the mean by a factor of $\sqrt{20}$.
+
+```{r}
+noise <- ev$triangle_reps[, .(s = sd(sw_est)), by = .(scenario, estimand, h)][
+  , sprintf("%.4f to %.4f", min(s), max(s))
+]
+tr_reps <- copy(ev$triangle_reps)
+tr5 <- tr_reps[, .(
+  truth = first(truth),
+  R = .N,
+  sw_bias = mean(sw_est - truth),
+  sw_se = sd(sw_est - truth) / sqrt(.N),
+  swu_bias = mean(sw_est_untrunc - truth),
+  swu_se = sd(sw_est_untrunc - truth) / sqrt(.N),
+  te_bias = mean(te_est - truth),
+  te_se = sd(te_est - truth) / sqrt(.N),
+  gap = mean(abs(sw_est - te_est))
+), by = .(scenario, estimand, h)]
+knitr::kable(
+  tr5[, .(
+    scenario, estimand, h, R, truth = sprintf("%.4f", truth),
+    sw = sprintf("%+.4f (%.4f)", sw_bias, sw_se),
+    swu = sprintf("%+.4f (%.4f)", swu_bias, swu_se),
+    te = sprintf("%+.4f (%.4f)", te_bias, te_se),
+    gap = sprintf("%.4f", gap)
+  )],
+  col.names = c("Scenario", "Estimand", "h", "Data sets", "True RD",
+    "Truncated", "Untruncated", "TrialEmulation", "Mean absolute gap"),
+  align = "llrrrrrrr",
+  caption = paste0("Table 2. RD bias (Monte Carlo SE) at each interval h. ",
+    "The gap compares primary swereg with TrialEmulation. Each data set has 20,000 people.")
+)
+s2pp <- tr5[scenario == "s2" & estimand == "pp" & h == 20]
+s3pp <- tr5[scenario == "s3" & estimand == "pp"]
+s3itt <- tr5[scenario == "s3" & estimand == "itt"]
+lim3 <- ev$itt_design_limit[scenario == "s3"]
+```
+
+```{r, include = FALSE}
+stopifnot(claim("tri_s1_s2_bias"))
+```
+
+In Table 2, the standard deviation (SD) of the primary swereg estimates ranged from `r noise` across scenarios, estimands and horizons. The Monte Carlo standard error (SE) equals the SD of the errors divided by the square root of the replicate count.
+
+```{r, fig.width = 7, fig.height = 5, fig.cap = "Figure 1. RD errors at 20 intervals in s1 and s2. Faint points show individual errors, solid points show bias with 95% Monte Carlo intervals. Each scenario uses 20 data sets of 20,000 people."}
+fit_labels <- names(col_fit)
+tri_plot <- melt(tr_reps[h == 20], id.vars = c("scenario", "estimand", "truth"),
+  measure.vars = c("sw_est", "sw_est_untrunc", "te_est"))
+tri_plot <- data.table(cell = tri_plot$scenario, estimand = tri_plot$estimand,
+  fit = fit_labels[as.integer(tri_plot$variable)], error = tri_plot$value - tri_plot$truth)
+error_plot <- function(d, columns) {
+  set(d, j = "fit", value = factor(d$fit, rev(fit_labels)))
+  means <- d[, .(bias = mean(error), half = qnorm(0.975) * sd(error) / sqrt(.N)),
+    by = .(panel, fit)]
+  q <- ggplot(d, aes(y = fit, colour = fit))
+  q <- q + geom_vline(xintercept = 0, colour = "grey30")
+  q <- q + geom_point(aes(x = error), size = 0.8, alpha = 0.3,
+    position = position_jitter(height = 0.18, width = 0, seed = 1))
+  q <- q + geom_pointrange(data = means,
+    aes(x = bias, xmin = bias - half, xmax = bias + half), linewidth = 0.9)
+  q <- q + facet_wrap(~panel, ncol = columns)
+  q <- q + scale_colour_manual(values = col_fit, guide = "none")
+  q <- q + labs(x = "RD error (estimate minus truth)", y = NULL)
+  q <- q + theme_minimal()
+  return(q)
+}
+pd <- tri_plot[cell != "s3"]
+set(pd, j = "panel", value = paste(toupper(pd$estimand), pd$cell))
+error_plot(pd, 2)
+```
+
+```{r, include = FALSE}
+stopifnot(claim("tri_s3_itt_design"))
+stopifnot(claim("grid_no_dominance"))
+```
+
+Figure 2 includes six [variants of s3](tte-validation.html#truncation-bias-and-spread).
+
+```{r, fig.width = 7.5, fig.height = 7, fig.cap = "Figure 2. RD errors at 20 intervals in s3 and variants of s3. Points and intervals follow Figure 1. Each variant uses ten data sets of 20,000 people."}
+grid_plot <- melt(ev$trunc_grid[h == 20 & cell != "base"],
+  id.vars = "cell", measure.vars = c("b_sw_trunc", "b_sw_untrunc", "b_te"))
+pd <- rbind(tri_plot[cell == "s3"],
+  data.table(cell = grid_plot$cell, estimand = "pp",
+    fit = fit_labels[as.integer(grid_plot$variable)], error = grid_plot$value))
+set(pd, j = "panel", value = paste(toupper(pd$estimand), gsub("_", " ", pd$cell)))
+error_plot(pd, 2)
+```
+
+Across Table 2, the largest Monte Carlo SE was `r sprintf("%.4f", max(tr5$sw_se, tr5$swu_se, tr5$te_se))`. In s1 and s2, one mean differed from the truth by more than 3.5 SE. The s2 truncated PP bias at 20 intervals was `r sg4(s2pp$sw_bias)`, or `r sprintf("%.3f", s2pp$sw_bias / s2pp$sw_se)` SE.
+
+```{r, include = FALSE}
+stopifnot(claim("tri_s3_pp"))
+```
+
+In s3, the truncated PP biases at 5, 10 and 20 intervals were `r paste(sprintf("%.3f", s3pp$sw_bias / s3pp$sw_se), collapse = ", ")` SE. Only the last two exceeded 3.5 SE. Untruncated swereg and TrialEmulation stayed within that limit.
+
+Under informative loss, people at high risk who remain under observation can carry large censoring weights. Truncation limits how much they can represent those who left. At 20 intervals it increased the s3 PP mean by `r sg4(s3pp[h == 20, sw_bias - swu_bias])`. [Validation](tte-validation.html#risk-differences-against-exact-truths) compares both weights in s2, s3 and s4.
+
+```{r, include = FALSE}
+stopifnot(claim("tri_s3_itt_design"))
+```
+
+The s3 ITT biases at 5, 10 and 20 intervals were `r series(s3itt$sw_bias)` with truncation and `r series(s3itt$swu_bias)` without it. TrialEmulation gave `r series(s3itt$te_bias)`. The limit without loss weights differed from the truth by `r series(lim3$bias)`. Each mean was within 3.5 Monte Carlo SE of that limit. These data sets do not distinguish agreement with the limit from recovery of the target at every horizon.
+
+# Treatment-confounder feedback across packages
+
+```{r, include = FALSE}
+stopifnot(claim("feedback_weights_keogh"))
+kg <- as.data.table(ev$packages$cells)[
+  scenario == "Keogh 2023, scenario 1" & quantity == "rd_h5"
+]
+x17k <- list(
+  R = format(kg[package == "swereg", R], big.mark = ","),
+  truth = sg4(kg[package == "swereg", truth]),
+  sw = sg4(kg[package == "swereg", package_estimate]),
+  cut = sg4(kg[package == "swereg", swereg_truncated])
+)
+```
+
+The simulation adapts [Keogh et al. (2023, scenario 1)](https://doi.org/10.1002/sim.9718). Treatment lowers the next value of a confounder. The comparison uses one interval per visit. TrialEmulation fits a pooled logistic model. Keogh et al. used continuous time and additive hazards.
+
+Across `r x17k$R` data sets of 5,000 people, four packages estimated the PP RD at visit 5. The target population varies by package. TrialEmulation uses everyone at the first visit. SEQTaRget follows each enrolled person-trial for five intervals. swereg and TTE pool person-trials for as long as each trial runs. The combined SE includes uncertainty in the simulated reference risk difference.
+
+With untruncated weights, each package mean fell within three combined SE of its target. The swereg mean was `r x17k$sw` against a target of `r x17k$truth`. The truncated mean was `r x17k$cut`, more than three combined SE above that target.

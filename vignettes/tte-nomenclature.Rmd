@@ -100,4 +100,4 @@ See [Enrollment periods](tte-eligibility.html#enrollment-periods), [Qualificatio
 
 # The comparator draw
 
-See [Comparator draw](tte-eligibility.html#comparator-draw) and the [comparison with papers](tte-methodology.html#enrollment-and-trial-construction).
+See [Comparator draw](tte-eligibility.html#comparator-draw) and the [comparison with papers](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#enrollment-and-trial-construction).

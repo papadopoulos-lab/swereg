@@ -208,7 +208,7 @@ patchwork::wrap_plots(
   theme(legend.position = "bottom")
 ```
 
-A [baseline-conditional numerator](tte-methodology.html#weighting-methods) would require corresponding outcome adjustment. The weighted risks include no confounders or trial term. A calendar spline or factor can also lie outside the span of trial and elapsed time, as the rank example illustrates. swereg uses marginal stabilisation, conditional on arm by default and on follow-up time for the two row models. Omitting baseline predictors of censoring can increase weight variability.
+A [baseline-conditional numerator](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#weighting-methods) would require corresponding outcome adjustment. The weighted risks include no confounders or trial term. A calendar spline or factor can also lie outside the span of trial and elapsed time, as the rank example illustrates. swereg uses marginal stabilisation, conditional on arm by default and on follow-up time for the two row models. Omitting baseline predictors of censoring can increase weight variability.
 
 ## Row start and stop
 
@@ -263,7 +263,7 @@ $$
 
 Each person-trial contributes once per row, so a split can change the percentiles. `$s3_truncate_weights()` uses the default limits for `ipw_trunc`. The PP analysis writes `analysis_weight_pp_trunc` `r swereg:::.doc_paragraph("article_truncation_fixed")`
 
-Truncation can increase bias when large weights represent people like those lost to follow-up. With limited overlap, tighter limits moved the ITT estimate toward zero in the [stress example](tte-methodology.html#stress-matrix). At 10 and 20 intervals, truncated PP bias increased as loss depended more strongly on a measured cause of the outcome. The trend did not hold at five intervals. In scenario s3 at 20 intervals, truncation increased PP bias but reduced root mean squared error. See [bias and spread](tte-methodology.html#truncation-bias-and-spread) for the settings and contrary results.
+Truncation can increase bias when large weights represent people like those lost to follow-up. With limited overlap, tighter limits moved the ITT estimate toward zero in the [stress example](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#stress-matrix). At 10 and 20 intervals, truncated PP bias increased as loss depended more strongly on a measured cause of the outcome. The trend did not hold at five intervals. In scenario s3 at 20 intervals, truncation increased PP bias but reduced root mean squared error. See [bias and spread](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#truncation-bias-and-spread) for the settings and contrary results.
 
 # Sensitivity analyses
 

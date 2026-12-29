@@ -3,8 +3,7 @@ vc_files <- function() {
   root <- file.path(val_package_root(), "vignettes")
   return(list(
     claims = file.path(root, "validation-claims.R"),
-    evidence = file.path(root, "tte-validation-evidence.rds"),
-    vignette = file.path(root, "tte-methodology.Rmd")
+    evidence = file.path(root, "tte-validation-evidence.rds")
   ))
 }
 
@@ -81,27 +80,37 @@ test_that("the validation map accounts for the original claims", {
   expect_identical(anyDuplicated(live[c("id", "horizon")]), 0L)
 })
 
-test_that("the article checks each successor in an executable chunk", {
-  f <- vc_files()
-  old <- knitr::opts_chunk$get()
-  withr::defer(knitr::opts_chunk$restore(old))
-  path <- withr::local_tempfile(fileext = ".R")
-  knitr::purl(f$vignette, output = path, documentation = 0L, quiet = TRUE)
-  calls <- as.list(parse(path))
-  checked <- Filter(
-    function(x) return(is.call(x) && identical(x[[1L]], quote(stopifnot))),
-    calls
-  )
-  ids <- vapply(
-    checked,
-    function(x) {
-      expect_identical(x[[2L]][[1L]], quote(claim))
-      return(x[[2L]][[2L]])
-    },
-    character(1)
-  )
-  expect_setequal(ids, unname(vc_ids[!is.na(vc_ids)]))
-})
+if (file.exists(file.path(val_package_root(), ".Rbuildignore"))) {
+  test_that("the website articles check each successor in an executable chunk", {
+    old <- knitr::opts_chunk$get()
+    withr::defer(knitr::opts_chunk$restore(old))
+    ids <- character()
+    for (name in c("tte-comparison.Rmd", "tte-validation.Rmd")) {
+      article <- file.path(val_package_root(), "vignettes", "articles", name)
+      expect_true(file.exists(article), info = name)
+      path <- withr::local_tempfile(fileext = ".R")
+      knitr::purl(article, output = path, documentation = 0L, quiet = TRUE)
+      calls <- as.list(parse(path))
+      checked <- Filter(
+        function(x) return(is.call(x) && identical(x[[1L]], quote(stopifnot))),
+        calls
+      )
+      expect_gt(length(checked), 0L)
+      ids <- c(
+        ids,
+        vapply(
+          checked,
+          function(x) {
+            expect_identical(x[[2L]][[1L]], quote(claim))
+            return(x[[2L]][[2L]])
+          },
+          character(1)
+        )
+      )
+    }
+    expect_setequal(ids, unname(vc_ids[!is.na(vc_ids)]))
+  })
+}
 
 vc_z <- function(e) return(mean(e) * sqrt(length(e)) / sd(e))
 

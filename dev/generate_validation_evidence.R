@@ -1,8 +1,6 @@
-# Regenerates vignettes/tte-validation-evidence.rds -- the hard-number artifact
-# rendered as tables in vignette("tte-methodology") section 3. Every cell is rerun
-# through the SAME DGP/truth/fit helpers the testthat suite uses
-# (tests/testthat/helper-tte_*.R), so the vignette numbers cannot drift from
-# what the tests enforce. Rerun after any estimator change:
+# Regenerate vignettes/tte-validation-evidence.rds for the website articles
+# tte-validation and tte-comparison. Use the same simulation, reference and
+# fit helpers as the tests. Rerun after any estimator change.
 #   Rscript dev/generate_validation_evidence.R --max-workers=6
 # `--max-workers=N` caps the forked workers of every step (each step asks for
 # 3 to 10). Without it, the cap is the number of cores of the machine.

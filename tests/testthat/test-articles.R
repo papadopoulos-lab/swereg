@@ -44,7 +44,8 @@ test_that("linked design and method headings name the intended sections", {
       "# s2. Prepare both panels",
       "## Feasibility after s2: `$s3_feasibility()`",
       "# s3. Analyse and export",
-      "## Running a stage under Slurm: `tte_stage()`"
+      "## Running a stage under Slurm: `tte_stage()`",
+      "## Stored enrollments and plans"
     ),
     "tte-spec-schema" = c(
       "# Why the schema exists",
@@ -191,10 +192,10 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-weights.html#sensitivity-analyses",
       "tte-weights.html#time-terms",
       "tte-follow-up.html#stops-and-ties",
-      "tte-methodology.html#risk-differences-against-exact-truths",
-      "tte-methodology.html#stress-matrix",
-      "tte-methodology.html#truncation-bias-and-spread",
-      "tte-methodology.html#coverage-calibration",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#risk-differences-against-exact-truths",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#stress-matrix",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#truncation-bias-and-spread",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#coverage-calibration",
       "tte-reporting.html#withheld-estimates",
       "tte-reporting.html#subgroup-levels",
       "tte-spec-schema.html#the-minimum-events-exemption"
@@ -204,9 +205,9 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-eligibility.html#assignment-procedures",
       "tte-follow-up.html#protocol-deviation",
       "tte-follow-up.html#loss-to-follow-up",
-      "tte-methodology.html#weighting-methods",
-      "tte-methodology.html#stress-matrix",
-      "tte-methodology.html#truncation-bias-and-spread",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#weighting-methods",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#stress-matrix",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#truncation-bias-and-spread",
       "#form-of-the-time-terms",
       "tte-risks.html#inference",
       "tte-risks.html#heterogeneity-and-subgroups",
@@ -285,7 +286,15 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-eligibility.html#assignment-procedures",
       "tte-eligibility.html#comparator-draw"
     ),
+    "r6-class-overview" = c(
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html"
+    ),
     "tte-workflow" = c(
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#the-papers",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#enrollment-and-trial-construction",
       "tte-eligibility.html#washout",
       "tte-methods-sap.html#when-to-register",
       "tte-methods-sap.html#the-rare-condition-rule",
@@ -306,6 +315,7 @@ test_that("readers reach the design and method rules from the referring articles
     ),
     "tte-nomenclature" = c(
       "skeleton-concept.html#variable-prefixes",
+      "https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#enrollment-and-trial-construction",
       "tte-choice.html#as-treated-analysis",
       "tte-choice.html#analysis-options",
       "tte-reporting.html#minimum-events-rule",
@@ -315,35 +325,6 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-eligibility.html#qualification-at-time-zero",
       "tte-follow-up.html#protocol-deviation",
       "tte-eligibility.html#comparator-draw"
-    ),
-    "tte-timing" = c(
-      "tte-choice.html",
-      "tte-methodology.html#validation-evidence",
-      "tte-eligibility.html",
-      "tte-follow-up.html",
-      "tte-matched-sets.html"
-    ),
-    "tte-methodology" = c(
-      "tte-choice.html#sequential-trials",
-      "tte-choice.html#analysis-options",
-      "tte-choice.html#as-treated-analysis",
-      "tte-weights.html#which-axes-enter-each-model",
-      "tte-weights.html#deviation-at-time-zero",
-      "tte-weights.html#baseline-characteristics",
-      "tte-risks.html#identifying-assumptions",
-      "tte-risks.html#number-needed-to-treat",
-      "tte-reporting.html#protocol-adherence",
-      "tte-reporting.html#minimum-events-rule",
-      "tte-eligibility.html#eligibility-criteria",
-      "tte-eligibility.html#qualification-at-time-zero",
-      "tte-eligibility.html#treatment-strategies",
-      "tte-eligibility.html#assignment-procedures",
-      "tte-eligibility.html#comparator-draw",
-      "tte-eligibility.html#what-the-landmark-changes",
-      "tte-follow-up.html#follow-up-intervals",
-      "tte-follow-up.html#protocol-deviation",
-      "tte-follow-up.html#stops-and-ties",
-      "tte-follow-up.html#outcomes"
     )
   )
   for (name in names(links)) {
@@ -356,6 +337,119 @@ test_that("readers reach the design and method rules from the referring articles
     }
   }
 })
+
+if (file.exists(file.path(val_package_root(), ".Rbuildignore"))) {
+  test_that("the website publishes validation and comparison as distinct topics", {
+    titles <- c(
+      "tte-validation" = "Validation",
+      "tte-comparison" = "Comparison with papers and packages"
+    )
+    for (name in names(titles)) {
+      path <- file.path(article_dir, "articles", paste0(name, ".Rmd"))
+      expect_true(file.exists(path), info = name)
+      front <- rmarkdown::yaml_front_matter(path)
+      expect_identical(front$title, titles[[name]])
+      expect_null(front$vignette)
+    }
+  })
+
+  test_that("the evidence articles retain the linked headings and destinations", {
+    headings <- list(
+      "tte-validation" = c(
+        "# Simulation design",
+        "# Enrollment scenarios",
+        "# Stress matrix",
+        "# Plan results",
+        "# Coverage calibration",
+        "# Truncation, bias and spread",
+        "# Risk differences against exact truths"
+      ),
+      "tte-comparison" = c(
+        "# The papers",
+        "# Enrollment and trial construction",
+        "# Weighting methods",
+        "# Cross-package validation matrix",
+        "## Repeated comparisons",
+        "# Treatment-confounder feedback across packages"
+      )
+    )
+    links <- list(
+      "tte-validation" = c(
+        "../CLAUDE.html#validation-evidence",
+        "tte-comparison.html#cross-package-validation-matrix",
+        "tte-comparison.html#repeated-comparisons",
+        "tte-comparison.html#treatment-confounder-feedback-across-packages",
+        "tte-follow-up.html#protocol-deviation",
+        "tte-weights.html#deviation-at-time-zero",
+        "tte-weights.html#sensitivity-analyses",
+        "tte-risks.html#identifying-assumptions",
+        "#risk-differences-against-exact-truths",
+        "#plan-results",
+        "#enrollment-scenarios",
+        "#truncation-bias-and-spread"
+      ),
+      "tte-comparison" = c(
+        "tte-choice.html",
+        "tte-eligibility.html",
+        "tte-follow-up.html",
+        "tte-validation.html",
+        "tte-validation.html#simulation-design",
+        "tte-validation.html#enrollment-scenarios",
+        "tte-validation.html#truncation-bias-and-spread",
+        "tte-validation.html#risk-differences-against-exact-truths",
+        "tte-matched-sets.html",
+        "tte-weights.html#missing-data",
+        "tte-weights.html#time-terms",
+        "tte-weights.html#treatment-weights",
+        "tte-weights.html#censoring-weights",
+        "tte-weights.html#truncation",
+        "tte-weights.html#sensitivity-analyses",
+        "tte-weights.html#software",
+        "tte-risks.html#causal-contrasts",
+        "tte-risks.html#weighted-risks",
+        "tte-risks.html#inference",
+        "tte-risks.html#heterogeneity-and-subgroups",
+        "tte-risks.html#limitations",
+        "tte-risks.html#negative-control-exposures",
+        "tte-methods-sap.html",
+        "#the-papers",
+        "#cross-package-validation-matrix",
+        "tte-choice.html#sequential-trials",
+        "tte-choice.html#analysis-options",
+        "tte-choice.html#as-treated-analysis",
+        "tte-weights.html#which-axes-enter-each-model",
+        "tte-weights.html#deviation-at-time-zero",
+        "tte-weights.html#baseline-characteristics",
+        "tte-risks.html#identifying-assumptions",
+        "tte-risks.html#number-needed-to-treat",
+        "tte-reporting.html#protocol-adherence",
+        "tte-reporting.html#minimum-events-rule",
+        "tte-eligibility.html#eligibility-criteria",
+        "tte-eligibility.html#qualification-at-time-zero",
+        "tte-eligibility.html#treatment-strategies",
+        "tte-eligibility.html#assignment-procedures",
+        "tte-eligibility.html#comparator-draw",
+        "tte-eligibility.html#what-the-landmark-changes",
+        "tte-follow-up.html#follow-up-intervals",
+        "tte-follow-up.html#protocol-deviation",
+        "tte-follow-up.html#stops-and-ties",
+        "tte-follow-up.html#outcomes"
+      )
+    )
+    for (name in names(headings)) {
+      text <- article_lines(file.path("articles", name))
+      for (heading in headings[[name]]) {
+        expect_identical(sum(text == heading), 1L, info = paste(name, heading))
+      }
+      for (link in links[[name]]) {
+        expect_true(
+          any(grepl(paste0("](", link, ")"), text, fixed = TRUE)),
+          info = paste(name, link)
+        )
+      }
+    }
+  })
+}
 
 test_that("the as-treated example conditions on history and current covariates", {
   expect_true(any(grepl(
@@ -382,8 +476,12 @@ test_that("the workflow excludes earlier statin use and repeated initiation", {
     isoyearweek = rep(c("2020-01", "2020-02", "2020-06"), 2L),
     lab_ldl = c(TRUE, FALSE, FALSE, TRUE, FALSE, FALSE),
     rd_statin_status = c(
-      "not_initiated", "initiated", "initiated",
-      "not_initiated", "not_initiated", "initiated"
+      "not_initiated",
+      "initiated",
+      "initiated",
+      "not_initiated",
+      "not_initiated",
+      "initiated"
     ),
     rx_c10aa = c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE),
     rd_age_continuous = 50,

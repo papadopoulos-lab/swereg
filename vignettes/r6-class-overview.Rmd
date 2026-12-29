@@ -542,6 +542,6 @@ For next steps:
 - `vignette("tte-workflow")`: how `TTEDesign`, `TTEEnrollment`,
   and `TTEPlan` work together during Loop 1 and Loop 2.
 - [Weights](tte-weights.html), [Risks, RD and RR](tte-risks.html) and [reporting](tte-reporting.html) describe estimation.
-- [Comparison and validation](tte-methodology.html) covers the reference papers and simulations.
+- [Comparison with papers and packages](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html) and [Validation](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html) cover the reference papers and simulations.
 - `?CandidatePath`, `?RegistryStudy`, `?Skeleton`, `?TTEDesign`,
   `?TTEEnrollment`, `?TTEPlan`: full method reference.

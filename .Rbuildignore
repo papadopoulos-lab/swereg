@@ -28,4 +28,5 @@ data-raw
 ^\.Rhistory$
 papers
 ^\.vscode$
+^vignettes/articles$
 ^vignettes/(?!validation-claims\.R$).*\.R$

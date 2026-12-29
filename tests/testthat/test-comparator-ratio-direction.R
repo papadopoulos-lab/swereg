@@ -253,7 +253,8 @@ test_that("every generated artefact prints the ratio as 3:1 and none prints 1:3"
 test_that("no source file prints the ratio with a 1: prefix", {
   root <- normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
   skip_if_not(
-    file.exists(file.path(root, "DESCRIPTION")) && dir.exists(file.path(root, "R")),
+    file.exists(file.path(root, "DESCRIPTION")) &&
+      dir.exists(file.path(root, "R")),
     "source tree not available"
   )
 
@@ -262,6 +263,7 @@ test_that("no source file prints the ratio with a 1: prefix", {
     list.files(
       file.path(root, "vignettes"),
       pattern = "\\.Rmd$",
+      recursive = TRUE,
       full.names = TRUE
     ),
     list.files(

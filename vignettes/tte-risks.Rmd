@@ -36,7 +36,7 @@ TARGET items 6g, 7g.i and 7g.ii concern these assumptions.
 3. Positivity of assignment within confounder strata.
 4. `r swereg:::.doc_paragraph("independent_loss")`
 
-For example, in simulation scenario s3 a cause of the outcome also predicts loss. See the [exact limits](tte-methodology.html#risk-differences-against-exact-truths) for the resulting ITT bias without loss weights.
+For example, in simulation scenario s3 a cause of the outcome also predicts loss. See the [exact limits](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#risk-differences-against-exact-truths) for the resulting ITT bias without loss weights.
 
 PP shares the first three assumptions. For selection through deviation and loss it requires the following conditions.
 
@@ -47,7 +47,7 @@ The protocol specifies the confounders for both assignment and censoring. The la
 
 An unmeasured cause of the outcome that affects adherence or loss violates assumption 5. Weight diagnostics cannot rule out this selection. Consider negative-control outcomes or sensitivity analyses for unmeasured selection.
 
-When treatment affects a cause of later adherence, the choice of censoring confounders matters. Updating them reduced absolute PP bias compared with baseline values at 10 and 20 intervals in the [repeated simulation](tte-methodology.html#truncation-bias-and-spread). In [one data set](tte-methodology.html#stress-matrix), baseline values gave smaller absolute error at five weeks and updated values at ten and twenty weeks. The parametric g-formula and g-estimation of structural nested models also address feedback. swereg implements neither.
+When treatment affects a cause of later adherence, the choice of censoring confounders matters. Updating them reduced absolute PP bias compared with baseline values at 10 and 20 intervals in the [repeated simulation](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#truncation-bias-and-spread). In [one data set](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#stress-matrix), baseline values gave smaller absolute error at five weeks and updated values at ten and twenty weeks. The parametric g-formula and g-estimation of structural nested models also address feedback. swereg implements neither.
 
 # Weighted risks
 
@@ -86,7 +86,7 @@ The same replicates give percentile intervals for the outcome RD, RR and death R
 - **RD.** If either arm has no positive-weight outcome through the stop, swereg keeps the point estimate but computes no interval. Every available replicate gives that arm risk zero. The percentiles would describe only the other arm's variability. The same rule applies separately to deaths without the outcome.
 - **RR.** Positive intervention risk divided by zero gives infinity, which stays in the percentiles. Two zero risks or a missing arm risk give no ratio. No interval is available if a bound is infinite or more than 5% of replicates lack a ratio.
 
-See [coverage calibration](tte-methodology.html#coverage-calibration) for the simulations with independent and informative loss.
+See [coverage calibration](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#coverage-calibration) for the simulations with independent and informative loss.
 
 ## Number needed to treat
 

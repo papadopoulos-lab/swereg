@@ -83,7 +83,6 @@ paragraph_destinations <- list(
     target = "target_truncation",
     protocol = "protocol_truncation",
     weights = "article_truncation article_truncation_fixed",
-    methodology = "truncation_short",
     nomenclature = "truncation_limits",
     workflow = "truncation_limits",
     article = "truncation_limits"
@@ -160,6 +159,7 @@ paragraph_destinations <- list(
 )
 
 paragraph_root <- val_package_root()
+paragraph_checkout <- file.exists(file.path(paragraph_root, ".Rbuildignore"))
 paragraph_templates <- system.file(
   "templates",
   package = "swereg",
@@ -185,7 +185,6 @@ paragraph_sources <- c(
   workbook = "R/tteplan_results_sheet.R",
   spec = "R/tteplan_spec_summary_sheet.R",
   rare = "R/tteplan_sparse_report.R",
-  methodology = "vignettes/tte-methodology.Rmd",
   weights = "vignettes/tte-weights.Rmd",
   reporting = "vignettes/tte-reporting.Rmd",
   risks = "vignettes/tte-risks.Rmd",
@@ -196,6 +195,11 @@ paragraph_sources <- c(
   matched = "vignettes/tte-matched-sets.Rmd",
   article = "vignettes/tte-methods-sap.Rmd"
 )
+
+if (paragraph_checkout) {
+  paragraph_sources["comparison"] <- "vignettes/articles/tte-comparison.Rmd"
+  paragraph_destinations$truncation["comparison"] <- "truncation_short"
+}
 
 paragraph_read <- function(path) {
   return(paste(
@@ -282,7 +286,9 @@ test_that("the truncation percentiles reach each report and article together", {
     ))))
   }
   weights <- article("weights")
-  methodology <- article("methodology")
+  if (paragraph_checkout) {
+    expect_identical(count(article("comparison"), "5th/95th percentiles"), 1L)
+  }
   actual <- c(
     sap = count(swereg:::.doc_template("sap")$text),
     methods = count(swereg:::.doc_template("methods")$text),
@@ -293,8 +299,7 @@ test_that("the truncation percentiles reach each report and article together", {
     nomenclature = count(article("nomenclature")),
     article = count(article("article")),
     below = count(weights, "the 5th percentile"),
-    above = count(weights, "the 95th percentile"),
-    summary = count(methodology, "5th/95th percentiles")
+    above = count(weights, "the 95th percentile")
   )
   expect_identical(
     actual,
@@ -308,8 +313,7 @@ test_that("the truncation percentiles reach each report and article together", {
       nomenclature = 2L,
       article = 1L,
       below = 2L,
-      above = 2L,
-      summary = 1L
+      above = 2L
     )
   )
 })

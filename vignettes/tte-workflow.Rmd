@@ -35,7 +35,7 @@ swereg:::.tte_stages(example_plan$ett[1L], "v001")
 
 Save this example as `spec_v001.yaml`. The clinical team can review the decisions that the code reads. `tteplan_read_spec()` returns a nested list and rejects undeclared [keys](tte-spec-schema.html#every-declared-key-path).
 
-This new-user example compares statin initiation with no initiation at ages 40 to 75. Primary prevention here excludes previous myocardial infarction or stroke. The study requires a prior LDL measurement and excludes anyone with recorded statin use or initiation in an earlier week. Compare the sequential trials of [Hernan et al. (2008) and Danaei et al. (2013)](tte-methodology.html#the-papers).
+This new-user example compares statin initiation with no initiation at ages 40 to 75. Primary prevention here excludes previous myocardial infarction or stroke. The study requires a prior LDL measurement and excludes anyone with recorded statin use or initiation in an earlier week. Compare the sequential trials of [Hernan et al. (2008) and Danaei et al. (2013)](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#the-papers).
 
 ```yaml
 study:
@@ -200,7 +200,7 @@ The first loop shares work across ETTs with the same `enrollment_id`. The plan s
 
 1. s1a reads each skeleton batch and records eligible candidates, attrition and a cache. Batches run in parallel. `tteplan_apply_exclusions()` checks ISO years, global inclusion, additional inclusion, global exclusion and additional exclusion [in order](tte-eligibility.html#eligibility-criteria). Computed columns follow the rules of `tteplan_apply_derived_confounders()`.
 2. s1b applies any [rare-condition rule](tte-methods-sap.html#the-rare-condition-rule).
-3. s1c pools candidates across batches for each enrollment. It uses the [arm classification](tte-eligibility.html#assignment-procedures) and [comparator draw](tte-eligibility.html#comparator-draw) and saves counts. Sampling can reduce computation compared with full cloning. See the [comparison](tte-methodology.html#enrollment-and-trial-construction).
+3. s1c pools candidates across batches for each enrollment. It uses the [arm classification](tte-eligibility.html#assignment-procedures) and [comparator draw](tte-eligibility.html#comparator-draw) and saves counts. Sampling can reduce computation compared with full cloning. See the [comparison](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#enrollment-and-trial-construction).
 4. s1d builds trial panels from cached data and selected ids, in parallel across enrollments and batches.
 5. s1e combines panels with `tteenrollment_rbind()`, one enrollment at a time. It writes `file_raw` before imputation and `file_imp` after weighting.
 
@@ -362,4 +362,8 @@ s0 and s1 each call `study$assert_skeletons_consistent()` before use. The check 
 
 The plan references the skeletons. Each `pipeline_hash()` covers the framework, trim, phase order, randvars sequence and code fingerprints. The order lists framework, codes and randvars. Phase 1b trims the fresh base before codes. `Skeleton$trim_fn_hash` records it separately. Commit each `spec_vNNN.yaml` and use `git log` to trace changes between runs.
 
-See `?TTEPlan`, `?TTEEnrollment`, `?TTEDesign` and [comparison and validation](tte-methodology.html).
+## Stored enrollments and plans
+
+Saved R6 objects retain their original methods. An older schema can therefore fit different [time terms](tte-weights.html#time-terms) without warning. Before enrollment schema 10, each interval used the confounders of its first week. `qs2_read()` refuses enrollments below schema 11 and plans below schema 8. Rebuild the plan with s0, then rerun s1, s2 and s3.
+
+See `?TTEPlan`, `?TTEEnrollment`, `?TTEDesign`, [Comparison with papers and packages](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html) and [Validation](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html).

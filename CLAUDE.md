@@ -68,8 +68,7 @@ Run the checks that match the change:
 - **Documentation or reporting only** (vignettes, roxygen, `NEWS.md`,
   generated prose): run the test files of the change, then `R CMD check`
   before you push.
-- **A validation claim of `vignette("tte-methodology")`** (TTE reference papers and validation): run
-  `tests/testthat/test-vignette-claims.R`.
+- For a [validation claim](#validation-evidence), run `tests/testthat/test-vignette-claims.R` in a checkout and under `R CMD check`.
 - **An estimator change**, that is, any file in `.VAL_ESTIMATOR_FILES` of
   `tests/testthat/helper-tte_validation.R`: run the test files of the change
   and the fast tier while you work, and the full suite before you commit.
@@ -81,6 +80,25 @@ Run the checks that match the change:
   comments, roxygen, whitespace or blank lines leaves the hash unchanged.
 - **A version bump**: no regeneration. The evidence stands until the parsed
   code of an estimator file changes.
+
+## Validation evidence
+
+The website articles `tte-validation` and `tte-comparison` read `vignettes/tte-validation-evidence.rds`. After an estimator change, run `dev/generate_validation_evidence.R` and commit the new evidence with the change. The script uses the same simulation, reference and fit helpers as the tests in `tests/testthat/`.
+
+| Comparison | Test file | When it runs |
+|---|---|---|
+| TrialEmulation and swereg | `test-tte_validation_matrix.R` | CI |
+| Stress scenarios | `test-tte_stress_matrix.R` | Fast subset in CI, full set with `SWEREG_RUN_VALIDATION=true` |
+| Plan results | `test-tteplan_truth_matrix.R` | Smaller samples in CI, full factorial with `SWEREG_RUN_PLAN_MATRIX=true` |
+| Coverage calibration | `test-tte_coverage.R` | `SWEREG_RUN_VALIDATION=true` |
+| Exact risks | `test-validation-fast.R` | CI, inside `R CMD check` |
+| Exact risks and coverage | `test-validation-full.R` | `SWEREG_RUN_VALIDATION=true` |
+
+The workflow `.github/workflows/validation.yml` sets both variables. It runs weekly, on `v*` tags and on demand.
+
+- `test-validation-evidence-version.R` compares the stored estimator hash with the MD5 of the parsed estimator source.
+- `test-validation-packages.R` checks the package comparisons against the stored evidence.
+- `test-vignette-claims.R` recalculates the values in `vignettes/validation-claims.R` at each horizon, including under `R CMD check`. In a checkout it also checks the executable claims in both website articles. A contradiction stops the article build.
 
 ## Architecture and data flow
 
@@ -620,13 +638,12 @@ The package vignettes follow a progressive learning structure:
 - `vignette("tte-eligibility")` covers eligibility, arm assignment, qualification and the comparator draw.
 - `vignette("tte-follow-up")` covers intervals, outcomes, ties and censoring.
 - `vignette("tte-matched-sets")` covers repeated copies and clustering.
-- `vignette("tte-timing")` links to the design articles.
 - `vignette("tte-nomenclature")`: nomenclature
 - `vignette("tte-choice")` covers method choice.
 - `vignette("tte-weights")` covers treatment and censoring weights, time terms and missing data.
 - `vignette("tte-risks")` covers estimands, assumptions, risk estimation and inference.
 - `vignette("tte-reporting")` covers the minimum-events rule and adherence counts.
-- `vignette("tte-methodology")` covers reference papers and validation.
+- [Validation](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html) and [Comparison with papers and packages](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html) appear only on the website.
 - `vignette("tte-methods-sap")` covers preregistration, the OSF form, the SAP, manuscript methods and the generated study documents.
 
 ### Generated study documents

@@ -32,7 +32,12 @@
   if (is.null(d)) {
     return(character(0))
   }
-  return(sort(list.files(d, pattern = "[.]Rmd$", full.names = TRUE)))
+  return(sort(list.files(
+    d,
+    pattern = "[.]Rmd$",
+    recursive = TRUE,
+    full.names = TRUE
+  )))
 }
 
 .vmeth_public_methods <- function(generator) {
@@ -85,7 +90,7 @@
 # reference, with the argument text it passes. It walks the parentheses from
 # the opening one, so a reference that spans several lines is read whole. A
 # `plan$` or `study$` receiver is not matched: `$set(`, `$new(` and the maths
-# token `$q(` in tte-methodology.Rmd would come with it.
+# token `$q(` would come with it.
 .vmeth_calls <- function(txt) {
   pat <- "(?m)(?:^[ \t]*|enrollment)\\$([A-Za-z0-9_.]+)[ \t]*\\("
   starts <- gregexpr(pat, txt, perl = TRUE)[[1]]
