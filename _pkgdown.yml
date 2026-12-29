@@ -127,7 +127,6 @@ articles:
   contents:
   - skeleton-concept
   - r6-class-overview
-  - rowdep-rowind-concept
 
 - title: Pipeline
   navbar: Pipeline
@@ -162,14 +161,7 @@ articles:
 - title: TTE writing
   navbar: TTE writing
   contents:
-  - tte-preregistration
   - tte-methods-sap
-
-- title: Manual workflow
-  navbar: Manual workflow
-  contents:
-  - skeleton-create
-  - skeleton-analyze
 
 - title: add_* functions
   navbar: add_*
@@ -179,10 +171,10 @@ articles:
   - rxpre2dup
   - charlson
 
-- title: Cookbooks
-  navbar: Cookbooks
-  contents:
-  - cookbook-survival-analysis
-
 redirects:
   - ["articles/tte-methods.html", "articles/tte-methodology.html"]
+  - ["articles/rowdep-rowind-concept.html", "articles/skeleton-concept.html"]
+  - ["articles/skeleton-create.html", "articles/skeleton-concept.html"]
+  - ["articles/skeleton-analyze.html", "articles/skeleton-concept.html"]
+  - ["articles/cookbook-survival-analysis.html", "articles/skeleton-concept.html"]
+  - ["articles/tte-preregistration.html", "articles/tte-methods-sap.html"]

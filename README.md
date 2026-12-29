@@ -73,23 +73,12 @@ https://papadopoulos-lab.github.io/swereg/
 
 Start with these vignettes, in this order. The site lists the rest.
 
-1. [Skeleton concept](https://papadopoulos-lab.github.io/swereg/articles/skeleton-concept.html)
-   and [R6 class overview](https://papadopoulos-lab.github.io/swereg/articles/r6-class-overview.html)
-   for the person-week grid and the six R6 classes.
-2. [Creating the skeleton](https://papadopoulos-lab.github.io/swereg/articles/skeleton-create.html)
-   and [Analysing the skeleton](https://papadopoulos-lab.github.io/swereg/articles/skeleton-analyze.html)
-   for the manual workflow.
-3. [Skeleton pipeline](https://papadopoulos-lab.github.io/swereg/articles/skeleton-pipeline.html)
-   for the four-phase pipeline and its incremental rebuilds.
-4. [TTE workflow](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.html)
-   for target trial emulation from spec YAML to estimates, and
-   [TTE nomenclature](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.html)
-   for the glossary.
+1. [Create and analyse a skeleton](https://papadopoulos-lab.github.io/swereg/articles/skeleton-concept.html) covers the person-week grid, manual workflow and survival analysis.
+2. [R6 class overview](https://papadopoulos-lab.github.io/swereg/articles/r6-class-overview.html) introduces the six classes.
+3. [Skeleton pipeline](https://papadopoulos-lab.github.io/swereg/articles/skeleton-pipeline.html) explains the four phases and incremental rebuilds.
+4. [TTE workflow](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.html) takes a study from YAML to estimates. See [TTE terms](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.html) for definitions.
 
-At the R console, the same seven pages are `vignette("skeleton-concept")`,
-`vignette("r6-class-overview")`, `vignette("skeleton-create")`,
-`vignette("skeleton-analyze")`, `vignette("skeleton-pipeline")`,
-`vignette("tte-workflow")` and `vignette("tte-nomenclature")`.
+At the R console use `vignette("skeleton-concept")`, `vignette("r6-class-overview")`, `vignette("skeleton-pipeline")`, `vignette("tte-workflow")` and `vignette("tte-nomenclature")`.
 
 ## Citation
 

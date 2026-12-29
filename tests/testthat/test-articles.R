@@ -7,7 +7,12 @@ tte_articles <- c(
   "tte-choice" = "Which method to use",
   "tte-weights" = "Weights",
   "tte-risks" = "Risks, RD and RR",
-  "tte-reporting" = "What is reported"
+  "tte-reporting" = "What is reported",
+  "tte-workflow" = "TTE workflow",
+  "tte-nomenclature" = "TTE terms",
+  "tte-spec-schema" = "The specification schema",
+  "tte-methods-sap" = "SAP, OSF form and manuscript methods",
+  "skeleton-concept" = "Create and analyse a skeleton"
 )
 
 article_lines <- function(name) {
@@ -32,6 +37,70 @@ test_that("the design and method articles have distinct names and topics", {
 
 test_that("linked design and method headings name the intended sections", {
   headings <- list(
+    "tte-workflow" = c(
+      "# The spec YAML",
+      "# s0. Build the plan",
+      "# s1. Enroll and estimate treatment weights",
+      "# s2. Prepare both panels",
+      "## Feasibility after s2: `$s3_feasibility()`",
+      "# s3. Analyse and export",
+      "## Running a stage under Slurm: `tte_stage()`"
+    ),
+    "tte-spec-schema" = c(
+      "# Why the schema exists",
+      "# How a key path is written",
+      "# The two key classes",
+      "## Why one class is not enough",
+      "# Every declared key path",
+      "# The design keys",
+      "# The death column",
+      "# Open questions",
+      "# The global inclusion container",
+      "## How it differs from a per-enrollment `additional_inclusion`",
+      "# An exclusion on an outcome variable",
+      "# Confounder entries",
+      "# What each rule computes",
+      "## The forms",
+      "## The windows",
+      "## What a specification cannot express",
+      "# The keys every enrollment MUST declare",
+      "# Enrollment ids",
+      "# The enrollment family",
+      "# The treatment name",
+      "# The minimum-events exemption",
+      "# A horizon for some comparisons only",
+      "## The feasibility horizon",
+      "# Subgroups",
+      "## The `subgroups` key",
+      "## A computed lookback as a subgroup",
+      "## Results stored before 27.3.21",
+      "# What you see when a key is refused",
+      "# Where the gate runs",
+      "# Check a specification without stopping",
+      "# See also"
+    ),
+    "tte-nomenclature" = c(
+      "# Data levels",
+      "# Time axes",
+      "# ETT grid",
+      "# File naming"
+    ),
+    "tte-methods-sap" = c(
+      "# When to register",
+      "# The files that swereg writes",
+      "# The OSF sections, field by field",
+      "# The rare-condition rule",
+      "## Values your protocol must state",
+      "## What each study SAP states",
+      "# Manuscript methods"
+    ),
+    "skeleton-concept" = c(
+      "# Create the skeleton",
+      "## Add registry data",
+      "## Variable prefixes",
+      "# Analyse the skeleton",
+      "# Survival analysis with changing income"
+    ),
     "tte-choice" = c(
       "# Sequential trials",
       "# Analysis options",
@@ -75,6 +144,7 @@ test_that("linked design and method headings name the intended sections", {
       "# Treatment strategies",
       "# Assignment procedures",
       "# Qualification at time zero",
+      "## Observation",
       "## Outcomes before entry",
       "# Comparator draw",
       "# What the landmark changes"
@@ -149,18 +219,21 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-spec-schema.html#the-feasibility-horizon",
       "tte-workflow.html#feasibility-after-s2-s3_feasibility"
     ),
-    "tte-preregistration" = c(
-      "tte-weights.html#time-terms",
-      "tte-weights.html#missing-data",
-      "tte-weights.html#sensitivity-analyses",
-      "tte-risks.html#inference",
-      "tte-risks.html#weighted-risks",
-      "tte-risks.html#heterogeneity-and-subgroups",
-      "tte-reporting.html#minimum-events-rule",
-      "tte-reporting.html#planning-and-feasibility",
-      "tte-methods-sap.html#values-your-protocol-must-state"
+    "skeleton-concept" = c(
+      "skeleton-pipeline.html",
+      "tte-workflow.html",
+      "#add-registry-data"
+    ),
+    "skeleton-pipeline" = c(
+      "skeleton-concept.html#create-the-skeleton",
+      "skeleton-concept.html#variable-prefixes"
     ),
     "tte-methods-sap" = c(
+      "tte-workflow.html#s0--build-the-plan",
+      "tte-spec-schema.html#every-declared-key-path",
+      "tte-reporting.html#planning-and-feasibility",
+      "#values-your-protocol-must-state",
+      "#when-to-register",
       "tte-weights.html#treatment-weights",
       "tte-weights.html#censoring-weights",
       "tte-weights.html#time-terms",
@@ -202,6 +275,7 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-weights.html#censoring-weights"
     ),
     "tte-spec-schema" = c(
+      "tte-eligibility.html#observation",
       "tte-follow-up.html#stops-and-ties",
       "tte-reporting.html#part-year-horizons",
       "tte-reporting.html#subgroup-levels",
@@ -212,6 +286,15 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-eligibility.html#comparator-draw"
     ),
     "tte-workflow" = c(
+      "tte-eligibility.html#washout",
+      "tte-methods-sap.html#when-to-register",
+      "tte-methods-sap.html#the-rare-condition-rule",
+      "tte-methods-sap.html#the-files-that-swereg-writes",
+      "tte-spec-schema.html#the-keys-every-enrollment-must-declare",
+      "tte-spec-schema.html#the-enrollment-family",
+      "tte-spec-schema.html#an-exclusion-on-an-outcome-variable",
+      "tte-spec-schema.html#the-subgroups-key",
+      "tte-weights.html#time-terms",
       "tte-choice.html",
       "tte-reporting.html#protocol-adherence",
       "tte-reporting.html#minimum-events-rule",
@@ -222,6 +305,8 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-eligibility.html#comparator-draw"
     ),
     "tte-nomenclature" = c(
+      "skeleton-concept.html#variable-prefixes",
+      "tte-choice.html#as-treated-analysis",
       "tte-choice.html#analysis-options",
       "tte-reporting.html#minimum-events-rule",
       "tte-reporting.html#withheld-estimates",
@@ -270,6 +355,51 @@ test_that("readers reach the design and method rules from the referring articles
       )
     }
   }
+})
+
+test_that("the as-treated example conditions on history and current covariates", {
+  expect_true(any(grepl(
+    "$P(A_t \\mid A_{t-1}, L_t)$",
+    article_lines("tte-choice"),
+    fixed = TRUE
+  )))
+})
+
+test_that("the workflow excludes earlier statin use and repeated initiation", {
+  lines <- article_lines("tte-workflow")
+  start <- which(lines == "```yaml")
+  expect_length(start, 1L)
+  end <- min(which(lines == "```" & seq_along(lines) > start))
+  path <- file.path(withr::local_tempdir(), "spec_v001.yaml")
+  writeLines(lines[seq.int(start + 1L, end - 1L)], path)
+  spec <- tteplan_read_spec(path)
+
+  # Person 1 initiates twice without a recorded dispensing. Person 2 has a
+  # dispensing before the first initiation. Both have an earlier LDL test.
+  d <- data.table::data.table(
+    id = rep(1:2, each = 3L),
+    isoyear = 2020L,
+    isoyearweek = rep(c("2020-01", "2020-02", "2020-06"), 2L),
+    lab_ldl = c(TRUE, FALSE, FALSE, TRUE, FALSE, FALSE),
+    rd_statin_status = c(
+      "not_initiated", "initiated", "initiated",
+      "not_initiated", "not_initiated", "initiated"
+    ),
+    rx_c10aa = c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE),
+    rd_age_continuous = 50,
+    ri_sex = "female",
+    osd_i21_to_i24 = FALSE,
+    osd_i60_i61_i63 = FALSE,
+    osd_e10_to_e14 = FALSE,
+    osd_hypertension = FALSE,
+    rd_death_any_cause = FALSE
+  )
+  withr::local_options(swereg.warn_prevalent_user = TRUE)
+  expect_no_warning(tteplan_validate_spec(spec, d))
+  panel <- tteplan_apply_exclusions(d, spec, list(enrollment_id = "01"))
+  expect_identical(panel$eligible, c(FALSE, TRUE, FALSE, FALSE, FALSE, FALSE))
+  look_back <- swereg:::.methods_look_back(spec, spec$enrollments[[1]])
+  expect_identical(look_back, Inf)
 })
 
 test_that("a missing earlier treatment does not break either washout", {

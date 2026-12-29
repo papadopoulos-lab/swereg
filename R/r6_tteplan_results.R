@@ -351,8 +351,12 @@ TTEPlan$set("public", "get_horizon_windows", function() {
 #' spec does not name shows as its column name.
 #'
 #' The method reads `plan$spec` and `plan$ett`, and the rare-condition
-#' decision when the plan holds one. It reads no s2 or s3 result, so it
-#' works from s0 on.
+#' decision when the plan holds one. It works from s0 on.
+#' It gives default censoring settings only when the plan has no current
+#' s2 stamp, stored s3 result or feasibility result.
+#' Otherwise it uses the chosen ETT's s3 result, or its current s2
+#' settings if that ETT has no result. Missing settings appear as
+#' "not recorded", including those absent from an existing result.
 #'
 #' @param ett_id Character(1), the emulated trial the table documents.
 #'   `NULL` takes the first ETT in the grid. A feasibility-horizon ETT is

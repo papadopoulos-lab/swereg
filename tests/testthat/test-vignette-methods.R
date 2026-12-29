@@ -314,20 +314,27 @@ test_that(".vmeth_check_call() accepts a valid call and names each defect", {
 })
 
 
-test_that("the methods article shows the text of the template, and its table has every placeholder", {
+test_that("the article retrieves the complete methods template and lists every placeholder", {
   skip_if(is.null(.vmeth_dir()), "source tree not available")
   skip_if_not_installed("knitr")
   old <- knitr::opts_chunk$get()
   withr::defer(knitr::opts_chunk$restore(old))
   out <- withr::local_tempfile(fileext = ".md")
+  example <- new.env(parent = globalenv())
   knitr::knit(
     file.path(.vmeth_dir(), "tte-methods-sap.Rmd"),
     output = out,
     quiet = TRUE,
-    envir = new.env(parent = globalenv())
+    envir = example
   )
   shown <- paste(readLines(out, encoding = "UTF-8"), collapse = "\n")
-  expect_false(grepl("<!--", shown, fixed = TRUE))
+  expect_match(shown, "cat(methods, template$references,", fixed = TRUE)
+  retrieved <- paste(
+    example$methods,
+    paste(example$template$references, collapse = "\n"),
+    sep = "\n\n"
+  )
+  expect_false(grepl("<!--", retrieved, fixed = TRUE))
 
   template <- swereg:::.doc_template("methods")
   template <- paste(
@@ -336,11 +343,12 @@ test_that("the methods article shows the text of the template, and its table has
     sep = "\n\n"
   )
   text <- gsub("(?s)<!--.*?-->", "", template, perl = TRUE)
+  expect_identical(retrieved, text)
   blocks <- strsplit(text, "\n{2,}", perl = TRUE)[[1L]]
   blocks <- blocks[nzchar(trimws(blocks))]
   expect_gt(length(blocks), 25L)
   absent <- blocks[
-    !vapply(blocks, grepl, logical(1), x = shown, fixed = TRUE)
+    !vapply(blocks, grepl, logical(1), x = retrieved, fixed = TRUE)
   ]
   expect_identical(unname(absent), character(0))
 

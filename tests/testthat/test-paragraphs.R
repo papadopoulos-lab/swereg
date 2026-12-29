@@ -1,6 +1,6 @@
 # A blank entry means that the document has no independent statement.
 # Each column names the paragraphs that must reach a particular reader.
-# The methods article also includes the methods template in the past tense.
+# The writing article links to the methods template and its shared paragraphs.
 paragraph_destinations <- list(
   time_zero = c(
     sap = "time_zero",
@@ -152,7 +152,7 @@ paragraph_destinations <- list(
     methods = "rare_excluded rare_excluded_many rare_kept rare_kept_many",
     osf = "osf_rare_covariates osf_rare_conditions",
     rare = "rare_threshold rare_design rare_count rare_protocol_excluded rare_protocol_kept",
-    registration = "registration_rare rare_basis",
+    article = "registration_rare rare_basis",
     plan = "both_arms",
     sparse = "both_arms",
     read_spec = "rare_basis"
@@ -193,7 +193,6 @@ paragraph_sources <- c(
   follow = "vignettes/tte-follow-up.Rmd",
   nomenclature = "vignettes/tte-nomenclature.Rmd",
   workflow = "vignettes/tte-workflow.Rmd",
-  registration = "vignettes/tte-preregistration.Rmd",
   matched = "vignettes/tte-matched-sets.Rmd",
   article = "vignettes/tte-methods-sap.Rmd"
 )

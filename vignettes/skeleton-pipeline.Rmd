@@ -16,11 +16,7 @@ knitr::opts_chunk$set(
 
 # The skeleton pipeline
 
-This vignette describes how `swereg` builds per-batch skeleton files
-in production, and how it rebuilds them incrementally. To create a
-small skeleton and add some diagnoses by hand, read
-`vignette("skeleton-create")` first. This vignette is for
-full-registry pipelines, where the total build time is several days.
+Use `RegistryStudy` to build skeleton files in batches and rebuild them incrementally. Full registry builds can take several days. Start with [Create and analyse a skeleton](skeleton-concept.html#create-the-skeleton) for the manual workflow.
 
 ## The problem
 
@@ -558,4 +554,4 @@ See also:
 - `?RegistryStudy`: full method reference
 - `?Skeleton`: per-batch provenance object
 - `vignette("skeleton-concept")`: the reason for the person-week time grid
-- `vignette("rowdep-rowind-concept")`: variable-type conventions
+- [Variable prefixes](skeleton-concept.html#variable-prefixes)

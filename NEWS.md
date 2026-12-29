@@ -11,6 +11,7 @@
 
 ## Changes
 
+* Combined the manual skeleton examples and the study writing guides. Updated the TTE workflow, terminology, YAML reference and workbook documentation.
 * Separated the articles on method choice, weights, risks and minimum events. Updated the OSF form to link to the methods by topic.
 * Split the trial design examples into Eligibility and enrollment, Follow-up and Matched sets. Corrected the description of missing treatment during washout.
 * Added timelines and a flow diagram to the SAP. The articles illustrated enrollment, follow-up, comparator sampling and the files of each stage.

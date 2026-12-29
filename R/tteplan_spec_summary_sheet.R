@@ -1126,9 +1126,10 @@
 #'
 #' The body of `TTEPlan$excel_spec_summary()`. It writes the Study
 #' Specification sheet, the Rare conditions sheet when the plan holds a
-#' sparse decision, and the Target trial protocol sheet. Each sheet comes
-#' from the writer `$export_tables()` uses. No writer here reads an s2 or s3
-#' result, or outcome data, so the workbook can be written after s0.
+#' sparse decision, and the Target trial protocol sheet. The workbook
+#' is available from s0 onwards. The specification and protocol use the censoring
+#' settings from `.doc_ipcw_settings()`. The rare-condition decision
+#' needs only s1.
 #'
 #' @param plan A `TTEPlan`.
 #' @param path Character(1) or NULL, the output `.xlsx` path.

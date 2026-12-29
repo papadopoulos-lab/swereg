@@ -1,8 +1,8 @@
 ---
-title: "TTE methods and SAP: manuscript methods and the statistical analysis plan"
+title: "SAP, OSF form and manuscript methods"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{TTE methods and SAP: manuscript methods and the statistical analysis plan}
+  %\VignetteIndexEntry{SAP, OSF form and manuscript methods}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -14,92 +14,158 @@ knitr::opts_chunk$set(
 )
 ```
 
-This vignette gives two texts for a target trial emulation (TTE) study that uses swereg. See [Weights](tte-weights.html) and [Risks, RD and RR](tte-risks.html) for the estimators.
+Prepare a statistical analysis plan (SAP), an Open Science Framework (OSF) registration and a manuscript from the same [study specification](tte-spec-schema.html).
 
-- **Manuscript methods**. Short past-tense text for the methods section of a journal article, in target trial protocol order.
-- **Statistical analysis plan**. The values that each study states, and the checklist of what each study statistical analysis plan (SAP) states.
+# When to register
 
-swereg also writes both texts for a study, with the values of the plan filled in. See "The files that swereg writes".
+Register on [OSF](https://osf.io/registries) once the YAML is final and shared skeletons exist. Choose the point in the [workflow](tte-workflow.html) that matches the intended foreknowledge.
+
+- **After s0, before s1.** There are no study counts. Use `spec_vNNN.yaml`, `spec_vNNN.xlsx` and the OSF field texts. For sample size, cite external information such as published incidence or a documented earlier extraction. See [planning and feasibility](tte-reporting.html#planning-and-feasibility).
+- **After feasibility, before s3.** Run s1, s2 and feasibility. The authors then know the eligibility counts and the decisions of the minimum-events rule. The generated form gives eligibility counts and lists estimates withheld by the minimum-events rule. Its foreknowledge field states the date and decisions of the feasibility run.
+
+## Foreknowledge
+
+After s0 alone, report [what s0 inspected](tte-workflow.html#s0--build-the-plan) under "Explanation of foreknowledge". The outcome check uses names alone. If an outcome column also serves a validation check that reads values, disclose that use.
+
+s1 reads outcomes. An outcome during enrollment prevents entry. Counts depend on outcomes from "Event in the enrollment period" onwards, or earlier if an eligibility criterion reads an outcome. Both `file_raw` and `file_imp` contain follow-up outcomes. Do not open them before analysis. Record any early access to outcome-dependent results in the deviations log. After feasibility, state what each author saw.
+
+# Produce the Excel specification
+
+Check the YAML with `tteplan_check_spec()` before [s0](tte-workflow.html#s0--build-the-plan). The checker reads no data. Use this plan to create the workbook and inspect the TARGET checklist.
+
+```r
+plan$excel_spec_summary()
+plan$print_target_checklist()
+```
+
+The workbook contains Study Specification and Target trial protocol. The latter documents the first reported ETT unless `protocol_ett_id` selects another. With a current s1 rare-condition decision, Rare conditions follows Study Specification.
+
+Before s0, `tteplan_excel_spec_summary()` gives identical cells for the same YAML, code registry and protocol ETT. Pass the `RegistryStudy` or its `$summary_table()` for code annotations. Neither the workbook function nor `tteplan_osf_text()` needs skeletons. They can use newly registered codes before a rebuild.
+
+Update the YAML and regenerate the workbook. Do not edit cells by hand.
+
+# Write the OSF text before s1
+
+For a study of women, use the singular and plural below. Substitute your specification and registry directories.
+
+```r
+spec_path <- "/path/to/spec/spec_v001.yaml"
+study <- swereg::registrystudy_load("/path/to/meta")
+swereg::tteplan_excel_spec_summary(
+  spec_path, file.path(tempdir(), "spec_v001.xlsx"), code_registry = study
+)
+osf <- swereg::tteplan_osf_text(
+  spec_path, code_registry = study, people = c("woman", "women")
+)
+cat(osf[["Data inclusion and exclusion"]])
+```
+
+The named character vector contains Markdown by field. Call the function in a `.qmd` so changes reach the registration. Manual copies can become stale.
+
+Write criterion, confounder and outcome names, outcome and treatment descriptions and arm labels for public use. Omit variable names and internal version or approach numbers. Confounder categories appear only in the code list. Supply the title, research question, primary result, foreknowledge, data sources and ethics approval.
 
 # The files that swereg writes
 
-swereg writes four Word files to `plan$dir_results`:
+The following documents go to `plan$dir_results`. Without pandoc on `PATH`, swereg warns and writes `.md` files instead.
 
-| File | Content | `tte_stage("feasibility")` | `$export_tables()` |
+| File | Content | `tte_stage("feasibility", dir_tteplan)` | `$export_tables()` |
 |---|---|---|---|
-| `osf_autogenerated.docx` | the OSF form, see `vignette("tte-preregistration")` | replaces it | writes it only when there is none |
+| `osf_autogenerated.docx` | the OSF form | replaces it | writes it only when there is none |
 | `sap_autogenerated.docx` | the SAP | replaces it | writes it only when there is none |
 | `methods_autogenerated.docx` | the manuscript methods | replaces it | replaces it |
 | `results_autogenerated.docx` | the manuscript results | n/a | replaces it |
 
-**Do not edit a file whose name ends with `_autogenerated`.** The next run of the same specification version overwrites it. The principal investigator (PI) works in a copy without that suffix, for example `sap.docx`.
-
-The documents print the names, labels and codes of the specification. They print no `description`, because it can be an internal note. Comparisons with the same arm labels are named by the `name` of their enrollment.
-
-The PI writes the texts that the plan does not hold, such as the background and the registration number. Each place is marked in red, for example **[PI: contributors and their roles]**.
-
-Below the title of the OSF form and of the SAP, two red blanks give the two preregistration statements. The PI keeps the true one and deletes the other.
-
-Before s2, the specification workbook and `tteplan_osf_text()` describe the default censoring settings. The SAP requires a feasibility or results run. A results run keeps an existing SAP, even if the settings have changed.
-
-`$write_documents()` writes the documents from a saved plan, and no stage runs again:
+A results export preserves an existing SAP and OSF form in either format, even if settings changed. To regenerate from a saved plan without rerunning stages, choose the call matching its stored results.
 
 ```r
 plan <- swereg::tteplan_load("/path/to/plans/my_study/tteplan.qs2")
-plan$write_documents("feasibility")
-plan$write_documents("results")
+plan$write_documents("feasibility")  # requires stored feasibility
+plan$write_documents("results")      # requires stored s3 results
 ```
 
-The `pandoc` program makes the Word files. Without it on the `PATH`, swereg gives a warning and writes Markdown files that end with `.md`.
+The documents use specification names, labels and codes. The enrollment name distinguishes identical arm labels. Descriptions can contain internal notes, so generated documents omit them. The OSF form follows OSF section order. It includes outcome codes, eligible and enrolled person-trials by arm and space for the treatment definition.
 
-# Manuscript methods
+1. Copy each file without `_autogenerated`, for example to `sap.docx` or `osf.docx`. Reruns of the same version can overwrite originals.
+2. As principal investigator (PI), complete the red fields, including contributors, research question, background and registration number where applicable.
+3. Below the OSF and SAP titles, keep the true preregistration statement and delete the other.
+4. Submit the copy on OSF. swereg submits nothing.
 
-`methods_autogenerated.docx` holds the text below with the values of the study. To write the text by hand, replace each placeholder.
+`tteplan_osf_text()` describes default censoring settings. The workbook gives defaults before s2. It then uses the recorded s3 settings per ETT, or current s2 settings for an ETT awaiting s3. Missing settings in an existing result stay unknown. An SAP requires feasibility or results.
 
-| Placeholder | Value |
-|---|---|
-| `[intervention]` | the intervention treatment |
-| `[comparator]` | the comparator strategy |
-| `[outcome]` | the outcome |
-| `[confounders]` | the confounders |
-| `[censoring_settings]` | how the censoring models were fitted, separately or pooled, and whether the follow-up models were additive or linear |
-| `[width]` | the width of the enrollment period, in weeks |
-| `[data_start]` | the start of the data that record use of `[intervention]` |
-| `[washout]` | the new-user washout window |
-| `[k]` | the number of comparators drawn per intervention person-trial, for example 2 |
-| `[horizon]` | the analysis horizon |
-| `[m]` | the threshold of the minimum-events rule, in expected events per arm per follow-up year, for example 5 |
-| `[end]` | the administrative end of study |
-| `[tolerance]` | the tolerance of each arm, in weeks |
-| `[subgroups]` | the subgroups |
-| `[denominator]` | the denominator of the rates and the risk differences, for example 10,000. The text MUST use one denominator for both. Rescale the rate column of swereg to it |
-| `[nce]` | the negative control exposure |
+# The OSF sections, field by field
 
-```{r, echo = FALSE, results = "asis"}
-template <- swereg:::.doc_template("methods")
-methods <- c(
-  template$text,
-  paste(template$references, collapse = "\n")
-)
-methods <- gsub("(?s)<!--.*?-->", "", methods, perl = TRUE)
-cat(methods[1])
+See [YAML keys](tte-spec-schema.html#every-declared-key-path). Excel entries refer to Study Specification unless stated otherwise. Use the same plan for TARGET items.
+
+| OSF section | YAML key | Excel specification |
+|:--|:--|:--|
+| Research questions or hypotheses | `study$description`, `outcomes[]`, `enrollments[]$treatment$arms` | Outcomes; Enrollments, rows "Treatment:" and "Comparator:" |
+| Foreknowledge of data or evidence | n/a | n/a. See "Foreknowledge". |
+| Study type | Non-randomized study. Adjustment or control-based design: the treatment and censoring weights. | n/a |
+| Intention for causal interpretation | The estimands of TARGET item 6f | n/a |
+| Blinding of experimental treatments | No blinding is involved. | n/a |
+| Additional blinding during research or analysis | n/a | n/a. See "Foreknowledge". |
+| Study design | `target_trial`, `enrollments[]`, `follow_up[]` | Study, row "Design:"; Follow-up; Enrollments; the Target trial protocol sheet. TARGET items 6a to 6h and 7. |
+| Randomization | Not applicable. The comparator draw is seeded sampling, with `enrollments[]$treatment$implementation$seed`. | n/a |
+| Data collection procedures | `inclusion_criteria`, `exclusion_criteria`, `enrollments[]$additional_inclusion`, `enrollments[]$additional_exclusion`, `enrollments[]$observed_var` | Inclusion criteria (global); Exclusion criteria (global); Enrollments, rows "Additional inclusion:" and "Additional exclusion:" |
+| Sample size | n/a | n/a. See [When to register](#when-to-register). |
+| Sample size rationale | `enrollments[]$treatment$implementation$comparator_to_intervention_ratio` | Enrollments, row "Comparator-to-intervention ratio:". See [When to register](#when-to-register). |
+| Starting and stopping rules | `inclusion_criteria$isoyears`, `follow_up[]$weeks`, `admin_censoring_isoyearweek`, `death_var` | Inclusion criteria (global), row "Isoyears:"; Follow-up; Study, rows "Admin censoring:" and "Death column:" |
+| Manipulated variables | None | n/a |
+| Measured variables | `enrollments[]$treatment`, `outcomes[]`, `confounders[]`, the criteria, `subgroups[]` | Enrollments; Outcomes; Confounders; the criteria sections. The sheet does not list `subgroups[]`. |
+| Indices | `confounders[]` with `implementation$computed: true`, and their `source_variable` and `window` | Confounders, rows "Variable:" and "Window:" |
+| Statistical models | swereg models and recorded settings | [Weights](tte-weights.html) and [weighted risks](tte-risks.html#weighted-risks). TARGET item 6h. |
+| Transformations | n/a | See "Transformations". |
+| Inference criteria | `study$implementation$conf_level`, default 0.95, and `min_expected_events_per_arm_per_year` | [Inference](tte-risks.html#inference) and [reporting](tte-reporting.html#minimum-events-rule). `tteplan_osf_text()` writes the minimum-events rule as the `Inference criteria` field. |
+| Data inclusion and exclusion | The criteria of "Data collection procedures", and `rare_condition_rule` | Confounders, rows of "Rare-condition rule (rare_condition_rule)". TARGET items 6a and 7. See "The rare-condition rule". |
+| Missing data | Fixed rules, and the `impute_fn` argument of s1 | [Missing data](tte-weights.html#missing-data). TARGET item 11. |
+| Other planned analyses | `subgroups[]`, the untruncated weights of both estimands, and the intention-to-treat estimand beside the per-protocol one | [Subgroups](tte-risks.html#heterogeneity-and-subgroups) and [sensitivity analyses](tte-weights.html#sensitivity-analyses) |
+| Context and additional information | `study$implementation$version` | Study, row "Version:". See "Deviations after registration". |
+
+## Statistical models
+
+Copy the [weight models](tte-weights.html) and [risk estimators](tte-risks.html) unchanged to match the code. State the [protocol values](#values-your-protocol-must-state).
+
+## Transformations
+
+The treatment and censoring models use untransformed confounder main effects without interactions or splines. Numeric values enter linearly. Logical columns have a term for TRUE. For characters and unordered factors, default R treatment coding uses the first level as reference. Derive and register other coding in the skeleton. See [time terms](tte-weights.html#time-terms).
+
+## Inference criteria
+
+The intervals for the risk ratio and risk difference use `study$implementation$conf_level`. The [bootstrap](tte-risks.html#inference) resamples persons. `r swereg:::.doc_paragraph("multiplicity")` State your rule in the form.
+
+# The rare-condition rule
+
+Specify `rare_condition_rule` before s1. `r swereg:::.doc_paragraph("registration_rare")` Each candidate MUST name a computed confounder `rd_no_<source_variable>_<window>`.
+
+Use `everbefore` for `lifetime_before_baseline` and `<N>wk` for N weeks. A window of N years gives the weeks, so `2 years` gives `104wk`. Two or more source variables are joined with `__`. `tteplan_read_spec()` stops on a candidate that is not the variable of a computed confounder.
+
+```yaml
+confounders:
+  - name: "Prior ischaemic stroke"
+    implementation:
+      source_variable: osd_i63
+      window: lifetime_before_baseline
+      computed: true
+
+rare_condition_rule:
+  min_n: 100
+  decided_by: ["01"]
+  candidates: [rd_no_osd_i63_everbefore]
 ```
+
+`decided_by` names the driving comparisons. The rule is `r swereg:::.doc_paragraph("rare_basis")`. s1 makes that decision.
+
+Register the threshold, driving comparisons and candidates. Before s1 the exclusions are unknown. Excel shows the rule with "Decision: not decided yet (s1 has not run)". Paste TARGET item 6a into "Data inclusion and exclusion".
 
 # Statistical analysis plan
 
 ## Values your protocol must state
 
-Each study states the values below in its protocol. Each item names the value
-that swereg uses when the specification is silent, or says that there is none.
-
 - The specification MUST state the width of the enrollment period (`period_width`). This width also sets the planned follow-up interval ([follow-up intervals](tte-follow-up.html#follow-up-intervals)).
-- The new-user washout window. Default: no washout. swereg then warns that no
-  washout covers the intervention ([washout](tte-eligibility.html#washout)).
-- The sampling ratio for comparators. No default: the specification states
-  it, for example 2:1, or swereg stops ([comparator draw](tte-eligibility.html#comparator-draw)).
+- The new-user washout window. The default is no washout. swereg then warns that no washout covers the intervention ([washout](tte-eligibility.html#washout)).
+- The sampling ratio for comparators. The specification MUST give it, for example 2:1, or swereg stops ([comparator draw](tte-eligibility.html#comparator-draw)).
 - The specification MUST list the analysis horizons and state the administrative end of study (`admin_censoring_isoyearweek`). Neither has a default ([administrative end](tte-follow-up.html#administrative-end)).
-- The tolerance for each arm. Default: 0 weeks in each arm, so the first
-  discordant week is a deviation ([tolerance by arm](tte-follow-up.html#tolerance-by-arm)).
+- The tolerance for each arm. Each arm defaults to zero weeks. The first discordant week then marks deviation ([tolerance by arm](tte-follow-up.html#tolerance-by-arm)).
 - State one list of confounders for the [treatment](tte-weights.html#treatment-weights) and [censoring](tte-weights.html#censoring-weights) models. There is no default.
 - The pipeline fixes [truncation](tte-weights.html#truncation) at the default `r swereg:::.doc_paragraph("truncation_limits")`.
 - The default is no subgroups. `r swereg:::.doc_paragraph("osf_subgroup_risk")` See [subgroups](tte-risks.html#heterogeneity-and-subgroups).
@@ -108,7 +174,7 @@ that swereg uses when the specification is silent, or says that there is none.
 
 ## What each study SAP states
 
-Each study SAP states the items below. The numbers in parentheses are the items of the SAP guideline for clinical trials (Gamble et al. 2017). Hiemstra et al. (2019) argue that an observational study also needs an SAP, written before the analysis. The links give the design rules and estimator specifications. `sap_autogenerated.docx` has one section for each item, with text from the plan or a marked place for the PI.
+The numbers refer to [Gamble et al. (2017)](https://doi.org/10.1001/jama.2017.18556) for clinical trials. [Hiemstra et al. (2019)](https://doi.org/10.1186/s12874-019-0879-5) recommend an SAP before analysis for observational studies too. Each item has a section with plan text or a PI field.
 
 - The title (1a).
 - The registration, or "The study was not preregistered." (1b).
@@ -132,8 +198,49 @@ Each study SAP states the items below. The numbers in parentheses are the items 
 
 Seven items of the guideline need no entry of their own. Randomization (10) is the [assignment procedure](tte-eligibility.html#assignment-procedures). Adherence (19) defines the per-protocol estimand ([causal contrasts](tte-risks.html#causal-contrasts)). Interim analyses (13), screening (21), separate harms (30) and signatures (6) do not apply. A study with one SAP version has no revision history (4).
 
-## References
+# Manuscript methods
 
-```{r, echo = FALSE, results = "asis"}
-cat(trimws(methods[2]))
+`methods_autogenerated.docx` fills the [methods template and references](https://github.com/papadopoulos-lab/swereg/blob/main/inst/templates/methods.md) with the study values. It uses [shared paragraphs](https://github.com/papadopoulos-lab/swereg/blob/main/inst/templates/paragraphs.md) in the past tense, in target trial protocol order.
+
+To inspect the installed template without a plan, use this internal reader. Use `$write_documents()` for study analyses.
+
+```{r manuscript-template}
+template <- swereg:::.doc_template("methods")
+methods <- gsub("(?s)<!--.*?-->", "", template$text, perl = TRUE)
 ```
+
+Print the generic text and references in R. For manual use replace each placeholder.
+
+```r
+cat(methods, template$references, sep = "\n")
+```
+
+| Placeholder | Value |
+|---|---|
+| `[intervention]` | the intervention treatment |
+| `[comparator]` | the comparator strategy |
+| `[outcome]` | the outcome |
+| `[confounders]` | the confounders |
+| `[censoring_settings]` | how the censoring models were fitted, separately or pooled, and whether the follow-up models were additive or linear |
+| `[width]` | the width of the enrollment period, in weeks |
+| `[data_start]` | the start of the data that record use of `[intervention]` |
+| `[washout]` | the new-user washout window |
+| `[k]` | the number of comparators drawn per intervention person-trial, for example 2 |
+| `[horizon]` | the analysis horizon |
+| `[m]` | the threshold of the minimum-events rule, in expected events per arm per follow-up year, for example 5 |
+| `[end]` | the administrative end of study |
+| `[tolerance]` | the tolerance of each arm, in weeks |
+| `[subgroups]` | the subgroups |
+| `[denominator]` | Rates and risk differences MUST share one denominator, for example 10,000. You MUST [rescale the stored rates](tte-reporting.html#counts-and-rates) to match. |
+| `[nce]` | the negative control exposure |
+
+# Deviations after registration
+
+Keep the registered version intact.
+
+1. Copy `spec_vNNN.yaml` to the next version number.
+2. Make the change and update `study$implementation$version` and `date`.
+3. Rebuild from s0 and regenerate the Excel specification.
+4. Log the date, change and reason. Include the log with the paper.
+
+s0 stops if `study$implementation$version` differs from `spec_version`. The plan appends the version to `dir_results`. Compare YAML files with `git diff --no-index`.
