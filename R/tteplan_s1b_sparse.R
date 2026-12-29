@@ -407,9 +407,10 @@
 #' @param plan A TTEPlan.
 #' @param id The s1 run id, or `NA_character_`.
 #' @param s2_id The s2 run id, or `NA_character_`.
+#' @param options The censoring settings of this run, or `NULL` before it finishes.
 #' @return `invisible(NULL)`.
 #' @noRd
-.tte_s2_stamp <- function(plan, id, s2_id) {
+.tte_s2_stamp <- function(plan, id, s2_id, options = NULL) {
   ett <- data.table::copy(plan$ett)
   data.table::set(
     ett,
@@ -421,6 +422,10 @@
     j = "s2_run_id",
     value = rep(as.character(s2_id), nrow(ett))
   )
+  # Feasibility reports precede the s3 records. Keep the settings with the
+  # stamp so an interrupted rerun clears both.
+  record <- if (!is.null(options)) list(s2_run_id = s2_id, options = options)
+  data.table::setattr(ett, "ipcw_pp_options", record)
   plan$ett <- ett
   return(invisible(NULL))
 }

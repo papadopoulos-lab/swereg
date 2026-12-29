@@ -409,8 +409,8 @@ runs. The check refuses the same objects.
   }
   \subsection{Details}{
     After \verb{$s4_prepare_for_analysis()}, the list also counts, for each
-arm, the person-trials that stopped at a competing death and at loss of
-observation. The deaths are \code{NA} when the design names no \code{death_var},
+arm, the person-trials that stopped at a competing death and at loss to
+follow-up. The deaths are \code{NA} when the design names no \code{death_var},
 because no death is then known. All four counts are \code{NA} before that step.
   }
   \subsection{Returns}{
@@ -517,7 +517,7 @@ without the outcome, so it is not survival. The share alive without the
 outcome is \code{1 - risk - risk_death}.
 
 A design without \code{death_var} knows no death. Its panel counts a death as loss
-of observation, and \code{risk_death} is then 0.
+to follow-up, and \code{risk_death} is then 0.
 
 Where an arm holds nobody at risk, both hazards are \code{NA} and the curve carries
 its latest value forward.
@@ -602,7 +602,7 @@ separate them. Their difference is set to 0, and it has no direction and no
 number needed to treat.
 
 The bootstrap resamples PERSONS, not person-trials and not rows. A woman
-contributes several sequential trials that share her baseline covariates
+contributes several sequential trials that share her baseline confounders
 and can carry the same outcome event, so her trials are not exchangeable;
 the person is the cluster. One multiplicity vector is drawn per replicate
 and applied to both arms, because a woman can be a comparator in an early

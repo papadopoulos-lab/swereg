@@ -844,10 +844,10 @@
   return(.overview_head(
     wb,
     sht,
-    "Rare conditions by comparison: persons in the smaller arm who hold each condition at baseline",
+    "Rare conditions by comparison: minimum count across arms of persons with each condition at baseline",
     paste0(
       "Eligible persons before the comparator draw, without follow-up ",
-      "outcomes. c: the comparator is the smaller arm. The rule decides from ",
+      "outcomes. c: fewer comparators than intervention persons have the condition. The rule decides from ",
       paste(unlist(rule$decided_by), collapse = ", "),
       " only; the other comparisons show what it would find there. ",
       "1 to 4 show as <5."
@@ -1107,7 +1107,7 @@
     Enrollment = eid,
     `Short name` = .enrollment_label(plan, eid),
     File = file,
-    Covariate = var,
+    Confounder = var,
     Level = as.character(t1$Level),
     Intervention = int$value,
     `Intervention %` = suppressWarnings(as.numeric(int$pct)),

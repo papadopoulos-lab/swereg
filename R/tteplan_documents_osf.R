@@ -18,7 +18,8 @@
     .doc_spec(plan),
     plan$code_registry,
     swereg_version = run$swereg_version,
-    rule_intro = "The minimum-events rule"
+    rule_intro = "The minimum-events rule",
+    censoring_settings = .doc_ipcw_settings(plan)
   )
   fields[] <- .doc_escape(fields)
   body <- c(
@@ -210,14 +211,14 @@
     fields[["Measured variables/Exposures"]],
     "### Outcomes",
     fields[["Measured variables/Outcomes"]],
-    "### Baseline covariates",
+    "### Baseline confounders",
     fields[["Measured variables/Baseline covariates"]],
     "### Variables used to include or exclude persons",
     "These are listed under 'Data inclusion and exclusion'.",
     "### Code list",
     fields[["Code list"]],
     "## Indices",
-    "No indices are used other than the covariates listed under 'Measured variables/Baseline covariates'."
+    "No indices are used other than the confounders listed under 'Measured variables/Baseline confounders'."
   ))
 }
 
@@ -284,7 +285,7 @@
       )
     },
     if (length(plan$spec$subgroups) > 0L) {
-      paste(.doc_paragraph("overall"), .doc_paragraph("not_covered"))
+      paste(.doc_paragraph("overall"), .doc_paragraph("rule_levels"))
     }
   ))
 }

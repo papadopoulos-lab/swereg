@@ -40,7 +40,7 @@ no numbered list and no table. The code list prints a code without the
 \description{
 Writes the text of each field of the OSF Preregistration form whose content
 the study specification and swereg fix: the design, the sampling, the
-treatment strategies, the outcomes, the covariates, the eligibility
+treatment strategies, the outcomes, the confounders, the eligibility
 criteria, the analysis, the minimum-events rule and the code list. Each fact
 appears in one field.
 The other fields point to it as \code{'Field/Subheading'}.
@@ -50,16 +50,16 @@ The function reads the spec and the code registry only. It reads no
 skeleton, rawbatch or registry data file, so it runs before s0. The width
 of the enrollment period and the administrative censoring week come from
 the spec keys \code{period_width} and \code{admin_censoring_isoyearweek}. Every spec
-entry appears in the text: no criterion, covariate or outcome is left out.
+entry appears in the text: no criterion, confounder or outcome is left out.
 An exclusion entry whose name starts with "No " is printed as an inclusion
 criterion, because the name states what a person in the study has.
 
-The text uses the \code{name} of each criterion, covariate and outcome, the
+The text uses the \code{name} of each criterion, confounder and outcome, the
 \code{arms} and \code{description} of each treatment, and the \code{description} of each
 outcome, as the spec writes them. Write those fields for a reader of the
 registration. An age range and an ISO-year range are written from their
 \code{min} and \code{max}, the values that run, and not from their \code{name}. The
-categories of each covariate are data values, so they appear in the code
+categories of each confounder are data values, so they appear in the code
 list only.
 
 Fields that the spec cannot answer are left to the author: the title, the

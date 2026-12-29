@@ -116,8 +116,8 @@ TTEEnrollment$set(
 
 #' @description Summarize trial data statistics.
 #' @details After `$s4_prepare_for_analysis()`, the list also counts, for each
-#' arm, the person-trials that stopped at a competing death and at loss of
-#' observation. The deaths are `NA` when the design names no `death_var`,
+#' arm, the person-trials that stopped at a competing death and at loss to
+#' follow-up. The deaths are `NA` when the design names no `death_var`,
 #' because no death is then known. All four counts are `NA` before that step.
 #' @param pretty Logical, default FALSE. If TRUE, prints formatted output.
 #' @return If `pretty = FALSE`, a list with summary stats. If TRUE, prints

@@ -60,7 +60,7 @@
 #'   interval convention section defines. Must be a positive integer.
 #' @param death_var Character or NULL, the name of a logical person-week column
 #'   that is `TRUE` in the week of death (default: NULL). A death without the
-#'   outcome is then a competing event, and never loss of observation. `NULL`
+#'   outcome is then a competing event, and never loss to follow-up. `NULL`
 #'   means that no death is known. A record that ends at a death then counts
 #'   as loss. A spec MUST name the column, see [tteplan_read_spec()].
 #'   With `observed_var`, a death stops follow-up at the end of its week. A

@@ -49,6 +49,7 @@
   # drops the ones it has.
   ett <- data.table::copy(plan$ett)
   if (!is.null(ett)) {
+    data.table::setattr(ett, "ipcw_pp_options", NULL)
     drop <- intersect(.RESULTS_ETT_FILE_COLS, names(ett))
     if (length(drop) > 0L) {
       ett[, (drop) := NULL]

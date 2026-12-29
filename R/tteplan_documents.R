@@ -307,7 +307,7 @@
 #'     It is absent when the code registry has none.
 #'   - `document_label` of an enrollment is its name, when another enrollment
 #'     has the same arm labels.
-#'   - `document` is `TRUE`, which chooses the wording on rare covariates.
+#'   - `document` is `TRUE`, which chooses the wording on rare confounders.
 #'   - `states_window` marks a criterion or confounder whose name states its
 #'     window.
 #'
@@ -743,7 +743,6 @@
       tense,
       n_boot = .S3_RD_N_BOOT,
       person = "person",
-      covariate = "confounder",
       confounders = if (name == "sap") "the confounders" else "`[confounders]`"
     )
     x <- strsplit(text, "\n", fixed = TRUE)[[1L]]

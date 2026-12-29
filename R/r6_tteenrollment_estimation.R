@@ -33,7 +33,7 @@ TTEEnrollment$set("public", "rates", function(weight_col) {
 #' outcome is `1 - risk - risk_death`.
 #'
 #' A design without `death_var` knows no death. Its panel counts a death as loss
-#' of observation, and `risk_death` is then 0.
+#' to follow-up, and `risk_death` is then 0.
 #'
 #' Where an arm holds nobody at risk, both hazards are `NA` and the curve carries
 #' its latest value forward.
@@ -116,7 +116,7 @@ TTEEnrollment$set(
 #' number needed to treat.
 #'
 #' The bootstrap resamples PERSONS, not person-trials and not rows. A woman
-#' contributes several sequential trials that share her baseline covariates
+#' contributes several sequential trials that share her baseline confounders
 #' and can carry the same outcome event, so her trials are not exchangeable;
 #' the person is the cluster. One multiplicity vector is drawn per replicate
 #' and applied to both arms, because a woman can be a comparator in an early

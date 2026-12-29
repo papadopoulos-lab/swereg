@@ -43,7 +43,7 @@ The TTE is a sequence of trials, one per enrollment period of `period_width` wee
 1. `r swereg:::.doc_paragraph("matched_intervention")`
 2. `r swereg:::.doc_paragraph("matched_comparator")`
 
-A comparator who stays eligible can be sampled again in a later period. So one person can be enrolled in several periods. Each enrollment is a **person-trial**, with its own time zero. The analysis clusters on the person: `survey::svydesign(ids = ~id)` puts all the person-trials of one ID in one cluster.
+A comparator who stays eligible can be sampled again in a later period. So one person can be enrolled in several periods. Each enrollment is a **person-trial**, with its own time zero. The bootstrap resamples persons. It keeps all the person-trials of one ID together.
 
 Both rules need the ID to be the person. A second copy breaks them:
 

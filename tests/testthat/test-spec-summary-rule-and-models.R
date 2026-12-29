@@ -28,7 +28,7 @@ SSM_MODELS <- paste0(
 )
 
 SSM_RULE <- paste0(
-  "A candidate condition held by fewer than 10 persons in the smallest arm ",
+  "A candidate condition held by fewer than 10 persons in at least one arm ",
   "of the driving comparison becomes an exclusion criterion of every ",
   "comparison. The driving comparison is enrollment 01 (Treated vs control ",
   "01). Every other candidate stays a confounder. The rule is decided from ",
@@ -40,7 +40,11 @@ SSM_RULE <- paste0(
 # The printed summary as plain lines, without the ANSI colours.
 ssm_print <- function(plan) {
   return(trimws(
-    gsub("\033\\[[0-9;]*m", "", utils::capture.output(plan$print_spec_summary())),
+    gsub(
+      "\033\\[[0-9;]*m",
+      "",
+      utils::capture.output(plan$print_spec_summary())
+    ),
     which = "right"
   ))
 }
@@ -185,11 +189,14 @@ test_that("the protocol Analysis plan cell keeps the order without a rare_condit
   cell <- ssm_analysis_cell(plan)
   adjust <- grep("^Treatment and censoring models adjust for ", cell)
   expect_identical(adjust, 3:6)
-  expect_identical(cell[7], paste0(
-    "Truncation: the intention-to-treat weight, and the per-protocol ",
-    "product of the treatment and censoring weights, at the 1st and 99th ",
-    "percentiles"
-  ))
+  expect_identical(
+    cell[7],
+    paste0(
+      "Truncation: the intention-to-treat weight, and the per-protocol ",
+      "product of the treatment and censoring weights, at the 1st and 99th ",
+      "percentiles"
+    )
+  )
   expect_identical(cell[8], SSM_RELATIVE_LINE)
 })
 

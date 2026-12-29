@@ -24,7 +24,7 @@ The flow diagrams show the number of persons and person-trials that remained aft
 
 The primary result was `[primary]`.
 
-Numbers of events and person-years were weighted with the truncated inverse probability weights, and numbers of events are therefore given to one decimal. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --> <!-- use death_event -->, so a risk difference is a <!-- use through_death -->. All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
+Event counts were unweighted. Each person-trial contributed at most one observed event. Person-years and rates used the truncated inverse probability weights. Rates divided weighted events by weighted person-years. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --> <!-- use death_event -->, so a risk difference is a <!-- use through_death -->. All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
 
 The text gives per-protocol event counts and rates by outcome. The table gives risk differences, risk ratios and numbers needed to treat (NNTs) for both analyses. An NNT was reported only if the CI of the risk difference excluded zero. NNTB and NNTH are defined in the Methods.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
 

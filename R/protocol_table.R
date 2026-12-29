@@ -379,6 +379,7 @@
 
   return(list(
     ett_id = as.character(row$ett_id),
+    censoring_settings = .doc_ipcw_settings(plan, row$ett_id),
     enrollment_id = eid,
     enrollment = enrollment,
     enrollment_label = .enrollment_label(plan, eid),
@@ -879,7 +880,10 @@
       }
       c(
         .doc_paragraph("protocol_treatment"),
-        .doc_paragraph("protocol_censoring"),
+        .doc_paragraph(
+          "protocol_censoring",
+          censoring_settings = ctx$censoring_settings
+        ),
         adjust,
         ctx$sparse_analysis,
         .doc_paragraph("protocol_truncation"),

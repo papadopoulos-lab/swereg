@@ -54,15 +54,27 @@ RES_C3 <- "### Comparison 3 (Eps versus Zeta)"
 
 test_that("the events, person-years and rates of the two arms are not swapped", {
   x <- res_section(res_section(res_lines(doc_full_plan()), RES_MAIN), RES_C1)
-  # Events 11.25 and 101.25, person-years 1100.4 and 40100.4. Excel rounds the
-  # half of 11.25 up.
+  # The rates use weighted events 11.25 and 101.25. Observed counts are 13 and 103.
   expect_identical(
     x[1L],
     paste(
-      "In the per-protocol analysis of Outcome A at 1 year, there were 11.3 events during 1,100 person-years in the intervention arm and 101.3 during 40,100 in the comparator arm, with rates of 102.24 and 25.25 per 10,000 person-years.",
-      "At 3 years, there were 21.3 events during 2,100 person-years and 201.3 during 80,100, respectively, with rates of 101.17 and 25.12."
+      "In the per-protocol analysis of Outcome A at 1 year, there were 13 events during 1,100 person-years in the intervention arm and 103 during 40,100 in the comparator arm, with rates of 102.24 and 25.25 per 10,000 person-years.",
+      "At 3 years, there were 23 events during 2,100 person-years and 203 during 80,100, respectively, with rates of 101.17 and 25.12."
     )
   )
+})
+
+test_that("only the per-protocol rates with truncated weights reach the text", {
+  plan <- doc_full_plan()
+  id <- doc_ett_id(plan, "01", "Outcome A", 52L)
+  before <- res_lines(plan)
+  for (slot in c("rates_itt", "rates_itt_untrunc", "rates_pp")) {
+    rates <- plan$results_ett[[id]][[slot]]
+    expect_equal(nrow(rates), 2L)
+    data.table::set(rates, j = "events_unweighted", value = c(333, 555))
+    data.table::set(rates, j = "rate_per_100000py", value = c(888, 999))
+  }
+  expect_identical(res_lines(plan), before)
 })
 
 test_that("a stored rate per 100,000 person-years is printed per 10,000", {
@@ -83,10 +95,10 @@ test_that("a stored rate per 100,000 person-years is printed per 10,000", {
 test_that("a horizon that is withheld, failed or has no estimate is named in its paragraph", {
   x <- res_section(res_lines(doc_full_plan()), RES_MAIN)
   for (text in c(
-    "For Outcome B at 3 years, there were 41.3 events during 4,100 person-years in the intervention arm and 401.3",
+    "For Outcome B at 3 years, there were 43 events during 4,100 person-years in the intervention arm and 403",
     "with rates of 100.60 and 25.06 per 10,000 person-years. The numbers of events at 1 year were not computed.",
     "The estimates at 3 years were withheld under the minimum-events rule.",
-    "there were 0.0 events during 2,000 person-years in the intervention arm and 12.0 during 4,000 in the comparator arm, with rates of 0.00 and 30.00 per 10,000 person-years. At 3 years, ",
+    "there were 0 events during 2,000 person-years in the intervention arm and 13 during 4,000 in the comparator arm, with rates of 0.00 and 30.00 per 10,000 person-years. At 3 years, ",
     "0.88 (no CI)"
   )) {
     expect_true(res_has(x, text), info = text)
@@ -103,7 +115,7 @@ test_that("a risk ratio without its counts stays in the table", {
   x <- res_lines(plan)
   expect_true(res_has(
     x,
-    "at 3 years, there were 21.3 events during 2,100 person-years in the intervention arm"
+    "at 3 years, there were 23 events during 2,100 person-years in the intervention arm"
   ))
   expect_true(res_has(
     x,
@@ -125,10 +137,10 @@ test_that("the horizons that lack the same result stand in one sentence", {
   row <- function(...) {
     r <- list(
       rates_stored = TRUE,
-      events_int = 10,
+      events_unweighted_int = 10,
       py_int = 1000,
       rate_int = 1000,
-      events_cmp = 20,
+      events_unweighted_cmp = 20,
       py_cmp = 1000,
       rate_cmp = 2000
     )
@@ -172,7 +184,7 @@ test_that("the horizons that lack the same result stand in one sentence", {
     )
   )
   mixed <- text(list(ok, ok, ok), c(FALSE, TRUE, TRUE))
-  expect_match(mixed, "^For Schizophrenia at 6 months, there were 10.0 events")
+  expect_match(mixed, "^For Schizophrenia at 6 months, there were 10 events")
   expect_match(
     mixed,
     "person-years. The estimates at 1 year and 2 years were withheld under the minimum-events rule.$"
@@ -615,6 +627,8 @@ test_that("$export_tables() writes the results, with the numbers of tables.xlsx"
   expect_true(file.exists(path))
   x <- if (file.exists(path)) readLines(path, encoding = "UTF-8")
   main <- res_section(x, RES_MAIN)
+  pp <- plan$get_estimates()
+  pp <- pp[pp$weights == "truncated" & pp$estimand == "pp"]
   checked <- 0L
   for (analysis in c("Per-protocol", "Intention-to-treat")) {
     sheet <- openxlsx::read.xlsx(
@@ -642,15 +656,17 @@ test_that("$export_tables() writes the results, with the numbers of tables.xlsx"
       )
       checked <- checked + 1L
       if (analysis == "Per-protocol") {
+        expect_equal(s[["Events (int)"]], pp$events_int[i])
+        expect_equal(s[["Events (cmp)"]], pp$events_cmp[i])
         expect_true(res_has(
           main,
           paste0(
             "there were ",
-            swereg:::.results_number(s[["Events (int)"]], 1L),
+            swereg:::.results_number(pp$events_unweighted_int[i], 0L),
             " events during ",
             swereg:::.results_number(s[["PY (int)"]], 0L),
             " person-years in the intervention arm and ",
-            swereg:::.results_number(s[["Events (cmp)"]], 1L)
+            swereg:::.results_number(pp$events_unweighted_cmp[i], 0L)
           )
         ))
       }

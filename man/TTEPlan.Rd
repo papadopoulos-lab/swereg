@@ -788,9 +788,9 @@ person-trials left after each eligibility step, and removed by it,
 before the comparator draw.}
 \item{Rare conditions by comparison}{One row per candidate of the
 rare-condition rule. \code{Decision} holds the decision of s1: adjusted or
-excluded. One column per comparison holds the persons in the smaller
-arm who hold the condition at baseline. The sheet is absent when the
-spec has no \code{rare_condition_rule}.}
+excluded. For each condition, the column of each comparison gives the
+lower of the two arm counts of persons with that condition at baseline.
+The sheet is absent when the spec has no \code{rare_condition_rule}.}
 \item{Minimum events}{One row per comparison, and one column per outcome
 and whole follow-up year. Each cell is the largest cut of 1, 2, 3, 4,
 5, 10 and 20 at which the per-protocol estimate passes the rule. The
@@ -947,8 +947,7 @@ where analysis files are saved. If \code{NULL} (default), uses
 \code{self$dir_tteplan}.}
       \item{\code{estimate_ipcw_pp_separately_by_treatment}}{Logical, estimate IPCW-PP
 separately by treatment group (default: TRUE). s2 records the value on
-each per-protocol analysis file, and item 6h of the TARGET checklist
-states it.}
+each per-protocol analysis file and on the plan for the study documents.}
       \item{\code{estimate_ipcw_pp_with_gam}}{Logical, use GAM for IPCW-PP estimation
 (default: TRUE). s2 records it in the same way.}
       \item{\code{n_workers}}{Integer, concurrent subprocesses (default: 1L).}

@@ -119,9 +119,9 @@
 #'     before the comparator draw.}
 #'   \item{Rare conditions by comparison}{One row per candidate of the
 #'     rare-condition rule. `Decision` holds the decision of s1: adjusted or
-#'     excluded. One column per comparison holds the persons in the smaller
-#'     arm who hold the condition at baseline. The sheet is absent when the
-#'     spec has no `rare_condition_rule`.}
+#'     excluded. For each condition, the column of each comparison gives the
+#'     lower of the two arm counts of persons with that condition at baseline.
+#'     The sheet is absent when the spec has no `rare_condition_rule`.}
 #'   \item{Minimum events}{One row per comparison, and one column per outcome
 #'     and whole follow-up year. Each cell is the largest cut of 1, 2, 3, 4,
 #'     5, 10 and 20 at which the per-protocol estimate passes the rule. The
@@ -612,7 +612,7 @@ TTEPlan$set(
     "Coverage (whole dataset)" = "Persons with each column the spec reads, in the whole skeleton",
     "Coverage (ETT)" = "Per enrollment and ETT: what each criterion removes, confounder levels per arm, outcome cuts",
     "Attrition by arm" = "Each eligibility step, left and removed, per arm and comparison",
-    "Rare conditions by comparison" = "The rare-condition rule: persons in the smaller arm, and its decision",
+    "Rare conditions by comparison" = "The rare-condition rule: minimum count across arms and the decision",
     "Minimum events" = "The largest passing cut per comparison, outcome and follow-up year",
     "Longest reportable" = "The longest horizon each threshold would report",
     "Table 1 (filterable)" = "Unweighted baseline characteristics of every comparison"

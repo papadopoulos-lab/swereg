@@ -40,6 +40,8 @@ The PI writes the texts that the plan does not hold, such as the background and 
 
 Below the title of the OSF form and of the SAP, two red blanks give the two preregistration statements. The PI keeps the true one and deletes the other.
 
+Before s2, the specification workbook and `tteplan_osf_text()` describe the default censoring settings. The SAP requires a feasibility or results run. A results run keeps an existing SAP, even if the settings have changed.
+
 `$write_documents()` writes the documents from a saved plan, and no stage runs again:
 
 ```r
@@ -60,6 +62,7 @@ The `pandoc` program makes the Word files. Without it on the `PATH`, swereg give
 | `[comparator]` | the comparator strategy |
 | `[outcome]` | the outcome |
 | `[confounders]` | the confounders |
+| `[censoring_settings]` | how the censoring models were fitted, separately or pooled, and whether the follow-up models were additive or linear |
 | `[width]` | the width of the enrollment period, in weeks |
 | `[data_start]` | the start of the data that record use of `[intervention]` |
 | `[washout]` | the new-user washout window |
@@ -89,15 +92,12 @@ cat(methods[1])
 Each study states the values below in its protocol. Each item names the value
 that swereg uses when the specification is silent, or says that there is none.
 
-- The width of each trial's enrollment period. Default: 4 weeks. The same
-  width sets each follow-up interval ([1.4](tte-methodology.html#follow-up)).
+- The specification MUST state the width of the enrollment period (`period_width`). This width also sets the planned follow-up interval ([1.4](tte-methodology.html#follow-up)).
 - The new-user washout window. Default: no washout. swereg then warns that no
   washout covers the intervention ([1.1](tte-methodology.html#eligibility-criteria)).
 - The sampling ratio for comparators. No default: the specification states
   it, for example 2:1, or swereg stops ([1.3](tte-methodology.html#assignment-procedures)).
-- The analysis horizon and the administrative end of study. No default
-  horizon: the specification lists each one. The administrative end defaults
-  to the last week in the first batch of the data ([1.4](tte-methodology.html#follow-up)).
+- The specification MUST list the analysis horizons and state the administrative end of study (`admin_censoring_isoyearweek`). Neither has a default ([1.4](tte-methodology.html#follow-up)).
 - The tolerance for each arm. Default: 0 weeks in each arm, so the first
   discordant week is a deviation ([1.4](tte-methodology.html#follow-up)).
 - The confounders in the treatment weight model and in the censoring weight
@@ -105,9 +105,7 @@ that swereg uses when the specification is silent, or says that there is none.
   [1.8.2](tte-methodology.html#censoring-weights)).
 - The truncation percentiles. Default: the `r swereg:::.doc_paragraph("truncation_limits")`, which
   the pipeline holds fixed ([1.8.3](tte-methodology.html#truncation)).
-- Subgroups, and how heterogeneity is tested. Default: no subgroups. Each
-  subgroup gets rate ratios within its levels and a Wald test of its
-  interaction with treatment ([1.8.8](tte-methodology.html#heterogeneity-and-subgroups)).
+- The default is no subgroups. `r swereg:::.doc_paragraph("osf_subgroup_risk")` See [1.8.8](tte-methodology.html#heterogeneity-and-subgroups).
 - Missing data, and how it is handled. Default: the rules of [1.8.7](tte-methodology.html#missing-data). They
   `r swereg:::.doc_paragraph("registration_missing")`
 - The threshold of the minimum-events rule: the minimum expected events per

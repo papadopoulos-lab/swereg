@@ -231,7 +231,7 @@ tte_enroll(three, tte_design())$data[
 3 gives 53, so LATE is recruited in the week her treatment starts. The plain
 `age` column holds the value in each week of the row, which is 55.
 
-Entry covariates are therefore read in the **same** week treatment starts for
+Entry confounders are therefore read in the **same** week treatment starts for
 an initiator, and not strictly before it. The rule is the same in both arms.
 A rule keyed to initiation cannot be, because a comparator never initiates.
 `$s2_ipw()` and `$table1()` read `.tte_entry__<v>`. The loss and deviation
@@ -458,7 +458,7 @@ unique(tte_enroll(asym, tte_design(ik = 0L, ck = 3L))$data[
 ])
 ```
 
-## Loss of observation is never tolerated
+## Loss to follow-up is never tolerated
 
 `r swereg:::.doc_paragraph("timing_gap")`
 
@@ -529,8 +529,11 @@ interval would credit her with twelve.
 `r swereg:::.doc_paragraph("timing_boundary")`
 
 1. `r swereg:::.doc_paragraph("timing_tie_outcome")`
-2. `r swereg:::.doc_paragraph("timing_tie_horizon")`
-3. `r swereg:::.doc_paragraph("timing_tie_loss")`
+2. `r sub(";$", ".", swereg:::.doc_paragraph("tie_death"))`
+3. `r swereg:::.doc_paragraph("timing_tie_horizon")`
+4. `r swereg:::.doc_paragraph("timing_tie_loss")`
+
+`r swereg:::.doc_paragraph("tie_deviation")`
 
 ```{r tie}
 tie <- rbindlist(list(

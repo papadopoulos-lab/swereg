@@ -286,7 +286,7 @@ test_that("the generated protocol table names incidence density sampling and the
     fixed = TRUE
   )))
   expect_true(any(grepl(
-    "Confounding adjustment: inverse probability weighting on the covariates taken at the recruiting week and on the enrollment period",
+    "Confounding adjustment: inverse probability weighting on the confounders taken at the recruiting week and on the enrollment period",
     cells,
     fixed = TRUE
   )))

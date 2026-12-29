@@ -251,7 +251,7 @@ in that period's trial. Follow-up starts at time zero, which the
 interval convention section defines. Must be a positive integer.}
       \item{\code{death_var}}{Character or NULL, the name of a logical person-week column
 that is \code{TRUE} in the week of death (default: NULL). A death without the
-outcome is then a competing event, and never loss of observation. \code{NULL}
+outcome is then a competing event, and never loss to follow-up. \code{NULL}
 means that no death is known. A record that ends at a death then counts
 as loss. A spec MUST name the column, see \code{\link[=tteplan_read_spec]{tteplan_read_spec()}}.
 With \code{observed_var}, a death stops follow-up at the end of its week. A

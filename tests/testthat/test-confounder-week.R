@@ -3492,7 +3492,7 @@ test_that("the OSF form states the rule and the order within a week", {
   )
   expect_match(
     text,
-    "An interval ends early when the value of a covariate differs from the week before",
+    "An interval ends early when the value of a confounder differs from the week before",
     fixed = TRUE
   )
   expect_match(
@@ -3502,7 +3502,7 @@ test_that("the OSF form states the rule and the order within a week", {
   )
   expect_match(
     text,
-    "the covariate values in the last week before time zero",
+    "the confounder values in the last week before time zero",
     fixed = TRUE
   )
 })

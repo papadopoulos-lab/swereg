@@ -71,7 +71,7 @@ spr_e2e_rare <- function() {
 SPR_E2E_CRITERION <- "Excluded (fewer than 10 at baseline): Prior rare condition B"
 SPR_E2E_LABEL <- paste(
   "Prior rare condition B (rare-condition rule: fewer than 10 persons at",
-  "baseline in the smallest arm of the driving comparison)"
+  "baseline in at least one arm of the driving comparison)"
 )
 
 test_that("the loaded plan, the Rare conditions by comparison sheet and the Attrition step-2 rows agree", {
@@ -92,7 +92,7 @@ test_that("the loaded plan, the Rare conditions by comparison sheet and the Attr
   x <- r$d
   expect_identical(x$Condition[1:2], d$label)
   expect_identical(x$Decision[1:2], d$decision)
-  # The deciding comparison holds the smallest arm count of the decision.
+  # The deciding comparison holds at least one arm count of the decision.
   # A count below min_n = 10 is red, and one of at least 2 x 10 light green.
   expect_identical(x[["01 (decides)"]][1:2], as.character(d$smallest))
   col <- match("01 (decides)", names(x))
@@ -243,7 +243,11 @@ test_that("workbook, CONSORT, TARGET 6a/6g and protocol table name the same excl
   )
 
   # Protocol table, as the workbook wrote it.
-  pt <- openxlsx::read.xlsx(e$path, sheet = "Target trial protocol", startRow = 3L)
+  pt <- openxlsx::read.xlsx(
+    e$path,
+    sheet = "Target trial protocol",
+    startRow = 3L
+  )
   excluded$protocol <- spr_report_list_after(
     strsplit(pt[[3]][1], "\n")[[1]],
     "Not eligible under the rare-condition rule: "
@@ -295,7 +299,11 @@ test_that("no text that states the rule says it never looked at outcomes", {
   x <- spr_e2e_spec_rare()
   rare <- spr_e2e_sheet("Rare conditions by comparison")
   ss <- spr_e2e_sheet("Study Specification")
-  pt <- openxlsx::read.xlsx(e$path, sheet = "Target trial protocol", startRow = 3L)
+  pt <- openxlsx::read.xlsx(
+    e$path,
+    sheet = "Target trial protocol",
+    startRow = 3L
+  )
   states_rule <- list(
     target_6a = paste(spr_report_item(txt, "6a", "6b"), collapse = " "),
     target_methods = paste(spr_report_item(txt, "7a-h", "8"), collapse = " "),

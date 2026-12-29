@@ -104,7 +104,7 @@
 #' computes it, and `entry_dt` carries it as `recruit_week_index`.
 #'
 #' The first week of the entry window is the wrong instant. A woman need not be
-#' eligible there, and she need not be in an arm there. A covariate read there
+#' eligible there, and she need not be in an arm there. A confounder read there
 #' can describe a woman who was not yet in the trial.
 #'
 #' A person-trial with no row at its recruiting week reads `NA`. This function

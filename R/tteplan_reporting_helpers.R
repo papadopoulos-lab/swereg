@@ -27,14 +27,15 @@
 #' value when the ETTs differ.
 #'
 #' A result has no record when its analysis file carries none. Its setting
-#' reads `not recorded (s1 or s2 ran before swereg 27.2.0)`, never the
+#' reads `not recorded`, never the
 #' default, because the default does not show what s2 used.
 #'
 #' @param opts The list `.plan_ipcw_pp_options()` returns.
 #' @return A named character vector with the elements `by_arm` and `gam`.
 #'   Each element is empty or holds sentences that end in a space.
+#' @param arguments Include the names and values of the s2 arguments.
 #' @noRd
-.target_6h_ipcw_settings <- function(opts) {
+.target_6h_ipcw_settings <- function(opts, arguments = TRUE) {
   if (length(opts) == 0L) {
     return(c(
       by_arm = paste0(
@@ -47,17 +48,17 @@
   return(c(
     by_arm = .target_6h_setting_sentence(
       .target_6h_read_setting(opts, "estimate_ipcw_pp_separately_by_treatment"),
-      "estimate_ipcw_pp_separately_by_treatment",
-      "Each factor was fitted",
+      if (arguments) "estimate_ipcw_pp_separately_by_treatment",
+      "The censoring models were specified",
       c("separately in each arm", "once on both arms pooled"),
-      "Whether each factor was fitted separately in each arm"
+      "The choice of separate or pooled censoring models"
     ),
     gam = .target_6h_setting_sentence(
       .target_6h_read_setting(opts, "estimate_ipcw_pp_with_gam"),
-      "estimate_ipcw_pp_with_gam",
-      "The loss and deviation models were",
+      if (arguments) "estimate_ipcw_pp_with_gam",
+      "The loss and deviation models were specified as",
       c("generalized additive models", "generalized linear models"),
-      "Whether the loss and deviation models were generalized additive models"
+      "The type of model for loss and deviation"
     )
   ))
 }
@@ -125,11 +126,7 @@
         parts,
         paste0(
           phrases[i],
-          " (",
-          arg,
-          " = ",
-          v,
-          ")",
+          if (!is.null(arg)) paste0(" (", arg, " = ", v, ")"),
           if (mixed) .target_6h_for_etts(hit)
         )
       )
@@ -143,9 +140,8 @@
     out <- paste0(
       out,
       unknown,
-      " (",
-      arg,
-      ") was not recorded (s1 or s2 ran before swereg 27.2.0)",
+      if (!is.null(arg)) paste0(" (", arg, ")"),
+      " was not recorded",
       if (mixed) .target_6h_for_etts(names(vals)[!known]),
       ". "
     )
@@ -153,6 +149,72 @@
   return(out)
 }
 
+
+#' Settings of the reported ETTs, including those awaiting s3
+#'
+#' An existing result with a missing option stays unknown. An ETT without
+#' a result uses the settings of its current s2 run.
+#' @noRd
+.report_ipcw_options <- function(plan, ids = .plan_ett_reported(plan)$ett_id) {
+  fitted <- .plan_ipcw_pp_options(plan)
+  ett <- plan$ett
+  recorded <- attr(ett, "ipcw_pp_options", exact = TRUE)
+  current <- .tte_s2_run_of(ett) %in%
+    recorded$s2_run_id &
+    ett$s1_run_id %in% plan$s1_run_id
+  return(lapply(stats::setNames(as.character(ids), ids), function(id) {
+    if (id %in% names(fitted)) {
+      return(fitted[[id]])
+    }
+    if (id %in% ett$ett_id[current]) {
+      return(recorded$options)
+    }
+    return(NULL)
+  }))
+}
+
+#' A new spec, or a plan before the current s2
+#' @noRd
+.doc_before_s2 <- function(plan) {
+  ett <- plan$ett
+  current <- !is.na(.tte_s2_run_of(ett)) & ett$s1_run_id %in% plan$s1_run_id
+  return(
+    !any(current) &&
+      !length(.plan_ipcw_pp_options(plan)) &&
+      is.null(plan$feasibility)
+  )
+}
+
+#' The planned or recorded censoring settings
+#' @noRd
+.doc_ipcw_settings <- function(
+  plan = NULL,
+  ids = .plan_ett_reported(plan)$ett_id
+) {
+  opts <- .report_ipcw_options(plan, ids)
+  if (.doc_before_s2(plan)) {
+    defaults <- formals(
+      TTEPlan$public_methods$s2_generate_analysis_files_and_ipcw_pp
+    )
+    return(.doc_paragraph(
+      "planned_censoring",
+      arms = if (defaults$estimate_ipcw_pp_separately_by_treatment) {
+        "separately in each arm"
+      } else {
+        "once on both arms pooled"
+      },
+      models = if (defaults$estimate_ipcw_pp_with_gam) {
+        "generalized additive models"
+      } else {
+        "generalized linear models"
+      }
+    ))
+  }
+  return(trimws(paste0(
+    .target_6h_ipcw_settings(opts, arguments = FALSE),
+    collapse = ""
+  )))
+}
 
 #' Whether one result slot holds a result, a failure or nothing
 #'

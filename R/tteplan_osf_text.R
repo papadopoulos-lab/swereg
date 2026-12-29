@@ -30,7 +30,7 @@
 #'
 #' Writes the text of each field of the OSF Preregistration form whose content
 #' the study specification and swereg fix: the design, the sampling, the
-#' treatment strategies, the outcomes, the covariates, the eligibility
+#' treatment strategies, the outcomes, the confounders, the eligibility
 #' criteria, the analysis, the minimum-events rule and the code list. Each fact
 #' appears in one field.
 #' The other fields point to it as `'Field/Subheading'`.
@@ -39,16 +39,16 @@
 #' skeleton, rawbatch or registry data file, so it runs before s0. The width
 #' of the enrollment period and the administrative censoring week come from
 #' the spec keys `period_width` and `admin_censoring_isoyearweek`. Every spec
-#' entry appears in the text: no criterion, covariate or outcome is left out.
+#' entry appears in the text: no criterion, confounder or outcome is left out.
 #' An exclusion entry whose name starts with "No " is printed as an inclusion
 #' criterion, because the name states what a person in the study has.
 #'
-#' The text uses the `name` of each criterion, covariate and outcome, the
+#' The text uses the `name` of each criterion, confounder and outcome, the
 #' `arms` and `description` of each treatment, and the `description` of each
 #' outcome, as the spec writes them. Write those fields for a reader of the
 #' registration. An age range and an ISO-year range are written from their
 #' `min` and `max`, the values that run, and not from their `name`. The
-#' categories of each covariate are data values, so they appear in the code
+#' categories of each confounder are data values, so they appear in the code
 #' list only.
 #'
 #' Fields that the spec cannot answer are left to the author: the title, the
@@ -168,7 +168,8 @@ tteplan_osf_text <- function(
   code_registry = NULL,
   people = c("person", "persons"),
   swereg_version = as.character(utils::packageVersion("swereg")),
-  rule_intro = "A prespecified reporting rule, the minimum-events rule,"
+  rule_intro = "A prespecified reporting rule, the minimum-events rule,",
+  censoring_settings = .doc_ipcw_settings()
 ) {
   ctx <- list(
     spec = spec,
@@ -179,7 +180,8 @@ tteplan_osf_text <- function(
     many = people[[2L]],
     comparison = .osf_comparison_numbers(spec),
     swereg_version = swereg_version,
-    rule_intro = rule_intro
+    rule_intro = rule_intro,
+    censoring_settings = censoring_settings
   )
   out <- c(
     .osf_study_design(ctx),
@@ -228,7 +230,7 @@ tteplan_osf_text <- function(
 }
 
 
-#' The window of a criterion or covariate, as a phrase
+#' The window of a criterion or confounder, as a phrase
 #'
 #' @param impl An `implementation` list.
 #' @return A phrase such as "at any time before baseline", or `NULL` for an
@@ -296,7 +298,7 @@ tteplan_osf_text <- function(
 }
 
 
-#' One criterion or covariate as a sentence: its name, then its window
+#' One criterion or confounder as a sentence: its name, then its window
 #'
 #' @param entry A spec entry with `name` and `implementation`. An entry that
 #'   `.doc_spec()` marked with `states_window` prints its name only.
@@ -675,7 +677,7 @@ tteplan_osf_text <- function(
     ),
     .doc_paragraph(
       "osf_weights",
-      covariate = "covariate",
+      censoring_settings = ctx$censoring_settings,
       estimands = .osf_and(unname(.TTE_ESTIMANDS))
     ),
     .doc_paragraph(
@@ -685,7 +687,7 @@ tteplan_osf_text <- function(
       conf_level = 100 * .s3_conf_level(ctx$spec)
     ),
     .doc_paragraph("osf_balance"),
-    "The enrollment period and follow-up are described under 'Study design', the sampling under 'Sample size', the treatment strategies under 'Measured variables/Exposures' and the covariates under 'Measured variables/Baseline covariates'."
+    "The enrollment period and follow-up are described under 'Study design', the sampling under 'Sample size', the treatment strategies under 'Measured variables/Exposures' and the confounders under 'Measured variables'."
   ))
 }
 
@@ -1305,7 +1307,7 @@ tteplan_osf_text <- function(
       }
       return(row(
         e,
-        "covariate",
+        "confounder",
         vars,
         categories = e$categories
       ))

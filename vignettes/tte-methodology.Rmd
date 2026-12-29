@@ -345,7 +345,7 @@ stopifnot(claim("stress_tv"))
 stopifnot(claim("feedback_boundary"))
 ```
 
-When earlier treatment affects a cause of later adherence, the choice of censoring covariates can change the PP estimate. Updating those covariates reduced absolute bias relative to baseline values in the repeated simulation (Table 17). Table 10 shows that the smaller error in a single data set depends on the horizon. Other methods for feedback include the parametric g-formula and g-estimation of structural nested models. This pipeline implements neither.
+When earlier treatment affects a cause of later adherence, the choice of censoring confounders can change the PP estimate. Updating those confounders reduced absolute bias relative to baseline values in the repeated simulation (Table 17). Table 10 shows that the smaller error in a single data set depends on the horizon. Other methods for feedback include the parametric g-formula and g-estimation of structural nested models. This pipeline implements neither.
 
 Assumption 5 fails if an unmeasured cause of the outcome also affects adherence or loss. Weight diagnostics cannot rule out this selection (Section 3.8). Consider negative-control outcomes or sensitivity analyses for unmeasured selection.
 
@@ -353,11 +353,7 @@ Assumption 5 fails if an unmeasured cause of the outcome also affects adherence 
 
 TARGET items 6h and 7h.i.
 
-The study specification is machine-readable. It states the enrollments, the
-outcomes, the horizons and the subgroups. For each estimand, the results
-report weighted events, person-years and rates. They also report the IRR with
-its interval and p-value, the risk difference and the number needed to treat.
-The attrition counts persons and person-trials separately.
+The study specification states the enrollments, outcomes, horizons and subgroups. For each estimand, swereg estimates the risk difference, risk ratio and number needed to treat. It also estimates the risk difference for death without the outcome. The attrition counts persons and person-trials separately.
 
 The formulas below index persons by ${i}$, trials by ${m}$ and the rows of a
 person-trial by ${j} = 0, 1, \ldots$. A row is a follow-up interval, or the part
@@ -402,7 +398,7 @@ interactions as derived confounders.
 
 ### 1.8.2 Censoring weights
 
-Two causes censor per-protocol follow-up: loss of observation and protocol
+Two causes censor per-protocol follow-up: loss to follow-up and protocol
 deviation (1.4). $C^{\mathrm{L}}_{m,j}$ marks the row that a loss stops, and
 $C^{\mathrm{D}}_{m,j}$ marks the row that a deviation stops. The row of an
 outcome or of a competing death is never marked as censored (1.4). A deviation at time zero stops
@@ -417,8 +413,8 @@ follow-up before the first row, and $D_{m,0}$ marks it.
 `r swereg:::.doc_paragraph("article_link")` For cause ${r}$, loss L or deviation D:
 
 $$
-\mathrm{cloglog}\,\mathrm{Pr}(C^{r}_{m,j} = 1 \mid \text{at risk of } r,\ A_{m,0}=a)
-  = s^{r}_{a}(u_{m,j}) + g^{r}_{a}(c_{m,j}) + \alpha^{r\top}_{a} L_{m,j}
+\mathrm{cloglog}\,\mathrm{Pr}(C^{r}_{m,j} = 1 \mid \text{at risk of } r,\ u_{m,j}, c_{m,j}, L_{m,j}, \Delta_{m,j})
+  = \alpha^r_{a,0} + s^{r}_{a}(u_{m,j}) + g^{r}_{a}(c_{m,j}) + \alpha^{r\top}_{a} L_{m,j}
   + \log \Delta_{m,j}.
 $$
 
@@ -435,10 +431,10 @@ probability over a split interval is the product of those of its rows. A logit l
 
 Both time terms follow the term ladder of 1.8.9. The follow-up term
 $s^{r}_{a}$ depends on the number of distinct row starts in the risk set
-of the cause in the arm:
+of the cause in the fitting group:
 
-- 10 or more: a penalised spline;
-- 4 to 9: a natural cubic spline of 3 degrees of freedom;
+- With 10 or more distinct values, a GAM uses a penalised spline. A GLM uses a natural cubic spline with 3 degrees of freedom.
+- With 4 to 9 distinct values, both use a natural cubic spline with 3 degrees of freedom.
 - 2 or 3: a factor;
 - 1: no term.
 
@@ -451,24 +447,19 @@ Each row holds one value of each confounder (1.4). Time-varying
 confounders, where the data hold them, therefore inform the loss and deviation
 models. Section 1.8.7 states how a missing value is filled.
 
-The time-zero model is a logistic regression on the trial and on the confounders
-in the last week before time zero. The treatment-weight model reads the
-recruiting week instead (1.8.1), because the arm is fixed there:
+The treatment-weight model reads the confounders at the recruiting week (1.8.1). The time-zero model uses their values in the last week before time zero. In each fitting group $a$, the logistic model for deviation at time zero is
 
 $$
-\mathrm{logit}\,\mathrm{Pr}(D_{m,0} = 1 \mid A_{m,0}=a,\ L_{m}^{\mathrm{Z}}, m)
+\mathrm{logit}\,\mathrm{Pr}(D_{m,0} = 1 \mid L_{m}^{\mathrm{Z}}, m)
   = \delta_{a} + \beta_{a}^\top L_{m}^{\mathrm{Z}} + f^{D}_{a}(m).
 $$
 
 $p_{m,0}$ is its fitted probability, and $\bar{p}_{a}$ is the proportion of
-the person-trials of arm ${a}$ that deviate at time zero. swereg warns when a
-fitted probability is within $10^{-8}$ of 1. The warning names the arm and the
-trials.
+the person-trials in the fitting group that deviate at time zero. The group includes one arm by default or both arms for a pooled fit. swereg warns when a fitted probability is within $10^{-8}$ of 1. The warning names the group and the trials.
 
 A cause with no censoring in its risk set fits no model, and its factor is
 exactly 1. swereg records that the cause fitted no model, and the reason. A row-level risk set with no uncensored row stops the run, and so
-does a model that cannot be fit. An arm in which every person-trial deviates at
-time zero keeps no row, so no row needs its time-zero factor. Its three models
+does a model that cannot be fit. If every person-trial in the fitting group deviates at time zero, the group has no follow-up row to weight. Its three models
 are not fitted, and the run does not stop. swereg substitutes no marginal
 censoring rate for a model it could not fit.
 
@@ -482,8 +473,7 @@ SW^{C}_{m,k}
 $$
 
 Here $\bar{q}^{r}_{a}(j)$ is the numerator of cause ${r}$. It is a second fit
-on the same risk set, with the follow-up term $s^{r}_{a}$ and without the
-calendar term or the confounders (1.8.9). The deviation model conditions on
+on the same risk set, with the follow-up term $s^{r}_{a}$ and the same log interval length offset. It omits the calendar term and the confounders (1.8.9). The deviation model conditions on
 not being lost, so $q^{\mathrm{L}}_{m,j}\,q^{\mathrm{D}}_{m,j}$ is the
 probability of remaining uncensored over row ${j}$. The denominator of
 $SW^{C}_{m,k}$ is therefore the joint probability of remaining uncensored
@@ -499,7 +489,7 @@ of them beside their product. Two rules govern the ratio.
 - The numerators are marginal. Canonical stabilisation (Danaei et al. 2013)
   uses a numerator model conditional on baseline covariates, which then enter
   the outcome model too. Here the outcome model holds no confounders (1.8.4),
-  so each row-level numerator carries the follow-up term alone, and the
+  so each row-level numerator uses the follow-up term and the offset. The
   time-zero numerator is the proportion $\bar{p}_{a}$. This keeps the marginal
   estimand consistent. It stabilises less when baseline covariates strongly
   predict censoring.
@@ -560,8 +550,8 @@ approximates the hazard ratio of a proportional-hazards model (Thompson 1977).
 The Poisson working model stays feasible on data with millions of person-trial
 intervals, where weighted Cox regression would not. The quasi-Poisson
 variance function allows for overdispersion, including that from the weights.
-Each IRR comes with weighted event counts, person-years at 52.25 weeks per
-year, and rates per 100,000 person-years.
+
+The results text counts observed events, at most one per person-trial. Rates per 10,000 person-years use weighted events and weighted person-years, with 52.25 weeks per year. Divide the stored `rate_per_100000py` by ten for this scale.
 
 ### 1.8.5 Absolute scale
 
@@ -761,8 +751,7 @@ removes the person from every later trial. The other washout rule excludes a
 week when an earlier observed week holds another value, and it skips missing
 weeks.
 
-A week without observation is not a missing value. It is a loss of
-observation, and it stops follow-up under both estimands (1.4). Neither the imputation nor the carry-forward
+A week without observation is not a missing value. It causes loss to follow-up under both estimands (1.4). Neither the imputation nor the carry-forward
 propagates its uncertainty into the variance (1.8.6).
 
 ### 1.8.8 Heterogeneity and subgroups
@@ -890,8 +879,7 @@ trials.
 
 The person-weeks of the offset are the width of the row up to its stop (1.8.4).
 The loss and deviation models each count the distinct values of their own risk
-set. The time-zero numerator is the proportion of the arm that deviates at
-time zero, and it needs no model.
+set. The time-zero numerator needs no model. It is the proportion of person-trials that deviate at time zero in the arm or in both arms pooled.
 
 ```{r time-term-models, fig.width = 8, fig.height = 3, fig.cap = "Figure B. Each panel is the Lexis diagram of Figure A. Coloured lines are the two axes that the model holds, and grey lines are the axis it leaves out."}
 w <- 4
@@ -986,10 +974,9 @@ selection that the artificial censoring causes. Their model for treatment use
 included "calendar month of follow-up and its squared term". The same model
 also included the baseline calendar year.
 
-#### Censoring numerators: the time since time zero only
+#### Time terms in the censoring numerators
 
-The loss and deviation numerator models hold the time since time zero and
-nothing else. Su et al.
+The loss and deviation numerator models use the time since time zero and the same log interval length offset as the denominators. Su et al.
 (2024, p. 6–7, the text after equation 3) state the condition. Covariates
 "conditioned upon in the numerator terms of the stabilised weights must be
 included as covariates in the marginal structural model". The outcome model
@@ -1105,8 +1092,7 @@ rather than truncate harder.
 The loss and deviation models can also be refit as generalised linear models,
 which drops the penalised splines. Each time term of 1.8.2 is then a natural
 cubic spline of 3 degrees of freedom with 4 or more distinct values. It is a
-factor with 2 or 3, and absent with 1. Each numerator keeps the follow-up term alone
-(1.8.9). The time-zero model is a logistic regression under both settings.
+factor with 2 or 3, and absent with 1. Each numerator keeps the follow-up term and the log interval length offset (1.8.9). The time-zero model is a logistic regression under both settings.
 
 ## 1.10 Limitations
 
@@ -1203,34 +1189,35 @@ This section maps the swereg target trial emulation (TTE) implementation to five
 |:-------|:------|:---------------------|
 | Baseline IPW (propensity score) | Hernán 2008, Danaei 2013 | `$s2_ipw()`: Logistic regression P(A=1 \| L_baseline, trial), stabilized by default. L_baseline is the enrollment-period snapshot `.tte_entry__<v>`, read at the recruiting week. |
 | Time-varying IPW (as-treated) | Danaei 2013 (Section 4.3) | **Not implemented.** Requires P(A_t \| A_{t-1}, L_t). |
-| IPCW for per-protocol | Danaei 2013 (Section 4.2) | `$s4_prepare_for_analysis(estimand = "pp")`: censoring at protocol deviation and at loss of observation. `ipcw_pp` is the product of three factors, each fitted in each arm by default. The loss model fits on the rows without an outcome. The deviation model fits on the rows without an outcome that were not lost. A logistic model for a deviation at time zero fits on every person-trial. The two row-level models are GAM or GLM. Combined weight: `analysis_weight_pp = ipw × ipcw_pp`. |
+| IPCW for per-protocol | Danaei 2013 (Section 4.2) | `$s4_prepare_for_analysis(estimand = "pp")`: censoring at protocol deviation and at loss to follow-up. `ipcw_pp` is the product of three factors, each fitted in each arm by default. The loss model fits on rows without an outcome or competing death. The deviation model fits on those rows that were not lost. A logistic model for a deviation at time zero fits on every person-trial. The two row-level models are GAM or GLM. Combined weight: `analysis_weight_pp = ipw × ipcw_pp`. |
 | Baseline IPW for ITT | Hernán & Robins | `$s4_prepare_for_analysis(estimand = "itt")`: no switch censoring, no IPCW; analysis weight = baseline `ipw_trunc`. |
-| Weight stabilization | Danaei 2013 | IPW: stabilized with marginal treatment probability. IPCW-PP: each row-level numerator is a second model on the same risk set, with the follow-up-time term (`tstart`) and nothing else. The time-zero numerator is the arm's proportion that deviates at time zero (see note below). |
+| Weight stabilization | Danaei 2013 | IPW: stabilized with marginal treatment probability. IPCW-PP: each row-level numerator uses the same risk set and log interval length offset as its denominator. Its only predictor is time since time zero (`tstart`). The time-zero numerator is the proportion of person-trials that deviate at time zero in the arm or in both arms pooled. |
 | Weight truncation | Cole & Hernán 2008 (p. 661) | `$s3_truncate_weights()`: Winsorization at `r swereg:::.doc_paragraph("truncation_short")` by default. The untruncated result of each estimand is exported as a sensitivity analysis. Danaei 2013 truncated the stabilised weights at a maximum of 10. |
 
 **Note on analysis types**: swereg supports both **per-protocol** and **intention-to-treat** estimands, selected with `$s4_prepare_for_analysis(estimand = "pp" | "itt")`. Per-protocol censors follow-up at treatment switching and corrects the resulting informative censoring with IPCW (analysis weight `analysis_weight_pp[_trunc]`). Intention-to-treat keeps follow-up through switching, with no switch censoring and no IPCW, and weights on the baseline IPW alone (`ipw_trunc`). The production pipeline builds both analysis files per ETT and reports both IRRs and both risk differences side by side. It reports each estimate on the truncated and on the untruncated weight. As-treated analysis (time-varying IPW) is not implemented.
 
-Follow-up can end for the seven reasons in the table below. The two estimands handle four of them differently:
+The table below gives the reasons why follow-up ends. The two estimands handle four situations differently:
 
 - an outcome event and a switch in the same follow-up interval
 - a treatment switch
 - a deviation at time zero
-- a loss of observation
+- loss to follow-up
 
 
 | Reason follow-up ends | Per-protocol | Intention-to-treat |
 |:----|:----|:----|
 | Outcome event | ends, counts as event | same |
+| Death without the outcome | ends, counts as a competing event | same |
 | Outcome event AND switch in the same follow-up interval | counts as event only when it falls before the first discordant week beyond tolerance | counts as event |
 | Treatment switch (protocol deviation) | censors, IPCW-corrected | **ignored** (not censored) |
-| Deviation at time zero | no follow-up; the time-zero factor of the IPCW weights the rest of the arm | **ignored** (not censored) |
-| Loss of observation (the record ends early, or a week after time zero has no row) | censors, IPCW-corrected; an outcome at or after a missing week never counts | censors, treated as independent; an outcome at or after a missing week never counts |
+| Deviation at time zero | no follow-up; the time-zero factor of the IPCW weights the remaining person-trials in the fitting group | **ignored** (not censored) |
+| Loss to follow-up (the record ends early, or a week after time zero has no row) | censors, IPCW-corrected; an outcome at or after a missing week never counts | censors, treated as independent; an outcome at or after a missing week never counts |
 | Administrative end (study cutoff) | censors | same |
 | Follow-up horizon | censors | same |
 
 Per-protocol weight = `ipw × ipcw_pp`; intention-to-treat weight = baseline `ipw` only.
 
-**Note on IPCW stabilization**: Danaei (2013) describes stabilized IPCW weights with a numerator conditioned on baseline covariates. That requires the same covariates in the outcome model. swereg's outcome model holds no confounders. Each row-level numerator is therefore a second model, fitted on the same risk set, that carries the follow-up-time term (`tstart`) only. A numerator covariate must also be in the outcome model (Su et al. 2024, text after eq. 3), and a calendar-period spline is not in the span of the outcome model's trial and follow-up terms. See section 1.8.9.
+**Note on IPCW stabilization**: Danaei (2013) describes stabilized IPCW weights with a numerator conditioned on baseline covariates. That requires the same covariates in the outcome model. swereg's outcome model holds no confounders. Each row-level numerator uses the follow-up term (`tstart`), the same risk set and the same log interval length offset as its denominator. A numerator covariate must also be in the outcome model (Su et al. 2024, text after eq. 3), and a calendar-period spline is not in the span of the outcome model's trial and follow-up terms. See section 1.8.9.
 
 ### Outcome models
 
@@ -2128,9 +2115,9 @@ of the validation evidence.
 | 1.4 | Arm tolerance | `intervention_tolerance_weeks` and `comparator_tolerance_weeks` on each enrollment, each a whole number of at least 0, default 0 |
 | 1.4 | Rows that end where a confounder changes | `R/tte_split_rows.R`, which the private `TTEEnrollment` method `enroll()` calls. `$split_report` counts the intervals and the rows, and the splits of each confounder. A confounder that changes within more than half of the intervals gives one message. `$confounders_before_time_zero` holds the values of the last week before time zero, one row for each person-trial. A panel built outside `enroll()` keeps its own rows, and its time-zero model reads the recruiting week |
 | 1.4 | Follow-up stop events, ties | The private `TTEEnrollment` method `s5_prepare_outcome()`, which `$s4_prepare_for_analysis()` calls. `.tte_deviation_boundary()` writes `weeks_to_protocol_deviation`, the left edge of the first discordant week beyond tolerance. A panel built outside `enroll()` reads the `tstart` of the first discordant interval instead. `.deviation_clip` is `NA` when the deviation is not strictly before every other stop. `.tte_death_boundary()` writes `weeks_to_death` from the column of the spec key `death_var`, and `event_death` is 1 on the row that ends in a competing death. The horizon comes from `follow_up`. The administrative end comes from the required spec key `admin_censoring_isoyearweek`, stored on the plan as `global_max_isoyearweek` and passed to `TTEDesign` as `admin_censor_isoyearweek`. TrialEmulation applies the same deviation rule in `expand_until_switch()` |
-| 1.4 | Loss of observation | `.tte_record_end_boundary()` writes `weeks_to_record_end`, and `.tte_observation_gap_boundary()` writes `weeks_to_observation_gap`, the first absent week after time zero (`.tte_first_gap_week()`). Under both estimands `.tte_gap_record_end()` moves the record end to that week, so the stop row gets `weeks_to_loss`, `censor_loss = 1` and `censor_this_period = 1`. A gap on the same week as a deviation is labelled loss. `.tte_deviation_boundary()` holds discordant runs only, and ITT sets `weeks_to_protocol_deviation` to `NA`. A panel that `enroll()` built with `observed_var` can lack `weeks_to_observation_gap`. Its weekly rows are gone, so the gap cannot be recomputed. swereg then warns once. The warning says that gaps in observation cannot be detected in the panel, and that an outcome after such a gap may be counted. A re-run of s1 removes the limitation. `.tte_gap_record_end()` gives the warning for such a panel in memory. `qs2_read()` refuses a stored enrollment below schema 7, and a stored enrollment that lacks the column is below schema 7, so such a file cannot be read. Rebuild the plan with s0 and re-run s1 |
+| 1.4 | Loss to follow-up | `.tte_record_end_boundary()` writes `weeks_to_record_end`, and `.tte_observation_gap_boundary()` writes `weeks_to_observation_gap`, the first absent week after time zero (`.tte_first_gap_week()`). Under both estimands `.tte_gap_record_end()` moves the record end to that week, so the stop row gets `weeks_to_loss`, `censor_loss = 1` and `censor_this_period = 1`. A gap on the same week as a deviation is labelled loss. `.tte_deviation_boundary()` holds discordant runs only, and ITT sets `weeks_to_protocol_deviation` to `NA`. A panel that `enroll()` built with `observed_var` can lack `weeks_to_observation_gap`. Its weekly rows are gone, so the gap cannot be recomputed. swereg then warns once. The warning says that gaps in observation cannot be detected in the panel, and that an outcome after such a gap may be counted. A re-run of s1 removes the limitation. `.tte_gap_record_end()` gives the warning for such a panel in memory. `qs2_read()` refuses a stored enrollment below schema 7, and a stored enrollment that lacks the column is below schema 7, so such a file cannot be read. Rebuild the plan with s0 and re-run s1 |
 | 1.8.1 | Stabilised IPW | `TTEEnrollment$s2_ipw(stabilize = TRUE)`, on the `.tte_entry__<v>` columns and the trial term of `.tte_baseline_period_term()` (1.8.9). `$ps_fit$period_term` records the term. `$period_balance` holds the balance of the trial between the arms, before weighting, with `ipw` and with `ipw_trunc`. Each value is the larger absolute standardised mean difference of `enrollment_period_id` and of its square, centred on the mean period of the person-trials |
-| 1.8.2 | IPCW censoring models | The private `TTEEnrollment` method `s6_ipcw_pp()`, reached through `$s4_prepare_for_analysis(estimate_ipcw_pp_with_gam = TRUE, estimate_ipcw_pp_separately_by_treatment = TRUE)`. Three models per stratum. Loss: indicator `censor_loss`, on the rows with `event == 0` and `event_death == 0`. Deviation: indicator `censor_deviation`, on those rows with `censor_loss == 0`. Both use the GAM engine `mgcv::bam(..., discrete = TRUE)`. When its prediction stops with an "object not found" error, swereg fits the same formula again with `discrete = FALSE`. Other prediction errors stop s2. The denominator is `flex(tstart) + flex(period_id) + confounders`, numerator `flex(tstart)`, each with `offset(log(person_weeks))`. `flex()` is `.tte_time_term(var, n, gam = TRUE)`. It gives `s(var)` with 10 or more distinct values, `splines::ns(var, df = 3)` with 4 to 9, `factor(var)` with 2 or 3, none with 1. Each count is over the risk set of the cause, after zero-width rows leave. Time zero: `stats::glm(deviation_time_zero ~ confounders + flex(enrollment_period_id), family = binomial())`, where `flex()` is the term of `.tte_baseline_period_term()` (1.8.9), on `$time_zero_deviation`, numerator the stratum's proportion. `$ipcw_formulas[[stratum]][[cause]]` records each model, or `list(fitted = FALSE, reason = )` for a cause that fits none. `$s4_prepare_for_analysis()` keeps the person-trials that deviate at time zero in `$time_zero_deviation`. The panel keeps the three factors as `ipcw_pp_time_zero`, `ipcw_pp_loss` and `ipcw_pp_deviation`, and `ipcw_pp` is their product |
+| 1.8.2 | IPCW censoring models | The private `TTEEnrollment` method `s6_ipcw_pp()`, reached through `$s4_prepare_for_analysis(estimate_ipcw_pp_with_gam = TRUE, estimate_ipcw_pp_separately_by_treatment = TRUE)`. Three models per stratum. Loss: indicator `censor_loss`, on the rows with `event == 0` and `event_death == 0`. Deviation: indicator `censor_deviation`, on those rows with `censor_loss == 0`. Both use `mgcv::bam(..., discrete = TRUE)` by default. With `estimate_ipcw_pp_with_gam = FALSE`, both use `stats::glm()`. When prediction from `bam()` stops with an "object not found" error, swereg fits the same formula again with `discrete = FALSE`. Other prediction errors stop s2. The denominator is `flex(tstart) + flex(period_id) + confounders`, numerator `flex(tstart)`, each with `offset(log(person_weeks))`. `flex()` is `.tte_time_term(var, n, gam)`. With 10 or more distinct values, a GAM uses `s(var)`. For 4 or more distinct values, the other fits use `splines::ns(var, df = 3)`. Both engines use `factor(var)` with 2 or 3 and no term with 1. Each count is over the risk set of the cause, after zero-width rows leave. Time zero: `stats::glm(deviation_time_zero ~ confounders + flex(enrollment_period_id), family = binomial())`, where `flex()` is the term of `.tte_baseline_period_term()` (1.8.9), on `$time_zero_deviation`, numerator the stratum's proportion. `$ipcw_formulas[[stratum]][[cause]]` records each model, or `list(fitted = FALSE, reason = )` for a cause that fits none. `$s4_prepare_for_analysis()` keeps the person-trials that deviate at time zero in `$time_zero_deviation`. The panel keeps the three factors as `ipcw_pp_time_zero`, `ipcw_pp_loss` and `ipcw_pp_deviation`, and `ipcw_pp` is their product |
 | 1.8.3 | Weight truncation | In the pipeline, `TTEEnrollment$s3_truncate_weights(weight_cols = "ipw")` truncates the treatment weight at its defaults `lower = 0.01` and `upper = 0.99`, and writes `ipw_trunc` (ITT). The private `s6_ipcw_pp()` writes `analysis_weight_pp_trunc` (PP product weight) `r swereg:::.doc_paragraph("article_truncation_fixed")` The untruncated results of each estimand are exported as a sensitivity sheet, `Weight truncation (PP)` and `Weight truncation (ITT)` |
 | 1.8.4, 1.8.6 | Outcome model and inference | `TTEEnrollment$irr(weight_col)`: `survey::svydesign(ids = ~person)` and `survey::svyglm(family = quasipoisson())` with `treatment + flex(tstart) + flex(enrollment_period_id) + offset(log(person_weeks))`. `flex()` is `.tte_time_term(var, n, gam = FALSE)`: `splines::ns(var, df = 3)` with 4 or more distinct values in the fitted rows, `factor(var)` with 2 or 3, none with 1. `tstart` is read through `.tte_interval_start()`. The result carries the formula in `attr(, "model_formula")`. The Wald interval uses `qnorm(1 - (1 - conf_level) / 2)`, and `$s3_analyze()` passes the study level `study.implementation.conf_level` |
 | 1.6, 1.8.5, 1.8.6 | Risks, risk difference, risk ratio, number needed to treat, bootstrap interval | `TTEEnrollment$risk_difference(weight_col, n_boot, seed, conf_level)`. `.tte_risk_recursion()` in `R/tte_risk_curve.R` holds the recursion, and `$survival_curve()` calls it too. `.tte_risk_ratio()` gives the risk ratio, its interval and its status. `$s3_analyze()` runs it four times on every ETT, at 500 replicates and seed 1. The per-protocol weights are `analysis_weight_pp_trunc` (stored as `rd_pp_trunc` and `rd_curve_pp_trunc`) and `analysis_weight_pp` (stored as `rd_pp` and `rd_curve_pp`). The intention-to-treat weights are `ipw_trunc` (stored as `rd_itt` and `rd_curve_itt`) and `ipw` (stored as `rd_itt_untrunc` and `rd_curve_itt_untrunc`). The level comes from `study.implementation.conf_level` in the YAML spec, default 0.95. `TTEPlan$get_curves()` returns the stop time in weeks from time zero as the column `follow_up_interval`, and the stored risk-difference rows use the same name |

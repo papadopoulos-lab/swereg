@@ -282,7 +282,7 @@
   acc <- .spec_sheet_acc(cl$lookup)
   .spec_sheet_legend(acc)
   .spec_sheet_study(acc, spec, plan)
-  .spec_sheet_follow_up(acc, spec)
+  .spec_sheet_follow_up(acc, spec, plan)
   .spec_sheet_global_inclusion(acc, spec)
   .spec_sheet_global_exclusion(acc, spec)
   .spec_sheet_confounders(acc, spec, plan)
@@ -722,7 +722,7 @@
 #'
 #' @return `invisible(NULL)`.
 #' @noRd
-.spec_sheet_follow_up <- function(acc, spec) {
+.spec_sheet_follow_up <- function(acc, spec, plan) {
   .spec_sheet_add_header(acc, "Follow-up")
   invisible(lapply(
     .spec_sheet_follow_up_rows(spec, acc$st$label, acc$st$sub_label),
@@ -732,7 +732,10 @@
   .spec_sheet_add_kv(
     acc,
     "Per-protocol censoring weights:",
-    .doc_paragraph("spec_censoring")
+    .doc_paragraph(
+      "spec_censoring",
+      censoring_settings = .doc_ipcw_settings(plan)
+    )
   )
   .spec_sheet_add_blank(acc)
   return(invisible(NULL))

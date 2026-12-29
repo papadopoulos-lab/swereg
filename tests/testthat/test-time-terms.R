@@ -383,7 +383,7 @@ test_that("the TARGET methods name the calendar period for censoring", {
   )
   expect_match(
     it6h,
-    "second model that included only the time since time zero",
+    "second model that included the time since time zero and the same log interval length offset",
     fixed = TRUE
   )
   expect_match(it6h, "4 or more distinct values", fixed = TRUE)

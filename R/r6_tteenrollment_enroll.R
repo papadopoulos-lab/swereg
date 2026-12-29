@@ -146,7 +146,7 @@ TTEEnrollment$set(
 
     # ---- Observation-gap boundary ----
     # The first absent week after time zero. Both estimands stop at it as
-    # loss of observation. The deviation boundary above holds only the
+    # loss to follow-up. The deviation boundary above holds only the
     # discordant runs.
     gap_dt <- .tte_observation_gap_boundary(
       entry_dt = entry_dt,
@@ -382,7 +382,7 @@ TTEEnrollment$set(
   # baseline_intervention).
   # `recruit_week_index` travels with each row. It names the week that
   # recruited that person into that enrollment period, and a later step
-  # reads her covariates there. The pre-drawn branch above gets the same
+  # reads her confounders there. The pre-drawn branch above gets the same
   # column from `enrolled_ids`, which the s1a scout wrote.
   intervention_candidates[, baseline_tx := TRUE]
   drawn_comparator[, baseline_tx := FALSE]

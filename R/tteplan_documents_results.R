@@ -138,7 +138,7 @@
 }
 
 
-#' The weighted events, person-years and rates of one analysis, as text
+#' The observed events, weighted person-years and weighted rates of one analysis, as text
 #'
 #' swereg stores a rate per 100,000 person-years, and the workbook shows it
 #' with one decimal. Two decimals per 10,000 are the same digits.
@@ -150,10 +150,10 @@
 .results_counts <- function(row) {
   per <- .DOC_DENOMINATOR / 100000
   return(list(
-    events_int = .results_number(row$events_int, 1L),
+    events_int = .results_number(row$events_unweighted_int, 0L),
     py_int = .results_number(row$py_int, 0L),
     rate_int = .results_number(row$rate_int * per, 2L),
-    events_cmp = .results_number(row$events_cmp, 1L),
+    events_cmp = .results_number(row$events_unweighted_cmp, 0L),
     py_cmp = .results_number(row$py_cmp, 0L),
     rate_cmp = .results_number(row$rate_cmp * per, 2L)
   ))
@@ -166,10 +166,10 @@
   return(
     isTRUE(row$rates_stored) &&
       !anyNA(c(
-        row$events_int,
+        row$events_unweighted_int,
         row$py_int,
         row$rate_int,
-        row$events_cmp,
+        row$events_unweighted_cmp,
         row$py_cmp,
         row$rate_cmp
       ))

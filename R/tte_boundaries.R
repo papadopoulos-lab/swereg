@@ -33,9 +33,9 @@
 #' A run that starts before time zero counts only its weeks at or after it.
 #' The `u >= L + k` test below is what enforces that.
 #'
-#' @section Loss of observation:
+#' @section Loss to follow-up:
 #'
-#' Loss of observation is not discordance, and this boundary does not hold it.
+#' Loss to follow-up is not discordance, and this boundary does not hold it.
 #' `.tte_observation_gap_boundary()` places the first absent week, and
 #' `s5_prepare_outcome()` stops follow-up there under both estimands. When a
 #' gap and a deviation give the same boundary, `s5_prepare_outcome()` labels
@@ -93,7 +93,7 @@
   stop_week <- rep(NA_integer_, n_pt)
 
   # An observation gap is not read here. `.tte_observation_gap_boundary()`
-  # reads it, and `s5_prepare_outcome()` treats it as loss of observation.
+  # reads it, and `s5_prepare_outcome()` treats it as loss to follow-up.
 
   # --- discordant runs, one arm at a time ---------------------------------- A
   # person can be an initiator in one enrollment period and a comparator in
@@ -376,7 +376,7 @@
 #' zero. It is an exclusive stop. See the interval convention section of
 #' [TTEDesign]. It is 0 for a person who is not observed at time zero.
 #'
-#' A gap is loss of observation, and it stops follow-up under both estimands.
+#' A gap is loss to follow-up, and it stops follow-up under both estimands.
 #' This function reads it without the treatment variable, so an ITT design
 #' without `time_treatment_var` still finds it.
 #'
@@ -516,7 +516,7 @@
 #' Stop follow-up at the first absent week
 #'
 #' Both estimands stop at the first absent week after time zero, with no
-#' tolerance. The gap is loss of observation, so this function moves the
+#' tolerance. The gap is loss to follow-up, so this function moves the
 #' record end of `s5_prepare_outcome()` to it. An outcome after the gap is
 #' never counted, even when it falls in the same follow-up interval as the
 #' gap.

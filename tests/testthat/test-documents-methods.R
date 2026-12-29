@@ -894,14 +894,17 @@ test_that("a part that the study lacks is left out", {
     return(s)
   }))
   expect_true(mth_has(y, "If the horizon was not a whole number of years"))
-  expect_true(mth_has(y, "effect modification by Age on the risk difference scale"))
+  expect_true(mth_has(
+    y,
+    "effect modification by Age on the risk difference scale"
+  ))
 })
 
 test_that("a condition that the rare-condition rule excluded is named, and is no confounder", {
   x <- mth_lines(mth_rare_plan())
   expect_true(mth_has(
     x,
-    "because fewer than 10 persons in the smaller arm of comparison 1 (Alpha versus Beta) had each of them at baseline."
+    "because fewer than 10 persons in at least one arm of comparison 1 (Alpha versus Beta) had each of them at baseline."
   ))
   expect_true("- Prior rare condition A" %in% x)
   expect_true("- Prior rare condition B" %in% x)

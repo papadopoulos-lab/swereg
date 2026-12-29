@@ -2,10 +2,9 @@
 #
 # s2 records `estimate_ipcw_pp_with_gam` and
 # `estimate_ipcw_pp_separately_by_treatment` on each per-protocol analysis
-# enrollment, and sets no plan field for them. s3 reads
+# enrollment and on the plan with its s2 stamp. s3 reads
 # them off the analysis file into `results_ett[[ett_id]]$ipcw_pp_options`, and
-# item 6h is generated from those stored values. A result without them came
-# from s2 before 27.2.0, and item 6h says so instead of naming the default.
+# item 6h states those values. A missing setting stays unknown.
 #
 # The 6h tests read the GENERATED checklist text. The last test runs s1, s2
 # and s3 through the real workers with non-default settings.
@@ -47,7 +46,12 @@ skip_if_not_installed("yaml")
   skel <- file.path(dirs$tteplan, "skel_a.qs2")
   qs2::qs_save(sk, skel)
   spec_path <- file.path(dirs$spec, "spec_v001.yaml")
-  ttm_write_spec(spec_path, prefix, "ri_highrisk", admin = max(sk$isoyearweek, na.rm = TRUE))
+  ttm_write_spec(
+    spec_path,
+    prefix,
+    "ri_highrisk",
+    admin = max(sk$isoyearweek, na.rm = TRUE)
+  )
   spec <- yaml::read_yaml(spec_path)
   spec$follow_up <- list(
     list(label = "1 year", weeks = 52L),
@@ -226,11 +230,11 @@ test_that("item 6h states the default settings that s2 recorded", {
   s <- .ipo_settings(.ipo_6h(plan))
   expect_identical(
     s[["by_arm"]],
-    "Each factor was fitted separately in each arm (estimate_ipcw_pp_separately_by_treatment = TRUE)."
+    "The censoring models were specified separately in each arm (estimate_ipcw_pp_separately_by_treatment = TRUE)."
   )
   expect_identical(
     s[["gam"]],
-    "The loss and deviation models were generalized additive models (estimate_ipcw_pp_with_gam = TRUE)."
+    "The loss and deviation models were specified as generalized additive models (estimate_ipcw_pp_with_gam = TRUE)."
   )
 })
 
@@ -247,11 +251,11 @@ test_that("item 6h states non-default settings that s2 recorded", {
   s <- .ipo_settings(.ipo_6h(plan))
   expect_identical(
     s[["by_arm"]],
-    "Each factor was fitted once on both arms pooled (estimate_ipcw_pp_separately_by_treatment = FALSE)."
+    "The censoring models were specified once on both arms pooled (estimate_ipcw_pp_separately_by_treatment = FALSE)."
   )
   expect_identical(
     s[["gam"]],
-    "The loss and deviation models were generalized linear models (estimate_ipcw_pp_with_gam = FALSE)."
+    "The loss and deviation models were specified as generalized linear models (estimate_ipcw_pp_with_gam = FALSE)."
   )
 })
 
@@ -266,7 +270,7 @@ test_that("item 6h names the ETTs of each setting when the ETTs differ", {
   expect_identical(
     s[["by_arm"]],
     paste0(
-      "Each factor was fitted separately in each arm ",
+      "The censoring models were specified separately in each arm ",
       "(estimate_ipcw_pp_separately_by_treatment = TRUE) for ETT ",
       eids[1],
       ", and once on both arms pooled ",
@@ -278,7 +282,7 @@ test_that("item 6h names the ETTs of each setting when the ETTs differ", {
   expect_identical(
     s[["gam"]],
     paste0(
-      "The loss and deviation models were generalized additive models ",
+      "The loss and deviation models were specified as generalized additive models ",
       "(estimate_ipcw_pp_with_gam = TRUE) for ETT ",
       eids[1],
       ", and generalized linear models (estimate_ipcw_pp_with_gam = FALSE) ",
@@ -298,12 +302,12 @@ test_that("item 6h names the ETTs without a record beside the ETTs with one", {
   expect_identical(
     s[["by_arm"]],
     paste0(
-      "Each factor was fitted separately in each arm ",
+      "The censoring models were specified separately in each arm ",
       "(estimate_ipcw_pp_separately_by_treatment = TRUE) for ETT ",
       eids[1],
-      ". Whether each factor was fitted separately in each arm ",
+      ". The choice of separate or pooled censoring models ",
       "(estimate_ipcw_pp_separately_by_treatment) was not recorded ",
-      "(s1 or s2 ran before swereg 27.2.0) for ETT ",
+      "for ETT ",
       eids[2],
       "."
     )
@@ -311,12 +315,12 @@ test_that("item 6h names the ETTs without a record beside the ETTs with one", {
   expect_identical(
     s[["gam"]],
     paste0(
-      "The loss and deviation models were generalized linear models ",
+      "The loss and deviation models were specified as generalized linear models ",
       "(estimate_ipcw_pp_with_gam = FALSE) for ETT ",
       eids[1],
-      ". Whether the loss and deviation models were generalized additive ",
-      "models (estimate_ipcw_pp_with_gam) was not recorded ",
-      "(s1 or s2 ran before swereg 27.2.0) for ETT ",
+      ". The type of model for loss and deviation ",
+      "(estimate_ipcw_pp_with_gam) was not recorded ",
+      "for ETT ",
       eids[2],
       "."
     )
@@ -331,17 +335,15 @@ test_that("item 6h says a plan computed before 27.2.0 recorded no settings", {
   expect_identical(
     s[["by_arm"]],
     paste0(
-      "Whether each factor was fitted separately in each arm ",
-      "(estimate_ipcw_pp_separately_by_treatment) was not recorded ",
-      "(s1 or s2 ran before swereg 27.2.0)."
+      "The choice of separate or pooled censoring models ",
+      "(estimate_ipcw_pp_separately_by_treatment) was not recorded."
     )
   )
   expect_identical(
     s[["gam"]],
     paste0(
-      "Whether the loss and deviation models were generalized additive ",
-      "models (estimate_ipcw_pp_with_gam) was not recorded ",
-      "(s1 or s2 ran before swereg 27.2.0)."
+      "The type of model for loss and deviation ",
+      "(estimate_ipcw_pp_with_gam) was not recorded."
     )
   )
   # The default MUST NOT stand in for a value nobody recorded.
@@ -410,6 +412,14 @@ test_that("real s2 and s3 workers carry non-default settings into item 6h", {
         n_workers = 1L,
         swereg_dev_path = dev_path
       )
+      loaded <- swereg::tteplan_load(plan$save())
+      expect_identical(
+        swereg:::.doc_ipcw_settings(loaded),
+        paste(
+          "The censoring models were specified once on both arms pooled.",
+          "The loss and deviation models were specified as generalized linear models."
+        )
+      )
       plan$s3_analyze(n_workers = 1L, swereg_dev_path = dev_path)
     },
     type = "output"
@@ -422,10 +432,10 @@ test_that("real s2 and s3 workers carry non-default settings into item 6h", {
   s <- .ipo_settings(.ipo_6h(plan))
   expect_identical(
     s[["by_arm"]],
-    "Each factor was fitted once on both arms pooled (estimate_ipcw_pp_separately_by_treatment = FALSE)."
+    "The censoring models were specified once on both arms pooled (estimate_ipcw_pp_separately_by_treatment = FALSE)."
   )
   expect_identical(
     s[["gam"]],
-    "The loss and deviation models were generalized linear models (estimate_ipcw_pp_with_gam = FALSE)."
+    "The loss and deviation models were specified as generalized linear models (estimate_ipcw_pp_with_gam = FALSE)."
   )
 })

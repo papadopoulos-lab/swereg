@@ -1919,7 +1919,7 @@ test_that("each generated document says that the effect includes one through dea
 test_that("each document that lists the stops of follow-up lists death", {
   docs <- cr_documents()
   stops <- c(
-    osf_feasibility = "the outcome; death; loss of observation",
+    osf_feasibility = "the outcome; death; loss to follow-up",
     sap_feasibility = "Follow-up ends at the earliest of the outcome, death, loss",
     methods_feasibility = "Follow-up ended at the earliest of the outcome, death, loss",
     checklist = "outcome event, death, loss to follow-up, the administrative end",
@@ -1953,7 +1953,7 @@ test_that("each document leaves deaths out of the rows of the censoring models",
     )
     expect_match(
       docs[[nm]],
-      "without an outcome, a death or loss of observation",
+      "without an outcome, a death or loss to follow-up",
       fixed = TRUE,
       info = nm
     )

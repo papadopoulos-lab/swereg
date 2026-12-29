@@ -233,7 +233,7 @@ test_that("(c) a spec without the key gives the grid, print and OSF text of 27.3
     want$osf,
     fixed = TRUE
   )
-  # Only the descriptions of the old outcome model and its offset changed.
+  # Replace the old outcome model and its offset.
   osf_want[] <- sub(
     "The outcome model is a weighted [^\n]*It is reported with a percentile interval from ",
     paste(
@@ -249,6 +249,33 @@ test_that("(c) a spec without the key gives the grid, print and OSF text of 27.3
     "The models for loss",
     osf_want,
     fixed = TRUE
+  )
+  osf_want <- iri_osf_weights(osf_want)
+  osf_want <- iri_wording(
+    osf_want,
+    c(5, 6, 7, 10, 12),
+    "covariate",
+    "confounder",
+    c(1, 6, 4, 3, 4)
+  )
+  osf_want <- iri_wording(
+    osf_want,
+    6,
+    "Measured variables/Baseline confounders",
+    "Measured variables"
+  )
+  osf_want <- iri_wording(osf_want, 6:7, "Covariate", "Confounder")
+  osf_want <- iri_wording(
+    osf_want,
+    c(1, 6, 7),
+    "loss of observation",
+    "loss to follow-up"
+  )
+  osf_want <- iri_wording(
+    osf_want,
+    7,
+    "the person-time of each",
+    "the log length of each"
   )
   expect_identical(.oe_osf(built$path), osf_want)
 

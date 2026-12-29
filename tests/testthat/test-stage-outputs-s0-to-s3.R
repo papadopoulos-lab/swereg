@@ -59,7 +59,12 @@ sto_spec_workbook <- function(plan, name, protocol_ett_id = NULL) {
 # Each supplementary panel of enrollment "01" gets the rows of the adjusted
 # condition again, under the excluded variable.
 sto_inject_excluded <- function(plan) {
-  slots <- c("table1_raw", "table1_unweighted", "table1_ipw", "table1_ipw_trunc")
+  slots <- c(
+    "table1_raw",
+    "table1_unweighted",
+    "table1_ipw",
+    "table1_ipw_trunc"
+  )
   for (slot in slots) {
     panel <- plan$results_enrollment[["01"]][[slot]]
     if (is.null(panel)) {
@@ -273,7 +278,17 @@ test_that("the preregistration sheets equal the sheets of export_tables", {
     want <- sto_cells(s$tables_s3$value, sheet)
     # The same plan state.
     expect_identical(sto_cells(s$spec_s3$value, sheet), want, label = sheet)
-    # After s1, before s2 and s3: no s2 or s3 result reaches these sheets.
+    # Before s2 the two descriptions give the defaults. This run used them.
+    settings <- paste(
+      "The censoring models were specified separately in each arm.",
+      "The loss and deviation models were specified as generalized additive models."
+    )
+    if (sheet == "Study Specification") {
+      want[[2L]] <- iri_wording(want[[2L]], 19L, settings, iri_planned)
+    }
+    if (sheet == "Target trial protocol") {
+      want[[3L]] <- iri_wording(want[[3L]], 10L, settings, iri_planned)
+    }
     expect_identical(sto_cells(s$spec_s1$value, sheet), want, label = sheet)
   }
   # The Rare conditions sheet: no s2 or s3 result reaches it, and its
@@ -305,7 +320,11 @@ test_that("the supplementary baseline sheets drop the excluded conditions and ca
   expect_match(x[[1]][1L], "Enrollment 01", fixed = TRUE)
   expect_false(any(grepl(STO_EXCLUDED_VAR, unlist(x), fixed = TRUE)))
   # The adjusted condition is still there.
-  expect_true(any(grepl("rd_no_osd_common_everbefore", unlist(x), fixed = TRUE)))
+  expect_true(any(grepl(
+    "rd_no_osd_common_everbefore",
+    unlist(x),
+    fixed = TRUE
+  )))
   col1 <- x[[1]][!is.na(x[[1]])]
   expect_identical(
     col1[length(col1)],
@@ -401,7 +420,10 @@ STO_STALE_PENDING <- "not decided yet (s1 has not completed for this rule)"
 
 test_that("the result writers refuse a rule changed after the run", {
   s <- sto_run()
-  expect_identical(s$stale_tables$error, paste0("export_tables()", STO_STALE_RULE))
+  expect_identical(
+    s$stale_tables$error,
+    paste0("export_tables()", STO_STALE_RULE)
+  )
   expect_identical(s$stale_export$error, paste0("export()", STO_STALE_RULE))
   expect_identical(
     s$stale_checklist$error,
@@ -421,15 +443,25 @@ test_that("the preregistration workbook shows a rule changed after the run as no
   ss <- sto_cells(path, "Study Specification")
   expect_identical(ss[[2]][which(ss[[1]] == "Threshold (min_n):")], "5")
   expect_identical(ss[[2]][which(ss[[1]] == "Decision:")], STO_STALE_PENDING)
-  expect_false(any(c("Excluded conditions:", "Final adjustment set:") %in% ss[[1]]))
-  expect_false(any(grepl("excluded by the rare-condition rule", ss[[1]], fixed = TRUE)))
+  expect_false(any(
+    c("Excluded conditions:", "Final adjustment set:") %in% ss[[1]]
+  ))
+  expect_false(any(grepl(
+    "excluded by the rare-condition rule",
+    ss[[1]],
+    fixed = TRUE
+  )))
   protocol <- unlist(sto_cells(path, "Target trial protocol"))
   expect_true(any(grepl(
     paste0("Rare-condition rule: ", STO_STALE_PENDING),
     protocol,
     fixed = TRUE
   )))
-  expect_false(any(grepl("Prior rare condition B at baseline", protocol, fixed = TRUE)))
+  expect_false(any(grepl(
+    "Prior rare condition B at baseline",
+    protocol,
+    fixed = TRUE
+  )))
 })
 
 

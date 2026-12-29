@@ -733,8 +733,7 @@ TTEPlan$set(
 #'   `self$dir_tteplan`.
 #' @param estimate_ipcw_pp_separately_by_treatment Logical, estimate IPCW-PP
 #'   separately by treatment group (default: TRUE). s2 records the value on
-#'   each per-protocol analysis file, and item 6h of the TARGET checklist
-#'   states it.
+#'   each per-protocol analysis file and on the plan for the study documents.
 #' @param estimate_ipcw_pp_with_gam Logical, use GAM for IPCW-PP estimation
 #'   (default: TRUE). s2 records it in the same way.
 #' @param n_workers Integer, concurrent subprocesses (default: 1L).
@@ -874,7 +873,15 @@ TTEPlan$set(
       dev_path = swereg_dev_path,
       p = p
     )
-    .tte_s2_stamp(self, self$s1_run_id, .tte_s2_run_new_id(self))
+    .tte_s2_stamp(
+      self,
+      self$s1_run_id,
+      .tte_s2_run_new_id(self),
+      list(
+        estimate_ipcw_pp_separately_by_treatment = sep_by_tx,
+        estimate_ipcw_pp_with_gam = with_gam
+      )
+    )
     return(out)
   }
 )

@@ -162,7 +162,7 @@ death_var: rd_death_any_cause
 ```
 
 The column holds death from any cause. swereg reads a death in a week without
-the outcome as a competing event, and never as loss of observation.
+the outcome as a competing event, and never as loss to follow-up.
 `vignette("tte-methodology")`, section 1.4, gives the order of two stops in one
 week.
 

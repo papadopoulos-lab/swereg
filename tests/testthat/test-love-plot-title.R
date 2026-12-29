@@ -10,9 +10,16 @@
 test_that("the Love plot title names the truncated treatment weights", {
   seen <- new.env()
   testthat::local_mocked_bindings(
-    .write_love_plot = function(wb, sheet_name, t1_unweighted, t1_weighted,
-                                title = NULL, img_dir, img_basename,
-                                labels = NULL) {
+    .write_love_plot = function(
+      wb,
+      sheet_name,
+      t1_unweighted,
+      t1_weighted,
+      title = NULL,
+      img_dir,
+      img_basename,
+      labels = NULL
+    ) {
       seen$title <- title
       seen$sheet <- sheet_name
       return(invisible(NULL))
@@ -39,7 +46,7 @@ test_that("the Love plot title names the truncated treatment weights", {
   expect_identical(
     seen$title,
     paste0(
-      "Love plot: covariate balance before and after weighting ",
+      "Love plot: confounder balance before and after weighting ",
       "with the truncated treatment weights -- Enrollment 01 ",
       "(Example enrollment)"
     )

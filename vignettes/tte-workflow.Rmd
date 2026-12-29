@@ -327,7 +327,7 @@ version is the record of what produced a run.
 
 `death_var` names the logical skeleton column that is `TRUE` in the week of
 death. swereg then counts a death without the outcome as a competing event,
-and not as loss of observation. The key is required.
+and not as loss to follow-up. The key is required.
 `tteplan_validate_spec()` checks the column against the first skeleton file,
 and s1 checks it against every file.
 
@@ -469,26 +469,19 @@ Each iteration:
 
 1. Loads the `file_imp` for this row's `enrollment_id`. Imputed
    confounders and baseline IPW weights are already on it.
-2. Prepares the outcome: joins the outcome column, censors at
-   first event or end of follow-up window.
-3. Fits three IPCW-PP censoring models via
-   `$s4_prepare_for_analysis()`: loss, deviation among the
-   not-lost, and deviation at time zero. The loss and deviation
-   models are GAMs or GLMs on time-varying covariates. This includes
-   per-protocol censoring at treatment switch, so the output is
-   NOT an ITT dataset.
+2. Prepares the outcome. `r swereg:::.doc_paragraph("stopping_events")` the administrative end of study and the horizon. `r swereg:::.doc_paragraph("death_event")`.
+3. In the per-protocol analysis, also stops follow-up at the first discordant week beyond the tolerance of the arm. `$s4_prepare_for_analysis()` fits models for loss to follow-up, deviation among those still observed, and deviation at time zero.
 4. Combines weights: `analysis_weight_pp = ipw * ipcw_pp`.
 5. Writes `analysis_weight_pp_trunc`, a copy of
    `analysis_weight_pp` truncated at the `r swereg:::.doc_paragraph("truncation_limits")`.
    `analysis_weight_pp` stays untruncated. The columns
    `ipcw_pp_time_zero`, `ipcw_pp_loss`, `ipcw_pp_deviation` and
    `ipcw_pp` stay on the data.
-6. Saves the result as `file_analysis`
-   (`{prefix}_analysis_{ett_id}.qs2`).
+6. Saves the per-protocol panel as `file_analysis` and the intention-to-treat panel as `file_analysis_itt`. The latter uses no censoring weights.
 
-Loop 2 runs sequentially in the main process, and it is not
-parallelized. I/O usually dominates the cost of each ETT, and the
-outcome and IPCW-PP models are fast.
+Loop 2 uses one worker by default. Set `n_workers` to run ETTs in parallel.
+
+**Calendar time**. `r swereg:::.doc_paragraph("spec_calendar")`
 
 ## The analysis file, rates and risks
 
@@ -497,7 +490,7 @@ After Loop 2, each `file_analysis` holds the trial panel with truncated combined
 ```{r, eval = FALSE}
 enrollment <- swereg::qs2_read(x_file_analysis)
 
-# Weighted rates (per person-year) by arm
+# Stored rates per 100,000 person-years by arm
 enrollment$rates(weight_col = "analysis_weight_pp_trunc")
 
 # Risk difference and risk ratio at each stop time
@@ -607,7 +600,7 @@ The workbook holds eight to ten sheets, in this order:
 
 `$export_tables()` writes the same sheets, in the same order, into `tables.xlsx`. There they follow the Provenance and Summary sheets, and the results sheets follow them.
 
-Rare conditions by comparison holds one row per candidate of the rare-condition rule. The Decision column shows what s1 decided: adjusted or excluded. Each comparison column shows the persons in the smaller arm who hold the condition at baseline. The last row counts the conditions below `min_n` in each comparison.
+Rare conditions by comparison holds one row per candidate of the rare-condition rule. The Decision column shows what s1 decided: adjusted or excluded. Each comparison column shows the minimum count across arms of persons who hold the condition at baseline. The last row counts the conditions below `min_n` in each comparison.
 
 The two Coverage sheets show whether the data holds what the spec asks for. Coverage (whole dataset) lists every skeleton column the spec reads, with its role, and the persons who have it in the whole skeleton, from the summary that `$process_skeletons()` writes. A column with 0 persons is flagged red: the data delivery does not hold it, or its codes are wrong. A rare-condition candidate held by fewer than `min_n` persons in the whole dataset is marked as a certain exclusion, and one held by nobody as an exclusion that removes nobody. Coverage (ETT) shows, per enrollment, the persons each eligibility criterion removed and the person-trials of each confounder level per arm at baseline, and, per ETT, the largest cut of the minimum-events rule that the outcome passes. A criterion that removes nobody, a confounder level that an arm lacks, and an outcome that passes no cut are flagged red.
 

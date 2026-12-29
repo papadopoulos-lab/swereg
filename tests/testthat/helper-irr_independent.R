@@ -513,6 +513,289 @@ iri_summary_columns <- function(lines, drop) {
 }
 
 
+# Change only specified occurrences in the expected output. The workbook
+# matrices use column-major indices. The archived objects stay unchanged.
+iri_wording <- function(x, where, old, new, times = 1L) {
+  n <- lengths(regmatches(x[where], gregexpr(old, x[where], fixed = TRUE)))
+  testthat::expect_identical(
+    unname(n),
+    rep_len(as.integer(times), length(where))
+  )
+  x[where] <- gsub(old, new, x[where], fixed = TRUE)
+  return(x)
+}
+
+iri_no_fit <- "If no person-trial in a group is censored for a given cause, its factor is one and no model is fitted."
+iri_glm <- paste(
+  "The censoring models were specified separately in each arm.",
+  "The loss and deviation models were specified as generalized linear models."
+)
+iri_unknown <- paste(
+  "The choice of separate or pooled censoring models was not recorded.",
+  "The type of model for loss and deviation was not recorded."
+)
+iri_planned <- paste(
+  "With the default settings, s2 will fit the censoring models separately in each arm.",
+  "It will use generalized additive models for loss to follow-up and deviation during follow-up."
+)
+
+iri_smaller <- function(x, where) {
+  return(iri_wording(x, where, "the smallest arm", "at least one arm"))
+}
+
+iri_exclusions <- function(x, where) {
+  x <- iri_smaller(x, where)
+  return(iri_wording(
+    x,
+    where,
+    "10 persons at baseline in at least one arm",
+    "10 persons in at least one arm"
+  ))
+}
+
+iri_balance <- function(x, where) {
+  return(iri_wording(x, where, "covariate balance", "confounder balance"))
+}
+
+iri_models <- function(x, where, fit) {
+  return(iri_wording(
+    x,
+    where,
+    "Three models in each arm.",
+    paste("Three censoring models.", fit, iri_no_fit)
+  ))
+}
+
+iri_protocol_terms <- function(x, where, fit) {
+  x <- iri_wording(
+    x,
+    where - 4L,
+    "the covariates taken",
+    "the confounders taken"
+  )
+  x <- iri_wording(x, where, "three models in each arm,", "three models,")
+  return(iri_wording(
+    x,
+    where,
+    "The time-zero model also",
+    paste(fit, iri_no_fit, "The time-zero model also")
+  ))
+}
+
+iri_osf_weights <- function(x) {
+  x <- iri_wording(x, 6, "three models in each arm,", "three models,")
+  return(iri_wording(
+    x,
+    6,
+    "Follow-up is divided",
+    paste(iri_planned, iri_no_fit, "Follow-up is divided")
+  ))
+}
+
+iri_osf_terms <- function(x, doc = TRUE, candidates = 5L) {
+  if (doc) {
+    x <- iri_wording(
+      x,
+      161,
+      "Estimates in subgroups are not covered.",
+      "In subgroup analyses, the rule is also applied to each level of the subgroup."
+    )
+    x <- iri_wording(
+      x,
+      c(127, 129, 137, 141, 165, 169),
+      "covariate",
+      "confounder",
+      c(1, 2, 5, 2, 2, 3)
+    )
+  } else {
+    x <- iri_wording(
+      x,
+      c(5, 9, 10, 12),
+      "covariate",
+      "confounder",
+      c(2, 1, 3, candidates)
+    )
+    x <- iri_osf_weights(x)
+  }
+  x <- iri_wording(
+    x,
+    if (doc) 73 else 1,
+    "loss of observation",
+    "loss to follow-up"
+  )
+  return(iri_wording(x, if (doc) 165 else 9, "the smaller arm", "every arm"))
+}
+
+iri_terms <- function(x, sap) {
+  x <- iri_wording(
+    x,
+    if (sap) 61 else 67,
+    "the smaller arm",
+    "at least one arm"
+  )
+  x <- iri_wording(
+    x,
+    if (sap) 95 else c(49, 73),
+    "Loss of observation",
+    "Loss to follow-up"
+  )
+  x <- iri_wording(
+    x,
+    if (sap) c(95, 111, 119, 141, 151) else c(49, 59, 73),
+    "loss of observation",
+    "loss to follow-up",
+    if (sap) c(1, 1, 2, 4, 1) else c(2, 1, 2)
+  )
+  x <- iri_wording(
+    x,
+    if (sap) 141 else 73,
+    "weights, estimated separately in each arm.",
+    paste("weights.", iri_glm, iri_no_fit)
+  )
+  x <- iri_wording(
+    x,
+    if (sap) 145 else 73,
+    "all person-trials, including",
+    "all person-trials in the fitting group, including"
+  )
+  return(iri_wording(
+    x,
+    if (sap) 145 else 73,
+    "the proportion of person-trials that deviate",
+    "the proportion of that group that deviate"
+  ))
+}
+
+iri_sap <- function(x) {
+  x <- iri_terms(x, TRUE)
+  x <- iri_wording(
+    x,
+    119,
+    "weights, and therefore also assumes",
+    "weights. It assumes"
+  )
+  x <- iri_wording(
+    x,
+    141,
+    "discrete-time generalised additive models",
+    "discrete-time models"
+  )
+  x <- iri_wording(
+    x,
+    141,
+    "For loss to follow-up or deviation",
+    "Let $a$ denote the group used to fit the model, either one arm or both arms pooled. For loss to follow-up or deviation"
+  )
+  x <- iri_wording(
+    x,
+    141,
+    "$j$ of arm $a$, the model is",
+    "$j$, the model in group $a$ is"
+  )
+  x <- iri_wording(
+    x,
+    143,
+    "A_m = a) = s",
+    "u_{m,j}, c_{m,j}, L_{m,j}, \\Delta_{m,j}) = \\alpha^r_{a,0} + s"
+  )
+  x <- iri_wording(
+    x,
+    145,
+    "that group that deviate",
+    "that group that deviates"
+  )
+  x <- iri_wording(
+    x,
+    145,
+    "The numerator models include only the time since time zero.",
+    "The numerator models use the time since time zero and the same log interval length offset."
+  )
+  x <- iri_wording(
+    x,
+    151,
+    " If no person-trial is censored for one of the three reasons, the corresponding factor is 1.",
+    ""
+  )
+  return(iri_wording(
+    x,
+    161,
+    "| Penalised spline |",
+    "| Penalised spline for an additive model, natural cubic spline with 3 degrees of freedom for a generalised linear model |"
+  ))
+}
+
+iri_method_terms <- function(x) {
+  x <- iri_terms(x, FALSE)
+  x <- iri_wording(
+    x,
+    59,
+    "For the per-protocol effect,",
+    "The intention-to-treat analysis used no censoring weights. It assumed that loss to follow-up was independent of the outcome. For the per-protocol effect,"
+  )
+  x <- iri_wording(
+    x,
+    59,
+    "models for the censoring weights.",
+    "models for the censoring weights, and on positivity of continued adherence."
+  )
+  x <- iri_wording(
+    x,
+    73,
+    "zero. Each time term was a penalised spline if there were enough distinct values, and a simpler term otherwise.",
+    paste(
+      "zero as a predictor. All four models used the complementary log-log link with the log interval length as an offset.",
+      "With enough distinct values, additive models used penalised splines and generalised linear models used natural cubic splines."
+    )
+  )
+  x <- iri_wording(
+    x,
+    75,
+    "We assessed the balance",
+    paste(
+      "The percentiles of the per-protocol weight were calculated over all intervals of one comparison, outcome and horizon, in both arms and all trials.",
+      "The intention-to-treat weight was truncated once per comparison. We assessed the balance"
+    )
+  )
+  return(iri_wording(
+    x,
+    91,
+    "Estimates in subgroups are not covered.",
+    "In subgroup analyses, the rule was also applied to each level of the subgroup."
+  ))
+}
+
+# The old estimates contain the unweighted events for all eight ETTs.
+# Check both counts against that record, keeping the rates and time verbatim.
+iri_counts <- function(x, estimates) {
+  x <- iri_wording(
+    x,
+    19,
+    "Numbers of events and person-years were weighted with the truncated inverse probability weights, and numbers of events are therefore given to one decimal.",
+    paste(
+      "Event counts were unweighted. Each person-trial contributed at most one observed event.",
+      "Person-years and rates used the truncated inverse probability weights. Rates divided weighted events by weighted person-years."
+    )
+  )
+  pp <- estimates[estimates$weights == "truncated" & estimates$estimand == "pp"]
+  testthat::expect_identical(pp$ett_id, sprintf("ETT%05d", 1:8))
+  for (i in seq_len(8L)) {
+    at <- c(25, 27, 33, 35)[ceiling(i / 2)]
+    x <- iri_wording(
+      x,
+      at,
+      sprintf("%.1f events during", pp$events_int[i]),
+      paste(pp$events_unweighted_int[i], "events during")
+    )
+    x <- iri_wording(
+      x,
+      at,
+      sprintf("%.1f during", pp$events_cmp[i]),
+      paste(pp$events_unweighted_cmp[i], "during")
+    )
+  }
+  return(x)
+}
+
 # In the frozen outputs only, change the one sentence that now uses the
 # OSF definition. Each specified cell or paragraph MUST contain it once.
 iri_landmark <- function(x, where) {
@@ -575,6 +858,9 @@ iri_methods <- function(d, old) {
     methods[81] <- sub("^.* All confidence", "All confidence", methods[81])
     methods[113] <- sub("- Thompson WA Jr[.][^\n]+\n", "", methods[113])
     methods <- methods[-(77:78)]
+    sap <- iri_sap(sap)
+    methods <- iri_method_terms(methods)
+    d$osf_autogenerated <- iri_osf_terms(d$osf_autogenerated)
   }
   d$sap_autogenerated <- iri_numbers(
     sap,
@@ -595,6 +881,10 @@ iri_printed <- function(p, old) {
   x <- p$print_target_checklist
   if (old) {
     x <- iri_landmark(x, c(110L, 168L))
+    x <- iri_smaller(x, c(81, 205, 239))
+    x <- iri_wording(x, 101, "covariates", "confounders")
+    p$print_spec_summary <- iri_smaller(p$print_spec_summary, 47)
+    p$tteplan_osf_text <- iri_osf_terms(p$tteplan_osf_text, FALSE)
     x[155] <- sub(
       "The primary outcome model .*clustered standard errors[.]",
       "",
@@ -644,6 +934,12 @@ iri_retained <- function(x, old) {
     old
   )
   x$documents <- iri_methods(x$documents, old)
+  if (old) {
+    x$documents$results_autogenerated <- iri_counts(
+      x$documents$results_autogenerated,
+      x$accessors$get_estimates
+    )
+  }
   x$documents$results_autogenerated <- iri_results_text(
     x$documents$results_autogenerated,
     old
@@ -668,8 +964,12 @@ iri_retained <- function(x, old) {
     return(as.list(s[.tte_rows])[setdiff(names(s), IRI_SUBGROUP_COLS)])
   }
   protocol <- function(p) {
-    testthat::expect_identical(p[["Protocol component"]][5L], "Follow-up period")
+    testthat::expect_identical(
+      p[["Protocol component"]][5L],
+      "Follow-up period"
+    )
     emulation <- iri_landmark(p[["Target trial emulation"]], 5L)
+    emulation <- iri_protocol_terms(iri_exclusions(emulation, 1), 7, iri_glm)
     p[["Target trial emulation"]] <- iri_protocol(emulation)
     return(p)
   }
@@ -682,17 +982,55 @@ iri_retained <- function(x, old) {
   x$s3_lines <- c("s3: all 32 risk differences are finite.", x$s3_lines[-(1:2)])
   x$tables$Summary <- x$tables$Summary[, -c(6, 8)]
   x$tables$Provenance[] <- iri_provenance(x$tables$Provenance)
+  x$tables$Provenance <- iri_wording(
+    x$tables$Provenance,
+    164,
+    "The rare-condition rule: persons in the smaller arm, and its decision",
+    "The rare-condition rule: minimum count across arms and the decision"
+  )
+  x$tables$Provenance <- iri_balance(x$tables$Provenance, c(182, 184))
+  for (s in c("01", "02")) {
+    attrition <- paste0("Attrition_", s)
+    love <- paste0("Love_", s)
+    x$tables[[attrition]] <- iri_smaller(x$tables[[attrition]], 138)
+    x$tables[[love]] <- iri_balance(x$tables[[love]], 1)
+  }
+  x$spec[["Rare conditions"]] <- iri_wording(
+    x$spec[["Rare conditions"]],
+    2,
+    "covariate",
+    "confounder"
+  )
   for (sheet in c("Weight truncation (PP)", "Weight truncation (ITT)")) {
     x$tables[[sheet]] <- x$tables[[sheet]][, -c(12:14, 24:26)]
   }
   workbook <- function(b) {
     s <- "Study Specification"
     b[[s]][] <- sub(" The outcome model holds no confounder:.*$", "", b[[s]])
+    b[[s]] <- iri_models(iri_smaller(b[[s]], 130), 103, iri_glm)
+    s <- "Rare conditions by comparison"
+    if (s %in% names(b)) {
+      b[[s]] <- iri_wording(
+        b[[s]],
+        1,
+        "persons in the smaller arm who hold each condition at baseline",
+        "minimum count across arms of persons with each condition at baseline"
+      )
+      b[[s]] <- iri_wording(
+        b[[s]],
+        2,
+        "the comparator is the smaller arm.",
+        "fewer comparators than intervention persons have the condition."
+      )
+      t <- "Table 1 (filterable)"
+      b[[t]] <- iri_wording(b[[t]], 204, "Covariate", "Confounder")
+    }
     s <- "Target trial protocol"
     if (s %in% names(b)) {
       testthat::expect_identical(b[[s]][8L, 1L], "Follow-up period")
       testthat::expect_identical(b[[s]][3L, 3L], "Target trial emulation")
       b[[s]][, 3L] <- iri_landmark(b[[s]][, 3L], 8L)
+      b[[s]] <- iri_protocol_terms(iri_exclusions(b[[s]], 24), 30, iri_glm)
       b[[s]][] <- iri_protocol(b[[s]])
     }
     return(b)

@@ -60,6 +60,7 @@
   )
   return(list(
     run = run,
+    censoring_settings = .doc_ipcw_settings(plan),
     spec = spec,
     ctx = ctx,
     comparisons = lapply(
@@ -598,6 +599,7 @@
     excluded_list = .osf_bullets(x$rare$excluded),
     kept_list = .osf_bullets(x$rare$kept),
     width = spec$period_width,
+    censoring_settings = x$censoring_settings,
     end = paste0(
       .osf_isoweek_sunday(admin),
       ", the end of ISO week ",

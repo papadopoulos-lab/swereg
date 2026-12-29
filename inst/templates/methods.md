@@ -102,7 +102,7 @@ The table below gives the number of eligible and enrolled person-trials in each 
 
 <!-- use effects -->
 
-<!-- use identification --> <!-- use identification_pp -->.
+<!-- use identification --> <!-- use independent_loss --> <!-- use identification_pp --><!-- use continued_adherence -->
 
 ## Statistical analysis
 
@@ -137,7 +137,7 @@ The table below gives the number of eligible and enrolled person-trials in each 
 
 <!-- use censoring_weights --> <!-- use confounder_change --> <!-- use discrete_time --> <!-- use time_zero_model -->
 
-<!-- use truncation --> <!-- use balance -->
+<!-- use truncation --> <!-- use percentiles --> <!-- use balance -->
 
 <!-- use calendar_time --> <!-- use trial_term --> <!-- use trial_fallback -->
 
@@ -147,7 +147,7 @@ The table below gives the number of eligible and enrolled person-trials in each 
 
 <!-- use nnt -->
 
-<!-- use minimum_events --><!-- begin part_year --> <!-- use part_year --><!-- end part_year --> <!-- use observed_events --><!-- end rule --><!-- document rule_off:<!-- use rule_off -->-->
+<!-- use minimum_events --><!-- begin part_year --> <!-- use part_year --><!-- end part_year --> <!-- use rule_estimands --> <!-- use observed_events --><!-- end rule --><!-- document rule_off:<!-- use rule_off -->-->
 
 <!-- document exempt:
 `[exempt_list]`
@@ -168,7 +168,7 @@ The table below gives the number of eligible and enrolled person-trials in each 
 -->
 
 <!-- document subgroups_withheld:
-<!-- use overall --> <!-- use not_covered -->
+<!-- use overall --> <!-- use rule_levels -->
 -->
 
 <!-- use imputation --><!-- begin subgroups --> <!-- use effect_modification -->.

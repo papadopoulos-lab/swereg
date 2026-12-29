@@ -11,6 +11,9 @@
 
 ## Changes
 
+* The study documents used the recorded censoring settings. Before s2 the specification workbook and `tteplan_osf_text()` gave the defaults. The SAP still required a feasibility or results run. The methods and registration texts described the subgroup reporting rule.
+* The results text switched to observed event counts per arm, with at most one event per person-trial. Person-years and rates kept their weights.
+* Corrected the guides to enrollment, follow-up, competing death, time terms and subgroup analyses.
 * Moved the shared methods text of study documents, worksheets and articles to `inst/templates/paragraphs.md`.
 * Added `tteplan_forest_plot()` to draw a forest plot from a table.
 * Added risk ratios and their intervals to the PP and ITT results sheets.

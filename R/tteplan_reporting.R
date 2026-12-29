@@ -815,10 +815,12 @@
 #' @noRd
 .target_6h_settings <- function(plan) {
   # A feasibility-horizon ETT reports nothing, so item 6h does not name it.
-  ipcw_opts <- .plan_ipcw_pp_options(plan)
-  feasibility_ids <- .plan_ett_feasibility_ids(plan)
-  if (length(feasibility_ids) > 0L) {
-    ipcw_opts <- ipcw_opts[!names(ipcw_opts) %in% feasibility_ids]
+  ipcw_opts <- .report_ipcw_options(plan)
+  if (
+    !length(.plan_ipcw_pp_options(plan)) &&
+      all(vapply(ipcw_opts, is.null, logical(1)))
+  ) {
+    ipcw_opts <- list()
   }
   return(.target_6h_ipcw_settings(ipcw_opts))
 }

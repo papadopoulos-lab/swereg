@@ -47,7 +47,8 @@ paragraph_destinations <- list(
     target = "target_follow_up target_stops",
     protocol = "protocol_follow_up",
     methodology = "stop_outcome stop_death stop_loss stop_end stop_horizon tie_outcome tie_death tie_horizon tie_loss tie_deviation",
-    timing = "timing_boundary timing_tie_outcome timing_tie_horizon timing_tie_loss"
+    timing = "timing_boundary timing_tie_outcome tie_death timing_tie_horizon timing_tie_loss tie_deviation",
+    workflow = "stopping_events death_event"
   ),
   deviation = c(
     sap = "deviation",
@@ -79,7 +80,7 @@ paragraph_destinations <- list(
   ),
   censoring = c(
     sap = "censoring_weights time_zero_model",
-    methods = "censoring_weights time_zero_model",
+    methods = "censoring_weights time_zero_model independent_loss continued_adherence",
     osf = "osf_weights",
     target = "target_censoring target_loss target_time_zero_model",
     protocol = "protocol_censoring",
@@ -90,7 +91,7 @@ paragraph_destinations <- list(
   ),
   truncation = c(
     sap = "truncation percentiles",
-    methods = "truncation",
+    methods = "truncation percentiles",
     osf = "osf_weights",
     target = "target_truncation",
     protocol = "protocol_truncation",
@@ -105,6 +106,7 @@ paragraph_destinations <- list(
     osf = "osf_time_terms",
     target = "target_time_terms",
     spec = "spec_calendar",
+    workflow = "spec_calendar",
     methodology = "article_time_terms article_fallback"
   ),
   competing_death = c(
@@ -127,7 +129,7 @@ paragraph_destinations <- list(
   ),
   minimum_events = c(
     sap = "minimum_events rule_off rule_estimands",
-    methods = "minimum_events rule_off",
+    methods = "minimum_events rule_off rule_estimands rule_levels",
     osf = "osf_minimum osf_null osf_estimands",
     workbook = "target_minimum target_null",
     results = "longest_horizon none_withheld rule_off",
@@ -144,6 +146,7 @@ paragraph_destinations <- list(
     protocol = "protocol_subgroup_rule",
     methodology = "article_subgroups article_ratio article_joint_test",
     workflow = "workflow_subgroups",
+    article = "osf_subgroup_risk",
     estimation = "level_week"
   ),
   imputation = c(
@@ -346,6 +349,14 @@ test_that("each shared rule has one source across its reports", {
     first_off_week = c("article_deviation", "term_deviation", "article_grace"),
     period_multiple = c("overview_draw", "timing_draw", "workflow_draw"),
     same_week = c("confounder_change", "target_change"),
+    skipped_cause = c(
+      "censoring_weights",
+      "target_censoring",
+      "protocol_censoring",
+      "osf_censoring",
+      "article_censoring",
+      "spec_censoring"
+    ),
     censoring_causes = c("censoring_weights", "osf_censoring"),
     truncation_lower = c(
       "truncation_limits",
@@ -453,7 +464,7 @@ test_that("method sentences and earlier paraphrases live only in paragraphs.md",
     "Both intervals use bootstrap samples of persons",
     "The minimum-events rule decides whether an estimand is reported",
     "A joint Wald test assesses whether the risk differences are equal",
-    "A missing covariate value at the recruiting week is replaced by one value",
+    "A missing confounder value at the recruiting week is replaced by one value",
     "decided from baseline counts in the eligible population"
   )
   matches <- function(x) {

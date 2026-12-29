@@ -228,7 +228,7 @@ test_that("checklist item 6h points at item 6f and cites the estimator", {
   )
   expect_match(
     it6h,
-    "second model that included only the time since time zero",
+    "second model that included the time since time zero and the same log interval length offset",
     fixed = TRUE
   )
   expect_match(
@@ -238,7 +238,7 @@ test_that("checklist item 6h points at item 6f and cites the estimator", {
   )
   expect_match(
     it6h,
-    "conditional on measured baseline covariates and the enrollment period, fitted on baseline rows only.",
+    "conditional on measured baseline confounders and the enrollment period, fitted on baseline rows only.",
     fixed = TRUE
   )
   # Truncation is not component-wise: the per-protocol weight truncates the

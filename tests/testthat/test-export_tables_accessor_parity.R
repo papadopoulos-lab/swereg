@@ -70,10 +70,30 @@ test_that("sheet cell content is unchanged", {
     expect_identical(want$sheets[[target]]$C1[8L], "Follow-up period")
     expect_identical(want$sheets[[target]]$C3[3L], "Target trial emulation")
     emulation <- iri_landmark(want$sheets[[target]]$C3, 8L)
+    emulation <- iri_protocol_terms(emulation, 10, iri_unknown)
     want$sheets[[target]]$C3 <- iri_protocol(emulation)
+    table1 <- "Table 1 (filterable)"
+    want$sheets[[table1]]$C4 <- iri_wording(
+      want$sheets[[table1]]$C4,
+      6,
+      "Covariate",
+      "Confounder"
+    )
+    spec <- "Study Specification"
+    want$sheets[[spec]]$C2 <- iri_models(
+      want$sheets[[spec]]$C2,
+      16,
+      iri_unknown
+    )
+    at <- if ("Effect modification" %in% want$sheet_names) 26:27 else 25:26
+    want$sheets$Provenance$C6 <- iri_balance(want$sheets$Provenance$C6, at)
+    for (s in c("Love_01", "Love_02")) {
+      want$sheets[[s]]$C1 <- iri_balance(want$sheets[[s]]$C1, 1)
+    }
     remove <- list(
       "Summary" = c(6, 8),
-      "PP results" = 12:17, "ITT results" = 12:17,
+      "PP results" = 12:17,
+      "ITT results" = 12:17,
       "Weight truncation (PP)" = c(12:14, 24:26),
       "Weight truncation (ITT)" = c(12:14, 24:26)
     )

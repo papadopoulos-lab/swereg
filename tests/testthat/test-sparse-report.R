@@ -38,7 +38,7 @@ test_that("the Rare conditions sheet shows each candidate, and a small count as 
       "Baseline counts of eligible persons per arm before the comparator",
       "draw, without follow-up outcomes. A person counts once in an arm when",
       "any of her eligible person-trials in that arm holds the condition at",
-      "its recruiting-week covariate snapshot. The same person can count in",
+      "its recruiting-week confounder snapshot. The same person can count in",
       "both arms. A count below the threshold shows as <10."
     )
   )
@@ -178,7 +178,7 @@ test_that("Study Specification lists an unnamed confounder by its variable", {
 test_that("the rule sentence is singular for one driver and plural for two", {
   plan <- spr_report_fast_plan()
   stem <- paste0(
-    "A candidate condition held by fewer than 10 persons in the smallest ",
+    "A candidate condition held by fewer than 10 persons in at least one ",
     "arm of the driving comparison becomes an exclusion criterion of ",
     "every comparison. "
   )
@@ -334,8 +334,8 @@ test_that("CONSORT labels each step-2 row with its condition and the rule", {
     observed_criteria = c("before_exclusions", crit_b, crit_a)
   )
   rule_line <- paste0(
-    "\\n(rare-condition rule: fewer than 10 persons at baseline in the ",
-    "smallest arm of the driving comparison)"
+    "\\n(rare-condition rule: fewer than 10 persons at baseline in ",
+    "at least one arm of the driving comparison)"
   )
   expect_identical(
     unname(labels[c(crit_b, crit_a)]),
@@ -361,12 +361,12 @@ test_that("CONSORT labels each step-2 row with its condition and the rule", {
   )
   expect_match(
     dot,
-    "- Prior rare condition B (rare-condition rule: fewer than 10 persons at baseline in the smallest arm of the driving comparison) (n = 50 person-trials; 4 persons excluded entirely)",
+    "- Prior rare condition B (rare-condition rule: fewer than 10 persons at baseline in at least one arm of the driving comparison) (n = 50 person-trials; 4 persons excluded entirely)",
     fixed = TRUE
   )
   expect_match(
     dot,
-    "- Prior rare condition A (rare-condition rule: fewer than 10 persons at baseline in the smallest arm of the driving comparison) (n = 30 person-trials; 3 persons excluded entirely)",
+    "- Prior rare condition A (rare-condition rule: fewer than 10 persons at baseline in at least one arm of the driving comparison) (n = 30 person-trials; 3 persons excluded entirely)",
     fixed = TRUE
   )
 })
@@ -377,7 +377,7 @@ test_that("TARGET 6a lists the rule and the final exclusions", {
   expect_true(any(grepl(
     paste0(
       "- Rare-condition rule: A candidate condition held by fewer than 10 ",
-      "persons in the smallest arm of the driving comparison becomes an ",
+      "persons in at least one arm of the driving comparison becomes an ",
       "exclusion criterion of every comparison. The driving comparison is ",
       FAST_DRIVER,
       ". The rule is decided from baseline counts in the eligible ",
@@ -420,8 +420,8 @@ test_that("the CONSORT rule line is plural for two driving enrollments", {
     unname(swereg:::.tte_sparse_consort_labels(plan)),
     paste0(
       c("Prior rare condition B", "Prior rare condition A"),
-      "\\n(rare-condition rule: fewer than 10 persons at baseline in the ",
-      "smallest arm of the driving comparisons)"
+      "\\n(rare-condition rule: fewer than 10 persons at baseline in ",
+      "at least one arm of the driving comparisons)"
     )
   )
 })
@@ -440,8 +440,8 @@ test_that("the TARGET methods text states the rule, the threshold and the inheri
       FAST_DRIVER,
       ". A person counted once in an arm when any of her eligible ",
       "person-trials in that arm held the condition at its recruiting-week ",
-      "covariate snapshot. The same person could count in both arms. A ",
-      "candidate condition held by fewer than 10 persons in the smallest arm ",
+      "confounder snapshot. The same person could count in both arms. A ",
+      "candidate condition held by fewer than 10 persons in at least one arm ",
       "became an exclusion criterion of every comparison. Every other ",
       "candidate stayed a confounder. The comparisons that did not drive the ",
       "rule inherited its decision and the adjustment set of the driving ",
@@ -540,8 +540,8 @@ test_that("item 7 does not claim an undecided rule was applied", {
       FAST_DRIVER,
       ". A person counts once in an arm when any of her eligible ",
       "person-trials in that arm holds the condition at its recruiting-week ",
-      "covariate snapshot. The same person can count in both arms. A ",
-      "candidate condition held by fewer than 10 persons in the smallest arm ",
+      "confounder snapshot. The same person can count in both arms. A ",
+      "candidate condition held by fewer than 10 persons in at least one arm ",
       "will become an exclusion criterion of every comparison. Every other ",
       "candidate will stay a confounder. The comparisons that do not drive ",
       "the rule will inherit its decision and the adjustment set of the ",
@@ -672,7 +672,7 @@ test_that("the protocol emulation cell says how the rule chose the exclusions", 
   emul <- strsplit(cells$emulation, "\n")[[1]]
   rule <- paste0(
     "These exclusions come from the pre-specified rare-condition rule. ",
-    "A condition held by fewer than 10 persons at baseline in the smallest ",
+    "A condition held by fewer than 10 persons in at least one ",
     "arm of the driving comparison becomes an exclusion criterion of every ",
     "comparison. The driving comparison is ",
     FAST_DRIVER,
@@ -711,8 +711,8 @@ test_that("the protocol emulation cell states the rule without an exclusion", {
   expect_true(
     paste0(
       "The pre-specified rare-condition rule excluded no condition. ",
-      "Each candidate was held by at least 10 persons at baseline in the ",
-      "smallest arm of the driving comparison, so every candidate stayed a ",
+      "Each candidate was held by at least 10 persons at baseline in ",
+      "every arm of the driving comparison, so every candidate stayed a ",
       "confounder. The driving comparison is ",
       FAST_DRIVER,
       ". The rule was decided from baseline counts in the eligible ",

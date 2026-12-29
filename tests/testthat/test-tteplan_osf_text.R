@@ -212,11 +212,11 @@ test_that("the minimum-events rule says the risk curve is still reported", {
   )
 })
 
-test_that("the rare-condition rule sits in the eligibility field, and the covariates point to it", {
+test_that("the rare-condition rule sits in the eligibility field, and the confounders point to it", {
   osf <- osf_text(osf_write_spec())
   expect_match(
     osf[["Data inclusion and exclusion"]],
-    "at least 10 persons have the condition at baseline in the smaller arm of comparison 1 (Drug A versus Drug B)",
+    "at least 10 persons have the condition at baseline in every arm of comparison 1 (Drug A versus Drug B)",
     fixed = TRUE
   )
   expect_match(
@@ -240,17 +240,17 @@ test_that("the treatment weights hold the trial and the censoring weights hold c
   x <- osf_text(osf_write_spec())[["Statistical models"]]
   expect_match(
     x,
-    "on the covariate values at the recruiting week and the trial. The per-protocol analysis",
+    "on the confounder values at the recruiting week and the trial. The per-protocol analysis",
     fixed = TRUE
   )
   expect_match(
     x,
-    "deviation at time zero. Follow-up is divided into intervals. An interval ends early when the value of a covariate differs from the week before. The first two models use the covariate values in each interval, together with the time since time zero and calendar time.",
+    "deviation at time zero. With the default settings, s2 will fit the censoring models separately in each arm. It will use generalized additive models for loss to follow-up and deviation during follow-up. If no person-trial in a group is censored for a given cause, its factor is one and no model is fitted. Follow-up is divided into intervals. An interval ends early when the value of a confounder differs from the week before. The first two models use the confounder values in each interval, together with the time since time zero and calendar time.",
     fixed = TRUE
   )
   expect_match(
     x,
-    "The model for deviation at time zero uses the covariate values in the last week before time zero and the trial.",
+    "The model for deviation at time zero uses the confounder values in the last week before time zero and the trial.",
     fixed = TRUE
   )
 })
@@ -276,11 +276,11 @@ test_that("the administrative end names the last day of its ISO week", {
   expect_identical(swereg:::.osf_isoweek_sunday("2024-01"), "7 January 2024")
 })
 
-test_that("the code list resolves a computed covariate through its source variable", {
+test_that("the code list resolves a computed confounder through its source variable", {
   x <- osf_text(osf_write_spec(), code_registry = osf_registry())[["Code list"]]
   expect_match(
     x,
-    "- Prior rare condition (covariate). Codes: D50.",
+    "- Prior rare condition (confounder). Codes: D50.",
     fixed = TRUE
   )
   expect_match(
@@ -346,10 +346,14 @@ test_that("the methods sentences state where each term and offset enters", {
   )
   expect_match(
     osf[["Measured variables/Baseline covariates"]],
-    "A rare condition can become an exclusion criterion instead of a covariate",
+    "A rare condition can become an exclusion criterion instead of a confounder",
     fixed = TRUE
   )
-  expect_false(grepl("both sets of weights", paste(osf, collapse = "\n"), fixed = TRUE))
+  expect_false(grepl(
+    "both sets of weights",
+    paste(osf, collapse = "\n"),
+    fixed = TRUE
+  ))
   expect_false(grepl(
     "counts as a deviation",
     osf[["Missing data"]],
@@ -364,7 +368,7 @@ test_that("the methods sentences state where each term and offset enters", {
   )
 })
 
-test_that("a spec without a rare-condition rule has no sentence on rare covariates", {
+test_that("a spec without a rare-condition rule has no sentence on rare confounders", {
   lines <- osf_spec_lines()
   i <- which(lines == "rare_condition_rule:")
   lines <- lines[-(i:(i + 3L))]

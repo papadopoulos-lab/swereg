@@ -9,7 +9,7 @@
 #' drawn with replacement from the `n` distinct persons, and a drawn person
 #' brings ALL of her rows, as many times as she was drawn. Rows are never drawn
 #' individually, because person-trials from one woman share her baseline
-#' covariates and can carry the same outcome event, so they are not
+#' confounders and can carry the same outcome event, so they are not
 #' exchangeable.
 #'
 #' @param person A vector of person labels, one element per row of the table

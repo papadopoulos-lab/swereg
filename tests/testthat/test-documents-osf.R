@@ -67,7 +67,7 @@ test_that("the form holds every section of the OSF form, in order", {
       "## Measured variables",
       "### Exposures",
       "### Outcomes",
-      "### Baseline covariates",
+      "### Baseline confounders",
       "### Variables used to include or exclude persons",
       "### Code list",
       "## Indices",
@@ -116,6 +116,9 @@ test_that("the fields are those of tteplan_osf_text(), from the plan and not fro
     want[["Statistical models"]],
     fixed = TRUE
   )
+  # A spec describes the defaults. This plan has a feasibility record,
+  # but its s2 settings are absent.
+  models <- iri_wording(models, 1, iri_planned, iri_unknown)
   expect_true(models %in% md)
   rule <- sub(
     "A prespecified reporting rule, the minimum-events rule,",
@@ -169,7 +172,7 @@ test_that("an exclusion criterion named 'No ...' is printed under inclusion, wit
 
 test_that("the code list prints a code without its leading ^, in the form and in tteplan_osf_text()", {
   plan <- doc_plan()
-  want <- "- Prior rare condition A (covariate). Codes: X30, !X301, !X302, X3[34], X3^5."
+  want <- "- Prior rare condition A (confounder). Codes: X30, !X301, !X302, X3[34], X3^5."
   osf <- suppressWarnings(swereg::tteplan_osf_text(
     plan$spec_path,
     code_registry = plan$code_registry
@@ -409,7 +412,7 @@ test_that("the Word file holds no list and no table, and keeps its hyphens as pl
   md <- unlist(strsplit(doc_osf(plan), "\n", fixed = TRUE))
   items <- grep("^- ", md, value = TRUE)
   expect_gt(length(items), 20L)
-  # The item of the covariate with two further lines is compared below.
+  # The item of the confounder with two further lines is compared below.
   expect_length(
     setdiff(items, c(plain, "- Age in two parts:", "- part two.")),
     0L

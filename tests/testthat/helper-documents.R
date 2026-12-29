@@ -262,6 +262,7 @@ doc_estimate <- function(k, j, ett_id, rr = (50 + 4 * k + j) / 100) {
     py[2L],
     1e5 * events[2L] / py[2L]
   )
+  data.table::set(rates, j = "events_unweighted", value = floor(events) + 2)
   rd <- -(10 * k + j) / 1e5
   nnt <- swereg:::.tte_nntb(rd, rd - 5e-5, if (k %% 2 == 0) rd + 5e-5 else 1e-3)
   row <- data.table::data.table(
@@ -342,6 +343,11 @@ doc_full_plan <- function(change = identity, env = parent.frame()) {
   )
   none <- plan$results_ett[[id("03", "Outcome B", 52L)]]
   none$rates_pp_trunc <- .xp_rates(0, 2000, 0, 12, 4000, 300)
+  data.table::set(
+    none$rates_pp_trunc,
+    j = "events_unweighted",
+    value = c(0, 13)
+  )
   none$rd_pp_trunc <- data.table::copy(none$rd_pp_trunc)
   data.table::set(
     none$rd_pp_trunc,

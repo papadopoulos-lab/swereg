@@ -432,7 +432,7 @@
       ex$label,
       "\\n(rare-condition rule: fewer than ",
       ex$threshold,
-      " persons at baseline in the smallest arm of ",
+      " persons at baseline in at least one arm of ",
       .tte_sparse_driving(rpt$decided_by),
       ")"
     ),
