@@ -1,3 +1,7 @@
+# swereg 27.3.52
+
+* Workbook tests allowed for rounding differences in numeric cells on the Results and Sensitivity sheets.
+
 # swereg 27.3.51
 
 ## Breaking changes

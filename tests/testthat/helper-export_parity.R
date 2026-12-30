@@ -1272,6 +1272,16 @@
 }
 
 .wb_expect_contrasts <- function(g, w) {
+  expect_cells <- function(got, want) {
+    # Roundoff can cross zero. Keep signs and nonfinite cells exact.
+    a <- suppressWarnings(as.numeric(got))
+    b <- suppressWarnings(as.numeric(want))
+    finite <- is.finite(a) & is.finite(b)
+    expect_identical(got[!finite], want[!finite])
+    expect_identical(sign(a[finite]), sign(b[finite]))
+    expect_identical(iri_diff(got, want, 1e-12, est), character(0))
+    return(invisible(NULL))
+  }
   summary <- w$Summary[-1L, ]
   main <- .wb_body(g$Results)
   alt <- .wb_body(g$Sensitivity)
@@ -1309,9 +1319,9 @@
     old <- w[[paste(est, "results")]][-(1:3), ]
     at <- match(key(old[, 1:5]), key(x[, labels]))
     expect_false(anyNA(at))
-    expect_equal(unname(x[at, 34:39]), old[, 6:11])
+    expect_cells(unname(x[at, 34:39]), old[, 6:11])
     if (ncol(old) >= 20L) {
-      expect_equal(unname(x[at, c(30, 31, 13)]), old[, 18:20])
+      expect_cells(unname(x[at, c(30, 31, 13)]), old[, 18:20])
     }
     sensitivity <- w[[paste0("Weight truncation (", est, ")")]][-(1:4), ]
     y <- alt[alt[, "Estimand"] == est, ]
@@ -1323,8 +1333,8 @@
     absent <- which(sensitivity[, 27] == "not computed")
     expect_true(all(y[at[absent], "RD status"] == "not computed"))
     sensitivity[absent, 27] <- NA_character_
-    expect_equal(unname(y[at, 34:39]), sensitivity[, 18:23])
-    if (ncol(sensitivity) >= 27L) expect_equal(y[at, 13], sensitivity[, 27])
+    expect_cells(unname(y[at, 34:39]), sensitivity[, 18:23])
+    if (ncol(sensitivity) >= 27L) expect_cells(y[at, 13], sensitivity[, 27])
   }
 }
 
