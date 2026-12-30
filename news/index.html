@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -67,6 +67,33 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="27.3.53" id="swereg-27353">swereg 27.3.53<a class="anchor" aria-label="anchor" href="#swereg-27353"></a></h2>
+<p>Do not use the study documents of 27.3.51 and 27.3.52. Their results text gave a computed confounder with its levels reversed. The estimates were right, and none changes in this version. The counts were right, except for steps of the cohort flow that share a name (see below). Some names and labels were wrong in the documents, the forest plot and some sheets of the workbooks.</p>
+<div class="section level3">
+<h3 id="corrected-27-3-53">Corrected<a class="anchor" aria-label="anchor" href="#corrected-27-3-53"></a></h3>
+<ul><li>All outputs name a computed confounder by its condition, with Yes for the people who have it. The results text and the forest plot showed TRUE for the people without it. “No prior X” stood beside the counts of the people who have X, and beside the decision of the rare-condition rule. <code>$get_sparse_decision()</code> gives the condition name too, also for plans of earlier versions. In <code>$get_attrition()</code>, <code>step_name</code> stays the stored identifier, which holds the name in the specification.</li>
+<li>Two criteria on one variable with different windows keep their own labels in the flow diagram, the flow tables, the SAP and the sheet Attrition by arm.</li>
+<li>Each step of the cohort flow keeps its own counts when two steps share a name. The sheet Attrition by arm showed the counts of the last one only. For two conditions of the rare-condition rule with one name, the flow showed the counts of the first one only. Such steps now also state their window.</li>
+<li>A forest plot with <code>group_by = "outcome"</code> accepts exposures with different arm names. It names the arms in the group heading, or in each row label when a group has several pairs of arms.</li>
+<li>The forest plot prints “not reported” for a number needed to treat when the interval of the risk difference includes zero.</li>
+<li>The documents no longer say that a withheld estimate was reported. They state when an interval is absent and why a risk difference for death is absent.</li>
+<li>The OSF form names both arms and the tolerance of every comparison.</li>
+<li>The s3 log no longer calls risk differences without an interval finite.</li>
+<li>
+<code>$reload_spec()</code> warns, with the old and the new value, when <code>study$primary_result</code> changes after the results were computed.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documents-and-articles-27-3-53">Documents and articles<a class="anchor" aria-label="anchor" href="#documents-and-articles-27-3-53"></a></h3>
+<ul><li>The SAP, methods, results and OSF texts use whole sentences and state the primary analysis in one paragraph.</li>
+<li>The results text gives the joint test of equal risk differences, the ratio of risk ratios, the risk difference for death without the outcome and the standardised differences after weighting. It keeps the events and rates of withheld estimates.</li>
+<li>The SAP lists each variable in one table row and moves the exposure products to an appendix.</li>
+<li>The documents name sensitivity comparisons in the section on sensitivity analyses, say when earlier users can enter, and name omitted outcomes that still exclude people.</li>
+<li>The SAP and the methods text name two more assumptions, on entry and on late follow-up. The article on risks explains them, and the bias from treatment that stops before time zero.</li>
+<li>The validation article checks the risk ratio. Both evidence articles say which predictions failed.</li>
+<li>The articles name the current workbook sheets, and a test compares these names with the workbook.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="27.3.52" id="swereg-27352">swereg 27.3.52<a class="anchor" aria-label="anchor" href="#swereg-27352"></a></h2>
 <ul><li>Workbook tests allowed for rounding differences in numeric cells on the Results and Sensitivity sheets.</li>

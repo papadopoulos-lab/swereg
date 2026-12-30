@@ -9,7 +9,7 @@ Each arm contributes observed events, weighted person-years and the weighted rat
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -100,8 +100,9 @@ A dash marks a missing value, including a subgroup rate that the analysis did no
 The estimates are <code>rd</code> (a probability difference), <code>rd_lo</code>, <code>rd_hi</code>, <code>rr</code>, <code>rr_lo</code> and <code>rr_hi</code>.
 The stored decisions are <code>interval_status</code>, <code>rr_status</code> and <code>horizon_status</code>.
 The optional columns <code>nnt</code>, <code>nnt_lo</code>, <code>nnt_hi</code> and <code>nnt_direction</code> give the number needed to treat.
+It reads "not reported" if the interval of the risk difference includes zero.
 The optional column <code>group_label</code> sets the group headings.
-Each group MUST use one pair of arm names.
+If a group has several pairs of arm names, each row label names its pair.
 A trial identifier MAY occur in several contrasts.</p></dd>
 
 

@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -103,10 +103,12 @@
 
     
     
-<p>How accurate are the estimated risk differences (RDs), and how often
-do the intervals cover the truth? The RD is cumulative intervention risk
-minus cumulative comparator risk. Error is estimate minus truth. Bias is
-mean error across data sets.</p>
+<p>How accurate are the estimated risk differences (RDs) and risk ratios
+(RRs), and how often do the intervals cover the truth? The RD is
+cumulative intervention risk minus cumulative comparator risk. The RR
+divides the first risk by the second. Error is estimate minus truth.
+Bias is mean error across data sets. The simulations test the RD. One
+section checks the <a href="#risk-ratio">RR</a>.</p>
 <p>The tables and figures use <a href="https://github.com/papadopoulos-lab/swereg/blob/main/CLAUDE.md#validation-evidence" class="external-link">saved
 simulation results</a>. The run used swereg 27.3.50 and TrialEmulation
 0.0.5 under R version 4.6.2 (2026-10-29) on 2026-12-28 09:48:23 UTC.</p>
@@ -446,8 +448,9 @@ error of +0.0005. Both rare-outcome intervals covered the truth, with
 absolute errors below 0.005. Under the null, ITT covered zero with
 absolute error below 0.03.</p>
 <p>Informative loss removed 73% of potential person-periods. The PP
-error was -0.0002 and the ITT error was +0.0135. Both intervals covered
-their targets despite the prediction that ITT would miss.</p>
+error was -0.0002 and the ITT error was +0.0135. We predicted that the
+ITT interval would miss the truth. This failed, and both intervals
+covered their targets.</p>
 <p>Two PP fits to identical data gave identical estimates and intervals.
 The maximum absolute difference was 0.</p>
 <table class="table">
@@ -655,10 +658,12 @@ The covariate varies over time or stays at baseline.</caption>
 </tbody>
 </table>
 <p>Treatment changes a confounder that predicts both adherence and the
-outcome. In this simulation, each interval lasts one week. The PP fit
-with the baseline covariate had smaller absolute error at five weeks.
-Updating the covariate gave smaller errors at 10 and 20 weeks. All 9
-intervals covered their targets, including those for updated PP. <a href="#truncation-bias-and-spread">Truncation, bias and spread</a>
+outcome. In this simulation, each interval lasts one week. We predicted
+that the updated PP fit would have the smaller absolute error and would
+still miss the truth. This failed. All 9 intervals covered their
+targets, including those for updated PP. The fit with the baseline
+covariate had the smaller absolute error at five weeks, and the updated
+fit at 10 and 20 weeks. <a href="#truncation-bias-and-spread">Truncation, bias and spread</a>
 compares repeated fits and another feedback design.</p>
 </div>
 <div class="section level2">
@@ -1533,9 +1538,10 @@ through base to harsh, truncated PP bias increased at both horizons. Its
 selection the untruncated SD at 10 and 20 intervals was +0.2170,
 +0.1904. The truncated SD was +0.0085, +0.0205, less than half as
 large.</p>
-<p>The TrialEmulation intervals for bias included zero in mild and base.
-In harsh they excluded zero at both horizons. At 10 and 20 intervals the
-biases were 3.745 and 2.439 SE, respectively.</p>
+<p>We predicted that the TrialEmulation intervals for bias would include
+zero in mild, base and harsh. This failed in harsh, where they excluded
+zero at both horizons. At 10 and 20 intervals the biases were 3.745 and
+2.439 SE, respectively.</p>
 <p>When loss selected people at lower risk, the 95% Monte Carlo
 intervals for all three mean errors included zero at both horizons. For
 example, the untruncated swereg biases at 10 and 20 intervals were
@@ -1543,6 +1549,9 @@ example, the untruncated swereg biases at 10 and 20 intervals were
 excluded zero, with biases of +0.0072, +0.0162. No fit had the smallest
 absolute bias in every scenario, even when s3 replaced the base
 scenario.</p>
+<p>TrialEmulation adjusts for the baseline covariate and uses no loss
+weights here. Its good results with measured loss hold only because that
+covariate alone drives the loss.</p>
 <p>An unmeasured cause of both loss and the outcome violates <a href="tte-risks.html#identifying-assumptions">assumption 5</a>. All
 three biases were positive and their intervals excluded zero. At 10 and
 20 intervals, truncated swereg gave +0.0086, +0.0188, untruncated swereg
@@ -1556,9 +1565,10 @@ included zero.</p>
 <p>The largest absolute change in bias after truncation in the two
 unmeasured scenarios was +0.0022, +0.0067 at 10 and 20 intervals. The
 smallest change across the five measured scenarios was +0.0018, +0.0134.
-Only at 20 intervals were both unmeasured changes smaller than every
-measured change. Agreement between weight variants cannot rule out
-selection on an unmeasured factor.</p>
+We predicted that both unmeasured changes would be smaller than every
+measured change. This failed at 10 intervals and held at 20. Agreement
+between weight variants cannot rule out selection on an unmeasured
+factor.</p>
 <table class="table">
 <caption>Table 15. PP RD bias (combined SE) under feedback in ten data
 sets of 20,000 people. Both swereg fits use truncated weights.
@@ -1594,13 +1604,17 @@ TrialEmulation adjusts for the baseline covariate.</caption>
 </tr>
 </tbody>
 </table>
-<p>At 10 intervals all three feedback biases exceeded 3.5 combined SE,
-and updated PP had the smallest absolute bias. At 20 intervals only
-frozen PP exceeded 3.5 combined SE. TrialEmulation had the smallest
-absolute bias. The comparison threshold was twice the largest absolute
-bias among truncated swereg and TrialEmulation in Table 14. No bias in
-Table 15 exceeded those thresholds of +0.0337, +0.0589 at 10 and 20
-intervals.</p>
+<p>We predicted that all three feedback biases would exceed 3.5 combined
+SE, with the smallest absolute bias for updated PP. This held at 10
+intervals and failed at 20. There only frozen PP exceeded 3.5 combined
+SE, and TrialEmulation had the smallest absolute bias.</p>
+<p>We also predicted that each bias would exceed twice the largest
+absolute bias among truncated swereg and TrialEmulation in Table 14.
+This failed at both horizons. Those thresholds were +0.0337, +0.0589 at
+10 and 20 intervals.</p>
+<p>Updating the covariate left a PP bias of +0.0077 (3.6 SE) and +0.0161
+(3.4 SE) at 10 and 20 intervals. Where feedback is central, prefer a
+g-method. swereg has none.</p>
 <p>Compare <a href="tte-comparison.html#treatment-confounder-feedback-across-packages">four
 packages under feedback</a>. See <a href="tte-risks.html#identifying-assumptions">alternative
 methods</a>.</p>
@@ -1635,7 +1649,9 @@ use of truncated weights.</p>
 10 at 20. The largest relative reductions occurred in harsh and harmful.
 Untruncated weights gave lower absolute bias wherever they gave lower
 RMSE. At these horizons the maximum RMSE was +0.0187, +0.0353 with
-truncation and +0.2168, +0.1932 without it. No fit had the lowest RMSE
+truncation and +0.2168, +0.1932 without it.</p>
+<p>TrialEmulation had the lowest RMSE of the three fits in 9 of 10
+scenarios at 10 intervals and 8 of 10 at 20. No fit had the lowest RMSE
 throughout.</p>
 <p>Compare the untruncated sensitivity result with the primary estimate.
 A large difference warrants a check for unstable weights. Consider
@@ -1832,14 +1848,15 @@ untruncated PP across s1 to s4. In s2 ITT, the maximum across both
 weights was 2.38.</p>
 <p>At 20 intervals, truncation moved the mean PP RD upward and farther
 from the truth in s2, s3 and s4. The truncated bias exceeded 3.5 Monte
-Carlo SE in s3 and s4 (Table 16). In s1 the change in the PP mean stayed
-below 0.0005 at every horizon. <a href="#truncation-bias-and-spread">Truncation, bias and spread</a>
+Carlo SE in s2 (3.506), s3 (8.565) and s4 (6.021). In s1 the change in
+the PP mean stayed below 0.0005 at every horizon. <a href="#truncation-bias-and-spread">Truncation, bias and spread</a>
 compares bias with spread.</p>
-<p>In s3 and s4, both ITT means exceeded the truth at 5 and 10 intervals
-and fell below it at 20. Without loss weights the limit exceeded the
-truth by +0.0025, +0.0042, +0.0003 in s3 and +0.0015, +0.0025, +0.0002
-in s4. Every untruncated ITT mean was within 3.5 Monte Carlo SE of its
-limit. Table 16 uses more s3 data sets than the <a href="tte-comparison.html#repeated-comparisons">package comparison</a>,
+<p>We predicted that both ITT means would fall below the truth in s3 and
+s4. This failed at 5 and 10 intervals, where they exceeded it, and held
+at 20. Without loss weights the limit exceeded the truth by +0.0025,
++0.0042, +0.0003 in s3 and +0.0015, +0.0025, +0.0002 in s4. Every
+untruncated ITT mean was within 3.5 Monte Carlo SE of its limit. Table
+16 uses more s3 data sets than the <a href="tte-comparison.html#repeated-comparisons">package comparison</a>,
 so the s3 means can differ.</p>
 <table class="table">
 <caption>Table 17. Coverage of the 95% percentile bootstrap interval of
@@ -1902,6 +1919,274 @@ scenario at N = 20,000, with 200 bootstrap replicates each.</caption>
 of data sets. The full test tier requires 90% to 99%. At a true coverage
 of 95% and 200 datasets, the binomial standard error is 1.5 percentage
 points.</p>
+</div>
+<div class="section level2">
+<h2 id="risk-ratio">Risk ratio<a class="anchor" aria-label="anchor" href="#risk-ratio"></a>
+</h2>
+<p>Each analysis takes the RD and the RR from the same two risks and the
+same bootstrap samples. The other simulations are therefore not repeated
+for the RR. The RR still needs its own check, because errors in the two
+risks can cancel in the difference and not in the ratio.</p>
+<p>Table 18 gives the mean estimates in 100 data sets for each scenario
+and estimand. A mean RR is the exponential of the mean log RR. The Monte
+Carlo standard errors (SE) belong to the means with untruncated weights.
+In the scenarios with death, death without the outcome is a competing
+event. Coverage was simulated in some scenarios only.</p>
+<table style="width:100%;" class="table">
+<caption>Table 18. RD and RR after 20 intervals, with untruncated /
+truncated weights. Coverage of the 95% intervals, in 500 data
+sets.</caption>
+<colgroup>
+<col width="7%">
+<col width="5%">
+<col width="5%">
+<col width="11%">
+<col width="9%">
+<col width="10%">
+<col width="5%">
+<col width="9%">
+<col width="11%">
+<col width="10%">
+<col width="14%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Scenario</th>
+<th align="left">Estimand</th>
+<th align="right">True RD</th>
+<th align="right">Mean RD</th>
+<th align="right">SE of mean RD</th>
+<th align="right">RD coverage (%)</th>
+<th align="right">True RR</th>
+<th align="right">Mean RR</th>
+<th align="right">SE of mean log RR</th>
+<th align="right">RR coverage (%)</th>
+<th align="right">Death RD coverage (%)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">s1</td>
+<td align="left">PP</td>
+<td align="right">-0.1910</td>
+<td align="right">-0.1909 / -0.1909</td>
+<td align="right">0.0007</td>
+<td align="right">n/a</td>
+<td align="right">0.574</td>
+<td align="right">0.575 / 0.575</td>
+<td align="right">0.0022</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">s2</td>
+<td align="left">PP</td>
+<td align="right">-0.1881</td>
+<td align="right">-0.1894 / -0.1828</td>
+<td align="right">0.0013</td>
+<td align="right">94.6 / 94.0</td>
+<td align="right">0.589</td>
+<td align="right">0.588 / 0.597</td>
+<td align="right">0.0036</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="odd">
+<td align="left">s3</td>
+<td align="left">PP</td>
+<td align="right">-0.1881</td>
+<td align="right">-0.1853 / -0.1687</td>
+<td align="right">0.0071</td>
+<td align="right">n/a</td>
+<td align="right">0.589</td>
+<td align="right">0.594 / 0.606</td>
+<td align="right">0.0141</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">s4</td>
+<td align="left">PP</td>
+<td align="right">-0.1788</td>
+<td align="right">-0.1789 / -0.1582</td>
+<td align="right">0.0026</td>
+<td align="right">n/a</td>
+<td align="right">0.620</td>
+<td align="right">0.621 / 0.650</td>
+<td align="right">0.0071</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="odd">
+<td align="left">s1</td>
+<td align="left">ITT</td>
+<td align="right">-0.1209</td>
+<td align="right">-0.1209 / -0.1209</td>
+<td align="right">0.0006</td>
+<td align="right">n/a</td>
+<td align="right">0.688</td>
+<td align="right">0.689 / 0.689</td>
+<td align="right">0.0021</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">s2</td>
+<td align="left">ITT</td>
+<td align="right">-0.1151</td>
+<td align="right">-0.1153 / -0.1134</td>
+<td align="right">0.0010</td>
+<td align="right">96.0 / 96.2</td>
+<td align="right">0.708</td>
+<td align="right">0.707 / 0.712</td>
+<td align="right">0.0032</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="odd">
+<td align="left">s3</td>
+<td align="left">ITT</td>
+<td align="right">-0.1151</td>
+<td align="right">-0.1139 / -0.1124</td>
+<td align="right">0.0010</td>
+<td align="right">n/a</td>
+<td align="right">0.708</td>
+<td align="right">0.676 / 0.680</td>
+<td align="right">0.0040</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">s4</td>
+<td align="left">ITT</td>
+<td align="right">-0.0610</td>
+<td align="right">-0.0598 / -0.0583</td>
+<td align="right">0.0009</td>
+<td align="right">n/a</td>
+<td align="right">0.851</td>
+<td align="right">0.835 / 0.839</td>
+<td align="right">0.0029</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="odd">
+<td align="left">s1 + death</td>
+<td align="left">PP</td>
+<td align="right">-0.1838</td>
+<td align="right">-0.1839 / -0.1839</td>
+<td align="right">0.0007</td>
+<td align="right">n/a</td>
+<td align="right">0.538</td>
+<td align="right">0.539 / 0.539</td>
+<td align="right">0.0024</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">s2 + death</td>
+<td align="left">PP</td>
+<td align="right">-0.1832</td>
+<td align="right">-0.1844 / -0.1797</td>
+<td align="right">0.0013</td>
+<td align="right">96.2 / 95.0</td>
+<td align="right">0.545</td>
+<td align="right">0.544 / 0.551</td>
+<td align="right">0.0041</td>
+<td align="right">95.8 / 95.6</td>
+<td align="right">95.6 / 96.2</td>
+</tr>
+<tr class="odd">
+<td align="left">s3 + death</td>
+<td align="left">PP</td>
+<td align="right">-0.1832</td>
+<td align="right">-0.1773 / -0.1675</td>
+<td align="right">0.0042</td>
+<td align="right">n/a</td>
+<td align="right">0.545</td>
+<td align="right">0.552 / 0.561</td>
+<td align="right">0.0125</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">s4 + death</td>
+<td align="left">PP</td>
+<td align="right">-0.1789</td>
+<td align="right">-0.1794 / -0.1642</td>
+<td align="right">0.0021</td>
+<td align="right">94.2 / 93.6</td>
+<td align="right">0.567</td>
+<td align="right">0.567 / 0.589</td>
+<td align="right">0.0073</td>
+<td align="right">93.6 / 94.8</td>
+<td align="right">93.8 / 90.8</td>
+</tr>
+<tr class="odd">
+<td align="left">s1 + death</td>
+<td align="left">ITT</td>
+<td align="right">-0.1216</td>
+<td align="right">-0.1216 / -0.1216</td>
+<td align="right">0.0006</td>
+<td align="right">n/a</td>
+<td align="right">0.647</td>
+<td align="right">0.647 / 0.647</td>
+<td align="right">0.0023</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">s2 + death</td>
+<td align="left">ITT</td>
+<td align="right">-0.1184</td>
+<td align="right">-0.1187 / -0.1174</td>
+<td align="right">0.0010</td>
+<td align="right">97.2 / 98.0</td>
+<td align="right">0.658</td>
+<td align="right">0.657 / 0.661</td>
+<td align="right">0.0037</td>
+<td align="right">97.6 / 98.0</td>
+<td align="right">96.2 / 96.4</td>
+</tr>
+<tr class="odd">
+<td align="left">s3 + death</td>
+<td align="left">ITT</td>
+<td align="right">-0.1184</td>
+<td align="right">-0.1141 / -0.1130</td>
+<td align="right">0.0009</td>
+<td align="right">n/a</td>
+<td align="right">0.658</td>
+<td align="right">0.639 / 0.642</td>
+<td align="right">0.0039</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+<tr class="even">
+<td align="left">s4 + death</td>
+<td align="left">ITT</td>
+<td align="right">-0.0675</td>
+<td align="right">-0.0644 / -0.0635</td>
+<td align="right">0.0009</td>
+<td align="right">n/a</td>
+<td align="right">0.809</td>
+<td align="right">0.797 / 0.800</td>
+<td align="right">0.0032</td>
+<td align="right">n/a</td>
+<td align="right">n/a</td>
+</tr>
+</tbody>
+</table>
+<p>With untruncated weights, every mean PP RR was within three Monte
+Carlo SE of the truth. In s3 and s4 without death, the ITT RD agreed
+with the truth within that limit and the RR did not. The mean RR was
+0.676 against 0.708 in s3, and 0.835 against 0.851 in s4. ITT has no
+weights for the informative loss of these scenarios.</p>
+<p>Truncation moved every mean RR towards 1, except in s1, where it
+changed nothing at this precision. For PP this moved the RR away from
+the truth. For ITT in s3 and s4 it moved the RR towards the truth, with
+and without death.</p>
+<p>The RR intervals covered the truth in 93.6% to 98.0% of data sets.
+One interval fell below the 92% reporting threshold. It is the interval
+of the RD for death without the outcome, for PP in s4 with death and
+truncated weights. It covered the truth in 90.8% of data sets, and in
+93.8% with untruncated weights.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

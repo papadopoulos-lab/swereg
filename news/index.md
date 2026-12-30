@@ -1,5 +1,67 @@
 # Changelog
 
+## swereg 27.3.53
+
+Do not use the study documents of 27.3.51 and 27.3.52. Their results
+text gave a computed confounder with its levels reversed. The estimates
+were right, and none changes in this version. The counts were right,
+except for steps of the cohort flow that share a name (see below). Some
+names and labels were wrong in the documents, the forest plot and some
+sheets of the workbooks.
+
+### Corrected
+
+- All outputs name a computed confounder by its condition, with Yes for
+  the people who have it. The results text and the forest plot showed
+  TRUE for the people without it. “No prior X” stood beside the counts
+  of the people who have X, and beside the decision of the
+  rare-condition rule. `$get_sparse_decision()` gives the condition name
+  too, also for plans of earlier versions. In `$get_attrition()`,
+  `step_name` stays the stored identifier, which holds the name in the
+  specification.
+- Two criteria on one variable with different windows keep their own
+  labels in the flow diagram, the flow tables, the SAP and the sheet
+  Attrition by arm.
+- Each step of the cohort flow keeps its own counts when two steps share
+  a name. The sheet Attrition by arm showed the counts of the last one
+  only. For two conditions of the rare-condition rule with one name, the
+  flow showed the counts of the first one only. Such steps now also
+  state their window.
+- A forest plot with `group_by = "outcome"` accepts exposures with
+  different arm names. It names the arms in the group heading, or in
+  each row label when a group has several pairs of arms.
+- The forest plot prints “not reported” for a number needed to treat
+  when the interval of the risk difference includes zero.
+- The documents no longer say that a withheld estimate was reported.
+  They state when an interval is absent and why a risk difference for
+  death is absent.
+- The OSF form names both arms and the tolerance of every comparison.
+- The s3 log no longer calls risk differences without an interval
+  finite.
+- `$reload_spec()` warns, with the old and the new value, when
+  `study$primary_result` changes after the results were computed.
+
+### Documents and articles
+
+- The SAP, methods, results and OSF texts use whole sentences and state
+  the primary analysis in one paragraph.
+- The results text gives the joint test of equal risk differences, the
+  ratio of risk ratios, the risk difference for death without the
+  outcome and the standardised differences after weighting. It keeps the
+  events and rates of withheld estimates.
+- The SAP lists each variable in one table row and moves the exposure
+  products to an appendix.
+- The documents name sensitivity comparisons in the section on
+  sensitivity analyses, say when earlier users can enter, and name
+  omitted outcomes that still exclude people.
+- The SAP and the methods text name two more assumptions, on entry and
+  on late follow-up. The article on risks explains them, and the bias
+  from treatment that stops before time zero.
+- The validation article checks the risk ratio. Both evidence articles
+  say which predictions failed.
+- The articles name the current workbook sheets, and a test compares
+  these names with the workbook.
+
 ## swereg 27.3.52
 
 - Workbook tests allowed for rounding differences in numeric cells on

@@ -246,8 +246,8 @@ the data to which the model is fitted:
 
 | Number of distinct values | Models for loss to follow-up and deviation during follow-up | Treatment model and model for deviation at time zero |
 |----|----|----|
-| 10 or more | Penalised spline for an additive model, natural cubic spline with 3 degrees of freedom for a generalised linear model | Natural cubic spline with 3 degrees of freedom |
-| 4 to 9 | Natural cubic spline with 3 degrees of freedom | Natural cubic spline with 3 degrees of freedom |
+| 10 or more | Penalised spline for an additive model, natural cubic spline with 3 degrees of freedom for a generalised linear model | Natural cubic spline with 3 degrees of freedom, or a linear term if the spline cannot be fitted |
+| 4 to 9 | Natural cubic spline with 3 degrees of freedom | Natural cubic spline with 3 degrees of freedom, or a factor if the spline cannot be fitted |
 | 2 or 3 | Factor | Factor |
 | 1 | No term | No term |
 

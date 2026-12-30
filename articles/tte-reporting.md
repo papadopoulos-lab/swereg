@@ -2,8 +2,9 @@
 
 Which estimates does swereg report when events are sparse? The
 minimum-events rule can withhold the risk difference (RD), risk ratio
-(RR) and number needed to treat. It does not withhold event counts,
-person-time, rates or the RD for death without the outcome.
+(RR) and number needed to treat. The workbook then also marks the arm
+risks and the RD for death without the outcome as `NE`. The rule does
+not withhold event counts, person-time or rates.
 
 ## Minimum-events rule
 
@@ -64,8 +65,9 @@ year. The added analysis produces no effect estimate.
 
 If either arm fails in any year through the horizon, the rule withholds
 the outcome contrasts and subgroup results at that horizon. The workbook
-marks withheld estimates `NE` (not estimable). The forest plot shows the
-reason without a point estimate.
+marks the withheld RD, RR, number needed to treat, arm risks and death
+contrasts `NE` (not estimable). The forest plot shows the reason without
+a point estimate.
 
 Stored curves continue to the end of follow-up. After the reportable
 horizon, they retain arm risks and the death RD. They carry no outcome

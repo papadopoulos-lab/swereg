@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -455,8 +455,7 @@ analyses</a>
 <tr class="even">
 <td align="left">Context and additional information</td>
 <td align="left"><code>study$registration$ethics</code></td>
-<td align="left">Study, row “Version:”. See “Deviations after
-registration”.</td>
+<td align="left">n/a. See “Deviations after registration”.</td>
 </tr>
 </tbody>
 </table>
@@ -546,14 +545,14 @@ no default.</li>
 <li>The pipeline fixes <a href="tte-weights.html#truncation">truncation</a> at the default 1st and
 99th percentiles.</li>
 <li>The default is no subgroups. Within each level, the subgroup
-analyses estimate the risk in each arm, the risk difference and the risk
-ratio at each horizon. One joint Wald test assesses whether the risk
-difference is the same in all levels of a subgroup, on the additive
+analyses estimate the risk difference and the risk ratio at each
+horizon. One joint Wald test of effect modification assesses whether the
+risk difference is the same in all levels of a subgroup, on the additive
 scale. It tests the differences between the risk difference of each
 level and that of the first level, with their covariance over the
 bootstrap replicates. The ratio of the risk ratios of two levels is a
-secondary measure, on the multiplicative scale. We report its CI without
-testing. See <a href="tte-risks.html#heterogeneity-and-subgroups">subgroups</a>.</li>
+secondary measure, on the multiplicative scale. We report any available
+CI without testing. See <a href="tte-risks.html#heterogeneity-and-subgroups">subgroups</a>.</li>
 <li>The default <a href="tte-weights.html#missing-data">missing data
 rules</a> include a single hot-deck imputation of a missing confounder
 value at entry.</li>
@@ -685,8 +684,16 @@ per follow-up year, for example 5</td>
 <td>the administrative end of study</td>
 </tr>
 <tr class="odd">
-<td><code>[tolerance]</code></td>
-<td>the tolerance of each arm, in weeks</td>
+<td><code>[intervention_tolerance]</code></td>
+<td>the tolerance of the intervention arm, in weeks</td>
+</tr>
+<tr class="even">
+<td><code>[comparator_tolerance]</code></td>
+<td>the tolerance of the comparator arm, in weeks</td>
+</tr>
+<tr class="odd">
+<td><code>[conf_level]</code></td>
+<td>the confidence level in percent, for example 95</td>
 </tr>
 <tr class="even">
 <td><code>[subgroups]</code></td>

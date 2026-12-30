@@ -8,6 +8,48 @@ for the simulations and
 [Weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.md)
 for the models and missing data.
 
+This page replaces the methods article. Its sections are now in these
+places.
+
+- 1.1 to 1.3, eligibility, strategies and assignment: [Eligibility and
+  enrollment](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.md).
+- 1.4 and 1.5, follow-up and outcomes:
+  [Follow-up](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.md).
+- 1.6 and 1.7, contrasts and assumptions: [Risks, RD and
+  RR](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.md).
+- 1.8.1 to 1.8.3, treatment weights, censoring weights and truncation:
+  [Weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.md).
+- 1.8.4 to 1.8.6, risks and inference: [Weighted
+  risks](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#weighted-risks).
+  swereg no longer fits an outcome model.
+- 1.8.7, missing data: [Missing
+  data](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#missing-data).
+- 1.8.8, subgroups: [Heterogeneity and
+  subgroups](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#heterogeneity-and-subgroups).
+- 1.8.9 and 1.8.10, time terms and baseline characteristics: [Time
+  terms](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#time-terms)
+  and [Baseline
+  characteristics](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#baseline-characteristics).
+- 1.9 and 1.12, sensitivity analyses and software: [Sensitivity
+  analyses](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#sensitivity-analyses)
+  and
+  [Software](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#software).
+- 1.10 and 1.11, limitations and negative controls:
+  [Limitations](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#limitations)
+  and [Negative control
+  exposures](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#negative-control-exposures).
+- 2, reference papers: [below](#the-papers).
+- 3.3 and 3.7, comparison of packages:
+  [below](#cross-package-validation-matrix).
+- 3.1, 3.2, 3.4 to 3.6, 3.8 and 3.9, other validation:
+  [Validation](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.md).
+- 4, implementation: [TTE
+  terms](https://papadopoulos-lab.github.io/swereg/articles/tte-nomenclature.md),
+  [validation
+  evidence](https://github.com/papadopoulos-lab/swereg/blob/main/CLAUDE.md#validation-evidence)
+  and [stored
+  plans](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.html#stored-enrollments-and-plans).
+
 For a trial protocol, start with [method
 choice](https://papadopoulos-lab.github.io/swereg/articles/tte-choice.md),
 [eligibility and
@@ -198,13 +240,14 @@ difference between packages. TE denotes TrialEmulation.
 Table 1. RD at seed 2026 by interval, 20,000 people per scenario. swereg
 uses truncated weights.
 
-Of 36 intervals, 35 covered the exact RD. The swereg PP interval in s3
-missed at 20 intervals. Its lower bound was -0.1857 and the truth was
--0.1881.
+We predicted that all 36 intervals would cover the exact RD. This failed
+for one, and 35 covered it. The swereg PP interval in s3 missed at 20
+intervals. Its lower bound was -0.1857 and the truth was -0.1881.
 
 The s3 ITT errors at 5, 10 and 20 intervals were +0.0016, -0.0051,
-+0.0008 for swereg. TrialEmulation gave +0.0014, -0.0023, -0.0111. Only
-at 10 intervals did both estimates fall below the truth.
++0.0008 for swereg. TrialEmulation gave +0.0014, -0.0023, -0.0111. We
+predicted that both estimates would fall below the truth. This failed at
+5 and 20 intervals and held at 10.
 
 ### Marginal risks and baseline adjustment
 
@@ -218,11 +261,13 @@ weights and the comparison fit adjusts for the baseline covariate
 without loss weights.
 
 In s1, the larger absolute difference between packages at 5, 10 and 20
-intervals was +0.0021, +0.0018, +0.0001, respectively. Only at 20
-intervals were both differences below 0.001. Across s2 and s3, the
-largest absolute ITT difference (+0.0022, +0.0050, +0.0119) exceeded the
-smallest PP difference (+0.0006, +0.0018, +0.0013) at each horizon.
-Table 1 gives the error against the exact RD for each fit.
+intervals was +0.0021, +0.0018, +0.0001, respectively. We predicted that
+both would be below 0.001. This failed at 5 and 10 intervals and held at
+20. We also predicted that each ITT difference in s2 and s3 would be
+smaller than each PP difference. This failed at each horizon. The
+largest ITT difference was +0.0022, +0.0050, +0.0119 and the smallest PP
+difference +0.0006, +0.0018, +0.0013. Table 1 gives the error against
+the exact RD for each fit.
 
 ### Repeated comparisons
 
@@ -278,13 +323,15 @@ Figure 2. RD errors at 20 intervals in s3 and variants of s3. Points and
 intervals follow Figure 1. Each variant uses ten data sets of 20,000
 people.
 
-Across Table 2, the largest Monte Carlo SE was 0.0084. In s1 and s2, one
-mean differed from the truth by more than 3.5 SE. The s2 truncated PP
-bias at 20 intervals was +0.0097, or 3.506 SE.
+Across Table 2, the largest Monte Carlo SE was 0.0084. We predicted that
+every mean in s1 and s2 would lie within 3.5 SE of the truth. This
+failed for one. The s2 truncated PP bias at 20 intervals was +0.0097, or
+3.506 SE.
 
 In s3, the truncated PP biases at 5, 10 and 20 intervals were 3.313,
-5.865, 7.795 SE. Only the last two exceeded 3.5 SE. Untruncated swereg
-and TrialEmulation stayed within that limit.
+5.865, 7.795 SE. We predicted that all three would exceed 3.5 SE. This
+failed at five intervals. Untruncated swereg and TrialEmulation stayed
+within that limit.
 
 Under informative loss, people at high risk who remain under observation
 can carry large censoring weights. Truncation limits how much they can

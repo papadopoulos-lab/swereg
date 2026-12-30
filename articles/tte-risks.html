@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -177,11 +177,12 @@ for unmeasured selection.</p>
 <p>When treatment affects a cause of later adherence, the choice of
 censoring confounders matters. Updating them reduced absolute PP bias
 compared with baseline values at 10 and 20 intervals in the <a href="https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#truncation-bias-and-spread">repeated
-simulation</a>. In <a href="https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#stress-matrix">one
+simulation</a>. Bias remained at both horizons. In <a href="https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#stress-matrix">one
 data set</a>, baseline values gave smaller absolute error at five weeks
 and updated values at ten and twenty weeks. The parametric g-formula and
-g-estimation of structural nested models also address feedback. swereg
-implements neither.</p>
+g-estimation of structural nested models also address feedback. Where
+feedback is central, prefer one of these g-methods. swereg implements
+neither.</p>
 </div>
 <div class="section level2">
 <h2 id="weighted-risks">Weighted risks<a class="anchor" aria-label="anchor" href="#weighted-risks"></a>
@@ -295,7 +296,9 @@ infinite or more than 5% of replicates lack a ratio.</li>
 </ul>
 <p>See <a href="https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#coverage-calibration">coverage
 calibration</a> for the simulations with independent and informative
-loss.</p>
+loss. In one scenario with truncated weights, the interval of the death
+RD covered the truth in fewer than 92% of data sets. See <a href="https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#risk-ratio">Risk
+ratio</a> for the number and its condition.</p>
 <div class="section level3">
 <h3 id="number-needed-to-treat">Number needed to treat<a class="anchor" aria-label="anchor" href="#number-needed-to-treat"></a>
 </h3>
@@ -310,8 +313,8 @@ magnitude (NNTH).</p>
 when the RD interval strictly excludes zero. If the interval touches or
 crosses zero, the reciprocal is undefined at zero. Altman (1998)
 describes an interval from NNTH through infinity to NNTB. swereg gives
-no interval in that case. The weight truncation sheets leave the cell
-blank without an interval.</p>
+no interval in that case. The Results and Sensitivity sheets leave the
+cell blank without an interval.</p>
 </div>
 </div>
 <div class="section level2">
@@ -345,12 +348,14 @@ emphasise its importance in biology and public health. They recommend
 effects within strata and effect modification on both additive and
 multiplicative scales. The ratio of the risk ratios of two levels
 measures effect modification on the multiplicative scale. It is
-secondary. It is reported with a percentile interval and without a test.
-Each ratio divides the level’s RR by the first level’s RR.</p>
+secondary. It has a percentile interval if one can be computed, and no
+test. Each ratio divides the level’s RR by the first level’s RR.</p>
 <p>All levels share one bootstrap draw of persons. A person can change
 level between trials, so level estimates can be correlated. Contrasts
 use the same replicates as the level estimates. The covariance uses
 replicates with all differences available.</p>
+<p>Do not judge effect modification by comparing the intervals of the
+levels. Overlapping intervals do not imply equal effects.</p>
 <p>swereg withholds the joint test and gives a reason in the following
 cases.</p>
 <ul>
@@ -374,10 +379,30 @@ limitations.</p>
 <li>
 <strong>Entry.</strong> Each trial opens once per <a href="tte-eligibility.html#enrollment-periods">enrollment period</a>.
 Someone who becomes eligible within that period waits until the next
-time zero. The <a href="tte-eligibility.html#what-the-landmark-changes">landmark</a>
-excludes deaths before time zero and outcomes during enrollment. There
-is no grace period, cloning or <a href="tte-choice.html#as-treated-analysis">as-treated analysis</a>.
+time zero. There is no grace period, cloning or <a href="tte-choice.html#as-treated-analysis">as-treated analysis</a>.
 Sampling comparators discards information and can cost precision.</li>
+<li>
+<strong>Selection to time zero.</strong> The <a href="tte-eligibility.html#what-the-landmark-changes">landmark</a>
+requires people to be alive, observed and free of the outcome at time
+zero. If treatment changes who reaches it, the arms hold different kinds
+of people. Compare the person-trials that each arm loses at these steps
+on the Attrition by arm sheet. A shorter <code>period_width</code>
+leaves less time for such selection.</li>
+<li>
+<strong>Early stops.</strong> Someone can stop treatment between
+initiation and time zero because of a new symptom. The <a href="tte-weights.html#deviation-at-time-zero">model for deviation at
+time zero</a> uses only the confounder values of the last week before
+time zero. A <code>period_width</code> above one week can therefore
+leave some bias. A sensitivity analysis with a shorter
+<code>period_width</code> shows how much the estimate depends on
+it.</li>
+<li>
+<strong>Late follow-up.</strong> The administrative end stops recent
+entrants early, so later risks rest on people who entered in earlier
+periods. The risk describes all enrolled people only if later risks are
+alike across entry periods. Choose a shorter horizon, or end
+<code>inclusion_criteria.isoyears</code> early enough for all entrants
+to reach the horizon.</li>
 <li>
 <strong>History.</strong> Censoring models contain no lagged
 treatment term and do not capture adherence history. Weekly data cannot

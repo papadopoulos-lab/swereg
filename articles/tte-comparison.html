@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -107,6 +107,33 @@
 differences</a>? See <a href="tte-validation.html">Validation</a> for
 the simulations and <a href="tte-weights.html">Weights</a> for the
 models and missing data.</p>
+<p>This page replaces the methods article. Its sections are now in these
+places.</p>
+<ul>
+<li>1.1 to 1.3, eligibility, strategies and assignment: <a href="tte-eligibility.html">Eligibility and enrollment</a>.</li>
+<li>1.4 and 1.5, follow-up and outcomes: <a href="tte-follow-up.html">Follow-up</a>.</li>
+<li>1.6 and 1.7, contrasts and assumptions: <a href="tte-risks.html">Risks, RD and RR</a>.</li>
+<li>1.8.1 to 1.8.3, treatment weights, censoring weights and truncation:
+<a href="tte-weights.html">Weights</a>.</li>
+<li>1.8.4 to 1.8.6, risks and inference: <a href="tte-risks.html#weighted-risks">Weighted risks</a>. swereg no
+longer fits an outcome model.</li>
+<li>1.8.7, missing data: <a href="tte-weights.html#missing-data">Missing
+data</a>.</li>
+<li>1.8.8, subgroups: <a href="tte-risks.html#heterogeneity-and-subgroups">Heterogeneity and
+subgroups</a>.</li>
+<li>1.8.9 and 1.8.10, time terms and baseline characteristics: <a href="tte-weights.html#time-terms">Time terms</a> and <a href="tte-weights.html#baseline-characteristics">Baseline
+characteristics</a>.</li>
+<li>1.9 and 1.12, sensitivity analyses and software: <a href="tte-weights.html#sensitivity-analyses">Sensitivity analyses</a>
+and <a href="tte-weights.html#software">Software</a>.</li>
+<li>1.10 and 1.11, limitations and negative controls: <a href="tte-risks.html#limitations">Limitations</a> and <a href="tte-risks.html#negative-control-exposures">Negative control
+exposures</a>.</li>
+<li>2, reference papers: <a href="#the-papers">below</a>.</li>
+<li>3.3 and 3.7, comparison of packages: <a href="#cross-package-validation-matrix">below</a>.</li>
+<li>3.1, 3.2, 3.4 to 3.6, 3.8 and 3.9, other validation: <a href="tte-validation.html">Validation</a>.</li>
+<li>4, implementation: <a href="tte-nomenclature.html">TTE terms</a>, <a href="https://github.com/papadopoulos-lab/swereg/blob/main/CLAUDE.md#validation-evidence" class="external-link">validation
+evidence</a> and <a href="tte-workflow.html#stored-enrollments-and-plans">stored
+plans</a>.</li>
+</ul>
 <p>For a trial protocol, start with <a href="tte-choice.html">method
 choice</a>, <a href="tte-eligibility.html">eligibility and
 enrollment</a> and <a href="tte-follow-up.html">follow-up</a>.</p>
@@ -580,12 +607,14 @@ scenario. swereg uses truncated weights.</caption>
 </tr>
 </tbody>
 </table>
-<p>Of 36 intervals, 35 covered the exact RD. The swereg PP interval in
-s3 missed at 20 intervals. Its lower bound was -0.1857 and the truth was
+<p>We predicted that all 36 intervals would cover the exact RD. This
+failed for one, and 35 covered it. The swereg PP interval in s3 missed
+at 20 intervals. Its lower bound was -0.1857 and the truth was
 -0.1881.</p>
 <p>The s3 ITT errors at 5, 10 and 20 intervals were +0.0016, -0.0051,
-+0.0008 for swereg. TrialEmulation gave +0.0014, -0.0023, -0.0111. Only
-at 10 intervals did both estimates fall below the truth.</p>
++0.0008 for swereg. TrialEmulation gave +0.0014, -0.0023, -0.0111. We
+predicted that both estimates would fall below the truth. This failed at
+5 and 20 intervals and held at 10.</p>
 <div class="section level3">
 <h3 id="marginal-risks-and-baseline-adjustment">Marginal risks and baseline adjustment<a class="anchor" aria-label="anchor" href="#marginal-risks-and-baseline-adjustment"></a>
 </h3>
@@ -598,11 +627,13 @@ between those risks targets the same marginal RD. For PP, swereg uses
 censoring weights and the comparison fit adjusts for the baseline
 covariate without loss weights.</p>
 <p>In s1, the larger absolute difference between packages at 5, 10 and
-20 intervals was +0.0021, +0.0018, +0.0001, respectively. Only at 20
-intervals were both differences below 0.001. Across s2 and s3, the
-largest absolute ITT difference (+0.0022, +0.0050, +0.0119) exceeded the
-smallest PP difference (+0.0006, +0.0018, +0.0013) at each horizon.
-Table 1 gives the error against the exact RD for each fit.</p>
+20 intervals was +0.0021, +0.0018, +0.0001, respectively. We predicted
+that both would be below 0.001. This failed at 5 and 10 intervals and
+held at 20. We also predicted that each ITT difference in s2 and s3
+would be smaller than each PP difference. This failed at each horizon.
+The largest ITT difference was +0.0022, +0.0050, +0.0119 and the
+smallest PP difference +0.0006, +0.0018, +0.0013. Table 1 gives the
+error against the exact RD for each fit.</p>
 </div>
 <div class="section level3">
 <h3 id="repeated-comparisons">Repeated comparisons<a class="anchor" aria-label="anchor" href="#repeated-comparisons"></a>
@@ -857,12 +888,14 @@ intervals follow Figure 1. Each variant uses ten data sets of 20,000
 people.
 </p>
 </div>
-<p>Across Table 2, the largest Monte Carlo SE was 0.0084. In s1 and s2,
-one mean differed from the truth by more than 3.5 SE. The s2 truncated
-PP bias at 20 intervals was +0.0097, or 3.506 SE.</p>
+<p>Across Table 2, the largest Monte Carlo SE was 0.0084. We predicted
+that every mean in s1 and s2 would lie within 3.5 SE of the truth. This
+failed for one. The s2 truncated PP bias at 20 intervals was +0.0097, or
+3.506 SE.</p>
 <p>In s3, the truncated PP biases at 5, 10 and 20 intervals were 3.313,
-5.865, 7.795 SE. Only the last two exceeded 3.5 SE. Untruncated swereg
-and TrialEmulation stayed within that limit.</p>
+5.865, 7.795 SE. We predicted that all three would exceed 3.5 SE. This
+failed at five intervals. Untruncated swereg and TrialEmulation stayed
+within that limit.</p>
 <p>Under informative loss, people at high risk who remain under
 observation can carry large censoring weights. Truncation limits how
 much they can represent those who left. At 20 intervals it increased the

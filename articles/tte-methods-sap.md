@@ -177,7 +177,7 @@ the same plan for TARGET items.
 | Data inclusion and exclusion | The criteria of “Data collection procedures”, and `rare_condition_rule` | Confounders, rows of “Rare-condition rule (rare_condition_rule)”. TARGET items 6a and 7. See “The rare-condition rule”. |
 | Missing data | Fixed rules, and the `impute_fn` argument of s1 | [Missing data](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#missing-data). TARGET item 11. |
 | Other planned analyses | `subgroups[]`, the untruncated weights of both estimands, and the intention-to-treat estimand beside the per-protocol one | [Subgroups](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#heterogeneity-and-subgroups) and [sensitivity analyses](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#sensitivity-analyses) |
-| Context and additional information | `study$registration$ethics` | Study, row “Version:”. See “Deviations after registration”. |
+| Context and additional information | `study$registration$ethics` | n/a. See “Deviations after registration”. |
 
 ### Statistical models
 
@@ -272,14 +272,14 @@ and exclusion”.
   [truncation](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#truncation)
   at the default 1st and 99th percentiles.
 - The default is no subgroups. Within each level, the subgroup analyses
-  estimate the risk in each arm, the risk difference and the risk ratio
-  at each horizon. One joint Wald test assesses whether the risk
+  estimate the risk difference and the risk ratio at each horizon. One
+  joint Wald test of effect modification assesses whether the risk
   difference is the same in all levels of a subgroup, on the additive
   scale. It tests the differences between the risk difference of each
   level and that of the first level, with their covariance over the
   bootstrap replicates. The ratio of the risk ratios of two levels is a
-  secondary measure, on the multiplicative scale. We report its CI
-  without testing. See
+  secondary measure, on the multiplicative scale. We report any
+  available CI without testing. See
   [subgroups](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#heterogeneity-and-subgroups).
 - The default [missing data
   rules](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#missing-data)
@@ -387,7 +387,9 @@ cat(methods, template$references, sep = "\n")
 | `[horizon]` | the analysis horizon |
 | `[m]` | the threshold of the minimum-events rule, in expected events per arm per follow-up year, for example 5 |
 | `[end]` | the administrative end of study |
-| `[tolerance]` | the tolerance of each arm, in weeks |
+| `[intervention_tolerance]` | the tolerance of the intervention arm, in weeks |
+| `[comparator_tolerance]` | the tolerance of the comparator arm, in weeks |
+| `[conf_level]` | the confidence level in percent, for example 95 |
 | `[subgroups]` | the subgroups |
 | `[denominator]` | Rates and risk differences MUST share one denominator, for example 10,000. You MUST [rescale the stored rates](https://papadopoulos-lab.github.io/swereg/articles/tte-reporting.html#counts-and-rates) to match. |
 | `[nce]` | the negative control exposure |

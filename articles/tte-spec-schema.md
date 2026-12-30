@@ -867,7 +867,7 @@ enrollments:
     family: "Sens: age 54-60"
 ```
 
-`$export_tables()` groups enrollments by Family on Summary.
+`$export_tables()` shows Family on the Results and Sensitivity sheets.
 `$reload_spec()` updates labels without changing cohorts, models,
 estimates or cache validity.
 
@@ -959,8 +959,8 @@ Within-stratum weighting requires its inclusion in treatment and
 censoring models.
 
 s3 runs `$rd_by_subgroup()` per variable and estimand for each ETT with
-effects. `$get_subgroups()` returns estimates and `horizon_status`.
-Effect modification shows [risk differences, risk ratios, ratios of risk
+effects. `$get_subgroups()` returns estimates and `horizon_status`. The
+Subgroups sheet shows [risk differences, risk ratios, ratios of risk
 ratios and the joint
 test](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#heterogeneity-and-subgroups).
 
@@ -973,23 +973,28 @@ hence `n/a` on both horizon sheets.
 
 ### A computed lookback as a subgroup
 
-Use the derived `rd_no_<source>_<window>` name. Label the TRUE level.
+Use the derived `rd_no_<source>_<window>` name. Name the condition.
 
 ``` yaml
 confounders:
-  - name: "No prior atrial fibrillation"
+  - name: "Prior atrial fibrillation"
     implementation:
       computed: true
       source_variable: osd_i48
       window: lifetime_before_baseline
 subgroups:
-  - name: "No prior atrial fibrillation"
+  - name: "Prior atrial fibrillation"
     implementation:
       variable: rd_no_osd_i48_everbefore
 ```
 
-TRUE means no earlier atrial fibrillation. The baseline week never
-counts. `No prior atrial fibrillation: FALSE` means a prior event.
+The column is TRUE without earlier atrial fibrillation. The baseline
+week never counts. The Results text and the forest plot print the
+confounder name without a leading “No”. The Arm sizes, Coverage (ETT),
+Minimum events and Longest reportable sheets do the same.
+`Prior atrial fibrillation: Yes` means a prior event. The Table 1, Table
+1 (filterable), Subgroups and Data checks sheets and `$get_subgroups()`
+keep the column name with TRUE and FALSE.
 
 ### Results stored before 27.3.21
 
@@ -1059,7 +1064,7 @@ one row per problem. See
 for the fourteen problem kinds.
 
 - Missing, invalid or repeated ids also stop the reader. It names
-  duplicates. Reload and Summary rely on ids.
+  duplicates. Reload relies on ids.
 - Only the checker compares `study$implementation$version` with the
   `spec_vNNN.yaml` filename.
 - Invalid issue lists give one reader message at `$/open_questions`,

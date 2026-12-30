@@ -150,14 +150,16 @@ osf <- tteplan_osf_text(spec_path)
 cat(osf[["Data inclusion and exclusion"]])
 #> Each criterion is assessed in each week of the enrollment period. Look-back windows are counted in calendar weeks before the week assessed, and do not include that week. 'At any time before baseline' means from the start of the data.
 #> 
-#> Inclusion criteria:
+#> The inclusion criteria are:
 #> 
 #> - Trial entry in ISO years 2010 to 2020.
 #> - Age 50 to 59 years.
 #> 
-#> Exclusion criteria:
+#> The exclusion criteria are:
 #> 
 #> - Prior oophorectomy, at any time before baseline.
+#> 
+#> Comparison 1 (A versus B) has no new-user criterion, so persons with earlier use of the intervention strategy can enter it.
 #> 
 #> No person is excluded for an extreme value of a measured variable. Extreme weights are truncated, as described under 'Statistical models'.
 unlink(spec_dir, recursive = TRUE)

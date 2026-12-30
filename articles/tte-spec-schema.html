@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -2287,9 +2287,9 @@ findings.</p>
 <span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"02"</span></span>
 <span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none, age 54-60"</span></span>
 <span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a><span class="at">    </span><span class="fu">family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sens: age 54-60"</span></span></code></pre></div>
-<p><code>$export_tables()</code> groups enrollments by Family on
-Summary. <code>$reload_spec()</code> updates labels without changing
-cohorts, models, estimates or cache validity.</p>
+<p><code>$export_tables()</code> shows Family on the Results and
+Sensitivity sheets. <code>$reload_spec()</code> updates labels without
+changing cohorts, models, estimates or cache validity.</p>
 </div>
 <div class="section level2">
 <h2 id="the-treatment-name">The treatment name<a class="anchor" aria-label="anchor" href="#the-treatment-name"></a>
@@ -2367,7 +2367,7 @@ column declared as a confounder. Within-stratum weighting requires its
 inclusion in treatment and censoring models.</p>
 <p>s3 runs <code>$rd_by_subgroup()</code> per variable and estimand for
 each ETT with effects. <code>$get_subgroups()</code> returns estimates
-and <code>horizon_status</code>. Effect modification shows <a href="tte-risks.html#heterogeneity-and-subgroups">risk differences, risk
+and <code>horizon_status</code>. The Subgroups sheet shows <a href="tte-risks.html#heterogeneity-and-subgroups">risk differences, risk
 ratios, ratios of risk ratios and the joint test</a>.</p>
 <p>Arm sizes, Minimum events and Longest reportable list levels beneath
 comparisons as
@@ -2381,20 +2381,25 @@ level comes last and receives <a href="tte-reporting.html#subgroup-levels">no de
 <h3 id="a-computed-lookback-as-a-subgroup">A computed lookback as a subgroup<a class="anchor" aria-label="anchor" href="#a-computed-lookback-as-a-subgroup"></a>
 </h3>
 <p>Use the derived <code>rd_no_&lt;source&gt;_&lt;window&gt;</code>
-name. Label the TRUE level.</p>
+name. Name the condition.</p>
 <div class="sourceCode" id="cb26"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
-<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No prior atrial fibrillation"</span></span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior atrial fibrillation"</span></span>
 <span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
 <span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
 <span id="cb26-5"><a href="#cb26-5" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_i48</span></span>
 <span id="cb26-6"><a href="#cb26-6" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span>
 <span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a><span class="fu">subgroups</span><span class="kw">:</span></span>
-<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No prior atrial fibrillation"</span></span>
+<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Prior atrial fibrillation"</span></span>
 <span id="cb26-9"><a href="#cb26-9" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
 <span id="cb26-10"><a href="#cb26-10" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_no_osd_i48_everbefore</span></span></code></pre></div>
-<p>TRUE means no earlier atrial fibrillation. The baseline week never
-counts. <code>No prior atrial fibrillation: FALSE</code> means a prior
-event.</p>
+<p>The column is TRUE without earlier atrial fibrillation. The baseline
+week never counts. The Results text and the forest plot print the
+confounder name without a leading “No”. The Arm sizes, Coverage (ETT),
+Minimum events and Longest reportable sheets do the same.
+<code>Prior atrial fibrillation: Yes</code> means a prior event. The
+Table 1, Table 1 (filterable), Subgroups and Data checks sheets and
+<code>$get_subgroups()</code> keep the column name with TRUE and
+FALSE.</p>
 </div>
 <div class="section level3">
 <h3 id="results-stored-before-27-3-21">Results stored before 27.3.21<a class="anchor" aria-label="anchor" href="#results-stored-before-27-3-21"></a>
@@ -2465,7 +2470,7 @@ with one row per problem. See <code><a href="../reference/tteplan_check_spec.htm
 fourteen problem kinds.</p>
 <ul>
 <li>Missing, invalid or repeated ids also stop the reader. It names
-duplicates. Reload and Summary rely on ids.</li>
+duplicates. Reload relies on ids.</li>
 <li>Only the checker compares <code>study$implementation$version</code>
 with the <code>spec_vNNN.yaml</code> filename.</li>
 <li>Invalid issue lists give one reader message at

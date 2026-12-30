@@ -1,9 +1,11 @@
 # Validation
 
-How accurate are the estimated risk differences (RDs), and how often do
-the intervals cover the truth? The RD is cumulative intervention risk
-minus cumulative comparator risk. Error is estimate minus truth. Bias is
-mean error across data sets.
+How accurate are the estimated risk differences (RDs) and risk ratios
+(RRs), and how often do the intervals cover the truth? The RD is
+cumulative intervention risk minus cumulative comparator risk. The RR
+divides the first risk by the second. Error is estimate minus truth.
+Bias is mean error across data sets. The simulations test the RD. One
+section checks the [RR](#risk-ratio).
 
 The tables and figures use [saved simulation
 results](https://github.com/papadopoulos-lab/swereg/blob/main/CLAUDE.md#validation-evidence).
@@ -128,8 +130,9 @@ absolute errors below 0.005. Under the null, ITT covered zero with
 absolute error below 0.03.
 
 Informative loss removed 73% of potential person-periods. The PP error
-was -0.0002 and the ITT error was +0.0135. Both intervals covered their
-targets despite the prediction that ITT would miss.
+was -0.0002 and the ITT error was +0.0135. We predicted that the ITT
+interval would miss the truth. This failed, and both intervals covered
+their targets.
 
 Two PP fits to identical data gave identical estimates and intervals.
 The maximum absolute difference was 0.
@@ -178,12 +181,14 @@ Table 8. RD under feedback with truncated weights, seed 2026. The
 covariate varies over time or stays at baseline.
 
 Treatment changes a confounder that predicts both adherence and the
-outcome. In this simulation, each interval lasts one week. The PP fit
-with the baseline covariate had smaller absolute error at five weeks.
-Updating the covariate gave smaller errors at 10 and 20 weeks. All 9
-intervals covered their targets, including those for updated PP.
-[Truncation, bias and spread](#truncation-bias-and-spread) compares
-repeated fits and another feedback design.
+outcome. In this simulation, each interval lasts one week. We predicted
+that the updated PP fit would have the smaller absolute error and would
+still miss the truth. This failed. All 9 intervals covered their
+targets, including those for updated PP. The fit with the baseline
+covariate had the smaller absolute error at five weeks, and the updated
+fit at 10 and 20 weeks. [Truncation, bias and
+spread](#truncation-bias-and-spread) compares repeated fits and another
+feedback design.
 
 ## Plan results
 
@@ -395,9 +400,10 @@ through base to harsh, truncated PP bias increased at both horizons. Its
 selection the untruncated SD at 10 and 20 intervals was +0.2170,
 +0.1904. The truncated SD was +0.0085, +0.0205, less than half as large.
 
-The TrialEmulation intervals for bias included zero in mild and base. In
-harsh they excluded zero at both horizons. At 10 and 20 intervals the
-biases were 3.745 and 2.439 SE, respectively.
+We predicted that the TrialEmulation intervals for bias would include
+zero in mild, base and harsh. This failed in harsh, where they excluded
+zero at both horizons. At 10 and 20 intervals the biases were 3.745 and
+2.439 SE, respectively.
 
 When loss selected people at lower risk, the 95% Monte Carlo intervals
 for all three mean errors included zero at both horizons. For example,
@@ -405,6 +411,10 @@ the untruncated swereg biases at 10 and 20 intervals were -0.0002,
 -0.0097. With harmful treatment only the truncated interval excluded
 zero, with biases of +0.0072, +0.0162. No fit had the smallest absolute
 bias in every scenario, even when s3 replaced the base scenario.
+
+TrialEmulation adjusts for the baseline covariate and uses no loss
+weights here. Its good results with measured loss hold only because that
+covariate alone drives the loss.
 
 An unmeasured cause of both loss and the outcome violates [assumption
 5](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#identifying-assumptions).
@@ -422,9 +432,10 @@ included zero.
 The largest absolute change in bias after truncation in the two
 unmeasured scenarios was +0.0022, +0.0067 at 10 and 20 intervals. The
 smallest change across the five measured scenarios was +0.0018, +0.0134.
-Only at 20 intervals were both unmeasured changes smaller than every
-measured change. Agreement between weight variants cannot rule out
-selection on an unmeasured factor.
+We predicted that both unmeasured changes would be smaller than every
+measured change. This failed at 10 intervals and held at 20. Agreement
+between weight variants cannot rule out selection on an unmeasured
+factor.
 
 |   h | Reference RD |            Updated |             Frozen |     TrialEmulation |
 |----:|-------------:|-------------------:|-------------------:|-------------------:|
@@ -435,12 +446,19 @@ Table 15. PP RD bias (combined SE) under feedback in ten data sets of
 20,000 people. Both swereg fits use truncated weights. TrialEmulation
 adjusts for the baseline covariate.
 
-At 10 intervals all three feedback biases exceeded 3.5 combined SE, and
-updated PP had the smallest absolute bias. At 20 intervals only frozen
-PP exceeded 3.5 combined SE. TrialEmulation had the smallest absolute
-bias. The comparison threshold was twice the largest absolute bias among
-truncated swereg and TrialEmulation in Table 14. No bias in Table 15
-exceeded those thresholds of +0.0337, +0.0589 at 10 and 20 intervals.
+We predicted that all three feedback biases would exceed 3.5 combined
+SE, with the smallest absolute bias for updated PP. This held at 10
+intervals and failed at 20. There only frozen PP exceeded 3.5 combined
+SE, and TrialEmulation had the smallest absolute bias.
+
+We also predicted that each bias would exceed twice the largest absolute
+bias among truncated swereg and TrialEmulation in Table 14. This failed
+at both horizons. Those thresholds were +0.0337, +0.0589 at 10 and 20
+intervals.
+
+Updating the covariate left a PP bias of +0.0077 (3.6 SE) and +0.0161
+(3.4 SE) at 10 and 20 intervals. Where feedback is central, prefer a
+g-method. swereg has none.
 
 Compare [four packages under
 feedback](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#treatment-confounder-feedback-across-packages).
@@ -482,7 +500,10 @@ Truncation reduced RMSE in 7 of 10 scenarios at 10 intervals and 7 of 10
 at 20. The largest relative reductions occurred in harsh and harmful.
 Untruncated weights gave lower absolute bias wherever they gave lower
 RMSE. At these horizons the maximum RMSE was +0.0187, +0.0353 with
-truncation and +0.2168, +0.1932 without it. No fit had the lowest RMSE
+truncation and +0.2168, +0.1932 without it.
+
+TrialEmulation had the lowest RMSE of the three fits in 9 of 10
+scenarios at 10 intervals and 8 of 10 at 20. No fit had the lowest RMSE
 throughout.
 
 Compare the untruncated sensitivity result with the primary estimate. A
@@ -535,15 +556,16 @@ weights was 2.38.
 
 At 20 intervals, truncation moved the mean PP RD upward and farther from
 the truth in s2, s3 and s4. The truncated bias exceeded 3.5 Monte Carlo
-SE in s3 and s4 (Table 16). In s1 the change in the PP mean stayed below
-0.0005 at every horizon. [Truncation, bias and
+SE in s2 (3.506), s3 (8.565) and s4 (6.021). In s1 the change in the PP
+mean stayed below 0.0005 at every horizon. [Truncation, bias and
 spread](#truncation-bias-and-spread) compares bias with spread.
 
-In s3 and s4, both ITT means exceeded the truth at 5 and 10 intervals
-and fell below it at 20. Without loss weights the limit exceeded the
-truth by +0.0025, +0.0042, +0.0003 in s3 and +0.0015, +0.0025, +0.0002
-in s4. Every untruncated ITT mean was within 3.5 Monte Carlo SE of its
-limit. Table 16 uses more s3 data sets than the [package
+We predicted that both ITT means would fall below the truth in s3 and
+s4. This failed at 5 and 10 intervals, where they exceeded it, and held
+at 20. Without loss weights the limit exceeded the truth by +0.0025,
++0.0042, +0.0003 in s3 and +0.0015, +0.0025, +0.0002 in s4. Every
+untruncated ITT mean was within 3.5 Monte Carlo SE of its limit. Table
+16 uses more s3 data sets than the [package
 comparison](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#repeated-comparisons),
 so the s3 means can differ.
 
@@ -567,3 +589,55 @@ Across horizons in s1, s2 and s4, coverage ranged from 93.0% to 96.5% of
 data sets. The full test tier requires 90% to 99%. At a true coverage of
 95% and 200 datasets, the binomial standard error is 1.5 percentage
 points.
+
+## Risk ratio
+
+Each analysis takes the RD and the RR from the same two risks and the
+same bootstrap samples. The other simulations are therefore not repeated
+for the RR. The RR still needs its own check, because errors in the two
+risks can cancel in the difference and not in the ratio.
+
+Table 18 gives the mean estimates in 100 data sets for each scenario and
+estimand. A mean RR is the exponential of the mean log RR. The Monte
+Carlo standard errors (SE) belong to the means with untruncated weights.
+In the scenarios with death, death without the outcome is a competing
+event. Coverage was simulated in some scenarios only.
+
+| Scenario | Estimand | True RD | Mean RD | SE of mean RD | RD coverage (%) | True RR | Mean RR | SE of mean log RR | RR coverage (%) | Death RD coverage (%) |
+|:---|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| s1 | PP | -0.1910 | -0.1909 / -0.1909 | 0.0007 | n/a | 0.574 | 0.575 / 0.575 | 0.0022 | n/a | n/a |
+| s2 | PP | -0.1881 | -0.1894 / -0.1828 | 0.0013 | 94.6 / 94.0 | 0.589 | 0.588 / 0.597 | 0.0036 | n/a | n/a |
+| s3 | PP | -0.1881 | -0.1853 / -0.1687 | 0.0071 | n/a | 0.589 | 0.594 / 0.606 | 0.0141 | n/a | n/a |
+| s4 | PP | -0.1788 | -0.1789 / -0.1582 | 0.0026 | n/a | 0.620 | 0.621 / 0.650 | 0.0071 | n/a | n/a |
+| s1 | ITT | -0.1209 | -0.1209 / -0.1209 | 0.0006 | n/a | 0.688 | 0.689 / 0.689 | 0.0021 | n/a | n/a |
+| s2 | ITT | -0.1151 | -0.1153 / -0.1134 | 0.0010 | 96.0 / 96.2 | 0.708 | 0.707 / 0.712 | 0.0032 | n/a | n/a |
+| s3 | ITT | -0.1151 | -0.1139 / -0.1124 | 0.0010 | n/a | 0.708 | 0.676 / 0.680 | 0.0040 | n/a | n/a |
+| s4 | ITT | -0.0610 | -0.0598 / -0.0583 | 0.0009 | n/a | 0.851 | 0.835 / 0.839 | 0.0029 | n/a | n/a |
+| s1 + death | PP | -0.1838 | -0.1839 / -0.1839 | 0.0007 | n/a | 0.538 | 0.539 / 0.539 | 0.0024 | n/a | n/a |
+| s2 + death | PP | -0.1832 | -0.1844 / -0.1797 | 0.0013 | 96.2 / 95.0 | 0.545 | 0.544 / 0.551 | 0.0041 | 95.8 / 95.6 | 95.6 / 96.2 |
+| s3 + death | PP | -0.1832 | -0.1773 / -0.1675 | 0.0042 | n/a | 0.545 | 0.552 / 0.561 | 0.0125 | n/a | n/a |
+| s4 + death | PP | -0.1789 | -0.1794 / -0.1642 | 0.0021 | 94.2 / 93.6 | 0.567 | 0.567 / 0.589 | 0.0073 | 93.6 / 94.8 | 93.8 / 90.8 |
+| s1 + death | ITT | -0.1216 | -0.1216 / -0.1216 | 0.0006 | n/a | 0.647 | 0.647 / 0.647 | 0.0023 | n/a | n/a |
+| s2 + death | ITT | -0.1184 | -0.1187 / -0.1174 | 0.0010 | 97.2 / 98.0 | 0.658 | 0.657 / 0.661 | 0.0037 | 97.6 / 98.0 | 96.2 / 96.4 |
+| s3 + death | ITT | -0.1184 | -0.1141 / -0.1130 | 0.0009 | n/a | 0.658 | 0.639 / 0.642 | 0.0039 | n/a | n/a |
+| s4 + death | ITT | -0.0675 | -0.0644 / -0.0635 | 0.0009 | n/a | 0.809 | 0.797 / 0.800 | 0.0032 | n/a | n/a |
+
+Table 18. RD and RR after 20 intervals, with untruncated / truncated
+weights. Coverage of the 95% intervals, in 500 data sets.
+
+With untruncated weights, every mean PP RR was within three Monte Carlo
+SE of the truth. In s3 and s4 without death, the ITT RD agreed with the
+truth within that limit and the RR did not. The mean RR was 0.676
+against 0.708 in s3, and 0.835 against 0.851 in s4. ITT has no weights
+for the informative loss of these scenarios.
+
+Truncation moved every mean RR towards 1, except in s1, where it changed
+nothing at this precision. For PP this moved the RR away from the truth.
+For ITT in s3 and s4 it moved the RR towards the truth, with and without
+death.
+
+The RR intervals covered the truth in 93.6% to 98.0% of data sets. One
+interval fell below the 92% reporting threshold. It is the interval of
+the RD for death without the outcome, for PP in s4 with death and
+truncated weights. It covered the truth in 90.8% of data sets, and in
+93.8% with untruncated weights.

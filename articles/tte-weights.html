@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.53</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -409,12 +409,14 @@ in the data to which the model is fitted:</p>
 <td>10 or more</td>
 <td>Penalised spline for an additive model, natural cubic spline with 3
 degrees of freedom for a generalised linear model</td>
-<td>Natural cubic spline with 3 degrees of freedom</td>
+<td>Natural cubic spline with 3 degrees of freedom, or a linear term if
+the spline cannot be fitted</td>
 </tr>
 <tr class="even">
 <td>4 to 9</td>
 <td>Natural cubic spline with 3 degrees of freedom</td>
-<td>Natural cubic spline with 3 degrees of freedom</td>
+<td>Natural cubic spline with 3 degrees of freedom, or a factor if the
+spline cannot be fitted</td>
 </tr>
 <tr class="odd">
 <td>2 or 3</td>

@@ -145,7 +145,7 @@ out <- tteplan_excel_spec_summary(
   path = file.path(spec_dir, "spec_v001.xlsx"),
   code_registry = study
 )
-#> Spec summary saved to: /tmp/RtmpLAM9i5/file1e581cd71aa3/spec_v001.xlsx
+#> Spec summary saved to: /tmp/RtmpEm1hjs/file1d8a381bfa4c/spec_v001.xlsx
 openxlsx::getSheetNames(out)
 #> [1] "Study Specification"   "Target trial protocol"
 unlink(spec_dir, recursive = TRUE)
