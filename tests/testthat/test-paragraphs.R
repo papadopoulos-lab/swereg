@@ -515,3 +515,23 @@ test_that("intervals require weighted events in both arms and NNT limits exclude
     }
   }
 })
+
+test_that("no study document grades or excuses its own method", {
+  text <- c(
+    unlist(doc_every_text()),
+    swereg:::.doc_template("sap"),
+    swereg:::.doc_template("methods")
+  )
+  for (remark in c(
+    "were biased",
+    "do not include the uncertainty",
+    "does not change the fitted weights"
+  )) {
+    expect_false(any(grepl(remark, text, fixed = TRUE)), info = remark)
+  }
+  # The assumptions and the conditions for reporting stay.
+  sap <- paste(doc_every_text()$sap_results, collapse = " ")
+  expect_match(sap, "Both analyses assume consistency, positivity")
+  expect_match(sap, "We report a CI only if both arms have weighted events")
+  expect_match(sap, "depends on the observed events")
+})

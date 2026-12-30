@@ -28,6 +28,7 @@ the current host, then reads \code{registrystudy.qs2} from inside it. Used in
 Other tte_plan:
 \code{\link[=tte_s0_flags]{tte_s0_flags()}},
 \code{\link[=tte_stage]{tte_stage()}},
+\code{\link[=tteplan_check_documents]{tteplan_check_documents()}},
 \code{\link[=tteplan_flow_diagram]{tteplan_flow_diagram()}},
 \code{\link[=tteplan_forest_plot]{tteplan_forest_plot()}},
 \code{\link[=tteplan_load]{tteplan_load()}},

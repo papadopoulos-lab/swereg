@@ -280,7 +280,7 @@
   at_risk_tbl <- data.table::data.table(
     tt = curve[[time_var]],
     arm_row = factor(curve$group, levels = arm_levels),
-    n_at_risk = curve$n_persons_at_risk
+    n_at_risk = .doc_count(curve$n_persons_at_risk)
   )
   .tte_rows <- which(at_risk_tbl$tt %in% x_breaks)
   at_risk_tbl <- at_risk_tbl[.tte_rows]

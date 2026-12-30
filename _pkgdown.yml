@@ -162,6 +162,7 @@ articles:
   navbar: TTE writing
   contents:
   - tte-methods-sap
+  - tte-exhibits
 
 - title: add_* functions
   navbar: add_*

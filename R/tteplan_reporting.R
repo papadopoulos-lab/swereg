@@ -1025,13 +1025,13 @@
 #' A count with a thousands mark, right-justified to width `w`.
 #' @noRd
 .target_fmt_num <- function(x, w) {
-  return(formatC(format(x, big.mark = ","), width = w))
+  return(formatC(.doc_count(x), width = w))
 }
 
 #' The width of the widest count among `vals` and `abs(deltas)`.
 #' @noRd
 .target_col_width <- function(vals, deltas) {
-  return(max(nchar(format(c(vals, abs(deltas)), big.mark = ","))))
+  return(max(nchar(.doc_count(c(vals, abs(deltas))))))
 }
 
 #' The participant-flow lines of one enrollment for item 8.

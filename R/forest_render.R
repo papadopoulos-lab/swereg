@@ -7,7 +7,9 @@
   label_format = NULL,
   desc_header = NULL,
   role_headers = NULL,
-  rd_conf_level = 0.95
+  rd_conf_level = 0.95,
+  rate_per = NULL,
+  label_width = NULL
 ) {
   required <- c(
     "enrollment_name",
@@ -40,11 +42,18 @@
     )
   }
   level <- .forest_rd_conf_level(df, rd_conf_level)
-  df <- data.table::copy(df)
-  optional <- c("group_label", "ett_id", "enrollment_id", "subgroup_level")
-  for (nm in setdiff(optional, names(df))) {
-    data.table::set(df, j = nm, value = NA_character_)
+  df <- .forest_prepare(df, rate_per)
+  # The rows of an exhibit carry their own label and role headings.
+  own <- "label" %in% names(df)
+  if (own) {
+    label_width <- label_width %||% 60
+    role_headers <- role_headers %||% .forest_role_headings(df)
   }
+  per <- paste0(
+    "\nObserved events / weighted PY /\nweighted rate per ",
+    .doc_count(df$rate_per[1L]),
+    " PY"
+  )
   arms <- .forest_arms(df)
   if (!is.null(arm_labels)) {
     arms <- arm_labels
@@ -55,6 +64,9 @@
     .forest_text_cells(df, label_format),
     role_headers
   )
+  if (!is.null(label_width)) {
+    lines <- .forest_wrap(lines, label_width)
+  }
   n <- nrow(lines)
   texts <- .forest_text_frames(lines, n)
   cols <- list(
@@ -67,20 +79,18 @@
     .forest_text_col(
       texts,
       "txt_int",
-      paste0(
-        arms[["intervention"]],
-        "\nObserved events / weighted PY /\nweighted rate per 100,000 PY"
-      )
+      paste0(arms[["intervention"]], per)
     ),
     .forest_text_col(
       texts,
       "txt_cmp",
-      paste0(
-        arms[["comparator"]],
-        "\nObserved events / weighted PY /\nweighted rate per 100,000 PY"
-      )
+      paste0(arms[["comparator"]], per)
     )
   )
+  if (own) {
+    # The other columns are empty beside a heading, so it can run over them.
+    cols[[1L]] <- cols[[1L]] + ggplot2::coord_cartesian(clip = "off")
+  }
   rd <- .forest_rd_columns(texts, at, level)
   rr <- .forest_text_col(
     texts,
@@ -97,11 +107,74 @@
 }
 
 
+#' Complete the rows of a forest plot and put the rates on their base
+#'
+#' @param df The rows. `rate_per` holds the person-years in the base of the
+#'   rates, and rows without it have the base of s3, 100,000.
+#' @param rate_per The base to show, or `NULL` for that of the rows.
+#' @return A copy of `df` with every optional column.
+#' @noRd
+.forest_prepare <- function(df, rate_per = NULL) {
+  df <- data.table::copy(df)
+  optional <- c("group_label", "ett_id", "enrollment_id", "subgroup_level")
+  for (nm in setdiff(optional, names(df))) {
+    data.table::set(df, j = nm, value = NA_character_)
+  }
+  stored <- unique(df[["rate_per"]] %||% 1e5)
+  if (length(stored) > 1L) {
+    stop("The rates have several bases.", call. = FALSE)
+  }
+  shown <- as.numeric(rate_per %||% stored)
+  for (nm in c("rate_int", "rate_cmp")) {
+    data.table::set(df, j = nm, value = df[[nm]] * (shown / stored))
+  }
+  data.table::set(df, j = "rate_per", value = rep(shown, nrow(df)))
+  return(df)
+}
+
+
+# The decimals of a rate: 1 per 100,000 and 2 per 10,000 are the same digits.
+.forest_rate_digits <- function(rate_per) {
+  return(max(1, 6 - round(log10(rate_per))))
+}
+
+
+.forest_role_headings <- function(df) {
+  roles <- unique(df[
+    which(!is.na(df$role_heading)),
+    c("outcome_role", "role_heading"),
+    with = FALSE
+  ])
+  return(
+    if (nrow(roles)) stats::setNames(roles$role_heading, roles$outcome_role)
+  )
+}
+
+
+# A row has numbers beside its label, so a long label takes several lines.
+.forest_wrap <- function(lines, width) {
+  at <- which(lines$row_type == "data")
+  data.table::set(
+    lines,
+    at,
+    "txt_desc",
+    vapply(
+      strwrap(lines$txt_desc[at], width, simplify = FALSE),
+      paste,
+      "",
+      collapse = "\n"
+    )
+  )
+  return(lines)
+}
+
+
 #' Use arm names as column headings, or name each pair beside the rows
 #'
 #' With several pairs, the headings are Intervention and Comparator. A group
 #' with one pair shows it in the group heading. If a group has more than one,
-#' the column `arm_pair` holds the pair of each row for its label.
+#' the column `arm_pair` holds the pair of each row for its label. The optional
+#' column `names_arms` marks the rows whose texts name both arms already.
 #' @noRd
 .forest_arms <- function(df) {
   pairs <- data.frame(
@@ -116,8 +189,14 @@
   if (anyDuplicated(unique(cbind(groups, pairs))$groups)) {
     data.table::set(df, j = "arm_pair", value = labels)
   } else {
-    named <- which(!is.na(df$group_label) & nzchar(df$group_label))
+    named <- which(
+      !is.na(df$group_label) &
+        nzchar(df$group_label) &
+        !(df[["names_arms"]] %||% FALSE)
+    )
+    done <- which(df[["names_arms"]] %in% TRUE & !is.na(df$group_label))
     labels[named] <- paste0(df$group_label[named], " (", labels[named], ")")
+    labels[done] <- df$group_label[done]
     data.table::set(df, j = "group_label", value = labels)
   }
   return(c(intervention = "Intervention", comparator = "Comparator"))
@@ -126,8 +205,8 @@
 
 #' Show the stored quantities independently, including missing cells
 #' @noRd
-.forest_arm_cell <- function(e, p, rate) {
-  cells <- c(.ff_num(e), .ff_num(p), .ff_num(rate, 1))
+.forest_arm_cell <- function(e, p, rate, digits = 1) {
+  cells <- c(.ff_num(e), .ff_num(p), .ff_num(rate, digits))
   cells[is.na(cells)] <- "-"
   return(paste(cells, collapse = " / "))
 }
@@ -138,7 +217,9 @@
 .forest_text_cells <- function(df, label_format) {
   grouped <- any(!is.na(df$group_label) & nzchar(df$group_label))
   if (is.null(label_format) || !any(nzchar(label_format))) {
-    label_format <- if (grouped) {
+    label_format <- if (!is.null(df[["label"]])) {
+      "{label}"
+    } else if (grouped) {
       "{outcome_name} ({follow_up}w)"
     } else {
       "{enrollment_name} - {outcome_name} ({follow_up}w)"
@@ -158,7 +239,11 @@
       }
       pair <- df$arm_pair[.tte_i]
       # A label that already names both arms does not repeat them.
-      if (is.null(pair) || grepl(pair, label, fixed = TRUE)) {
+      if (
+        is.null(pair) ||
+          isTRUE(df[["names_arms"]][.tte_i]) ||
+          grepl(pair, label, fixed = TRUE)
+      ) {
         return(label)
       }
       return(paste0(label, " (", pair, ")"))
@@ -187,6 +272,7 @@
   rd[withheld] <- "Withheld (minimum-events rule)"
   rr[withheld | .tte_horizon_withheld(df$rr_status)] <- "NE"
   nnt[withheld] <- "NE"
+  digits <- .forest_rate_digits(df$rate_per[1L] %||% 1e5)
   data.table::set(df, j = "txt_desc", value = desc)
   data.table::set(
     df,
@@ -195,7 +281,8 @@
       .forest_arm_cell,
       df$events_unweighted_int,
       df$py_int,
-      df$rate_int
+      df$rate_int,
+      digits
     )
   )
   data.table::set(
@@ -205,7 +292,8 @@
       .forest_arm_cell,
       df$events_unweighted_cmp,
       df$py_cmp,
-      df$rate_cmp
+      df$rate_cmp,
+      digits
     )
   )
   data.table::set(df, j = "txt_rd", value = rd)

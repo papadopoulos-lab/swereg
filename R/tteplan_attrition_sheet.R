@@ -59,7 +59,7 @@
 }
 
 # A count of the enrollment summary, with a comma as the thousands mark.
-.enrollment_summary_fmt <- function(x) format(x, big.mark = ",")
+.enrollment_summary_fmt <- function(x) return(.doc_count(x))
 
 # The sentence of the enrollment summary on the person-trials that entered
 # baseline after the comparator draw. `m` is the `matching` counts slot.
@@ -87,9 +87,7 @@
   for (k in seq_len(NROW(steps))) {
     r <- steps[k]
     lab <- .flow_label_parts(r$change_kind)
-    arms <- if (
-      !is.na(r$change_intervention) && !is.na(r$change_comparator)
-    ) {
+    arms <- if (!is.na(r$change_intervention) && !is.na(r$change_comparator)) {
       sprintf(
         " (intervention: %s / comparator: %s)",
         fmt(r$change_intervention),

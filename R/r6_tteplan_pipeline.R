@@ -483,6 +483,7 @@ TTEPlan$set(
       return(lapply(seq_len(n_enr), function(i) {
         es <- self$enrollment_spec(i)
         es$n_threads <- n_threads
+        es$exposure_build <- self$document_sources$exposure_build
         return(es)
       }))
     }

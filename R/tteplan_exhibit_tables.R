@@ -1,0 +1,391 @@
+# The supplement tables of a study: adherence, feasibility, protocol and
+# variables. Each `*_data()` function gives the values, and the `*_table()`
+# function of the same name formats them.
+
+#' Get protocol adherence by week
+#'
+#' The data hold one row per comparison, arm and week, with the unweighted counts of person-trials.
+#'
+#' @inheritParams tteplan_estimates_data
+#' @param enrollments Enrollment ids. The default takes every enrollment with stored counts.
+#' @param weeks The weeks. The default takes weeks 13 and 26 and each multiple of 52, up to the last stored week.
+#' @return A data.table with `label`, the arm, `week`, `n_observed`, `n_on_protocol` and `percent`, the percentage on protocol.
+#' @family tte_exhibits
+#' @seealso [tteplan_adherence_table()], `vignette("tte-exhibits")`.
+#' @examples
+#' \dontrun{
+#' results <- qs2::qs_read("results/v001/results.qs2")
+#' tteplan_adherence_table(tteplan_adherence_data(results))
+#' }
+#' @export
+tteplan_adherence_data <- function(
+  results,
+  enrollments = NULL,
+  weeks = NULL,
+  labels = NULL
+) {
+  results <- .exhibit_results(results)
+  d <- results$adherence
+  ids <- .exhibit_stored_ids(results, d, enrollments, "adherence counts")
+  d <- d[which(d$enrollment_id %in% ids)]
+  absent <- setdiff(weeks, d$week)
+  if (length(absent)) {
+    stop(
+      "No stored adherence counts at week ",
+      paste(absent, collapse = ", "),
+      ".",
+      call. = FALSE
+    )
+  }
+  d <- .tte_adherence_at(d, weeks)
+  arms <- .exhibit_arms(results, ids)
+  i <- match(
+    paste(d$enrollment_id, d$arm),
+    paste(arms$enrollment_id, arms$arm)
+  )
+  out <- cbind(
+    label = unname(.exhibit_comparison_labels(
+      results,
+      d$enrollment_id,
+      labels
+    )),
+    arms[i],
+    d[, c("week", "n_observed", "n_on_protocol", "percent"), with = FALSE]
+  )
+  return(out[order(match(out$enrollment_id, ids), out$arm_order, out$week)])
+}
+
+#' The requested enrollments, or all with stored rows
+#' @noRd
+.exhibit_stored_ids <- function(results, d, enrollments, what) {
+  stored <- unique(as.character(d$enrollment_id))
+  ids <- as.character(enrollments %||% intersect(.exhibit_ids(results), stored))
+  absent <- setdiff(ids, stored)
+  if (length(absent) || !length(ids)) {
+    stop(
+      "No stored ",
+      what,
+      if (length(absent)) {
+        paste(
+          " of",
+          paste(
+            .exhibit_comparison_labels(results, absent),
+            paste0("(", absent, ")"),
+            collapse = ", "
+          )
+        )
+      },
+      ".",
+      call. = FALSE
+    )
+  }
+  return(ids)
+}
+
+#' Format protocol adherence as a table
+#'
+#' @param data The data of [tteplan_adherence_data()].
+#' @return A data.table for display, with one row per comparison, arm and week.
+#' @family tte_exhibits
+#' @seealso `vignette("tte-exhibits")`.
+#' @examples
+#' tteplan_adherence_table(data.frame(
+#'   label = "Drug X vs no drug X", arm_name = "Drug X", week = c(13, 26),
+#'   n_observed = c(500000, 480000), n_on_protocol = c(450000, 380000),
+#'   percent = c(90, 79.17)
+#' ))
+#' @export
+tteplan_adherence_table <- function(data) {
+  return(data.table::data.table(
+    Comparison = data$label,
+    Arm = data$arm_name,
+    Week = .doc_count(data$week),
+    Observed = .doc_count(data$n_observed),
+    `On protocol` = .doc_count(data$n_on_protocol),
+    `On protocol, %` = .exhibit_decimal(data$percent)
+  ))
+}
+
+.exhibit_decimal <- function(x) {
+  return(ifelse(
+    is.na(x),
+    "-",
+    formatC(x, format = "f", digits = 1L, big.mark = ",")
+  ))
+}
+
+#' Get the decisions of the minimum-events rule by year
+#'
+#' The data hold one row per trial, estimand, follow-up window and arm.
+#' An exempt comparison has the decision that the rule would make.
+#'
+#' @inheritParams tteplan_estimates_data
+#' @param enrollments,outcomes,follow_up,estimand The trials.
+#'   The defaults take every enrollment that reports the outcome and the follow-up of `study$primary_result`, and every stored estimand.
+#' @return A data.table with `label`, the selection, the arm, `window_lo` and `window_hi` in weeks, `events_expected`, `threshold`, `pass` and `exempt`.
+#' @family tte_exhibits
+#' @seealso [tteplan_feasibility_table()], `vignette("tte-reporting")`, `vignette("tte-exhibits")`.
+#' @examples
+#' \dontrun{
+#' results <- qs2::qs_read("results/v001/results.qs2")
+#' tteplan_feasibility_table(tteplan_feasibility_data(results))
+#' }
+#' @export
+tteplan_feasibility_data <- function(
+  results,
+  enrollments = NULL,
+  outcomes = NULL,
+  follow_up = NULL,
+  estimand = NULL,
+  labels = NULL
+) {
+  results <- .exhibit_results(results)
+  outcomes <- .exhibit_primary(results, "outcome", outcomes)
+  weeks <- .exhibit_primary(results, "weeks", follow_up)
+  h <- results$horizons
+  estimand <- estimand %||% intersect(names(.TTE_ESTIMANDS), h$estimand)
+  ett <- .plan_ett_reported(results)
+  ett <- ett[which(ett$outcome_var %in% outcomes & ett$follow_up %in% weeks)]
+  ids <- .exhibit_stored_ids(
+    results,
+    ett,
+    enrollments,
+    "trial with this outcome and follow-up"
+  )
+  ett <- ett[which(ett$enrollment_id %in% ids)]
+  selection <- data.table::data.table(
+    enrollment_id = as.character(ett$enrollment_id),
+    outcome_var = as.character(ett$outcome_var),
+    follow_up = as.numeric(ett$follow_up),
+    estimand = "pp",
+    weights = "truncated",
+    ett_id = as.character(ett$ett_id)
+  )
+  selection <- .exhibit_label_rows(results, selection, labels, "none")
+  selection <- selection[order(
+    match(selection$enrollment_id, ids),
+    match(selection$outcome_var, outcomes),
+    selection$follow_up
+  )]
+  at <- which(h$estimand %in% estimand & h$ett_id %in% selection$ett_id)
+  h <- h[at]
+  absent <- setdiff(selection$ett_id, h$ett_id)
+  if (length(absent)) {
+    stop(
+      "No stored decision of the minimum-events rule for ",
+      paste(selection$label[selection$ett_id %in% absent], collapse = ", "),
+      ". Run s3 again.",
+      call. = FALSE
+    )
+  }
+  i <- match(h$ett_id, selection$ett_id)
+  arms <- .exhibit_arms(results, ids)
+  id <- selection$enrollment_id[i]
+  arm <- match(paste(id, h$arm), paste(arms$enrollment_id, arms$arm))
+  out <- cbind(
+    selection[
+      i,
+      c("label", "ett_id", "outcome_var", "follow_up"),
+      with = FALSE
+    ],
+    arms[arm],
+    data.table::data.table(
+      estimand = h$estimand,
+      window_lo = h$window_lo,
+      window_hi = h$window_hi,
+      events_expected = h$events_expected,
+      threshold = h$min_expected_events_per_arm_per_year,
+      pass = h$pass,
+      exempt = vapply(
+        id,
+        function(e) return(.tte_enrollment_rule_exempt(results$spec, e)),
+        NA
+      )
+    )
+  )
+  return(out[order(
+    i,
+    match(out$estimand, names(.TTE_ESTIMANDS)),
+    out$window_lo,
+    out$arm_order
+  )])
+}
+
+#' Format the decisions of the minimum-events rule as a table
+#'
+#' @param data The data of [tteplan_feasibility_data()].
+#' @return A data.table for display.
+#' @family tte_exhibits
+#' @seealso `vignette("tte-exhibits")`.
+#' @examples
+#' tteplan_feasibility_table(data.frame(
+#'   label = "Drug X vs no drug X", estimand = "pp", window_lo = 0,
+#'   window_hi = 52, arm_name = c("Drug X", "No drug X"),
+#'   events_expected = c(4.2, 8.4), threshold = 5, pass = FALSE, exempt = FALSE
+#' ))
+#' @export
+tteplan_feasibility_table <- function(data) {
+  return(data.table::data.table(
+    Comparison = paste0(
+      data$label,
+      ifelse(data$exempt, " (exempt)", "")
+    ),
+    Estimand = unname(.TTE_ESTIMANDS[data$estimand]),
+    Weeks = paste(.doc_count(data$window_lo), "to", .doc_count(data$window_hi)),
+    Arm = data$arm_name,
+    `Expected events` = .exhibit_decimal(data$events_expected),
+    `Events needed` = .doc_count(data$threshold),
+    `Rule met` = ifelse(data$pass, "Yes", "No")
+  ))
+}
+
+#' Get the target trial protocol
+#'
+#' The data hold the seven components of `$get_protocol_table()` for one emulated trial.
+#'
+#' @inheritParams tteplan_select_ett
+#' @return A data.table with `component`, `specification` and `emulation`.
+#'   The last two are list columns with one element per line, because `writeit::block()` refuses a text column that holds a formatted number.
+#' @family tte_exhibits
+#' @seealso [tteplan_protocol_table()], `vignette("tte-exhibits")`.
+#' @examples
+#' \dontrun{
+#' results <- qs2::qs_read("results/v001/results.qs2")
+#' tteplan_protocol_table(tteplan_protocol_data(results))
+#' }
+#' @export
+tteplan_protocol_data <- function(
+  results,
+  enrollment = NULL,
+  outcome = NULL,
+  follow_up = NULL,
+  age_group = NULL
+) {
+  results <- .exhibit_results(results)
+  if (is.null(results$censoring_settings)) {
+    stop(
+      "The results object holds no `censoring_settings`. Export it again.",
+      call. = FALSE
+    )
+  }
+  ett <- tteplan_select_ett(results, enrollment, outcome, follow_up, age_group)
+  plan <- .exhibit_plan(results)
+  d <- .build_protocol_table(
+    results$spec,
+    .protocol_context(plan, ett$ett_id)
+  )
+  return(data.table::data.table(
+    component = d[[1L]],
+    specification = .exhibit_text(d[[2L]]),
+    emulation = .exhibit_text(d[[3L]])
+  ))
+}
+
+#' Format the target trial protocol as a table
+#'
+#' @param data The data of [tteplan_protocol_data()].
+#' @param replace A named vector, text of the specification = words of the paper.
+#'   The function replaces each text in this order, as written.
+#' @return A data.table for display, with three columns.
+#' @family tte_exhibits
+#' @seealso `vignette("tte-exhibits")`.
+#' @examples
+#' d <- data.frame(component = "Outcome")
+#' d$specification <- list("Stroke")
+#' d$emulation <- list(c("Outcome variable: osd_stroke", "First event"))
+#' tteplan_protocol_table(d, replace = c(osd_stroke = "stroke"))
+#' @export
+tteplan_protocol_table <- function(data, replace = NULL) {
+  words <- function(x) {
+    x <- .exhibit_text_cells(x)
+    for (k in seq_along(replace)) {
+      x <- gsub(names(replace)[k], replace[[k]], x, fixed = TRUE)
+    }
+    return(x)
+  }
+  return(data.table::data.table(
+    `Protocol component` = data$component,
+    `Target trial specification` = words(data$specification),
+    `Target trial emulation` = words(data$emulation)
+  ))
+}
+
+#' Get the study variables
+#'
+#' The data hold one row per variable and use in one comparison: the treatment, criteria, outcomes, confounders and subgroups.
+#' The descriptions come from the `document_sources` of the plan.
+#'
+#' @inheritParams tteplan_table1_data
+#' @return A data.table with `role`, `column`, `variable`, `definition`, `source`, `codes` and `window`.
+#'   `variable`, `definition`, `source` and `codes` are list columns, as in [tteplan_protocol_data()].
+#' @family tte_exhibits
+#' @seealso [tteplan_variables_table()], `vignette("tte-exhibits")`.
+#' @examples
+#' \dontrun{
+#' results <- qs2::qs_read("results/v001/results.qs2")
+#' tteplan_variables_table(tteplan_variables_data(results))
+#' }
+#' @export
+tteplan_variables_data <- function(results, enrollment = NULL) {
+  results <- .exhibit_results(results)
+  eid <- as.character(.exhibit_primary(results, "enrollment", enrollment))
+  .exhibit_comparison_labels(results, eid)
+  uses <- results$variables
+  if (is.null(uses)) {
+    stop(
+      "The results object holds no `variables`. Give `document_sources` when ",
+      "you build the plan, and export again.",
+      call. = FALSE
+    )
+  }
+  uses <- unique(uses[which(uses$enrollment_id == eid)])
+  # The rare-condition rule turned these confounders into criteria.
+  excluded <- .tte_sparse_report(.exhibit_plan(results))$excluded_vars
+  column <- ifelse(is.na(uses$derived), uses$variable, uses$derived)
+  role <- uses$role
+  role[role == "confounder" & column %in% excluded] <- "exclusion"
+  text <- .SAP_ROLES[role]
+  out <- data.table::data.table(
+    role = unname(paste0(
+      toupper(substr(text, 1L, 1L)),
+      substring(text, 2L)
+    )),
+    column = column,
+    variable = .exhibit_text(uses$label),
+    definition = .exhibit_text(uses$definition),
+    source = .exhibit_text(uses$source),
+    codes = .exhibit_text(ifelse(is.na(uses$method), uses$codes, uses$method)),
+    window = .doc_window_text(uses$window)
+  )
+  at <- order(match(role, names(.SAP_ROLES)))
+  return(out[at])
+}
+
+#' Format the study variables as a table
+#'
+#' @param data The data of [tteplan_variables_data()].
+#' @return A data.table for display.
+#' @family tte_exhibits
+#' @seealso `vignette("tte-exhibits")`.
+#' @examples
+#' d <- data.frame(role = "Outcome", window = NA)
+#' d$variable <- list("Stroke")
+#' d$definition <- list("First hospital visit")
+#' d$source <- list("Patient register")
+#' d$codes <- list("^I63, ^I64")
+#' tteplan_variables_table(d)
+#' @export
+tteplan_variables_table <- function(data) {
+  cell <- function(x) {
+    x <- if (is.list(x)) .exhibit_text_cells(x) else as.character(x)
+    return(ifelse(is.na(x) | !nzchar(x), "-", x))
+  }
+  return(data.table::data.table(
+    Role = data$role,
+    Variable = cell(data$variable),
+    Definition = cell(data$definition),
+    Source = cell(data$source),
+    `Codes or method` = cell(data$codes),
+    Window = cell(data$window)
+  ))
+}

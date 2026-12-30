@@ -1,14 +1,21 @@
 #' Format baseline characteristics by arm
 #'
-#' The table copies the stored cells in the supplied order.
+#' The table shows the cells in the supplied order.
 #' The variable name appears once per block and weighting.
 #'
-#' @param data Baseline cells with `variable`, `level`, `overall`, `weighting` and one column per arm identifier.
+#' @param data The data of [tteplan_table1_data()], with any number of arms.
+#'   The function also accepts baseline cells as text, with `variable`, `level`, `overall`, `weighting` and one column per arm identifier.
 #'   Select one enrollment, imputation and variant before the call.
 #'   Supply `smd_stored` and `smd_numeric` to show standardized mean differences.
 #' @param labels A character vector of arm labels named by column, in table order.
 #'   Arm labels MUST differ from the other table headings.
-#' @return A data.table with formatted cells. The weighting column appears when the panel includes multiple weightings.
+#'   The data of [tteplan_table1_data()] supply the default.
+#' @param level_labels A list of named vectors, stored level = label, named by column of the skeleton.
+#'   A level without a label prints as stored.
+#' @param variable_labels A named vector or list, column of the skeleton = label.
+#' @return A data.table with formatted cells.
+#'   The data of [tteplan_table1_data()] before and after weighting stand side by side.
+#'   For other data, a weighting column appears when the panel includes multiple weightings.
 #' @family tte_plan
 #' @seealso [TTEPlan], `vignette("tte-workflow")`.
 #' @examples
@@ -19,7 +26,21 @@
 #' )
 #' tteplan_table1(d, arms)
 #' @export
-tteplan_table1 <- function(data, labels) {
+tteplan_table1 <- function(
+  data,
+  labels = NULL,
+  level_labels = NULL,
+  variable_labels = NULL
+) {
+  if ("arm" %in% names(data)) {
+    return(.table1_wide(data, labels, level_labels, variable_labels))
+  }
+  return(.table1_format(data, labels))
+}
+
+#' The table of baseline cells as text, one column per arm
+#' @noRd
+.table1_format <- function(data, labels) {
   ids <- names(labels)
   arms <- .exhibit_labels(labels, ids)
   cells <- data.table::as.data.table(data)[, ids, with = FALSE]

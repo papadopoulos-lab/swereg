@@ -24,6 +24,37 @@
   return(invisible(variables))
 }
 
+#' Check the study documents before a run
+#'
+#' The function makes the checks that `$write_documents()` makes before it writes a document.
+#' It reads the texts of `study`, the reporting choices and `document_sources`.
+#' Call it in s0, because the documents come after hours of computation.
+#'
+#' @param plan A [TTEPlan] from [tteplan_from_spec_and_registrystudy()].
+#' @return `plan`, invisibly. The function stops at the first problem and names it.
+#' @family tte_plan
+#' @seealso `vignette("tte-methods-sap")`.
+#' @examples
+#' \dontrun{
+#' plan <- tteplan_from_spec_and_registrystudy(
+#'   study = study,
+#'   candidate_dir_spec = "specs",
+#'   candidate_dir_tteplan = "plan",
+#'   candidate_dir_results = "results",
+#'   spec_version = "v001",
+#'   document_sources = sources
+#' )
+#' tteplan_check_documents(plan)
+#' }
+#' @export
+tteplan_check_documents <- function(plan) {
+  if (!inherits(plan, "TTEPlan")) {
+    stop("`plan` MUST be a TTEPlan.", call. = FALSE)
+  }
+  .doc_preflight(plan)
+  return(invisible(plan))
+}
+
 .doc_source_table <- function(d, keys, field) {
   if (
     !is.data.frame(d) || anyDuplicated(names(d)) || !all(keys %in% names(d))

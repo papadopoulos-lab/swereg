@@ -80,7 +80,7 @@
 #'
 #' The method also writes `results.qs2` to the directory of the workbook. A
 #' manuscript reads that file, and needs no plan for these fields. It is a
-#' named list of 21 fields:
+#' named list of 23 fields:
 #' \describe{
 #'   \item{`estimates`}{`$get_estimates()`.}
 #'   \item{`curves`}{`$get_curves()`.}
@@ -114,6 +114,10 @@
 #'     `arm_name` and `reference`. `arm` is a factor with the levels
 #'     `comparator` and `intervention`. `reference` is `TRUE` for the
 #'     comparator.}
+#'   \item{`variables`}{One row per variable and use, from `document_sources`,
+#'     NULL when the plan has no valid sources.}
+#'   \item{`censoring_settings`}{The settings of the censoring models of each
+#'     reported ETT, as a sentence.}
 #'   \item{`manifest`}{The provenance of the file, which
 #'     [writeit::write_results()] writes.}
 #' }

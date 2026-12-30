@@ -1,0 +1,101 @@
+---
+title: "Figures and tables of a study"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Figures and tables of a study}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+`$export_tables()` writes `results.qs2`. A study declares its figures and tables from that file, without the plan. This article lists the functions and shows the two files that [writeit](https://github.com/raubreywhite/writeit) reads.
+
+# The exhibits
+
+A data function takes the results object first and then the selection. It returns raw numbers. A second function draws or formats them. No function writes a file.
+
+| Exhibit | Data | Figure or table |
+|---|---|---|
+| Flow of persons and person-trials | `tteplan_flow_data()` | `tteplan_flow_plot()` |
+| Baseline characteristics | `tteplan_table1_data()` | `tteplan_table1()` |
+| Cumulative risk | `tteplan_risk_data()` | `tteplan_risk_plot()` |
+| Forest plot | `tteplan_estimates_data()` | `tteplan_forest_plot()` |
+| Table of estimates | `tteplan_estimates_data()` | `tteplan_estimates_table()` |
+| Comparisons that were not estimated | `tteplan_not_estimated_data()` | `tteplan_estimates_table()` |
+| Protocol adherence | `tteplan_adherence_data()` | `tteplan_adherence_table()` |
+| Feasibility by year | `tteplan_feasibility_data()` | `tteplan_feasibility_table()` |
+| Target trial protocol | `tteplan_protocol_data()` | `tteplan_protocol_table()` |
+| Study variables | `tteplan_variables_data()` | `tteplan_variables_table()` |
+
+# The selection
+
+The comparison, outcome, follow-up and estimand default to `study$primary_result` of the [specification](tte-spec-schema.html#the-study-question-and-reporting-choices). The forest plot takes the outcomes of `study$reporting` and its comparisons with the role `main` or `negative_control`.
+
+Give an argument for another selection. The function stops if a requested comparison has no stored estimate, and names it.
+
+`rows` selects estimates that differ in several choices. This example puts three analyses of the primary comparison in one forest plot:
+
+```r
+swereg::tteplan_estimates_data(
+  results,
+  rows = data.frame(
+    label = c("Per protocol", "Intention to treat", "Untruncated weights"),
+    estimand = c("pp", "itt", "pp"),
+    weights = c("truncated", "truncated", "untruncated")
+  )
+)
+```
+
+# The two files of a study
+
+`manuscript/blocks.R` declares each exhibit:
+
+```r
+blocks <- list(
+  flow = writeit::block(
+    function(results) return(swereg::tteplan_flow_data(results)),
+    figure = writeit::figure(
+      "fig_1_flow",
+      function(x) return(swereg::tteplan_flow_plot(x)),
+      width = 9,
+      height = 6.5
+    )
+  ),
+  baseline = writeit::block(
+    function(results) {
+      return(swereg::tteplan_table1_data(
+        results,
+        weighting = c("before", "after")
+      ))
+    },
+    format = "baseline_table",
+    table = writeit::table_sheet("tab_1_baseline")
+  )
+)
+```
+
+`manuscript/formatters.R` holds one function per table. The words for the levels of a variable belong there:
+
+```r
+baseline_table <- function(x) {
+  return(swereg::tteplan_table1(
+    x,
+    level_labels = list(rd_region = c(north = "North", south = "South"))
+  ))
+}
+```
+
+The attribute `figure_size` of a forest plot gives its width and height in inches.
+
+# Withheld estimates
+
+The [minimum-events rule](tte-reporting.html#withheld-estimates) decides which estimates a study reports. The data hold `NA` for a withheld estimate, and `status` and `reason` explain it. The events and rates stay. The risk is missing after the reportable horizon.
+
+An [exempt comparison](tte-reporting.html#exemption) keeps its estimates. `judge_exempt = TRUE` applies the rule to it as well.
+
+# Arms
+
+The data have one row per arm, with `arm`, `arm_name`, `reference` and `arm_order`. Estimates have one row per contrast, with `arm` and `reference_arm`. The functions accept more than two arms with one reference.
+
+# Before a run
+
+`tteplan_check_documents()` checks the study texts and `document_sources` of a plan. Call it in s0, because the [study documents](tte-methods-sap.html#the-files-that-swereg-writes) come after the computation.

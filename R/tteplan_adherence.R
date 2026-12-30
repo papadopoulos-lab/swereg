@@ -270,6 +270,37 @@
 }
 
 
+#' The adherence counts at some weeks, with the percentage on protocol
+#'
+#' The Protocol adherence sheet and `tteplan_adherence_data()` read them here.
+#'
+#' @param d A data.table with `enrollment_id`, `arm`, `week`, `n_observed` and
+#'   `n_on_protocol`.
+#' @param weeks Integer, the weeks. `NULL` takes the milestones up to the last
+#'   week of each enrollment.
+#' @return The rows of `d` at those weeks, with `percent`. It is `NA` when
+#'   nobody is observed.
+#' @noRd
+.tte_adherence_at <- function(d, weeks = NULL) {
+  keep <- if (is.null(weeks)) {
+    last <- tapply(d$week, d$enrollment_id, max)
+    milestones <- lapply(last, .tte_adherence_milestones)
+    mapply(
+      function(id, w) return(w %in% milestones[[id]]),
+      d$enrollment_id,
+      d$week
+    )
+  } else {
+    d$week %in% weeks
+  }
+  d <- data.table::copy(d[which(keep)])
+  percent <- 100 * as.numeric(d$n_on_protocol) / as.numeric(d$n_observed)
+  percent[d$n_observed == 0] <- NA_real_
+  data.table::set(d, j = "percent", value = percent)
+  return(d)
+}
+
+
 #' The wide table of the Protocol adherence sheet
 #'
 #' The table has one row per enrollment and arm. The enrollments follow
@@ -309,12 +340,14 @@
     names(adherence)
   ))
   ids <- order[order %in% names(adherence)]
-  weeks <- sort(unique(unlist(lapply(ids, function(id) {
-    return(.tte_adherence_milestones(max(adherence[[id]]$week)))
-  }))))
+  counts <- .tte_adherence_at(data.table::rbindlist(
+    adherence[ids],
+    idcol = "enrollment_id"
+  ))
+  weeks <- sort(unique(counts$week))
   rows <- list()
   for (id in ids) {
-    adh <- adherence[[id]]
+    adh <- counts[counts$enrollment_id == id]
     arm_labels <- .lookup_arm_labels(plan$spec, id)
     for (arm in c("intervention", "comparator")) {
       first <- arm == "intervention"
@@ -323,10 +356,11 @@
         if (length(hit) != 1L) {
           return(rep(NA_real_, 3L))
         }
-        itt <- as.numeric(adh$n_observed[hit])
-        pp <- as.numeric(adh$n_on_protocol[hit])
-        pct <- if (itt > 0) round(100 * pp / itt) else NA_real_
-        return(c(itt, pp, pct))
+        return(c(
+          as.numeric(adh$n_observed[hit]),
+          as.numeric(adh$n_on_protocol[hit]),
+          round(adh$percent[hit])
+        ))
       })))
       rows[[length(rows) + 1L]] <- c(
         list(

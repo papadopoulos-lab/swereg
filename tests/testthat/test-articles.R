@@ -12,6 +12,7 @@ tte_articles <- c(
   "tte-nomenclature" = "TTE terms",
   "tte-spec-schema" = "The specification schema",
   "tte-methods-sap" = "SAP, OSF form and manuscript methods",
+  "tte-exhibits" = "Figures and tables of a study",
   "skeleton-concept" = "Create and analyse a skeleton"
 )
 

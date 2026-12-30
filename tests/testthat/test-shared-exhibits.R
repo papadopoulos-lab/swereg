@@ -14,7 +14,7 @@ test_that("a risk plot keeps the supplied weeks, risks and counts in three arms"
   expect_equal(length(unique(lines$colour)), 3L)
   counts <- ggplot2::layer_data(q[[1L]])
   expect_equal(sort(counts$x), sort(d$week))
-  expect_equal(counts$label[counts$y == 1], c(13, 12, 11))
+  expect_identical(counts$label[counts$y == 1], c("13", "12", "11"))
   expect_identical(
     ggplot2::layer_scales(q[[1L]])$y$get_labels(),
     c("Second", "First", "Control")

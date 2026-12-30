@@ -29,6 +29,7 @@
     fmt <- fmt[[id]]
   }
   keys <- c(
+    "label",
     "exposure_label",
     "outcome_name",
     "outcome_description",

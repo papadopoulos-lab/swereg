@@ -89,7 +89,7 @@ test_that("the export script sends the manuscript exhibits through the shared fu
   )
   counts <- ggplot2::layer_data(q[[1]])
   expect_identical(counts$x, c(26, 52, 26, 52))
-  expect_identical(counts$label, c(237, 193, 517, 469))
+  expect_identical(counts$label, c("237", "193", "517", "469"))
   dot <- .s4_seen$plots$tteplan_flow_diagram$x$diagram
   expect_match(dot, "5,000 persons", fixed = TRUE)
   expect_match(

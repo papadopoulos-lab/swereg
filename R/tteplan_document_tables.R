@@ -95,24 +95,30 @@
   subgroup = "subgroup"
 )
 
+# The stored window of each use, as "at any time before baseline".
+.doc_window_text <- function(window) {
+  return(vapply(
+    window,
+    function(w) {
+      if (is.na(w)) {
+        return(NA_character_)
+      }
+      if (startsWith(w, "lifetime")) {
+        return(.osf_window(list(window = w)))
+      }
+      return(.osf_window_weeks(w))
+    },
+    "",
+    USE.NAMES = FALSE
+  ))
+}
+
 # The uses of one variable, as "confounder, at any time before baseline". A
 # use of some comparisons names them.
 .sap_uses <- function(g, ids) {
   role <- .SAP_ROLES[g$role]
-  window <- vapply(
-    g$window,
-    function(w) {
-      if (is.na(w)) {
-        return("")
-      }
-      if (startsWith(w, "lifetime")) {
-        return(paste0(", ", .osf_window(list(window = w))))
-      }
-      return(paste0(", ", .osf_window_weeks(w)))
-    },
-    ""
-  )
-  text <- paste0(role, window)
+  window <- .doc_window_text(g$window)
+  text <- paste0(role, ifelse(is.na(window), "", paste0(", ", window)))
   return(vapply(
     unique(text),
     function(u) {

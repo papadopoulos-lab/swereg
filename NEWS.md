@@ -1,3 +1,20 @@
+# swereg 27.3.54
+
+## Exhibits of a study
+
+- A study declares its figures and tables with exported functions. Each takes the results object of `results.qs2` first. The new article "Figures and tables of a study" lists them.
+- `tteplan_forest_plot()` accepts several estimands and weightings in one plot, and `rate_per` sets the base of the rates. `tteplan_table1()` accepts labels for levels and variables, and shows the arms before and after weighting. `tteplan_risk_plot()` accepts several panels.
+- The exhibits accept more than two arms with one reference.
+- `results.qs2` has two more fields: `variables`, from the document sources, and `censoring_settings`.
+- `tteplan_check_documents()` checks the inputs of the study documents before a run.
+
+## Corrected
+
+- s1 stops when a skeleton file has another exposure build than the plan, or no record of one. The check of the skeleton store reads the sidecars only. Plans without a record are not affected.
+- Counts print as 500,000 and not as 5e+05 in the flow diagram, the flow sentences, the TARGET checklist and the printed summaries. The numbers at risk have a comma between thousands.
+- The file names of the CONSORT diagrams, love plots and Table 1 files have the enrollment id in lower case. `$export_tables()` removes the figures under the old names.
+- The SAP and the OSF form no longer comment on the bias of the software, the uncertainty from imputation or the choice of reference level. The validation article keeps the simulations.
+
 # swereg 27.3.53
 
 Do not use the study documents of 27.3.51 and 27.3.52. Their results text gave a computed confounder with its levels reversed. The estimates were right, and none changes in this version. The counts were right, except for steps of the cohort flow that share a name (see below). Some names and labels were wrong in the documents, the forest plot and some sheets of the workbooks.

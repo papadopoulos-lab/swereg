@@ -4,17 +4,20 @@
 \alias{tteplan_risk_plot}
 \title{Plot cumulative risk and the numbers at risk}
 \usage{
-tteplan_risk_plot(data, labels, title = NULL, ylim = NULL)
+tteplan_risk_plot(data, labels = NULL, title = NULL, ylim = NULL)
 }
 \arguments{
-\item{data}{One panel with columns \code{arm}, \code{week}, \code{risk} and \code{at_risk}.
+\item{data}{The data of \code{\link[=tteplan_risk_data]{tteplan_risk_data()}}, or one panel with columns \code{arm}, \code{week}, \code{risk} and \code{at_risk}.
 Supply risk as a probability and one row per arm and week.
 A curve without week zero starts at zero risk without an extra count.
-The optional columns \code{horizon_reportable_weeks} and \code{follow_up} mark the withheld period in weeks.}
+The optional columns \code{horizon_reportable_weeks} and \code{follow_up} mark the withheld period in weeks.
+The optional column \code{same_until_week} states until which week all arms follow the same strategy.
+Several values in the optional column \code{panel} give one panel each, below each other.}
 
-\item{labels}{A character vector of arm labels named by arm, in legend order.}
+\item{labels}{A character vector of arm labels named by arm, in legend order.
+The default uses \code{arm_name} and \code{arm_order} of the data.}
 
-\item{title}{Optional panel title.}
+\item{title}{Optional title.}
 
 \item{ylim}{Optional limits on the probability scale.}
 }
@@ -41,6 +44,7 @@ Other tte_plan:
 \code{\link[=registrystudy_load]{registrystudy_load()}},
 \code{\link[=tte_s0_flags]{tte_s0_flags()}},
 \code{\link[=tte_stage]{tte_stage()}},
+\code{\link[=tteplan_check_documents]{tteplan_check_documents()}},
 \code{\link[=tteplan_flow_diagram]{tteplan_flow_diagram()}},
 \code{\link[=tteplan_forest_plot]{tteplan_forest_plot()}},
 \code{\link[=tteplan_load]{tteplan_load()}},

@@ -125,7 +125,9 @@ IRI_RESULTS_FIELDS <- c(
   "ett",
   "protocol_table",
   "design",
-  "arms"
+  "arms",
+  "variables",
+  "censoring_settings"
 )
 IRI_FIGURES <- c(
   "exhibits/01_survival_osd_a_itt.png",

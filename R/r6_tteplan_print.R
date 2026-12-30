@@ -305,7 +305,7 @@ TTEPlan$set("public", "print_spec_summary", function() {
   if (!is.null(plan$expected_n_ids)) {
     cat(
       style$label("Individuals:"),
-      format(plan$expected_n_ids, big.mark = ","),
+      .doc_count(plan$expected_n_ids),
       " (expected)\n",
       sep = ""
     )

@@ -198,4 +198,4 @@ The primary outcome is `[primary_outcome]`.
 
 ## Software
 
-<!-- use software --> <!-- use software_bias --> <!-- use methods_articles -->
+<!-- use software --> <!-- use methods_articles -->

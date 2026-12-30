@@ -322,13 +322,9 @@
       est_all$estimand == combo[["estimand"]] &
       est_all$weights == combo[["weights"]]
   )
-  d <- data.table::data.table(
+  d <- cbind(
     arm = cv$arm,
-    week = cv$follow_up_interval,
-    risk = cv$risk,
-    at_risk = cv$n_persons_at_risk,
-    horizon_reportable_weeks = est_all$horizon_reportable_weeks[hit][1L],
-    follow_up = as.numeric(ett_row$follow_up[1L])
+    .risk_rows(cv, est_all$horizon_reportable_weeks[hit][1L], ett_row$follow_up)
   )
   q <- tteplan_risk_plot(
     d,
@@ -701,7 +697,7 @@
       stop("no Table 1 available for enrollment '", eid, "'", call. = FALSE)
     }
     tbl <- tteplan_table1(panel[selected], arms)
-    out <- file.path(dir, paste0(base, "_", eid, ".csv"))
+    out <- file.path(dir, paste0(base, "_", .tte_file_id(eid), ".csv"))
     data.table::fwrite(tbl, out)
     return(out)
   }

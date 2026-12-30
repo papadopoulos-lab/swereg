@@ -379,7 +379,11 @@
 
   return(list(
     ett_id = as.character(row$ett_id),
-    censoring_settings = .doc_ipcw_settings(plan, row$ett_id),
+    # A results object stores the text, because it holds no s2 settings.
+    censoring_settings = plan$censoring_settings[[as.character(
+      row$ett_id
+    )]] %||%
+      .doc_ipcw_settings(plan, row$ett_id),
     enrollment_id = eid,
     enrollment = enrollment,
     enrollment_label = .enrollment_label(plan, eid),

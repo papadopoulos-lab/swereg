@@ -13,7 +13,8 @@
 #' ETT grid without its file columns, the protocol table and the design
 #' values. A manuscript step therefore needs no plan for them.
 #'
-#' The last field, `arms`, has one row per arm of each enrollment.
+#' The field `arms` has one row per arm of each enrollment. The last two
+#' fields hold what the exhibits of the protocol and the variables read.
 #' `.plan_write_results()` adds the manifest.
 #'
 #' @param plan A `TTEPlan`.
@@ -86,8 +87,35 @@
       period_width = plan$period_width,
       global_max_isoyearweek = plan$global_max_isoyearweek
     ),
-    arms = .plan_results_arms(plan, eids)
+    arms = .plan_results_arms(plan, eids),
+    variables = .plan_results_variables(plan),
+    censoring_settings = .plan_results_censoring(plan, reported)
   ))
+}
+
+#' The descriptions of the study variables, or `NULL`
+#'
+#' The export goes on without them. `$write_documents()` then says what the
+#' document sources lack.
+#' @noRd
+.plan_results_variables <- function(plan) {
+  if (is.null(plan$document_sources)) {
+    return(NULL)
+  }
+  uses <- tryCatch(.doc_variables(plan), error = function(e) return(NULL))
+  return(if (!is.null(uses)) data.table::as.data.table(uses))
+}
+
+#' The settings of the censoring models of each reported ETT, as a sentence
+#' @noRd
+.plan_results_censoring <- function(plan, reported) {
+  if (is.null(plan$spec) || NROW(reported) == 0L) {
+    return(NULL)
+  }
+  ids <- as.character(reported$ett_id)
+  return(lapply(stats::setNames(ids, ids), function(id) {
+    return(.doc_ipcw_settings(plan, id))
+  }))
 }
 
 #' The arms of each enrollment

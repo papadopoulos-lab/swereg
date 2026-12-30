@@ -46,7 +46,7 @@
     add("Expected skeleton files", as.character(n_exp))
   }
   if (!is.null(plan$expected_n_ids)) {
-    add("Individuals", format(plan$expected_n_ids, big.mark = ","))
+    add("Individuals", .doc_count(plan$expected_n_ids))
   }
   add("Admin censoring (isoyearweek)", plan$global_max_isoyearweek)
   add("Period width (weeks)", as.character(plan$period_width))

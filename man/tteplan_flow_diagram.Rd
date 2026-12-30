@@ -4,13 +4,14 @@
 \alias{tteplan_flow_diagram}
 \title{Draw the flow of persons and person-trials}
 \usage{
-tteplan_flow_diagram(data, labels)
+tteplan_flow_diagram(data, labels = NULL)
 }
 \arguments{
 \item{data}{One row per step in display order, with \code{step}, \code{n_persons} and \code{n_person_trials}.
 For arm A, supply person-trials in \code{n_A} and optional distinct persons in \code{persons_A}.
 Use the same prefixes for the other arms.
-The steps \code{analysis_dataset_itt} and \code{analysis_dataset} use the plan labels for intention-to-treat and per-protocol analysis.}
+The steps \code{analysis_dataset_itt} and \code{analysis_dataset} use the plan labels for intention-to-treat and per-protocol analysis.
+The rows of \code{\link[=tteplan_flow_data]{tteplan_flow_data()}} also work, and they need no \code{labels}.}
 
 \item{labels}{A character vector of labels named by arm, in display order.
 The plan supplies a list with \code{arms} and its study labels for the detailed CONSORT diagram.}
@@ -60,6 +61,7 @@ Other tte_plan:
 \code{\link[=registrystudy_load]{registrystudy_load()}},
 \code{\link[=tte_s0_flags]{tte_s0_flags()}},
 \code{\link[=tte_stage]{tte_stage()}},
+\code{\link[=tteplan_check_documents]{tteplan_check_documents()}},
 \code{\link[=tteplan_forest_plot]{tteplan_forest_plot()}},
 \code{\link[=tteplan_load]{tteplan_load()}},
 \code{\link[=tteplan_locate_and_load]{tteplan_locate_and_load()}},

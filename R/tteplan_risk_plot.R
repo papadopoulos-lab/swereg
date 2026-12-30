@@ -3,12 +3,15 @@
 #' The curve shows cumulative incidence with death as a competing event.
 #' A count is the number of distinct persons at risk at the supplied week.
 #'
-#' @param data One panel with columns `arm`, `week`, `risk` and `at_risk`.
+#' @param data The data of [tteplan_risk_data()], or one panel with columns `arm`, `week`, `risk` and `at_risk`.
 #'   Supply risk as a probability and one row per arm and week.
 #'   A curve without week zero starts at zero risk without an extra count.
 #'   The optional columns `horizon_reportable_weeks` and `follow_up` mark the withheld period in weeks.
+#'   The optional column `same_until_week` states until which week all arms follow the same strategy.
+#'   Several values in the optional column `panel` give one panel each, below each other.
 #' @param labels A character vector of arm labels named by arm, in legend order.
-#' @param title Optional panel title.
+#'   The default uses `arm_name` and `arm_order` of the data.
+#' @param title Optional title.
 #' @param ylim Optional limits on the probability scale.
 #' @return A patchwork plot with a risk table.
 #' @family tte_plan
@@ -22,8 +25,32 @@
 #' )
 #' q <- tteplan_risk_plot(d, arms)
 #' @export
-tteplan_risk_plot <- function(data, labels, title = NULL, ylim = NULL) {
-  arms <- .exhibit_labels(labels, unique(as.character(data$arm)))
+tteplan_risk_plot <- function(data, labels = NULL, title = NULL, ylim = NULL) {
+  panels <- unique(data[["panel"]])
+  if (length(panels) < 2L) {
+    return(.risk_panel(data, labels, title, ylim))
+  }
+  plots <- lapply(panels, function(p) {
+    return(patchwork::wrap_elements(
+      full = .risk_panel(data[data$panel == p, ], labels, p, ylim)
+    ))
+  })
+  out <- patchwork::wrap_plots(plots, ncol = 1L)
+  if (is.null(title)) {
+    return(out)
+  }
+  return(out + patchwork::plot_annotation(title = title))
+}
+
+.risk_panel <- function(data, labels, title, ylim) {
+  arms <- .exhibit_labels(
+    labels %||% .exhibit_arm_labels(data),
+    unique(as.character(data$arm))
+  )
+  same <- unique(stats::na.omit(data[["same_until_week"]]))
+  subtitle <- if (length(same)) {
+    paste0("Same strategy until week ", .doc_count(same), ".")
+  }
   curve <- data.table::data.table(
     follow_up_interval = as.numeric(data$week),
     risk = data$risk,
@@ -37,6 +64,7 @@ tteplan_risk_plot <- function(data, labels, title = NULL, ylim = NULL) {
     "follow_up_interval",
     scale = "cumulative_failure",
     title = title,
+    subtitle = subtitle,
     ylim = ylim,
     arm_labels = unname(arms),
     horizon_weeks = unique(data[["horizon_reportable_weeks"]]),

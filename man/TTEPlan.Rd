@@ -538,7 +538,7 @@ row. When no enrollment has one, the method omits this sheet.
 
 The method also writes \code{results.qs2} to the directory of the workbook. A
 manuscript reads that file, and needs no plan for these fields. It is a
-named list of 21 fields:
+named list of 23 fields:
 \describe{
 \item{\code{estimates}}{\verb{$get_estimates()}.}
 \item{\code{curves}}{\verb{$get_curves()}.}
@@ -572,6 +572,10 @@ a spec or without a reported ETT.}
 \code{arm_name} and \code{reference}. \code{arm} is a factor with the levels
 \code{comparator} and \code{intervention}. \code{reference} is \code{TRUE} for the
 comparator.}
+\item{\code{variables}}{One row per variable and use, from \code{document_sources},
+NULL when the plan has no valid sources.}
+\item{\code{censoring_settings}}{The settings of the censoring models of each
+reported ETT, as a sentence.}
 \item{\code{manifest}}{The provenance of the file, which
 \code{\link[writeit:write_results]{writeit::write_results()}} writes.}
 }

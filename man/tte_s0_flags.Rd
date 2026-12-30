@@ -32,6 +32,7 @@ tte_s0_flags("--feasibility")
 Other tte_plan:
 \code{\link[=registrystudy_load]{registrystudy_load()}},
 \code{\link[=tte_stage]{tte_stage()}},
+\code{\link[=tteplan_check_documents]{tteplan_check_documents()}},
 \code{\link[=tteplan_flow_diagram]{tteplan_flow_diagram()}},
 \code{\link[=tteplan_forest_plot]{tteplan_forest_plot()}},
 \code{\link[=tteplan_load]{tteplan_load()}},

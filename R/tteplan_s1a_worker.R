@@ -250,6 +250,11 @@
 
   canonical <- .s1_load_skeleton(file_path, n_threads)
   .s1a_check_death(canonical, enrollment_specs, skel_basename)
+  .s1a_check_exposure_build(
+    canonical,
+    enrollment_specs[[1L]]$exposure_build,
+    skel_basename
+  )
   # A person's other copies, which the parent chose in
   # .tte_copies_to_drop(). They go before eligibility, so no count, tuple or
   # cache below ever holds them. NULL on a study without copies.
@@ -319,6 +324,41 @@
     problem <- .tte_death_column_problem(skeleton, death_col)
     if (length(problem) > 0L) {
       stop("Skeleton file '", file_name, "': ", problem, ".", call. = FALSE)
+    }
+  }
+  return(invisible(NULL))
+}
+
+# --- internal: check the exposure build of one skeleton file ---------------
+#
+# `build` is `document_sources$exposure_build` of the plan. A skeleton MAY carry
+# its own record in the attribute `exposure_build`. The check of the skeleton
+# store reads the sidecars, so it accepts a skeleton that was replaced beside
+# its old sidecar. This worker opens the file itself. A plan without a record
+# makes no check.
+.s1a_check_exposure_build <- function(skeleton, build, file_name) {
+  if (is.null(build)) {
+    return(invisible(NULL))
+  }
+  own <- attr(skeleton, "exposure_build", exact = TRUE)
+  if (is.null(own)) {
+    stop(
+      "Skeleton file '",
+      file_name,
+      "' carries no record of its exposure build, and the plan has one.",
+      call. = FALSE
+    )
+  }
+  for (field in union(names(build), names(own))) {
+    if (!setequal(own[[field]], build[[field]])) {
+      stop(
+        "Skeleton file '",
+        file_name,
+        "' has another exposure build than the plan: ",
+        field,
+        " differs.",
+        call. = FALSE
+      )
     }
   }
   return(invisible(NULL))

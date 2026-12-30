@@ -73,6 +73,7 @@
   root <- tools::file_path_sans_ext(basename(path))
   # A re-export must remove the old single-file pair.
   unlink(file.path(dir, paste0(root, "_love_plot.", c("png", "pdf"))))
+  .tte_unlink_cased(ids, dir, paste0(root, c("_consort_", "_love_plot_")))
   baselines <- plan$get_baselines()
   figures <- data.table::rbindlist(lapply(ids, function(eid) {
     return(.workbook_figures(plan, eid, baselines, dir, root))
@@ -94,11 +95,39 @@
   return(invisible(NULL))
 }
 
+# An enrollment id in a file name. `writeit` refuses capital letters there.
+.tte_file_id <- function(eid) {
+  return(tolower(eid))
+}
+
+# Remove the figures that swereg 27.3.53 and earlier wrote under an id with
+# capital letters. Two ids MUST NOT share a file.
+.tte_unlink_cased <- function(ids, dir, stems) {
+  if (anyDuplicated(.tte_file_id(ids))) {
+    stop(
+      "Two enrollment ids differ in capital letters only: ",
+      paste(ids[duplicated(.tte_file_id(ids))], collapse = ", "),
+      ". Their figures would have one file name.",
+      call. = FALSE
+    )
+  }
+  cased <- ids[ids != .tte_file_id(ids)]
+  old <- as.vector(outer(stems, cased, paste0))
+  unlink(file.path(
+    dir,
+    c(
+      paste0(old, ".png", recycle0 = TRUE),
+      paste0(old, ".pdf", recycle0 = TRUE)
+    )
+  ))
+  return(invisible(NULL))
+}
+
 .workbook_figures <- function(plan, eid, baselines, dir, root) {
   label <- .enrollment_label(plan, eid)
   ec <- .plan_cohort_counts(plan, eid)
-  consort <- paste0(root, "_consort_", eid)
-  love <- paste0(root, "_love_plot_", eid)
+  consort <- paste0(root, "_consort_", .tte_file_id(eid))
+  love <- paste0(root, "_love_plot_", .tte_file_id(eid))
   flow <- if (!is.null(ec$attrition)) {
     .render_consort_sidecars(plan, ec, eid, label, dir, consort)
   }

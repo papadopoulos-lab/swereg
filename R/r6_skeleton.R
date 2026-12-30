@@ -451,7 +451,7 @@ Skeleton <- R6::R6Class(
     #' @param ... Ignored.
     print = function(...) {
       cat("<Skeleton batch ", self$batch_number, ">\n", sep = "")
-      cat("  rows:             ", format(nrow(self$data), big.mark = ","), "\n", sep = "")
+      cat("  rows:             ", .doc_count(nrow(self$data)), "\n", sep = "")
       cat("  cols:             ", ncol(self$data), "\n", sep = "")
       cat("  framework_hash:   ", substr(self$framework_fn_hash %||% "(none)", 1, 12), "\n", sep = "")
       cat("  trim_hash:        ", substr(self$trim_fn_hash %||% "(pre-trim)", 1, 12), "\n", sep = "")

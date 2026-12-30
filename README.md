@@ -59,8 +59,7 @@ head(skeleton)
 | Run enrollment and baseline IPW | `TTEPlan$s1_generate_enrollments_and_ipw()` |
 | Run per-protocol censoring and IPCW | `TTEPlan$s2_generate_analysis_files_and_ipcw_pp()` |
 | Estimate rates, risk differences, risk ratios and cumulative incidence | `TTEEnrollment$rates()`, `$risk_difference()`, `$survival_curve(scale = "cumulative_failure")` |
-| Draw study figures | `tteplan_flow_diagram()`, `tteplan_risk_plot()`, `tteplan_forest_plot()` |
-| Format baseline characteristics | `tteplan_table1()` |
+| Make the figures and tables of a study | [Figures and tables of a study](https://papadopoulos-lab.github.io/swereg/articles/tte-exhibits.html) |
 | Set the worker count for one pipeline stage | `default_n_workers()` |
 
 ## Two acronyms, two meanings

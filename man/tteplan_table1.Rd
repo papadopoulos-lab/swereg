@@ -4,21 +4,35 @@
 \alias{tteplan_table1}
 \title{Format baseline characteristics by arm}
 \usage{
-tteplan_table1(data, labels)
+tteplan_table1(
+  data,
+  labels = NULL,
+  level_labels = NULL,
+  variable_labels = NULL
+)
 }
 \arguments{
-\item{data}{Baseline cells with \code{variable}, \code{level}, \code{overall}, \code{weighting} and one column per arm identifier.
+\item{data}{The data of \code{\link[=tteplan_table1_data]{tteplan_table1_data()}}, with any number of arms.
+The function also accepts baseline cells as text, with \code{variable}, \code{level}, \code{overall}, \code{weighting} and one column per arm identifier.
 Select one enrollment, imputation and variant before the call.
 Supply \code{smd_stored} and \code{smd_numeric} to show standardized mean differences.}
 
 \item{labels}{A character vector of arm labels named by column, in table order.
-Arm labels MUST differ from the other table headings.}
+Arm labels MUST differ from the other table headings.
+The data of \code{\link[=tteplan_table1_data]{tteplan_table1_data()}} supply the default.}
+
+\item{level_labels}{A list of named vectors, stored level = label, named by column of the skeleton.
+A level without a label prints as stored.}
+
+\item{variable_labels}{A named vector or list, column of the skeleton = label.}
 }
 \value{
-A data.table with formatted cells. The weighting column appears when the panel includes multiple weightings.
+A data.table with formatted cells.
+The data of \code{\link[=tteplan_table1_data]{tteplan_table1_data()}} before and after weighting stand side by side.
+For other data, a weighting column appears when the panel includes multiple weightings.
 }
 \description{
-The table copies the stored cells in the supplied order.
+The table shows the cells in the supplied order.
 The variable name appears once per block and weighting.
 }
 \examples{
@@ -36,6 +50,7 @@ Other tte_plan:
 \code{\link[=registrystudy_load]{registrystudy_load()}},
 \code{\link[=tte_s0_flags]{tte_s0_flags()}},
 \code{\link[=tte_stage]{tte_stage()}},
+\code{\link[=tteplan_check_documents]{tteplan_check_documents()}},
 \code{\link[=tteplan_flow_diagram]{tteplan_flow_diagram()}},
 \code{\link[=tteplan_forest_plot]{tteplan_forest_plot()}},
 \code{\link[=tteplan_load]{tteplan_load()}},

@@ -7,6 +7,7 @@
 #'   For arm A, supply person-trials in `n_A` and optional distinct persons in `persons_A`.
 #'   Use the same prefixes for the other arms.
 #'   The steps `analysis_dataset_itt` and `analysis_dataset` use the plan labels for intention-to-treat and per-protocol analysis.
+#'   The rows of [tteplan_flow_data()] also work, and they need no `labels`.
 #' @param labels A character vector of labels named by arm, in display order.
 #'   The plan supplies a list with `arms` and its study labels for the detailed CONSORT diagram.
 #' @return A DiagrammeR graph, or `NULL` for an empty flow.
@@ -43,12 +44,14 @@
 #' )
 #' writeit::make_blocks(results, code, file.path(home, "blocks.qs2"), home)
 #' @export
-tteplan_flow_diagram <- function(data, labels) {
+tteplan_flow_diagram <- function(data, labels = NULL) {
   if (is.null(data) || !nrow(data)) {
     return(NULL)
   }
   flow <- data.table::as.data.table(data)
-  if (is.list(labels)) {
+  if (is.null(labels)) {
+    dot <- .flow_long_dot(flow)
+  } else if (is.list(labels)) {
     arms <- .exhibit_labels(labels$arms, c("intervention", "comparator"))
     dot <- .build_consort_dot(
       flow = flow,

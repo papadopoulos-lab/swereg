@@ -213,7 +213,7 @@ RegistryStudy$set("public", "print", function(...) {
     cat("  Created:", format(self$created_at, "%Y-%m-%d %H:%M:%S"), "\n")
   }
 
-  cat("  IDs:", format(self$n_ids, big.mark = ","), "total\n")
+  cat("  IDs:", .doc_count(self$n_ids), "total\n")
 
   # Code registry
   if (length(self$code_registry) > 0) {
@@ -246,7 +246,7 @@ RegistryStudy$set("public", "print", function(...) {
       "  Batches:",
       self$n_batches,
       "(",
-      format(self$batch_size, big.mark = ","),
+      .doc_count(self$batch_size),
       "IDs each)\n"
     )
   } else {

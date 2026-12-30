@@ -184,7 +184,11 @@ tteenrollment_rates_combine <- function(results, slot, descriptions = NULL) {
 
   dt[, `:=`(
     events_weighted = format(round(events_weighted, 1), nsmall = 1),
-    py_weighted = format(round(py_weighted, 0), big.mark = ","),
+    py_weighted = format(
+      round(py_weighted, 0),
+      big.mark = ",",
+      scientific = FALSE
+    ),
     rate_per_100000py = format(round(rate_per_100000py, 1), nsmall = 1)
   )]
 

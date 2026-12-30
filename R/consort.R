@@ -414,12 +414,16 @@
 #'
 #' @param flow The flow rows of `.build_cohort_flow()`.
 #' @param itt_known Logical(1), from `.flow_itt_known()`.
-#' @return `flow` with the five change columns, by reference.
+#' @param arms Character, the arms. Each has a column `n_<arm>`.
+#' @return `flow` with `change_persons`, `change_person_trials`, `change_kind`
+#'   and one column `change_<arm>` per arm, by reference.
 #' @noRd
-.flow_add_changes <- function(flow, itt_known) {
-  n_persons <- n_person_trials <- n_intervention <- n_comparator <-
-    criterion <- change_persons <- change_person_trials <- change_kind <-
-      change_intervention <- change_comparator <- kind <- NULL # nolint
+.flow_add_changes <- function(
+  flow,
+  itt_known,
+  arms = c("intervention", "comparator")
+) {
+  change_persons <- change_person_trials <- change_kind <- kind <- NULL # nolint
   # Per-step reduction from the previous step's remaining counts.
   n_pt <- flow$n_person_trials
   n_p <- flow$n_persons
@@ -435,10 +439,11 @@
       default = NA_character_
     )
   ]
-  n_i <- flow$n_intervention
-  n_c <- flow$n_comparator
-  flow[, change_intervention := c(NA_real_, n_i[-length(n_i)] - n_i[-1L])]
-  flow[, change_comparator := c(NA_real_, n_c[-length(n_c)] - n_c[-1L])]
+  for (arm in arms) {
+    n <- flow[[paste0("n_", arm)]]
+    change <- c(NA_real_, n[-length(n)] - n[-1L])
+    data.table::set(flow, j = paste0("change_", arm), value = change)
+  }
   return(flow[])
 }
 
@@ -729,28 +734,29 @@
 #' @param period_width Integer width of the enrollment period in weeks, or
 #'   `NULL`. `NULL` drops
 #'   the stratum line from the comparator-draw box.
+#' @param arms The label of each arm, named by arm. Each arm has the columns
+#'   `n_<arm>` and `change_<arm>` in `flow`.
 #' @noRd
 .build_consort_dot <- function(
   flow,
   eid,
   label,
-  intervention_label,
-  comparator_label,
+  intervention_label = NULL,
+  comparator_label = NULL,
   box_width = 3.6,
   criterion_labels = character(),
   inclusion_steps = character(),
-  period_width = NULL
+  period_width = NULL,
+  arms = c(
+    intervention = intervention_label %||% "intervention",
+    comparator = comparator_label %||% "comparator"
+  )
 ) {
   kind <- NULL # nolint
   if (is.null(flow) || nrow(flow) == 0L) {
     return(NULL)
   }
 
-  # The intervention and the comparator label, each as given.
-  arms <- c(
-    intervention = intervention_label %||% "intervention",
-    comparator = comparator_label %||% "comparator"
-  )
   lines <- .consort_dot_head(eid, box_width, label)
 
   # Eligibility cascade (start + exclusion steps from the flow).
@@ -795,6 +801,12 @@
     prev_node <- "admin_split"
   }
 
+  left <- flow[kind == "leaving"]
+  if (nrow(left) > 0L) {
+    lines <- c(lines, .consort_dot_leaving(left, arms, prev_node, box_width))
+    prev_node <- "leave_split"
+  }
+
   ana <- flow[kind == "analysis"]
   if (nrow(ana) > 0L) {
     lines <- c(
@@ -808,7 +820,7 @@
 }
 
 # The counts of a CONSORT box, with a thousands separator.
-.consort_fmt <- function(x) format(x, big.mark = ",")
+.consort_fmt <- function(x) return(.doc_count(x))
 
 # grViz replaces apostrophes with double quotes before it parses DOT.
 .consort_esc <- function(s) {
@@ -973,9 +985,7 @@
   arms,
   box_width
 ) {
-  counts <- if (
-    !is.na(row$change_intervention) && !is.na(row$change_comparator)
-  ) {
+  counts <- if (.flow_has_arms(row, arms, "change_")) {
     sprintf(
       "\\n(%s)",
       paste(.flow_arm_text(row, arms, "change_"), collapse = ", ")
@@ -999,6 +1009,11 @@
   ))
 }
 
+# Whether the row holds the count of every arm.
+.flow_has_arms <- function(row, arms, prefix) {
+  return(!anyNA(unlist(row[, paste0(prefix, names(arms)), with = FALSE])))
+}
+
 # Per-protocol analysis dataset: distinct (non-red) terminal box. The
 # person-trials that deviate at time zero get their own side box on the edge
 # into it: the intention-to-treat analysis keeps them.
@@ -1016,7 +1031,7 @@
     prev_node <- "tz_split"
   }
   # Show the per-arm split when the worker recorded it; otherwise total.
-  ana_label <- if (!is.na(a$n_intervention) && !is.na(a$n_comparator)) {
+  ana_label <- if (.flow_has_arms(a, arms, "n_")) {
     sprintf(
       "%s\\n%s person-trials\\n(%s)",
       .FLOW_ANALYSIS_LABELS[["analysis_dataset"]],
@@ -1593,7 +1608,7 @@
     img_basename <- sprintf(
       "%s_consort_%s",
       plan$project_prefix %||% "consort",
-      eid
+      .tte_file_id(eid)
     )
   }
   dir.create(output_dir, showWarnings = FALSE, recursive = TRUE)

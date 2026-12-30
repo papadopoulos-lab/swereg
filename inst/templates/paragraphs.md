@@ -167,7 +167,7 @@ We report two-sided `[conf_level]`% confidence intervals. <!-- use multiplicity 
 A missing confounder value at baseline {{is|was}} replaced by one random draw from the observed values (hot-deck imputation). <!-- use last_observed -->.
 
 <!-- paragraph missing_values -->
-The confidence intervals do not include the uncertainty from imputation. Weeks with missing treatment status do not determine assignment.
+Weeks with missing treatment status do not determine assignment.
 
 <!-- paragraph effect_modification -->
 We {{assess|assessed}} effect modification by `[subgroups]` on the risk difference scale
@@ -460,7 +460,7 @@ Confounder balance is reported as standardized mean differences before and after
 Follow-up is split into intervals of `[width]` weeks from time zero. An interval ends early where a confounder changes. The <!-- use follow_up_models --> include the log length of each interval as an offset. The treatment model and the model for deviation at time zero are logistic regressions with one observation per person-trial.
 
 <!-- paragraph osf_covariates -->
-Confounders are included in the weight models as main effects, without interactions or splines. Numeric confounders are included as one linear term, binary confounders as one term, and categorical confounders as indicator variables with the first level as the reference. The choice of reference does not change the fitted weights.
+Confounders are included in the weight models as main effects, without interactions or splines. Numeric confounders are included as one linear term, binary confounders as one term, and categorical confounders as indicator variables with the first level as the reference.
 
 <!-- paragraph osf_time_terms -->
 The time since time zero, the trial and calendar time are each included as a spline, as a factor, or not at all, depending on the number of distinct values, as described under Time terms in Weights (`[url]`). Only the treatment model and the model for deviation at time zero have one more rule: if the spline of the trial cannot be fitted, <!-- use spline_replacement --> it.
@@ -1005,9 +1005,6 @@ The primary analysis {{compares|compared}} `[contrast]` for the outcome `[primar
 
 <!-- paragraph sensitivity_comparisons -->
 We also {{analyse|analysed}} `[sensitivity_comparisons]` as a sensitivity analysis.
-
-<!-- paragraph software_bias -->
-Truncated per-protocol estimates were biased there at longer horizons when loss depended on a cause of the outcome.
 
 <!-- paragraph loss_week -->
 An outcome {{does|did}} not count from the first unobserved week onwards.
