@@ -244,3 +244,97 @@
   .doc_exposure_content(x)
   return(d)
 }
+
+# Preserve the original comparison numbers when a report omits an enrollment.
+.doc_selection <- function(spec) {
+  report <- spec$study$reporting
+  if (!length(report$omissions)) {
+    return(spec)
+  }
+  ids <- .osf_comparison_numbers(spec)
+  outcomes <- vapply(spec$outcomes, .tte_study_outcome_id, "")
+  omitted <- .tte_study_omissions(report$omissions, names(ids), outcomes)
+  keep <- !names(ids) %in% omitted$comparison
+  spec$document_numbers <- ids[keep]
+  spec$enrollments <- spec$enrollments[keep]
+  spec$outcomes <- spec$outcomes[!outcomes %in% omitted$outcome]
+  spec$follow_up <- Filter(
+    Negate(is.null),
+    lapply(spec$follow_up, function(f) {
+      if (!is.null(f$only_enrollments)) {
+        f$only_enrollments <- intersect(
+          as.character(f$only_enrollments),
+          names(ids)[keep]
+        )
+        if (!length(f$only_enrollments)) {
+          return(NULL)
+        }
+      }
+      return(f)
+    })
+  )
+  return(spec)
+}
+
+.doc_ett <- function(plan, spec = .doc_selection(plan$spec)) {
+  ett <- .plan_ett_reported(plan)
+  ids <- names(.osf_comparison_numbers(spec))
+  outcomes <- vapply(spec$outcomes, .tte_study_outcome_id, "")
+  return(ett[ett$enrollment_id %in% ids & ett$outcome_var %in% outcomes, ])
+}
+
+.doc_registers <- function(src) {
+  fields <- c("registers", "dates", "population", "reused_identifiers")
+  return(paste(.doc_escape(.osf_one_line(unlist(src[fields]))), collapse = " "))
+}
+
+.doc_roles <- function(ctx) {
+  report <- ctx$spec$study$reporting
+  ids <- ctx$comparison
+  roles <- gsub("_", " ", unlist(report$comparisons[names(ids)]), fixed = TRUE)
+  omissions <- vapply(
+    report$omissions,
+    function(o) {
+      return(paste(
+        .doc_words[["omitted"]],
+        o$type,
+        paste0(.doc_escape(as.character(o$id)), "."),
+        .doc_escape(.osf_one_line(o$reason))
+      ))
+    },
+    ""
+  )
+  return(paste(
+    c(paste0(.doc_words[["comparison"]], ids, " (", roles, ")."), omissions),
+    collapse = " "
+  ))
+}
+
+.doc_primary <- function(ctx) {
+  spec <- ctx$spec
+  choice <- spec$study$primary_result
+  i <- match(choice$outcome, vapply(spec$outcomes, .tte_study_outcome_id, ""))
+  return(paste(
+    .osf_doc_comparison(ctx, as.character(choice$enrollment)),
+    .doc_escape(.osf_one_line(spec$outcomes[[i]]$name)),
+    .doc_horizon(spec, choice$weeks),
+    .TTE_ESTIMANDS[[choice$estimand]],
+    sep = ", "
+  ))
+}
+
+.doc_registration <- function(study) {
+  r <- study$registration
+  return(.doc_escape(.osf_one_line(c(r$status, r$statement))))
+}
+
+.doc_controls <- function(x) {
+  roles <- x$spec$study$reporting$comparisons
+  ids <- names(x$ctx$comparison)
+  selected <- ids[unlist(roles[ids]) == "negative_control"]
+  return(vapply(
+    selected,
+    function(id) return(.osf_doc_comparison(x$ctx, id)),
+    ""
+  ))
+}

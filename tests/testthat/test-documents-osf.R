@@ -280,31 +280,27 @@ test_that("a threshold or exemption changed after the run stops the form", {
   expect_error(doc_osf(plan), "Run $s3_feasibility() again", fixed = TRUE)
 })
 
-test_that("the form holds no list of its blanks, and each blank is bold", {
+test_that("the form uses the supplied metadata and has no blanks", {
   md <- doc_osf(doc_plan())
   x <- unlist(strsplit(md, "\n", fixed = TRUE))
   start <- x[seq_len(which(x == "# Metadata") - 1L)]
   expect_identical(grep("^- ", start, value = TRUE), character(0))
   hits <- unlist(regmatches(x, gregexpr("\\[PI: [^]]+\\]", x)))
-  expect_true(all(vapply(
-    hits,
-    function(h) any(grepl(paste0("**", h, "**"), x, fixed = TRUE)),
-    logical(1)
-  )))
+  expect_length(hits, 0L)
   for (what in c(
-    "research question",
-    "description",
-    "primary result",
-    "seen of the data",
-    "which choices were made",
-    "negative controls",
-    "start of the treatment records",
-    "contributors and their roles",
-    "data sources",
-    "ethics",
-    "background"
+    "A fictional comparison.",
+    "Which strategy has lower risk?",
+    "No prior access.",
+    "No prior decisions.",
+    "A. Author",
+    "B. Author",
+    "CC BY",
+    "Epidemiology",
+    "Synthetic",
+    "Example",
+    "No participants. Approval does not apply."
   )) {
-    expect_true(any(grepl(what, hits, fixed = TRUE)), info = what)
+    expect_true(what %in% x, info = what)
   }
 })
 
@@ -385,7 +381,7 @@ test_that("$write_documents() writes a Word file that holds the text, special ch
   expect_true("Comparison 2 (Gamma versus Delta|x <b>), person-trials:" %in% x)
   expect_true("- Comparator: 110,004 eligible, 4,406 enrolled" %in% x)
   expect_true("- Outcome A (outcome). Codes: X10, X11." %in% x)
-  expect_true("[PI: ethics approval numbers]" %in% x)
+  expect_true("No participants. Approval does not apply." %in% x)
 })
 
 test_that("the Word file holds no list and no table, and keeps its hyphens as plain text", {

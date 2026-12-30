@@ -15,7 +15,7 @@ Description: Provides a comprehensive framework for manipulating and analyzing S
     causes of death, and surgical procedures. Optimized for efficient processing 
     of large registry datasets using data.table.
 Depends: R (>= 4.4.0)
-SystemRequirements: pandoc (optional, for the Word documents of a study)
+SystemRequirements: pandoc (for study field word limits and Word documents)
 License: MIT + file LICENSE
 URL: https://github.com/papadopoulos-lab/swereg, https://papadopoulos-lab.github.io/swereg/
 BugReports: https://github.com/papadopoulos-lab/swereg/issues
@@ -192,7 +192,9 @@ Collate:
     'tteplan_combined_baseline_sheet.R'
     'tteplan_combined_rates_sheets.R'
     'tteplan_document_sources.R'
+    'tteplan_document_tables.R'
     'tteplan_document_variables.R'
+    'tteplan_document_words.R'
     'tteplan_documents.R'
     'tteplan_documents_figures.R'
     'tteplan_documents_methods.R'

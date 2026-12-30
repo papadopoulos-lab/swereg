@@ -19,6 +19,8 @@ needs `DiagrammeR`, `DiagrammeRsvg` and `rsvg`, plus the system librsvg
 library (`librsvg2-dev` on Debian and Ubuntu). Without them the workbook
 falls back to a text-table CONSORT.
 
+Study documents use the [reporting choices](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.html#the-study-question-and-reporting-choices) and `document_sources`. Install Pandoc to check study field lengths and write Word files. A saved plan can write Markdown without Pandoc.
+
 ## Quick start
 
 ```r

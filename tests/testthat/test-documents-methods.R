@@ -134,13 +134,16 @@ test_that("no placeholder, mark or empty value is left in the text", {
   }
 })
 
-test_that("the methods text starts with its title, and the two stages give the same text", {
+test_that("the methods text starts with its title, and only the results describe completed analyses", {
   x <- mth_stages()
   expect_identical(
     x$feasibility[1L],
     "# Methods: Synthetic study of three treatments"
   )
-  expect_identical(x$feasibility, x$results)
+  expect_true(mth_has(x$feasibility, "No effect was estimated."))
+  expect_false(mth_has(x$results, "No effect was estimated."))
+  expect_true(mth_has(x$feasibility, "We repeat both analyses"))
+  expect_true(mth_has(x$results, "We repeated both analyses"))
   for (no in c(
     "This document was generated",
     "written before the analysis",
@@ -150,7 +153,7 @@ test_that("the methods text starts with its title, and the two stages give the s
   }
 })
 
-test_that("no document says when it was written, and the form offers both preregistration statements", {
+test_that("no document says when it was written, and the form gives the registration statement once", {
   plan <- doc_plan()
   feasibility <- plan$feasibility
   plan <- doc_results_plan(plan)
@@ -161,8 +164,8 @@ test_that("no document says when it was written, and the form offers both prereg
     osf[c(1L, 3L, 5L)],
     c(
       "# OSF Preregistration",
-      "**[PI: Option 1: This form was written after the results were available. It is not a preregistration.]**",
-      "**[PI: Option 2: This form is a preregistration.]**"
+      "Unregistered",
+      "We did not register this study."
     )
   )
 })
@@ -192,17 +195,16 @@ test_that("one comparison is written as sentences, with the names of its arms an
   x <- mth_lines(doc_plan(mth_one))
   for (text in c(
     "target trials of Alpha versus Beta for Outcome A (",
-    "if the person had used Alpha at any earlier time.",
-    "in at most one trial. Earlier use of Alpha could be identified only from",
-    "the data included 80,003 persons and 180,003 person-trials",
-    "52,007 persons and 56,133 person-trials remained",
-    "1,102 person-trials were eligible and 1,100 were enrolled",
-    "55,004 person-trials were eligible and 2,206 were enrolled",
+    "excludes prior use of Alpha.",
+    "Lifetime washout: one initiation per comparison since records began",
+    "Persons (person-trials) before/after screening: 80,003 (180,003)/52,007 (56,133).",
+    "Eligible/enrolled person-trials: intervention 1,102/1,100",
+    "comparator 55,004/2,206",
     "the earliest of Outcome A, death, loss",
-    "the administrative end of study (31 December 2023, the end of ISO week 2023-52)",
+    "administrative closure (31 December 2023, end of ISO week 2023-52)",
     "the horizon of 1 year (52 weeks).",
     "sustained Alpha with sustained Beta.",
-    "No estimates were withheld because of the minimum-events rule."
+    "Minimum-events rule. No estimates are withheld."
   )) {
     expect_true(mth_has(x, text), info = text)
   }
@@ -225,15 +227,15 @@ test_that("two comparisons with different washouts each keep their own", {
   expect_false(mth_has(x, "Comparison 3 (Eps versus Zeta): no"))
   expect_true(mth_has(
     x,
-    "In comparisons 1 and 2, we applied a new-user criterion, under which a week was ineligible"
+    "The new-user criterion in comparisons 1 and 2 excludes use of"
   ))
   expect_true(mth_has(
     x,
-    "had used the intervention during the look-back period before that week."
+    "use of the intervention during look-back."
   ))
-  expect_false(mth_has(x, "used the intervention at any earlier time"))
-  expect_true(mth_has(x, "With a lifetime washout"))
-  expect_true(mth_has(x, "in a later trial after 52 weeks without treatment"))
+  expect_false(mth_has(x, "prior use of the intervention"))
+  expect_true(mth_has(x, "Lifetime washout"))
+  expect_true(mth_has(x, "Reentry: 52 weeks without treatment."))
 })
 
 test_that("a lifetime washout and another lifetime criterion are one paragraph", {
@@ -259,15 +261,18 @@ test_that("a lifetime washout and another lifetime criterion are one paragraph",
     return(s)
   }))
   expect_identical(
-    grep("new-user criterion, under", x, value = TRUE),
+    grep(
+      "new-user criterion in comparisons 1 and 2 excludes",
+      x,
+      value = TRUE
+    ),
     paste(
-      "In comparisons 1 and 2, we applied a new-user criterion, under which a week was ineligible if the person had used the intervention at any earlier time.",
-      "In comparison 3 (Eps versus Zeta), a week was eligible only if every earlier week met the criterion 'No earlier treatment'.",
-      "With a lifetime washout, a person could start treatment in at most one trial of such a comparison.",
-      "Earlier use of the intervention could be identified only from the start of the data (**[PI: start of the treatment records]**), so the lifetime look-back was shortest in the first trial and became longer with calendar time."
+      "The new-user criterion in comparisons 1 and 2 excludes prior use of the intervention.",
+      "In comparison 3 (Eps versus Zeta), eligibility required 'No earlier treatment' in every prior week.",
+      "Lifetime washout: one initiation per comparison since records began (Data sources)."
     )
   )
-  expect_length(grep("start of the data", x), 1L)
+  expect_length(grep("records began", x), 1L)
   expect_false(mth_has(x, "met in all earlier weeks"))
 })
 
@@ -276,8 +281,8 @@ test_that("a ratio, tolerance, horizon or criterion that differs is listed per c
   for (line in c(
     "- Comparison 1 (Alpha versus Beta): 2:1",
     "- Comparison 2 (Gamma versus Delta): 5:1",
-    "- Comparison 1 (Alpha versus Beta): 0 weeks in the intervention arm and 0 weeks in the comparator arm",
-    "- Comparison 3 (Eps versus Zeta): 1 week in the intervention arm and 8 weeks in the comparator arm",
+    "- Comparison 1 (Alpha versus Beta): intervention 0 weeks, comparator 0 weeks",
+    "- Comparison 3 (Eps versus Zeta): intervention 1 week, comparator 8 weeks",
     "- Comparison 2 (Gamma versus Delta): 1 year (52 weeks) and 3 years (156 weeks)",
     "- Comparison 3 (Eps versus Zeta): 1 year (52 weeks)",
     "In comparison 2 (Gamma versus Delta) only:",
@@ -287,18 +292,18 @@ test_that("a ratio, tolerance, horizon or criterion that differs is listed per c
   }
   expect_true(mth_has(
     x,
-    "density sampling within each trial and with a fixed random seed"
+    "seeded incidence density sampling within trials"
   ))
   expect_true(mth_has(
     x,
-    "more consecutive weeks than the tolerance of the arm off that treatment."
+    "exceeding arm tolerance off strategy."
   ))
 })
 
 # The list of the comparisons, from its lead-in to the last list item that
 # follows it.
 mth_comparison_list <- function(lines) {
-  from <- which(lines == "The comparisons were:")
+  from <- which(lines == "Comparisons:")
   if (length(from) != 1L) {
     return(character(0))
   }
@@ -391,7 +396,7 @@ mth_not_reported <- function(
   ))
 }
 
-MTH_REASON <- "The primary outcome of these comparisons did not meet the minimum-events rule at any horizon."
+MTH_REASON <- "Minimum-events rule: primary outcome withheld at every horizon."
 
 test_that("a comparison whose primary outcome was withheld at every horizon is listed last, as not reported", {
   last <- c("- Planned, not reported", "  - Comparison 2 (Gamma versus Delta)")
@@ -422,7 +427,7 @@ test_that("a comparison whose primary outcome was withheld at every horizon is l
     for (n in names(x)) {
       list <- mth_comparison_list(x[[n]])
       expect_identical(list, expected[[k]], info = paste(k, n))
-      at <- which(x[[n]] == "The comparisons were:") + length(list) + 1L
+      at <- which(x[[n]] == "Comparisons:") + length(list) + 1L
       expect_identical(x[[n]][at], MTH_REASON, info = paste(k, n))
       expect_identical(
         grep("Longest reportable horizon:", x[[n]], value = TRUE),
@@ -430,8 +435,8 @@ test_that("a comparison whose primary outcome was withheld at every horizon is l
         info = paste(k, n)
       )
       expect_identical(
-        grep("not listed", x[[n]], value = TRUE),
-        "The estimates of Comparison 2 (Gamma versus Delta) are not listed, because this comparison was not reported.",
+        grep("Unlisted estimates:", x[[n]], value = TRUE),
+        "Unlisted estimates: Comparison 2 (Gamma versus Delta).",
         info = paste(k, n)
       )
     }
@@ -476,7 +481,7 @@ test_that("with one comparison or no primary outcome, the methods text lists eve
         info = paste(k, n)
       )
       expect_false(mth_has(x[[n]], "Planned, not reported"), info = paste(k, n))
-      expect_false(mth_has(x[[n]], "not listed"), info = paste(k, n))
+      expect_false(mth_has(x[[n]], "Unlisted estimates:"), info = paste(k, n))
     }
   }
 })
@@ -552,7 +557,7 @@ test_that("a comparison whose primary outcome is reported for one estimand at on
       info = n
     )
     expect_false(mth_has(x[[n]], "Planned, not reported"), info = n)
-    expect_false(mth_has(x[[n]], "not listed"), info = n)
+    expect_false(mth_has(x[[n]], "Unlisted estimates:"), info = n)
     expect_identical(
       grep("Longest reportable horizon:", x[[n]], value = TRUE),
       c(
@@ -577,7 +582,7 @@ test_that("two primary outcomes are named in the plural in the reason", {
     feasibility = mth_lines(plan),
     results = mth_lines(doc_results_plan(plan), "results")
   )
-  reason <- "The primary outcomes of these comparisons did not meet the minimum-events rule at any horizon."
+  reason <- "Minimum-events rule: primary outcomes withheld at every horizon."
   for (n in names(x)) {
     list <- mth_comparison_list(x[[n]])
     expect_identical(
@@ -585,7 +590,7 @@ test_that("two primary outcomes are named in the plural in the reason", {
       c("- Planned, not reported", "  - Comparison 2 (Gamma versus Delta)"),
       info = n
     )
-    at <- which(x[[n]] == "The comparisons were:") + length(list) + 1L
+    at <- which(x[[n]] == "Comparisons:") + length(list) + 1L
     expect_identical(x[[n]][at], reason, info = n)
   }
   pandoc <- Sys.which("pandoc")
@@ -608,7 +613,7 @@ test_that("two primary outcomes are named in the plural in the reason", {
 
 test_that("an exclusion criterion named 'No ...' is listed under inclusion", {
   x <- mth_lines(doc_plan(doc_no_criteria))
-  from <- which(x == "The inclusion criteria were:")
+  from <- which(x == "Inclusion:")
   expect_identical(
     x[from + 1:9],
     c(
@@ -617,13 +622,13 @@ test_that("an exclusion criterion named 'No ...' is listed under inclusion", {
       "- No earlier event a, at any time before baseline.",
       "In comparison 2 (Gamma versus Delta) only:",
       "- No earlier rare event, in the year before baseline.",
-      "The exclusion criteria were:",
+      "Exclusion criteria:",
       "- Prior event b, at any time before baseline.",
       "In comparison 2 (Gamma versus Delta) only:",
       "- Nose event, in the year before baseline."
     )
   )
-  expect_false("The exclusion criteria were:" %in% mth_lines(doc_plan()))
+  expect_false("Exclusion criteria:" %in% mth_lines(doc_plan()))
 })
 
 # Criteria of every comparison, of comparisons 1 and 2, of comparison 3, of
@@ -667,7 +672,7 @@ test_that("criteria of some comparisons follow one lead-in per set of comparison
   expect_match(
     text,
     paste(
-      "The inclusion criteria were:",
+      "Inclusion:",
       "",
       "- Trial entry in ISO years 2018 to 2019.",
       "- Age 40 to 80 years.",
@@ -680,7 +685,7 @@ test_that("criteria of some comparisons follow one lead-in per set of comparison
       "",
       "- No earlier rare event, in the 2 years before baseline.",
       "",
-      "The exclusion criteria were:",
+      "Exclusion criteria:",
       "",
       "- Prior event b, at any time before baseline.",
       "",
@@ -693,7 +698,7 @@ test_that("criteria of some comparisons follow one lead-in per set of comparison
       "- Shared event, in the year before baseline.",
       "- Second shared event, in the year before baseline.",
       "",
-      "Persons were assigned to an arm",
+      "Using eligible weeks on either strategy",
       sep = "\n"
     ),
     fixed = TRUE
@@ -721,7 +726,7 @@ test_that("criteria of some comparisons follow one lead-in per set of comparison
       "<ul>",
       "<li>No earlier rare event, in the 2 years before baseline.</li>",
       "</ul>",
-      "<p>The exclusion criteria were:</p>",
+      "<p>Exclusion criteria:</p>",
       "<ul>",
       "<li>Prior event b, at any time before baseline.</li>",
       "</ul>",
@@ -803,7 +808,7 @@ test_that("a withheld estimate is named, at both stages, and an exempt one is ca
     )
     expect_true(mth_has(
       x[[stage]],
-      "The estimates below did not meet the minimum-events rule and were not reported."
+      "Withheld estimates, longest horizons:"
     ))
     expect_false(mth_has(x[[stage]], "No estimates were withheld"))
     expect_true(
@@ -826,18 +831,18 @@ test_that("a tolerance of 0 weeks, of 1 week and of several weeks each read as a
       return(s)
     })))
   }
-  expect_true(mth_has(tolerance(0L), "defined as any week off that treatment."))
+  expect_true(mth_has(tolerance(0L), "deviation meant any week off strategy."))
   expect_false(mth_has(tolerance(0L), "beyond the tolerance"))
   expect_true(mth_has(
     tolerance(1L),
-    "defined as more than 1 consecutive week off that treatment."
+    "deviation meant more than 1 consecutive week off strategy."
   ))
   x <- tolerance(4L)
   expect_true(mth_has(
     x,
-    "defined as more than 4 consecutive weeks off that treatment."
+    "deviation meant more than 4 consecutive weeks off strategy."
   ))
-  expect_true(mth_has(x, "start of the first week beyond the tolerance"))
+  expect_true(mth_has(x, "Censoring: first excess week."))
 })
 
 # Words that name a detail of the software, or that do not suit a methods
@@ -884,7 +889,7 @@ test_that("a part that the study lacks is left out", {
   )) {
     expect_false(mth_has(x, no), info = no)
   }
-  expect_true(mth_has(x, "an enrollment period of 1 week, and"))
+  expect_true(mth_has(x, "consecutive 1-week enrollment periods"))
   y <- mth_lines(doc_plan(function(s) {
     s$follow_up <- c(s$follow_up, list(list(label = "6 months", weeks = 26L)))
     s$subgroups <- list(list(
@@ -893,7 +898,7 @@ test_that("a part that the study lacks is left out", {
     ))
     return(s)
   }))
-  expect_true(mth_has(y, "If the horizon was not a whole number of years"))
+  expect_true(mth_has(y, "Round partial years up for reporting."))
   expect_true(mth_has(
     y,
     "effect modification by Age on the risk difference scale"
@@ -904,7 +909,7 @@ test_that("a condition that the rare-condition rule excluded is named, and is no
   x <- mth_lines(mth_rare_plan())
   expect_true(mth_has(
     x,
-    "because fewer than 10 persons in at least one arm of comparison 1 (Alpha versus Beta) had each of them at baseline."
+    "fewer than 10 persons in at least one arm of comparison 1 (Alpha versus Beta) have the characteristic at baseline."
   ))
   expect_true("- Prior rare condition A" %in% x)
   expect_true("- Prior rare condition B" %in% x)
@@ -913,7 +918,7 @@ test_that("a condition that the rare-condition rule excluded is named, and is no
   y <- mth_lines(mth_rare_plan(none = TRUE))
   expect_true(mth_has(
     y,
-    "The confounders below were adjusted for. Each of them would have been an exclusion criterion"
+    "Retained confounders:"
   ))
   expect_true("- Prior rare condition A, at any time before baseline." %in% y)
   plan <- mth_rare_plan()
@@ -1047,7 +1052,7 @@ test_that("a full run never replaces or removes an existing form", {
   }
 })
 
-test_that("a form that a full run writes offers both preregistration statements", {
+test_that("a form that a full run writes gives the registration statement once", {
   plan <- doc_results_plan(doc_plan())
   testthat::local_mocked_bindings(
     .tte_documents_pandoc = function(docs) "",
@@ -1070,8 +1075,8 @@ test_that("a form that a full run writes offers both preregistration statements"
     x[c(1L, 3L, 5L)],
     c(
       "# OSF Preregistration",
-      "**[PI: Option 1: This form was written after the results were available. It is not a preregistration.]**",
-      "**[PI: Option 2: This form is a preregistration.]**"
+      "Unregistered",
+      "We did not register this study."
     )
   )
   expect_false(mth_has(
@@ -1089,8 +1094,8 @@ test_that("a form that a full run writes offers both preregistration statements"
     swereg:::.osf_document(doc_plan(), "feasibility")[c(1L, 3L, 5L)],
     c(
       "# OSF Preregistration",
-      "**[PI: Option 1: This form was written after the results were available. It is not a preregistration.]**",
-      "**[PI: Option 2: This form is a preregistration.]**"
+      "Unregistered",
+      "We did not register this study."
     )
   )
 })
@@ -1150,11 +1155,11 @@ test_that("$export_tables() writes the methods and the form as Word files", {
   expect_true(SPR_REPORT_EXCLUDED %in% x)
   expect_false(mth_has(x, "No outcome model has been fitted"))
   expect_true(any(grepl(
-    "Option 1: This form was written after the results",
+    "We did not register this study.",
     doc_word_text(files[2L]),
     fixed = TRUE
   )))
-  # Every blank of the PI is one red run.
+  # Neither document has investigator prompts.
   for (f in files) {
     dir <- withr::local_tempdir()
     utils::unzip(f, files = "word/document.xml", exdir = dir)
@@ -1169,7 +1174,7 @@ test_that("$export_tables() writes the methods and the form as Word files", {
     n_pi <- lengths(regmatches(xml, gregexpr("[PI: ", xml, fixed = TRUE)))
     red <- '<w:color w:val="FF0000"/></w:rPr><w:t xml:space="preserve">[PI: '
     n_red <- lengths(regmatches(xml, gregexpr(red, xml, fixed = TRUE)))
-    expect_gt(n_pi, 0L)
+    expect_identical(n_pi, 0L)
     expect_identical(n_red, n_pi, info = basename(f))
   }
 })
@@ -1221,4 +1226,41 @@ test_that("a plan without a results directory gives one warning and no error", {
   )
   expect_length(warned, 1L)
   expect_match(warned, "No document of the results stage was written")
+})
+
+test_that("the held comparison wording reaches the writer and the count", {
+  held <- expand.grid(
+    eid = "02",
+    outcome = c("Outcome A", "Outcome B"),
+    weeks = c(52L, 156L),
+    est = c("pp", "itt"),
+    stringsAsFactors = FALSE
+  )
+  plans <- list(
+    mth_not_reported_plan(),
+    mth_held_plan(held, unique(held$outcome))
+  )
+  read <- function() {
+    return(lapply(plans, function(p) {
+      x <- swereg:::.methods_facts(p, swereg:::.doc_run(p, "feasibility"))
+      return(swereg:::.methods_values(x)[["comparison_list"]])
+    }))
+  }
+  actual <- read()
+  counts <- swereg:::.doc_authored_words()
+  original <- swereg:::.methods_held_comparisons
+  testthat::local_mocked_bindings(
+    .methods_held_comparisons = function(...) sub(word, "", original(...)),
+    .package = "swereg"
+  )
+  for (word in c("Planned", "primary", "outcome ", "outcomes ", "withheld")) {
+    expected <- lapply(actual, function(text) sub(word, "", text))
+    expect_false(identical(actual, expected))
+    expect_identical(read(), expected, info = word)
+    expect_equal(
+      as.numeric(counts - swereg:::.doc_authored_words()),
+      c(1, 1, 0),
+      info = word
+    )
+  }
 })

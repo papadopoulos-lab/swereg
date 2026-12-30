@@ -6,29 +6,31 @@
 
 `[registration]`
 
-## Version and date
-
-This is version `[spec_version]` of the statistical analysis plan, dated `[run_date]`.
-
-## Contributors and roles
-
-`[contributors]`
-
 ## Background and objectives
 
 `[background]`
 
 `[question]`
 
-`[primary]`
+Primary result. `[primary]`.
+
+`[roles]`
 
 ## Data sources
 
 `[data_sources]`
 
+`[variables]`
+
+<!-- document exposure:
+## Exposure classification
+
+`[exposure]`
+-->
+
 ## Target trial protocol
 
-<!-- use trial_design --> <!-- use protocol_intro -->
+<!-- use trial_design -->
 
 <!-- document several_comparisons:
 <!-- use comparisons -->
@@ -42,16 +44,8 @@ This is version `[spec_version]` of the statistical analysis plan, dated `[run_d
 
 <!-- use eligibility -->
 
-<!-- document inclusion:
-<!-- use inclusion -->
-
-`[inclusion_list]`
--->
-
-<!-- document exclusion:
-<!-- use exclusion -->
-
-`[exclusion_list]`
+<!-- document rare_rule:
+<!-- use rare_criterion -->
 -->
 
 <!-- document rare_excluded_one:
@@ -87,7 +81,7 @@ This is version `[spec_version]` of the statistical analysis plan, dated `[run_d
 `[other_washout_list]`
 -->
 
-<!-- use treatment_status -->
+`[matrix]`
 
 ## Assignment
 
@@ -103,11 +97,11 @@ This is version `[spec_version]` of the statistical analysis plan, dated `[run_d
 
 ## Flow of persons and person-trials
 
-<!-- document one_comparison:The table below gives--><!-- document several_comparisons:The tables below give--> the number of persons and person-trials that remain after each eligibility step, over all trials. The steps are applied in the order shown. A person is counted once in the column of persons, even if the person enters several trials. The last two columns give the person-trials of the intervention arm and of the comparator arm. Before any criterion is applied, person-trials without a week on the intervention are counted in the comparator arm.
+Each step counts persons once and person-trials by arm. Before screening, the comparator count includes person-trials without an intervention week.
 
 `[flow_tables]`
 
-The next table gives the number of eligible and enrolled person-trials in each arm, summed over the trials<!-- document several_comparisons: of the comparison-->. Eligible person-trials are those that meet all criteria, before comparators are sampled, and enrolled person-trials are those that are included after sampling.
+Eligible counts precede the comparator draw. Enrolled counts follow it.
 
 | Comparison | Arm | Eligible person-trials | Enrolled person-trials |
 |---|---|---:|---:|
@@ -155,37 +149,15 @@ The primary outcome is `[primary_outcome]`.
 
 <!-- use effects -->
 
-<!-- use identification --> <!-- use independent_loss --> <!-- use identification_pp --><!-- use continued_adherence -->
+<!-- use identification --> <!-- use independent_loss --> <!-- use identification_pp --> <!-- use continued_adherence -->
 
 <!-- use adherence -->
 
 ## Weights
 
-<!-- document confounders:
-<!-- use confounders -->
+<!-- use treatment_weights --><!-- use treatment_fit --> <!-- use standardisation -->
 
-`[confounder_list]`
--->
-
-<!-- use weight_notation -->
-
-<!-- use treatment_weights -->:
-
-<!-- use treatment_probability -->
-
-<!-- use treatment_numerator -->
-
-<!-- use treatment_formula -->
-
-<!-- use standardisation -->
-
-<!-- use censoring_weights --> <!-- use confounder_change --> <!-- use censoring_models -->
-
-<!-- use censoring_formula -->
-
-<!-- use censoring_terms --> <!-- use time_zero_model -->
-
-<!-- use censoring_product -->
+<!-- use censoring_weights --> <!-- use confounder_change --> <!-- use discrete_time --> <!-- use time_zero_model -->
 
 <!-- use combined_weights --> <!-- use truncation --> <!-- use percentiles -->
 
@@ -222,7 +194,7 @@ The primary outcome is `[primary_outcome]`.
 -->
 
 <!-- document not_reported:
-`[not_reported_list_sap]`
+`[not_reported_list]`
 -->
 
 <!-- document none_withheld:
@@ -230,7 +202,7 @@ The primary outcome is `[primary_outcome]`.
 -->
 
 <!-- document subgroups_withheld:
-<!-- use overall --> <!-- use rule_levels -->
+<!-- use rule_levels -->
 -->
 
 ## Estimation framework, confidence level and multiplicity
@@ -263,8 +235,8 @@ The primary outcome is `[primary_outcome]`.
 
 ## Negative control exposures
 
-<!-- use negative_control -->
+<!-- begin controls --><!-- use negative_control --><!-- end controls --><!-- document no_controls:No negative controls.-->
 
 ## Software
 
-<!-- use software -->
+<!-- use software --> See the swereg articles [Weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html) and [Risks](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html).

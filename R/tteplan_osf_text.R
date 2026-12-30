@@ -227,7 +227,7 @@ tteplan_osf_text <- function(
 #' @noRd
 .osf_comparison_numbers <- function(spec) {
   ids <- vapply(spec$enrollments, function(e) as.character(e$id), character(1))
-  return(stats::setNames(seq_along(ids), ids))
+  return(spec[["document_numbers"]] %||% stats::setNames(seq_along(ids), ids))
 }
 
 
@@ -384,10 +384,11 @@ tteplan_osf_text <- function(
 #' place of its arms.
 #' @noRd
 .osf_comparison_label <- function(ctx, eid) {
+  prefix <- "comparison "
   for (enr in ctx$spec$enrollments) {
     if (identical(as.character(enr$id), as.character(eid))) {
       return(paste0(
-        "comparison ",
+        prefix,
         ctx$comparison[[as.character(eid)]],
         " (",
         .osf_enrollment_label(enr),
@@ -395,7 +396,7 @@ tteplan_osf_text <- function(
       ))
     }
   }
-  return(paste0("comparison ", eid))
+  return(paste0(prefix, eid))
 }
 
 
@@ -565,7 +566,7 @@ tteplan_osf_text <- function(
       "a number for each enrolled ",
       ctx$one,
       " in the intervention arm that depends on the comparison (",
-      paste0("comparison ", seq_along(ratios), ": ", ratios, collapse = "; "),
+      paste0("comparison ", ctx$comparison, ": ", ratios, collapse = "; "),
       ")"
     )
   }
@@ -597,7 +598,7 @@ tteplan_osf_text <- function(
       if (length(items) == 1L) " comparison" else " comparisons",
       ". Each compares an intervention strategy, named first, with a comparator strategy."
     ),
-    .osf_bullets(paste0("Comparison ", seq_along(items), ": ", items)),
+    .osf_bullets(paste0("Comparison ", ctx$comparison, ": ", items)),
     .doc_fill(
       .doc_paragraph("osf_assignment"),
       parts = list(plural = FALSE),

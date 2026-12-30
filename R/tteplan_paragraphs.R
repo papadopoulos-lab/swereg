@@ -53,7 +53,7 @@
 
 # The study documents keep their marks for .doc_fill(). The short texts in
 # plain text and the articles supply their own values here.
-.doc_paragraph <- function(name, tense = c("present", "past"), ...) {
+.doc_paragraph <- function(name, tense = c("present", "past", "both"), ...) {
   tense <- match.arg(tense)
   paragraphs <- .doc_paragraphs()
   if (!name %in% names(paragraphs)) {
@@ -63,7 +63,7 @@
   if (grepl("<!-- use", text, fixed = TRUE)) {
     text <- .doc_expand(text, tense)
   }
-  choice <- if (tense == "past") "\\2" else "\\1"
+  choice <- switch(tense, past = "\\2", present = "\\1", both = "\\1 \\2")
   text <- gsub("\\{\\{([^{}|]+)\\|([^{}|]+)\\}\\}", choice, text)
   values <- list(...)
   if (length(values)) {

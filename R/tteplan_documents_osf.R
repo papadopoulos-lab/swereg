@@ -9,8 +9,7 @@
 #' @param plan A TTEPlan with the result of `stage`.
 #' @param stage A name of `.TTE_DOCUMENT_STAGES`.
 #' @return Character vector of Markdown: the paragraphs, with an empty element
-#'   between two of them. Below the title, two PI blanks offer the two
-#'   preregistration statements, and the PI deletes the one that is wrong.
+#'   between two of them.
 #' @noRd
 .osf_document <- function(plan, stage = "feasibility") {
   run <- .doc_run(plan, stage)
@@ -19,23 +18,23 @@
     plan$code_registry,
     swereg_version = run$swereg_version,
     rule_intro = "The minimum-events rule",
-    censoring_settings = .doc_ipcw_settings(plan)
+    censoring_settings = .doc_ipcw_settings(plan, .doc_ett(plan)$ett_id)
   )
   fields[] <- .doc_escape(fields)
   body <- c(
     .osf_doc_metadata(plan),
-    .osf_doc_overview(run),
+    .osf_doc_overview(run, plan),
     .osf_doc_design(fields),
     .osf_doc_sampling(plan, fields),
     .osf_doc_variables(fields),
     .osf_doc_analysis(plan, run, fields),
     "# Other",
     "## Context and additional information",
-    .doc_blank("ethics approval numbers")
+    .doc_escape(plan$spec$study$registration$ethics)
   )
   out <- c(
     "# OSF Preregistration",
-    .doc_preregistration_options("form"),
+    .doc_registration(plan$spec$study),
     body
   )
   return(utils::head(as.vector(rbind(out, "")), -1L))
@@ -44,39 +43,34 @@
 
 #' @noRd
 .osf_doc_metadata <- function(plan) {
-  title <- plan$spec$study$title
+  study <- plan$spec$study
+  r <- study$registration
   return(c(
     "# Metadata",
     "## Title",
-    if (is.null(title)) {
-      .doc_blank("study title")
-    } else {
-      .doc_escape(.osf_one_line(title))
-    },
+    .doc_escape(.osf_one_line(study$title)),
     "## Description",
-    .doc_blank("short description of the study and its background"),
+    .doc_escape(study$background),
     "## Contributors",
-    .doc_blank("contributors and their roles"),
+    .doc_escape(r$contributors),
     "## License",
-    .doc_blank("license of the registration"),
+    .doc_escape(r$license),
     "## Subjects",
-    .doc_blank("OSF subjects"),
+    .doc_escape(r$subjects),
     "## Tags",
-    .doc_blank("tags")
+    .doc_escape(r$tags)
   ))
 }
 
-
-#' @noRd
-.osf_doc_overview <- function(run) {
+.osf_doc_overview <- function(run, plan) {
+  study <- plan$spec$study
+  ctx <- .osf_doc_ctx(plan)
   return(c(
     "# Overview",
     "## Research questions or hypotheses",
-    .doc_blank("research question"),
-    .doc_blank(
-      "primary result: its comparison, outcome, horizon and estimand"
-    ),
-    .doc_blank("which comparisons are negative controls, if any"),
+    .doc_escape(study$research_question),
+    paste("Primary result", .doc_primary(ctx)),
+    .doc_roles(ctx),
     "## Foreknowledge of data or evidence",
     if (run$stage == "feasibility") {
       paste0(
@@ -95,9 +89,9 @@
         ". The effects were estimated."
       )
     },
-    .doc_blank("what each author had seen of the data"),
+    .doc_escape(study$registration$prior_access),
     "## Explanation of foreknowledge and managing unintended influences",
-    .doc_blank("which choices were made before the authors saw the data")
+    .doc_escape(study$registration$prior_decisions)
   ))
 }
 
@@ -127,10 +121,7 @@
   return(c(
     "# Sampling",
     "## Data collection procedures",
-    .doc_blank(
-      "data sources, the population they cover and the date of extraction"
-    ),
-    .doc_blank("start of the treatment records"),
+    .doc_registers(plan$document_sources),
     "No data are collected from participants. All analyses use existing register data.",
     "## Sample size",
     fields[["Sample size"]],
@@ -185,10 +176,8 @@
 #' The part of the OSF context that the comparison labels read
 #' @noRd
 .osf_doc_ctx <- function(plan) {
-  return(list(
-    spec = .doc_spec(plan),
-    comparison = .osf_comparison_numbers(plan$spec)
-  ))
+  spec <- .doc_spec(plan)
+  return(list(spec = spec, comparison = .osf_comparison_numbers(spec)))
 }
 
 
@@ -329,7 +318,7 @@
         g$horizons[1L],
         ", ",
         .osf_and(g$estimand),
-        ". Longest reportable horizon: ",
+        .doc_words[["horizon"]],
         .doc_horizon(ctx$spec, g$reportable_weeks[1L]),
         "."
       ))

@@ -11,9 +11,7 @@ skip_if_not_installed("withr")
 SAP_ITEMS <- c(
   "The title" = "## Title",
   "The registration" = "## Registration",
-  "The version and the date of the SAP" = "## Version and date",
   "The protocol" = "## Target trial protocol",
-  "The contributors and their roles" = "## Contributors and roles",
   "The background and the objectives" = "## Background and objectives",
   "The design" = "## Eligibility criteria and treatment strategies",
   "The assignment" = "## Assignment",
@@ -55,33 +53,13 @@ sap_section <- function(x, heading) {
 # tense of the document `n`. With `merged`, the sentence is in the new-user
 # paragraph, which states the start of the data once.
 sap_washout <- function(who, criterion, n, met = TRUE, merged = FALSE) {
-  be <- if (startsWith(n, "sap")) "is" else "was"
-  if (merged) {
-    return(paste0(
-      who,
-      " ",
-      be,
-      " eligible only if ",
-      if (met) "every" else "no",
-      " earlier week ",
-      if (startsWith(n, "sap")) "meets" else "met",
-      " the criterion '",
-      criterion,
-      "'."
-    ))
-  }
   return(paste0(
     who,
-    " ",
-    be,
-    if (met) " eligible only" else " ineligible",
-    " if the criterion '",
+    if (startsWith(n, "sap")) " requires '" else " required '",
     criterion,
-    "' ",
-    be,
-    " met in ",
-    if (met) "all earlier weeks" else "any earlier week",
-    ", counted from the start of the data (**[PI: start of the treatment records]**)."
+    if (met) "' in every prior week" else "' in no prior week",
+    if (!merged) " since records began (Data sources)",
+    "."
   ))
 }
 
@@ -132,17 +110,12 @@ test_that("the items of the test are those of the article", {
   )
 })
 
-test_that("the text holds no list of its blanks, and nine blanks below the two options", {
+test_that("the text holds no list of its blanks, and no investigator prompts", {
   x <- sap_lines(doc_plan())
   start <- x[seq_len(which(x == "## Title") - 1L)]
   expect_identical(grep("^- ", start, value = TRUE), character(0))
-  expect_length(start, 3L)
-  body <- x[-seq_along(start)]
-  hits <- unlist(regmatches(
-    body,
-    gregexpr("\\*\\*\\[PI: [^]]+\\]\\*\\*", body)
-  ))
-  expect_length(unique(hits), 9L)
+  expect_length(start, 1L)
+  expect_false(sap_has(x, "[PI:"))
 })
 
 test_that("the flow tables hold the counts of the overall attrition", {
@@ -152,18 +125,16 @@ test_that("the flow tables hold the counts of the overall attrition", {
     expect_identical(
       flow[startsWith(flow, "| ")],
       c(
-        "| Step | Persons | Person-trials | Alpha | Beta |",
-        "| Before any criterion | 80,003 | 180,003 | 1,100 | 178,903 |",
-        "| Inclusion: Age 40 to 80 years | 70,005 | 130,003 | 1,100 | 128,903 |",
-        "| No study outcome during the enrollment period | 52,007 | 56,133 | 1,100 | 55,033 |",
-        "| Step | Persons | Person-trials | Gamma | Delta |",
-        "| Before any criterion | 160,006 | 360,006 | 2,200 | 357,806 |",
-        "| Inclusion: Age 40 to 80 years | 140,010 | 260,006 | 2,200 | 257,806 |",
-        "| No study outcome during the enrollment period | 104,014 | 112,266 | 2,200 | 110,066 |",
-        "| Step | Persons | Person-trials | Eps | Zeta |",
-        "| Before any criterion | 240,009 | 540,009 | 3,300 | 536,709 |",
-        "| Inclusion: Age 40 to 80 years | 210,015 | 390,009 | 3,300 | 386,709 |",
-        "| No study outcome during the enrollment period | 156,021 | 168,399 | 3,300 | 165,099 |",
+        "| Comparison | Step | Persons | Person-trials | Intervention | Comparator |",
+        "| 1 | Before any criterion | 80,003 | 180,003 | 1,100 | 178,903 |",
+        "| 1 | Inclusion: Age 40 to 80 years | 70,005 | 130,003 | 1,100 | 128,903 |",
+        "| 1 | No study outcome during the enrollment period | 52,007 | 56,133 | 1,100 | 55,033 |",
+        "| 2 | Before any criterion | 160,006 | 360,006 | 2,200 | 357,806 |",
+        "| 2 | Inclusion: Age 40 to 80 years | 140,010 | 260,006 | 2,200 | 257,806 |",
+        "| 2 | No study outcome during the enrollment period | 104,014 | 112,266 | 2,200 | 110,066 |",
+        "| 3 | Before any criterion | 240,009 | 540,009 | 3,300 | 536,709 |",
+        "| 3 | Inclusion: Age 40 to 80 years | 210,015 | 390,009 | 3,300 | 386,709 |",
+        "| 3 | No study outcome during the enrollment period | 156,021 | 168,399 | 3,300 | 165,099 |",
         "| Comparison | Arm | Eligible person-trials | Enrolled person-trials |",
         "| Comparison 1 (Alpha versus Beta) | Intervention: Alpha | 1,102 | 1,100 |",
         "| Comparison 1 (Alpha versus Beta) | Comparator: Beta | 55,004 | 2,206 |",
@@ -314,19 +285,19 @@ test_that("no placeholder, mark or empty value is left in the text", {
   }
   expect_true(sap_has(
     text$one,
-    "We emulate a sequence of target trials of Alpha versus Beta for Outcome A ["
+    "We emulate sequential target trials of Alpha versus Beta for Outcome A ["
   ))
   expect_true(sap_has(text$one, "and the horizon of 1 year (52 weeks)."))
   for (line in c(
     "- Comparison 2 (Gamma versus Delta): 5:1",
-    "- Comparison 3 (Eps versus Zeta): 1 week in the intervention arm and 8 weeks in the comparator arm",
+    "- Comparison 3 (Eps versus Zeta): intervention 1 week, comparator 8 weeks",
     "The primary outcome is Outcome B."
   )) {
     expect_true(line %in% text$differ, info = line)
   }
   expect_true(sap_has(
     text$part_year,
-    "If the horizon is not a whole number of years"
+    "Round partial years up for reporting."
   ))
   expect_true(sap_has(
     text$part_year,
@@ -334,27 +305,29 @@ test_that("no placeholder, mark or empty value is left in the text", {
   ))
   expect_true("No subgroup analyses are planned." %in% text$several)
   # An exclusion criterion named "No ..." is an inclusion criterion.
-  from <- which(text$no_criteria == "The inclusion criteria are:")
-  expect_identical(
-    text$no_criteria[from + 3L],
-    "- No earlier event a, at any time before baseline."
+  expect_true(
+    "| Include No earlier event a, at any time before baseline. | Yes | Yes | Yes |" %in%
+      text$no_criteria
   )
 })
 
-test_that("the SAP opens with both preregistration statements and names its version, and no run", {
+test_that("the SAP gives the registration once without administrative sections", {
   x <- sap_lines(doc_plan())
   expect_identical(
     x[1:3],
     c(
       "# Statistical analysis plan",
-      "**[PI: Option 1: This plan was written after the results were available. It is not a preregistration.]**",
-      "**[PI: Option 2: This plan is a preregistration.]**"
+      "## Title",
+      "Synthetic study of three treatments"
     )
   )
   expect_identical(
-    sap_section(x, "## Version and date")[1L],
-    "This is version v001 of the statistical analysis plan, dated 5 March 2026."
+    sap_section(x, "## Registration"),
+    "We did not register this study."
   )
+  expect_false(any(
+    x %in% c("## Version and date", "## Contributors and roles")
+  ))
   for (no in c(
     "This document was generated",
     "_autogenerated",
@@ -374,10 +347,17 @@ test_that("a SAP written after the results holds no run history either", {
     x[1:3],
     c(
       "# Statistical analysis plan",
-      "**[PI: Option 1: This plan was written after the results were available. It is not a preregistration.]**",
-      "**[PI: Option 2: This plan is a preregistration.]**"
+      "## Title",
+      "Synthetic study of three treatments"
     )
   )
+  expect_identical(
+    sap_section(x, "## Registration"),
+    "We did not register this study."
+  )
+  expect_false(any(
+    x %in% c("## Version and date", "## Contributors and roles")
+  ))
   plan <- doc_plan()
   feasibility <- plan$feasibility
   plan <- doc_results_plan(plan)
@@ -428,7 +408,7 @@ test_that("the text holds no person-years, event count, estimate, study note or 
       "prespecified",
       "pre-specified",
       "ndividual",
-      "osd_",
+      "osd_unknown",
       "eligible_",
       "enrollment 0"
     )) {
@@ -482,13 +462,10 @@ test_that("a full run writes the SAP when the folder holds none", {
   plan$write_documents("results")
   path <- file.path(plan$dir_results, "sap_autogenerated.md")
   expect_true(file.exists(path))
-  expect_identical(
-    readLines(path)[3L],
-    "**[PI: Option 1: This plan was written after the results were available. It is not a preregistration.]**"
-  )
+  expect_true("We did not register this study." %in% readLines(path))
 })
 
-test_that("the Word file holds the formulas, the tables and the text of the spec", {
+test_that("the Word file links the articles and holds the tables and the text of the spec", {
   skip_if(!nzchar(Sys.which("pandoc")), "pandoc is not on the PATH")
   plan <- doc_plan(function(s) {
     s$study$title <- "Cost $5 or $6 and a < b"
@@ -511,8 +488,19 @@ test_that("the Word file holds the formulas, the tables and the text of the spec
     readLines(file.path(dir, "word/document.xml"), warn = FALSE),
     collapse = " "
   )
-  # One display formula for each of the two weights and the two models.
-  expect_identical(lengths(regmatches(xml, gregexpr("<m:oMathPara>", xml))), 4L)
+  expect_false(grepl("<m:oMath", xml, fixed = TRUE))
+  expect_true("Table 1. Study variables." %in% x)
+  expect_true("Weekly record of age" %in% x)
+  links <- paste(
+    readLines(
+      unzip(path, files = "word/_rels/document.xml.rels", exdir = dir),
+      warn = FALSE
+    ),
+    collapse = ""
+  )
+  for (article in c("tte-weights.html", "tte-risks.html")) {
+    expect_true(grepl(article, links, fixed = TRUE))
+  }
   # No text of the spec became a formula.
   expect_false(grepl("<m:t>5", xml, fixed = TRUE))
 })
@@ -556,7 +544,7 @@ test_that("no document prints a description or another note of the spec", {
   }
   blank <- "[PI: how the weekly treatment status is determined from the registers]"
   for (n in grep("^sap", names(x), value = TRUE)) {
-    expect_true(sap_has(x[[n]], blank), info = n)
+    expect_false(sap_has(x[[n]], blank), info = n)
   }
   for (n in grep("^osf", names(x), value = TRUE)) {
     expect_false(sap_has(x[[n]], blank), info = n)
@@ -568,11 +556,11 @@ test_that("an outcome without codes in the registry is named only", {
   plan$code_registry <- plan$code_registry[plan$code_registry$name != "b"]
   x <- sap_lines(plan)
   expect_true("- Outcome B." %in% x)
-  expect_true("Each code includes all codes that start with it." %in% x)
+  expect_true("Codes match by prefix." %in% x)
   plan$code_registry <- NULL
   x <- sap_lines(plan)
   expect_true("- Outcome A." %in% x)
-  expect_false(sap_has(x, "Each code includes"))
+  expect_false(sap_has(x, "Codes match by prefix"))
 })
 
 test_that("comparisons with the same arm labels are named by their enrollment", {
@@ -588,6 +576,22 @@ test_that("comparisons with the same arm labels are named by their enrollment", 
       gregexpr("[Cc]omparison [0-9]( \\(|: )[^)]*(\\)|[.])", x[[n]])
     ))
     found <- unique(sub("^c", "C", sub(": (.*)[.]$", " (\\1)", found)))
+    expect_true(all(
+      c(
+        "Comparison 1 (main)",
+        "Comparison 2 (sensitivity)",
+        "Comparison 3 (sensitivity)"
+      ) %in%
+        found
+    ))
+    found <- setdiff(
+      found,
+      c(
+        "Comparison 1 (main)",
+        "Comparison 2 (sensitivity)",
+        "Comparison 3 (sensitivity)"
+      )
+    )
     expect_setequal(
       found,
       c(
@@ -602,7 +606,7 @@ test_that("comparisons with the same arm labels are named by their enrollment", 
 # The list of the comparisons, from its lead-in to the last list item that
 # follows it.
 sap_comparison_list <- function(lines) {
-  from <- which(lines == "The comparisons are:")
+  from <- which(lines == "Comparisons:")
   if (length(from) != 1L) {
     return(character(0))
   }
@@ -695,7 +699,7 @@ sap_not_reported <- function(
   ))
 }
 
-SAP_REASON <- "The primary outcome of these comparisons did not meet the minimum-events rule at any horizon."
+SAP_REASON <- "Minimum-events rule: primary outcome withheld at every horizon."
 
 test_that("a comparison whose primary outcome is withheld at every horizon is listed last, as not reported", {
   last <- c("- Planned, not reported", "  - Comparison 2 (Gamma versus Delta)")
@@ -726,7 +730,7 @@ test_that("a comparison whose primary outcome is withheld at every horizon is li
     for (n in names(x)) {
       list <- sap_comparison_list(x[[n]])
       expect_identical(list, expected[[k]], info = paste(k, n))
-      at <- which(x[[n]] == "The comparisons are:") + length(list) + 1L
+      at <- which(x[[n]] == "Comparisons:") + length(list) + 1L
       expect_identical(x[[n]][at], SAP_REASON, info = paste(k, n))
     }
   }
@@ -742,8 +746,8 @@ test_that("the rule section names a comparison that is not reported once, and li
       info = n
     )
     expect_identical(
-      grep("not listed", rule, value = TRUE),
-      "The estimates of Comparison 2 (Gamma versus Delta) are not listed, because this comparison is not reported.",
+      grep("Unlisted estimates:", rule, value = TRUE),
+      "Unlisted estimates: Comparison 2 (Gamma versus Delta).",
       info = n
     )
   }
@@ -831,7 +835,7 @@ test_that("with one comparison or no primary outcome, every withheld estimate is
         info = paste(k, n)
       )
       expect_false(sap_has(x[[n]], "Planned, not reported"), info = paste(k, n))
-      expect_false(sap_has(x[[n]], "not listed"), info = paste(k, n))
+      expect_false(sap_has(x[[n]], "Unlisted estimates:"), info = paste(k, n))
     }
   }
 })
@@ -915,7 +919,7 @@ test_that("a comparison whose primary outcome is reported for one estimand at on
       info = n
     )
     expect_false(sap_has(x[[n]], "Planned, not reported"), info = n)
-    expect_false(sap_has(x[[n]], "not listed"), info = n)
+    expect_false(sap_has(x[[n]], "Unlisted estimates:"), info = n)
     expect_identical(
       grep("Longest reportable horizon:", x[[n]], value = TRUE),
       c(
@@ -940,7 +944,7 @@ test_that("two primary outcomes are named in the plural in the reason", {
     feasibility = sap_lines(plan),
     results = sap_lines(doc_results_plan(plan), "results")
   )
-  reason <- "The primary outcomes of these comparisons did not meet the minimum-events rule at any horizon."
+  reason <- "Minimum-events rule: primary outcomes withheld at every horizon."
   for (n in names(x)) {
     list <- sap_comparison_list(x[[n]])
     expect_identical(
@@ -948,7 +952,7 @@ test_that("two primary outcomes are named in the plural in the reason", {
       c("- Planned, not reported", "  - Comparison 2 (Gamma versus Delta)"),
       info = n
     )
-    at <- which(x[[n]] == "The comparisons are:") + length(list) + 1L
+    at <- which(x[[n]] == "Comparisons:") + length(list) + 1L
     expect_identical(x[[n]][at], reason, info = n)
   }
   pandoc <- Sys.which("pandoc")
@@ -997,31 +1001,46 @@ test_that("an only_prior_value criterion is a new-user criterion when its window
   other <- only("lifetime_before_baseline", "rd_age_continuous")
   texts <- grep("^(sap|methods)", names(finite), value = TRUE)
   expect_length(texts, 4L)
-  start <- "start of the treatment records"
+  start <- "(Data sources)"
   for (n in texts) {
     expect_true(
-      "- No earlier use of any kind, in the 12 weeks before baseline." %in%
+      (if (startsWith(n, "sap")) {
+        "| Include No earlier use of any kind, in the 12 weeks before baseline. | Yes | Yes | Yes |"
+      } else {
+        "- No earlier use of any kind, in the 12 weeks before baseline."
+      }) %in%
         finite[[n]],
       info = n
     )
-    for (no in c("new-user", "washout", "look-back period")) {
+    for (no in c("new-user", "washout", "during look-back")) {
       expect_false(sap_has(finite[[n]], no), info = paste(n, no))
       expect_false(sap_has(other[[n]], no), info = paste(n, no, "other"))
     }
     expect_false(sap_has(finite[[n]], start), info = n)
     # The column of the criterion is no treatment column.
     expect_true(
-      sap_washout("A week", "No earlier use of any kind", n) %in% other[[n]],
+      sap_washout("Eligibility", "No earlier use of any kind", n) %in%
+        other[[n]],
       info = n
     )
     expect_false(sap_has(lifetime[[n]], "met in all earlier weeks"), info = n)
     expect_true(
-      "- No earlier use of any kind, at any time before baseline." %in%
+      (if (startsWith(n, "sap")) {
+        "| Include No earlier use of any kind, at any time before baseline. | Yes | Yes | Yes |"
+      } else {
+        "- No earlier use of any kind, at any time before baseline."
+      }) %in%
         lifetime[[n]],
       info = n
     )
-    expect_true(sap_has(lifetime[[n]], "a new-user criterion, under"), info = n)
-    expect_true(sap_has(lifetime[[n]], "at any earlier time."), info = n)
+    expect_true(
+      sap_has(lifetime[[n]], "The new-user criterion excludes"),
+      info = n
+    )
+    expect_true(
+      sap_has(lifetime[[n]], "prior use of the intervention."),
+      info = n
+    )
     expect_true(sap_has(lifetime[[n]], start), info = n)
     expect_false(sap_has(lifetime[[n]], "no new-user criterion"), info = n)
   }
@@ -1063,33 +1082,32 @@ test_that("a lifetime washout on the treatment of another comparison makes no ne
   expect_length(texts, 4L)
   label <- "comparison 3 (Eps versus Zeta)"
   for (n in texts) {
-    apply <- if (startsWith(n, "sap")) "apply" else "applied"
     para <- grep(
-      paste0("^In comparisons 1 and 2, we ", apply, " a new-user criterion"),
+      "^The new-user criterion in comparisons 1 and 2",
       x[[n]],
       value = TRUE
     )
     expect_length(para, 1L)
-    expect_true(sap_has(x[[n]], "at most one trial of such a comparison."))
+    expect_true(sap_has(x[[n]], "one initiation per comparison"))
     # Every look-back is lifetime, so the paragraph holds both rules.
     expect_true(
       sap_has(
         para,
         paste0(
-          "at any earlier time. ",
+          "prior use of the intervention. ",
           sap_washout(
-            paste0("In ", label, ", a week"),
+            paste0("In ", label, ", eligibility"),
             "No earlier treatment",
             n,
             merged = TRUE
           ),
-          " With a lifetime washout,"
+          " Lifetime washout"
         )
       ),
       info = n
     )
     # One look-back for all that have the criterion, so there is no list.
-    expect_false(sap_has(x[[n]], "look-back period"), info = n)
+    expect_false(sap_has(x[[n]], "during look-back"), info = n)
     expect_false(sap_has(x[[n]], "no new-user criterion"), info = n)
   }
   # An exclusion criterion states the weeks that it excludes.
@@ -1106,15 +1124,15 @@ test_that("a lifetime washout on the treatment of another comparison makes no ne
       sap_has(
         y[[n]],
         paste0(
-          "at any earlier time. ",
+          "prior use of the intervention. ",
           sap_washout(
-            paste0("In ", label, ", a week"),
+            paste0("In ", label, ", eligibility"),
             "Prior treatment",
             n,
             met = FALSE,
             merged = TRUE
           ),
-          " With a lifetime washout,"
+          " Lifetime washout"
         )
       ),
       info = n
@@ -1145,25 +1163,23 @@ test_that("with every look-back lifetime, the new-user paragraph states the star
   expect_length(texts, 4L)
   expected <- list(
     sap = paste(
-      "We apply a new-user criterion, under which a week is ineligible if the person has used the intervention at any earlier time.",
-      "In comparison 3 (Eps versus Zeta), a week is eligible only if every earlier week meets the criterion 'No earlier age'.",
-      "With a lifetime washout, a person can start treatment in at most one trial of such a comparison.",
-      "Earlier use of the intervention can be identified only from the start of the data (**[PI: start of the treatment records]**), so the lifetime look-back is shortest in the first trial and becomes longer with calendar time."
+      "The new-user criterion excludes prior use of the intervention.",
+      "In comparison 3 (Eps versus Zeta), eligibility requires 'No earlier age' in every prior week.",
+      "Lifetime washout: one initiation per comparison since records began (Data sources)."
     ),
     methods = paste(
-      "We applied a new-user criterion, under which a week was ineligible if the person had used the intervention at any earlier time.",
-      "In comparison 3 (Eps versus Zeta), a week was eligible only if every earlier week met the criterion 'No earlier age'.",
-      "With a lifetime washout, a person could start treatment in at most one trial of such a comparison.",
-      "Earlier use of the intervention could be identified only from the start of the data (**[PI: start of the treatment records]**), so the lifetime look-back was shortest in the first trial and became longer with calendar time."
+      "The new-user criterion excludes prior use of the intervention.",
+      "In comparison 3 (Eps versus Zeta), eligibility required 'No earlier age' in every prior week.",
+      "Lifetime washout: one initiation per comparison since records began (Data sources)."
     )
   )
   for (n in texts) {
     expect_identical(
-      grep("new-user criterion, under", x[[n]], value = TRUE),
+      grep("new-user criterion excludes", x[[n]], value = TRUE),
       expected[[sub("_.*$", "", n)]],
       info = n
     )
-    expect_length(grep("start of the data", x[[n]]), 1L)
+    expect_length(grep("records began", x[[n]]), 1L)
     expect_false(sap_has(x[[n]], "met in all earlier weeks"), info = n)
     expect_false(sap_has(x[[n]], "counted from the start"), info = n)
   }
@@ -1189,19 +1205,18 @@ test_that("with a finite look-back, the other lifetime criteria keep their own p
   })
   texts <- grep("^(sap|methods)", names(x), value = TRUE)
   expect_length(texts, 4L)
-  # The text of swereg before the paragraph was joined, byte for byte.
   expected <- list(
     sap = c(
-      "We apply a new-user criterion, under which a week is ineligible if the person has used the intervention in the preceding 52 weeks. With a finite washout, a person can start treatment again in a later trial after 52 weeks without treatment.",
-      "In comparison 3 (Eps versus Zeta), a week is eligible only if the criterion 'No earlier age' is met in all earlier weeks, counted from the start of the data (**[PI: start of the treatment records]**)."
+      "The new-user criterion excludes use of the intervention in the preceding 52 weeks. Reentry: 52 weeks without treatment.",
+      "In comparison 3 (Eps versus Zeta), eligibility requires 'No earlier age' in every prior week since records began (Data sources)."
     ),
     methods = c(
-      "We applied a new-user criterion, under which a week was ineligible if the person had used the intervention in the preceding 52 weeks. With a finite washout, a person could start treatment again in a later trial after 52 weeks without treatment.",
-      "In comparison 3 (Eps versus Zeta), a week was eligible only if the criterion 'No earlier age' was met in all earlier weeks, counted from the start of the data (**[PI: start of the treatment records]**)."
+      "The new-user criterion excludes use of the intervention in the preceding 52 weeks. Reentry: 52 weeks without treatment.",
+      "In comparison 3 (Eps versus Zeta), eligibility required 'No earlier age' in every prior week since records began (Data sources)."
     )
   )
   for (n in texts) {
-    at <- grep("new-user criterion, under", x[[n]])
+    at <- grep("new-user criterion excludes", x[[n]])
     expect_length(at, 1L)
     expect_identical(x[[n]][at + 0:1], expected[[sub("_.*$", "", n)]], info = n)
   }
@@ -1227,7 +1242,10 @@ test_that("a washout of several columns is a new-user criterion only when it exc
 })
 
 test_that("four or more comparisons in a row are named as a range", {
-  x <- list(comparisons = list(list(label = "Comparison 1 (A versus B)")))
+  x <- list(
+    ctx = list(comparison = 1:11),
+    comparisons = list(list(label = "Comparison 1 (A versus B)"))
+  )
   expect_identical(
     swereg:::.methods_some_comparisons(x, 1L),
     "comparison 1 (A versus B)"
@@ -1267,6 +1285,13 @@ test_that("several comparisons and several outcomes are named as such", {
     )
   }
   for (n in grep("^(sap|methods)", names(x), value = TRUE)) {
+    if (startsWith(n, "sap")) {
+      expect_true(
+        "| Exclude Shared event, in the year before baseline. | No | Yes | Yes |" %in%
+          x[[n]]
+      )
+      next
+    }
     at <- which(x[[n]] == "In comparisons 2 and 3 only:")
     expect_length(at, 1L)
     expect_identical(
@@ -1283,7 +1308,7 @@ test_that("several comparisons and several outcomes are named as such", {
   }
   for (n in grep("^(sap|methods)", names(x), value = TRUE)) {
     first <- grep(
-      "^We emulated? a sequence of target trials",
+      "^We emulated? sequential target trials",
       x[[n]],
       value = TRUE
     )
@@ -1295,7 +1320,7 @@ test_that("several comparisons and several outcomes are named as such", {
       ),
       info = n
     )
-    expect_true(sap_has(x[[n]], "twice the number of"), info = n)
+    expect_true(sap_has(x[[n]], "up to 2:1"), info = n)
     expect_false(sap_has(x[[n]], "2 times"), info = n)
   }
 })
@@ -1335,44 +1360,24 @@ sap_criteria_groups <- function(spec) {
   return(spec)
 }
 
-test_that("in the SAP, criteria of some comparisons follow one lead-in per set of comparisons", {
+test_that("the SAP matrix indicates every comparison that uses each criterion", {
   plan <- doc_plan(sap_criteria_groups)
   md <- swereg:::.sap_document(plan, "feasibility")
   text <- paste(md, collapse = "\n")
-  expect_match(
-    text,
-    paste(
-      "The inclusion criteria are:",
-      "",
-      "- Trial entry in ISO years 2018 to 2019.",
-      "- Age 40 to 80 years.",
-      "",
-      "In comparisons 1 and 2 only:",
-      "",
-      "- No earlier event a, in the year before baseline.",
-      "",
-      "In comparison 3 (Eps versus Zeta) only:",
-      "",
-      "- No earlier rare event, in the 2 years before baseline.",
-      "",
-      "The exclusion criteria are:",
-      "",
-      "- Prior event b, at any time before baseline.",
-      "",
-      "In comparison 1 (Alpha versus Beta) only:",
-      "",
-      "- Own event, in the year before baseline.",
-      "",
-      "In comparisons 2 and 3 only:",
-      "",
-      "- Shared event, in the year before baseline.",
-      "- Second shared event, in the year before baseline.",
-      "",
-      "In each comparison, the intervention is named first",
-      sep = "\n"
-    ),
-    fixed = TRUE
+  criteria <- c(
+    "| Include Trial entry in ISO years 2018 to 2019. | Yes | Yes | Yes |",
+    "| Include Age 40 to 80 years. | Yes | Yes | Yes |",
+    "| Include No earlier event a, in the year before baseline. | Yes | Yes | No |",
+    "| Include No earlier rare event, in the 2 years before baseline. | No | No | Yes |",
+    "| Exclude Prior event b, at any time before baseline. | Yes | Yes | Yes |",
+    "| Exclude Own event, in the year before baseline. | Yes | No | No |",
+    "| Exclude Shared event, in the year before baseline. | No | Yes | Yes |",
+    "| Exclude Second shared event, in the year before baseline. | No | Yes | Yes |",
+    "| Adjust for Age. | Yes | Yes | Yes |"
   )
+  for (line in criteria) {
+    expect_true(grepl(line, text, fixed = TRUE), info = line)
+  }
   expect_false(grepl(" only: ", text, fixed = TRUE))
   # The OSF form keeps one criterion per bullet, with its comparisons.
   osf <- paste(swereg:::.osf_document(plan), collapse = "\n")
@@ -1397,36 +1402,12 @@ test_that("in the SAP, criteria of some comparisons follow one lead-in per set o
     ),
     stdout = TRUE
   )
-  expect_match(
-    paste(html, collapse = "\n"),
-    paste(
-      "<li>Age 40 to 80 years.</li>",
-      "</ul>",
-      "<p>In comparisons 1 and 2 only:</p>",
-      "<ul>",
-      "<li>No earlier event a, in the year before baseline.</li>",
-      "</ul>",
-      "<p>In comparison 3 (Eps versus Zeta) only:</p>",
-      "<ul>",
-      "<li>No earlier rare event, in the 2 years before baseline.</li>",
-      "</ul>",
-      "<p>The exclusion criteria are:</p>",
-      "<ul>",
-      "<li>Prior event b, at any time before baseline.</li>",
-      "</ul>",
-      "<p>In comparison 1 (Alpha versus Beta) only:</p>",
-      "<ul>",
-      "<li>Own event, in the year before baseline.</li>",
-      "</ul>",
-      "<p>In comparisons 2 and 3 only:</p>",
-      "<ul>",
-      "<li>Shared event, in the year before baseline.</li>",
-      "<li>Second shared event, in the year before baseline.</li>",
-      "</ul>",
-      sep = "\n"
-    ),
-    fixed = TRUE
-  )
+  for (line in criteria) {
+    cells <- strsplit(sub("^\\| | \\|$", "", line), " | ", fixed = TRUE)[[1L]]
+    cells <- sub(" \\|$", "", cells)
+    pattern <- paste0("<td[^>]*>", cells, "</td>", collapse = "[[:space:]]*")
+    expect_match(paste(html, collapse = "\n"), pattern)
+  }
 })
 
 test_that("in the SAP, without criteria of some comparisons, the lists are the bullets of every criterion", {
@@ -1562,22 +1543,22 @@ test_that("the text on rare confounders agrees with their number, and calls none
       for (n in c("sap_autogenerated", "methods_autogenerated")) {
         x <- doc_lines(n, plan, "feasibility")
         expect_identical(
-          sap_has(x, "The confounder below "),
+          sap_has(x, "Retained confounder:"),
           none && one,
           info = info
         )
         expect_identical(
-          sap_has(x, "The confounders below "),
+          sap_has(x, "Retained confounders:"),
           none && !one,
           info = info
         )
         expect_identical(
-          sap_has(x, "with the characteristic below "),
+          sap_has(x, "Exclusion:"),
           !none && one,
           info = info
         )
         expect_identical(
-          sap_has(x, "with any of the characteristics below "),
+          sap_has(x, "Exclusions:"),
           !none && !one,
           info = info
         )
@@ -1600,7 +1581,7 @@ test_that("the text on rare confounders agrees with their number, and calls none
 })
 
 test_that("the step column of the flow tables has about half of the width, left-aligned", {
-  x <- swereg:::.doc_table_widths(doc_lines(
+  x <- swereg:::.doc_table_widths(swereg:::.doc_layout(doc_lines(
     "sap_autogenerated",
     doc_plan(function(s) {
       s$exclusion_criteria[[1L]]$name <- paste(
@@ -1610,14 +1591,16 @@ test_that("the step column of the flow tables has about half of the width, left-
       return(s)
     }),
     "feasibility"
-  ))
-  at <- grep("^\\| Step \\|", x)
-  expect_length(at, 3L)
+  )))
+  at <- which(
+    x == "| No. | Step | Persons | Person-trials | Intervention | Comparator |"
+  )
+  expect_length(at, 1L)
   for (sep in strsplit(sub("^\\|", "", x[at + 1L]), "|", fixed = TRUE)) {
-    expect_match(sep[1L], "^:-+$")
-    expect_match(sep[-1L], "^-+:$")
+    expect_match(sep[2L], "^:-+$")
+    expect_match(sep[-c(1L, 2L)], "^-+:$")
     n <- nchar(gsub(":", "", sep, fixed = TRUE))
-    expect_gt(n[1L] / sum(n), 0.45)
+    expect_gt(n[2L] / sum(n), 0.45)
   }
 })
 
@@ -1669,6 +1652,10 @@ test_that("a window that the name of a criterion states is not printed again", {
       "- Prior event a, in the year before baseline.",
       "- Rare condition in past year."
     )) {
+      if (startsWith(n, "sap")) {
+        term <- if (startsWith(line, "- Rare")) "Adjust for" else "Exclude"
+        line <- paste("|", term, substring(line, 3L), "| Yes | Yes | Yes |")
+      }
       expect_true(line %in% x[[n]], info = paste(n, line))
     }
     expect_false(sap_has(x[[n]], "baseline, in the 12 weeks"), info = n)
@@ -1686,6 +1673,7 @@ test_that("the SAP cites by number, in order, and lists only the references it c
     text
   )))
   expect_false(any(grepl("Gamble|Hiemstra", x)))
+  text <- text[!startsWith(text, "| ")]
   cited <- as.integer(unlist(regmatches(
     text,
     gregexpr("(?<=\\[|, )[0-9]+(?=[],])", text, perl = TRUE)

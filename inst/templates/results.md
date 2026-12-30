@@ -1,7 +1,7 @@
 ## Study population
 
 <!-- document one_comparison:
-The study compared `[intervention]` with `[comparator]`. Before any eligibility criterion was applied, the data included `[persons_first]` persons and `[trials_first]` person-trials. After all criteria had been applied, and before comparators were sampled, `[persons_last]` persons and `[trials_last]` person-trials remained. In the intervention arm, `[intervention_eligible]` person-trials were eligible and `[intervention_enrolled]` were enrolled. In the comparator arm, `[comparator_eligible]` were eligible and `[comparator_enrolled]` were enrolled after sampling.
+The study compared `[intervention]` with `[comparator]`. Before screening, the data included `[persons_first]` persons and `[trials_first]` person-trials. After screening but before comparator sampling, `[persons_last]` persons and `[trials_last]` person-trials remained. In the intervention arm, `[intervention_eligible]` person-trials were eligible and `[intervention_enrolled]` were enrolled. In the comparator arm, `[comparator_eligible]` were eligible and `[comparator_enrolled]` were enrolled after sampling.
 -->
 
 <!-- document several_comparisons:
@@ -18,15 +18,19 @@ The number of eligible person-trials in each arm, and the number enrolled after 
 `[arm_table]`
 -->
 
-The flow diagrams show the number of persons and person-trials that remained after each eligibility criterion, and the balance plots show the standardised mean differences between the arms before and after weighting. Baseline characteristics are given in Table 1. `[baseline]`
+`[question]`
+
+`[roles]`
+
+`[baseline]`
 
 ## Risk differences and risk ratios
 
-The primary result was `[primary]`.
+Primary result. `[primary]`
 
 Event counts were unweighted. Each person-trial contributed at most one observed event. Person-years and rates used the truncated inverse probability weights. Rates divided weighted events by weighted person-years. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --> <!-- use death_event -->, so a risk difference is a <!-- use through_death -->. All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
 
-The text gives per-protocol event counts and rates by outcome. The table gives risk differences, risk ratios and numbers needed to treat (NNTs) for both analyses. An NNT was reported only if the CI of the risk difference excluded zero. NNTB and NNTH are defined in the Methods.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
+The text gives per-protocol event counts and rates by outcome. The table gives risk differences, risk ratios and numbers needed to treat (NNTs) for both analyses. An NNT was reported only if the CI of the risk difference excluded zero. NNTB denotes a positive NNT and NNTH a negative NNT.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
 
 `[estimates]`
 

@@ -308,7 +308,7 @@ expect_doc_horizons <- function(paths, read, expected) {
     x <- trimws(sub("^- ", "", read(path)))
     comparison <- "Comparison 1 (Alpha versus Beta)"
     expect_true(comparison %in% x, info = basename(path))
-    start <- grep("^The horizons of each comparison (are|were):$", x)
+    start <- grep("^Horizons:$", x)
     if (!length(expected)) {
       expect_length(start, 0L)
       expect_true(any(grepl(
@@ -396,4 +396,15 @@ test_that("the SAP omits feasibility-only schedules and keeps comparison numbers
   media <- list.files(file.path(dir, "word", "media"), full.names = TRUE)
   expect_length(media, 1L + !length(swereg:::.consort_stack_absent()))
   expect_true(digest %in% tools::md5sum(media))
+})
+
+test_that("a timeline keeps the original number after a comparison is omitted", {
+  p <- doc_plan(doc_study)
+  p$spec$study$reporting$omissions <- list(list(
+    type = "comparison",
+    id = "02",
+    reason = "Outside scope."
+  ))
+  s <- swereg:::.doc_spec(p)
+  expect_true("Comparison 3" %in% figure_labels(swereg:::.tte_timeline(s, 2L)))
 })

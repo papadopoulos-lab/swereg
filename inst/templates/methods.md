@@ -1,4 +1,18 @@
-<!-- use trial_design --> <!-- begin article -->The data came from the Swedish national health registers.<!-- end article --><!-- document always:`[data_sources]`-->
+<!-- document always:
+## Data sources
+
+`[background]`
+
+`[question]`
+
+Primary result. `[primary]`.
+
+`[roles]`
+-->
+
+<!-- document feasibility:No effect was estimated.-->
+
+<!-- use trial_design --> <!-- begin article --><!-- end article --><!-- document always:`[data_sources]`-->
 
 <!-- document several_comparisons:
 <!-- use comparisons -->
@@ -6,7 +20,7 @@
 `[comparison_list]`
 -->
 
-## Eligibility, treatment strategies and assignment
+## Design
 
 <!-- use eligibility -->
 
@@ -37,12 +51,10 @@
 <!-- use assignment -->
 
 <!-- document one_comparison:
-Before any eligibility criterion was applied, the data included `[persons_first]` persons and `[trials_first]` person-trials. After all criteria had been applied, and before comparators were sampled, `[persons_last]` persons and `[trials_last]` person-trials remained.
+Persons (person-trials) before/after screening: `[persons_first]` (`[trials_first]`)/`[persons_last]` (`[trials_last]`).
 -->
 
 <!-- document several_comparisons:
-The table below gives the number of persons and person-trials in each comparison, before any eligibility criterion was applied and after all criteria had been applied. The second count was made before comparators were sampled.
-
 | Comparison | Persons, before criteria | Person-trials, before criteria | Persons, after criteria | Person-trials, after criteria |
 |---|---:|---:|---:|---:|
 `[persons_table]`
@@ -57,18 +69,16 @@ The table below gives the number of persons and person-trials in each comparison
 -->
 
 <!-- document one_comparison:
-In the intervention arm, `[intervention_eligible]` person-trials were eligible and `[intervention_enrolled]` were enrolled. In the comparator arm, `[comparator_eligible]` person-trials were eligible and `[comparator_enrolled]` were enrolled. Eligible person-trials are those that met all criteria, before comparators were sampled.
+Eligible/enrolled person-trials: intervention `[intervention_eligible]`/`[intervention_enrolled]`, comparator `[comparator_eligible]`/`[comparator_enrolled]`.
 -->
 
 <!-- document several_comparisons:
-The table below gives the number of eligible and enrolled person-trials in each arm, summed over the trials of the comparison. Eligible person-trials are those that met all criteria, before comparators were sampled, and enrolled person-trials are those that were included after sampling.
-
 | Comparison | Arm | Eligible person-trials | Enrolled person-trials |
 |---|---|---:|---:|
 `[arm_table]`
 -->
 
-## Follow-up and outcomes
+## Follow-up
 
 <!-- use time_zero -->
 
@@ -96,20 +106,24 @@ The table below gives the number of eligible and enrolled person-trials in each 
 `[tolerance_list]`
 -->
 
-## Causal contrasts and identifying assumptions
+## Assumptions
 
 <!-- use estimands -->
 
 <!-- use effects -->
 
-<!-- use identification --> <!-- use independent_loss --> <!-- use identification_pp --><!-- use continued_adherence -->
+<!-- use identification --> <!-- use independent_loss --> <!-- use identification_pp --> <!-- use continued_adherence -->
 
-## Statistical analysis
+## Analysis
 
 <!-- document confounders:
 <!-- use confounders -->
 
 `[confounder_list]`
+-->
+
+<!-- document rare_rule:
+<!-- use rare_criterion -->
 -->
 
 <!-- document rare_excluded_one:
@@ -141,7 +155,7 @@ The table below gives the number of eligible and enrolled person-trials in each 
 
 <!-- use calendar_time --> <!-- use trial_term --> <!-- use trial_fallback -->
 
-<!-- document always:All confidence intervals were two-sided `[conf_level]`% intervals, and no correction was made for multiple comparisons, outcomes or horizons.-->
+<!-- document always:Two-sided `[conf_level]`% intervals omit multiplicity adjustment.-->
 
 <!-- use risk -->
 
@@ -164,24 +178,24 @@ The table below gives the number of eligible and enrolled person-trials in each 
 -->
 
 <!-- document none_withheld:
-<!-- use none_withheld --> because of the minimum-events rule.
+Minimum-events rule. <!-- use none_withheld -->.
 -->
 
 <!-- document subgroups_withheld:
-<!-- use overall --> <!-- use rule_levels -->
+<!-- use rule_levels -->
 -->
 
 <!-- use imputation --><!-- begin subgroups --> <!-- use effect_modification -->.
 
-<!-- use subgroup_risk -->. <!-- use subgroup_test --> <!-- use subgroup_resampling --> <!-- use subgroup_ratio --><!-- end subgroups --><!-- begin subgroups_withheld --> <!-- use subgroup_rule --><!-- end subgroups_withheld -->
+<!-- use subgroup_risk -->. <!-- use subgroup_test --> <!-- use subgroup_ratio --><!-- end subgroups --><!-- begin subgroups_withheld --> <!-- use subgroup_rule --><!-- end subgroups_withheld -->
 
 ## Sensitivity analyses
 
 <!-- use sensitivity -->
 
-## Negative control exposures
+## Negative controls
 
-<!-- use negative_control -->
+<!-- begin controls --><!-- use negative_control --><!-- end controls --><!-- document no_controls:No negative controls.-->
 
 ## Software
 

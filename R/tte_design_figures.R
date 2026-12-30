@@ -152,12 +152,13 @@
 #' @noRd
 .tte_timeline <- function(spec, comparisons = 1L) {
   d <- .timeline_facts(spec, spec$enrollments[[comparisons[1L]]])
+  numbers <- .osf_comparison_numbers(spec)[comparisons]
   scope <- if (length(comparisons) == length(spec$enrollments)) {
     if (length(comparisons) == 1L) "Study timeline" else "All comparisons"
   } else {
     paste(
       if (length(comparisons) == 1L) "Comparison" else "Comparisons",
-      paste(comparisons, collapse = ", ")
+      paste(numbers, collapse = ", ")
     )
   }
   years <- if (length(d$years)) {
@@ -212,7 +213,7 @@
     horizons <- paste(length(d$horizons), "horizons")
   }
   if (nchar(scope) > 22L) {
-    numbers <- paste(comparisons, collapse = ", ")
+    numbers <- paste(numbers, collapse = ", ")
     note <- c(stringr::str_wrap(numbers, 52), note)
     keys <- c("Comparisons", keys)
     scope <- "Study timeline"

@@ -1,5 +1,8 @@
 # The SAP adds study values to the shared paragraphs in the present tense.
 
+.sap_title <- "# Statistical analysis plan"
+
+
 #' The statistical analysis plan of a plan
 #'
 #' The text holds no person-years, no event count and no estimate.
@@ -15,29 +18,33 @@
 #' @param plan A TTEPlan with the result of `stage`.
 #' @param stage A name of `.TTE_DOCUMENT_STAGES`.
 #' @return Character vector of Markdown: the blocks, with an empty element
-#'   between two of them. Below the title, two PI blanks offer the two
-#'   preregistration statements, and the PI deletes the one that is wrong.
+#'   between two of them.
 #' @noRd
 .sap_document <- function(plan, stage) {
   run <- .doc_run(plan, stage)
   x <- .methods_facts(plan, run)
   parts <- c(.methods_parts(x), .sap_parts(x))
   parts$sap <- TRUE
+  parts$exposure <- !is.null(plan$document_sources$exposure)
   text <- .doc_fill(
     .doc_template("sap")$text,
     parts = parts,
     values = .sap_values(plan, x)
   )
   # The list of the methods template holds the references of the SAP too.
-  cited <- .doc_number_citations(text, .doc_template("methods")$references)
+  refs <- plan$document_sources$exposure$references
+  citations <- paste0("- ", refs$citation, " ", refs$url, recycle0 = TRUE)
+  cited <- .doc_number_citations(
+    text,
+    c(.doc_template("methods")$references, citations)
+  )
   body <- c(
     strsplit(cited$text, "\n{2,}", perl = TRUE)[[1L]],
     "## References",
     paste(cited$references, collapse = "\n\n")
   )
   out <- c(
-    "# Statistical analysis plan",
-    .doc_preregistration_options("plan"),
+    .doc_title("sap"),
     body
   )
   return(utils::head(as.vector(rbind(out, "")), -1L))
@@ -72,6 +79,11 @@
 }
 
 
+.sap_primary_names <- function(spec) {
+  return(.osf_and(.sap_primary_outcome(spec)))
+}
+
+
 #' The values of the placeholders of the template
 #'
 #' @param plan A TTEPlan.
@@ -89,24 +101,14 @@
   values[["other_washout_list"]] <- .methods_other_washout_text(x, past = FALSE)
   return(c(
     values,
-    title = if (is.null(title)) {
-      .doc_blank("study title")
-    } else {
-      .doc_escape(.osf_one_line(title))
-    },
-    registration = .doc_blank(
-      "registration number and date, or 'The study was not preregistered.'"
-    ),
-    contributors = .doc_blank("contributors and their roles"),
-    background = .doc_blank("background"),
-    question = .doc_blank("research question"),
-    primary = .doc_blank(
-      "primary result: its comparison, outcome, horizon and estimand"
-    ),
-    spec_version = x$run$spec_version,
-    run_date = x$run$date,
-    primary_outcome = .osf_and(.sap_primary_outcome(x$spec)),
-    treatment_status = .doc_blank_treatment(),
+    title = .doc_escape(.osf_one_line(title)),
+    registration = .doc_escape(.osf_one_line(
+      x$spec$study$registration$statement
+    )),
+    primary_outcome = .sap_primary_names(x$spec),
+    variables = .sap_variables(plan, x),
+    matrix = .sap_matrix(x),
+    exposure = .sap_exposure(plan$document_sources$exposure),
     flow_tables = .sap_flow_tables(plan, x)
   ))
 }
@@ -114,39 +116,26 @@
 
 # ---- the flow of persons and person-trials -----------------------------------
 
-#' The tables of the eligibility steps, one per comparison
-#'
-#' @param plan A TTEPlan.
-#' @param x The facts of `.methods_facts()`.
-#' @return Character(1) of Markdown.
+#' The eligibility steps across comparisons
 #' @noRd
 .sap_flow_tables <- function(plan, x) {
-  ids <- names(x$ctx$comparison)
-  tables <- vapply(
-    seq_along(ids),
-    function(i) {
-      k <- x$comparisons[[i]]
-      return(paste(
-        c(
-          paste0(k$label, ":\n"),
-          .doc_table_row(c(
-            "Step",
-            "Persons",
-            "Person-trials",
-            k$arms[["intervention"]],
-            k$arms[["comparator"]]
-          )),
-          "|---|---:|---:|---:|---:|",
-          .sap_flow_rows(plan, ids[i])
-        ),
-        collapse = "\n"
-      ))
-    },
-    character(1)
-  )
-  return(paste(tables, collapse = "\n\n"))
+  ids <- x$ctx$comparison
+  rows <- lapply(names(ids), function(id) {
+    return(sub(
+      "^\\| ",
+      paste0("| ", ids[[id]], " | "),
+      .sap_flow_rows(plan, id)
+    ))
+  })
+  return(paste(
+    c(
+      "| Comparison | Step | Persons | Person-trials | Intervention | Comparator |",
+      "|---|---|---:|---:|---:|---:|",
+      unlist(rows)
+    ),
+    collapse = "\n"
+  ))
 }
-
 
 #' The eligibility steps of one comparison, as lines of a table
 #'

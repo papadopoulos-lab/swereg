@@ -568,7 +568,8 @@ doc_sources <- function() {
     osd_common = "Common event",
     osd_rare_a = "Rare event A",
     osd_rare_b = "Rare event B",
-    isoyear = "ISO year"
+    isoyear = "ISO year",
+    rd_statin = "Statin"
   )
   codes <- c(
     osd_a = "^X10, ^X11",
