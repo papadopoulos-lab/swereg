@@ -3,8 +3,11 @@
 .doc_words <- c(
   rule = "exempt from the minimum-events rule.",
   comparisons = "Comparisons",
-  horizon = ". Longest reportable horizon: ",
-  omitted = "Omitted",
+  horizon = ". The longest reportable horizon is ",
+  no_horizon = ". No horizon is reportable",
+  with = " with ",
+  in_comparison = " in comparison ",
+  appendix = "The appendix lists the products of each category.",
   comparison = "Comparison ",
   table = "Table "
 )
@@ -433,6 +436,18 @@
     ignore.case = TRUE,
     perl = TRUE
   )))
+}
+
+
+# "Comparison 1" inside a sentence, as "comparison 1".
+.doc_lower <- function(label) {
+  return(paste0(tolower(substr(label, 1L, 1L)), substring(label, 2L)))
+}
+
+
+# The settings of the censoring models, for a document that plans the analysis.
+.doc_present <- function(settings) {
+  return(gsub(" were specified ", " are specified ", settings, fixed = TRUE))
 }
 
 
@@ -1016,7 +1031,8 @@
 #' The widths of the columns of one table, in characters
 #'
 #' Each column first gets its longest word and the cell margins. A word can
-#' break after a hyphen. A cell of at most 10 characters, such as a horizon or
+#' break after a hyphen, and a long identifier can break anywhere, so its parts
+#' between underscores count. A cell of at most 10 characters, such as a horizon or
 #' a count, stays on one line. The rest of the line goes, one character at a time,
 #' to the column whose cells need the most lines.
 #'
@@ -1029,7 +1045,7 @@
   words <- vapply(
     columns,
     function(cells) {
-      parts <- unlist(strsplit(cells, "\\s+|(?<=-)", perl = TRUE))
+      parts <- unlist(strsplit(cells, "\\s+|(?<=[-_])", perl = TRUE))
       short <- cells[nchar(cells) <= 10L]
       return(max(1L, .doc_text_width(c(parts, short))))
     },

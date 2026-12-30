@@ -102,22 +102,12 @@ test_that("the SAP and methods templates call death a competing event", {
 test_that("no template or vignette says the negative-control trials share the eligibility criteria", {
   sap <- .ti5_template("sap.md")
   methods <- .ti5_template("methods.md")
-  expect_match(
-    sap,
-    paste(
-      "have their own population and eligibility criteria, and the same",
-      "weights and analysis as the trials of `[intervention]`"
-    ),
-    fixed = TRUE
-  )
-  expect_match(
-    methods,
-    paste(
-      "had their own population and eligibility criteria, and the same",
-      "weights and analysis as the trials of `[intervention]`"
-    ),
-    fixed = TRUE
-  )
+  shared <- "with the same weights and methods as the other comparisons."
+  expect_match(sap, shared, fixed = TRUE)
+  expect_match(methods, shared, fixed = TRUE)
+  # The criteria of a negative control can equal those of the main comparison.
+  expect_false(grepl("their own population", sap, fixed = TRUE))
+  expect_false(grepl("their own population", methods, fixed = TRUE))
   expect_false(grepl("same eligibility criteria", sap, fixed = TRUE))
   expect_false(grepl("same eligibility criteria", methods, fixed = TRUE))
   # The vignette source exists in a source tree, not in an installed package.

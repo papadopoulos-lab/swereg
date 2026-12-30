@@ -18,7 +18,9 @@
     plan$code_registry,
     swereg_version = run$swereg_version,
     rule_intro = "The minimum-events rule",
-    censoring_settings = .doc_ipcw_settings(plan, .doc_ett(plan)$ett_id)
+    censoring_settings = .doc_present(
+      .doc_ipcw_settings(plan, .doc_ett(plan)$ett_id)
+    )
   )
   fields[] <- .doc_escape(fields)
   body <- c(
@@ -69,8 +71,9 @@
     "# Overview",
     "## Research questions or hypotheses",
     .doc_escape(study$research_question),
-    paste("Primary result", .doc_primary(ctx)),
+    .doc_primary(ctx),
     .doc_roles(ctx),
+    if (length(ctx$spec$document_omissions)) .doc_omissions(ctx),
     "## Foreknowledge of data or evidence",
     if (run$stage == "feasibility") {
       paste0(
@@ -155,7 +158,11 @@
   lines <- lapply(names(ctx$comparison), function(eid) {
     s <- .doc_arm_sizes(plan, eid)
     return(c(
-      paste0(.osf_doc_comparison(ctx, eid), ", person-trials:"),
+      paste0(
+        "The person-trials of ",
+        .doc_lower(.osf_doc_comparison(ctx, eid)),
+        " are:"
+      ),
       .osf_bullets(c(
         arm(
           "Intervention",
@@ -236,7 +243,29 @@
     fields[["Missing data"]],
     "## Other planned analysis",
     fields[["Other planned analysis"]],
+    .osf_doc_other_comparisons(plan),
     "Analyses that are not described in this registration will be reported as exploratory."
+  ))
+}
+
+
+#' The sensitivity comparisons and the negative controls, as sentences
+#' @noRd
+.osf_doc_other_comparisons <- function(plan) {
+  ctx <- .osf_doc_ctx(plan)
+  x <- list(ctx = ctx, spec = ctx$spec)
+  further <- .doc_sensitivities(x)
+  controls <- .doc_controls(x)
+  return(c(
+    if (length(further)) {
+      .doc_paragraph(
+        "sensitivity_comparisons",
+        sensitivity_comparisons = .osf_and(further)
+      )
+    },
+    if (length(controls)) {
+      .doc_paragraph("negative_control", nce = .osf_and(controls))
+    }
   ))
 }
 
@@ -248,6 +277,10 @@
 #' @return Character vector of Markdown.
 #' @noRd
 .osf_doc_withheld <- function(plan, run) {
+  # A threshold of 0 applies no rule, and the text above says so.
+  if (plan$spec[["min_expected_events_per_arm_per_year"]] == 0) {
+    return(NULL)
+  }
   ctx <- .osf_doc_ctx(plan)
   x <- .doc_withheld(plan, run$stage)
   applied <- paste0(
@@ -318,8 +351,14 @@
         g$horizons[1L],
         ", ",
         .osf_and(g$estimand),
-        .doc_words[["horizon"]],
-        .doc_horizon(ctx$spec, g$reportable_weeks[1L]),
+        if (g$reportable_weeks[1L] == 0) {
+          .doc_words[["no_horizon"]]
+        } else {
+          paste0(
+            .doc_words[["horizon"]],
+            .doc_horizon(ctx$spec, g$reportable_weeks[1L])
+          )
+        },
         "."
       ))
     },

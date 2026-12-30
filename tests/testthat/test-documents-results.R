@@ -43,7 +43,7 @@ res_cells <- function(lines, id) {
 }
 
 RES_MAIN <- "## Risk differences and risk ratios"
-RES_UNTRUNCATED <- "## Sensitivity analysis with untruncated weights"
+RES_UNTRUNCATED <- "## Sensitivity analyses"
 RES_NOT <- "## Estimates that were not reported"
 RES_C1 <- "### Comparison 1 (Alpha versus Beta)"
 RES_C2 <- "### Comparison 2 (Gamma versus Delta)"
@@ -97,7 +97,7 @@ test_that("a horizon that is withheld, failed or has no estimate is named in its
   for (text in c(
     "For Outcome B at 3 years, there were 43 events during 4,100 person-years in the intervention arm and 403",
     "with rates of 100.60 and 25.06 per 10,000 person-years. The numbers of events at 1 year were not computed.",
-    "The estimates at 3 years were withheld under the minimum-events rule.",
+    "The risk contrasts at 3 years were withheld under the minimum-events rule.",
     "there were 0 events during 2,000 person-years in the intervention arm and 13 during 4,000 in the comparator arm, with rates of 0.00 and 30.00 per 10,000 person-years. At 3 years, ",
     "0.88 (no CI)"
   )) {
@@ -127,7 +127,7 @@ test_that("a risk ratio without its counts stays in the table", {
   ))
   expect_true(res_has(
     x,
-    "1 year (52 weeks): per-protocol events and person-years with truncated weights. Reason: no rates."
+    "1 year (52 weeks): per-protocol events and person-years with truncated weights. The recorded reason was: no rates."
   ))
 })
 
@@ -167,10 +167,24 @@ test_that("the horizons that lack the same result stand in one sentence", {
   all <- "6 months, 1 year and 2 years"
   ok <- row()
   none <- row(rates_stored = FALSE)
-  expect_identical(
-    text(list(ok, ok, ok), c(TRUE, TRUE, TRUE)),
+  # The rule withholds the risk contrasts, and the events and rates stay.
+  held <- text(list(ok, ok, ok), c(TRUE, TRUE, TRUE))
+  expect_match(held, "^For Schizophrenia at 6 months, there were 10 events")
+  expect_length(gregexpr("there were 10 events", held)[[1L]], 3L)
+  expect_match(
+    held,
     paste0(
-      "For Schizophrenia, the estimates at ",
+      "The risk contrasts at ",
+      all,
+      " were withheld under the minimum-events rule.$"
+    )
+  )
+  expect_identical(
+    text(list(none, none, none), c(TRUE, TRUE, TRUE)),
+    paste0(
+      "For Schizophrenia, the numbers of events at ",
+      all,
+      " were not computed. The risk contrasts at ",
       all,
       " were withheld under the minimum-events rule."
     )
@@ -187,13 +201,14 @@ test_that("the horizons that lack the same result stand in one sentence", {
   expect_match(mixed, "^For Schizophrenia at 6 months, there were 10 events")
   expect_match(
     mixed,
-    "person-years. The estimates at 1 year and 2 years were withheld under the minimum-events rule.$"
+    "The risk contrasts at 1 year and 2 years were withheld under the minimum-events rule.$"
   )
   expect_match(
     text(list(none, none, ok), c(FALSE, FALSE, TRUE)),
     paste0(
-      "For Schizophrenia, the numbers of events at 6 months and 1 year were not computed. ",
-      "The estimates at 2 years were withheld under the minimum-events rule.$"
+      "^For Schizophrenia at 2 years, there were 10 events .* ",
+      "The numbers of events at 6 months and 1 year were not computed. ",
+      "The risk contrasts at 2 years were withheld under the minimum-events rule.$"
     )
   )
 })
@@ -334,16 +349,16 @@ test_that("per-protocol and intention-to-treat each keep their own estimates, on
   expect_identical(
     main[startsWith(main, paste0("| ", id))],
     c(
-      "| Outcome A | 3 years | Per-protocol | -6.10 (-6.60 to -5.60) | 0.75 (0.55 to 1.05) | NNTB 1,639 (1,515 to 1,786) |",
-      "| Outcome A | 3 years | Intention-to-treat | -6.30 (-6.80 to -5.80) | 0.77 (0.57 to 1.07) | NNTB 1,587 (1,471 to 1,724) |"
+      "| Outcome A | 3 years | Per-protocol | -6.10 (-6.60 to -5.60) | 0.75 (0.55 to 1.05) | NNTB 1,639 (1,515 to 1,786) | not reported |",
+      "| Outcome A | 3 years | Intention-to-treat | -6.30 (-6.80 to -5.80) | 0.77 (0.57 to 1.07) | NNTB 1,587 (1,471 to 1,724) | not reported |"
     )
   )
   other <- res_section(res_section(x, RES_UNTRUNCATED), RES_C2)
   expect_identical(
     other[startsWith(other, paste0("| ", id))],
     c(
-      "| Outcome A | 3 years | Per-protocol | -6.20 (-6.70 to -5.70) | 0.76 (0.56 to 1.06) | NNTB 1,613 (1,493 to 1,754) |",
-      "| Outcome A | 3 years | Intention-to-treat | -6.40 (-6.90 to -5.90) | 0.78 (0.58 to 1.08) | NNTB 1,562 (1,449 to 1,695) |"
+      "| Outcome A | 3 years | Per-protocol | -6.20 (-6.70 to -5.70) | 0.76 (0.56 to 1.06) | NNTB 1,613 (1,493 to 1,754) | not reported |",
+      "| Outcome A | 3 years | Intention-to-treat | -6.40 (-6.90 to -5.90) | 0.78 (0.58 to 1.08) | NNTB 1,562 (1,449 to 1,695) | not reported |"
     )
   )
 })
@@ -365,10 +380,10 @@ test_that("every reported analysis has a line in both tables", {
 test_that("an estimate without a value or an interval is marked in the table", {
   x <- res_section(res_lines(doc_full_plan()), RES_MAIN)
   for (line in c(
-    "| Outcome B | 1 year | Per-protocol | not computed | not computed | not computed |",
-    "| Outcome B | 1 year | Per-protocol | not reported | not estimable | not reported |",
-    "| Outcome B | 3 years | Per-protocol | -12.10 (-12.60 to -11.60) | 0.88 (no CI) | NNTB 826 (794 to 862) |",
-    "| Outcome A | 1 year | Per-protocol | -1.10 (-1.60 to +10.00) | 0.55 (0.35 to 0.85) | not reported |"
+    "| Outcome B | 1 year | Per-protocol | not computed | not computed | not computed | not computed |",
+    "| Outcome B | 1 year | Per-protocol | not reported | not estimable | not reported | not reported |",
+    "| Outcome B | 3 years | Per-protocol | -12.10 (-12.60 to -11.60) | 0.88 (no CI) | NNTB 826 (794 to 862) | not reported |",
+    "| Outcome A | 1 year | Per-protocol | -1.10 (-1.60 to +10.00) | 0.55 (0.35 to 0.85) | not reported | not reported |"
   )) {
     expect_true(line %in% x, info = line)
   }
@@ -390,20 +405,21 @@ test_that("a withheld estimate is NE in the tables, named in the text, and never
   x <- res_lines(doc_full_plan())
   # The stored ratio is 7.77 and the stored risk difference -90.10 to -90.40.
   expect_identical(grep("7\\.77|-90\\.", x, value = TRUE), character(0))
-  # Nor its events: 901.25, 902.25, 903.25 and 904.25 per 90,000 person-years.
-  expect_identical(grep("90,[1-4]00 ", x, value = TRUE), character(0))
+  # The rule leaves the per-protocol events and rates with truncated weights.
+  expect_length(grep("903 events during 90,100 ", x), 1L)
+  expect_identical(grep("90,[2-4]00 ", x, value = TRUE), character(0))
   for (section in c(RES_MAIN, RES_UNTRUNCATED)) {
     expect_identical(
       grep("| NE |", res_section(x, section), value = TRUE, fixed = TRUE),
       c(
-        "| Outcome B | 3 years | Per-protocol | NE | NE | NE |",
-        "| Outcome B | 3 years | Intention-to-treat | NE | NE | NE |"
+        "| Outcome B | 3 years | Per-protocol | NE | NE | NE | NE |",
+        "| Outcome B | 3 years | Intention-to-treat | NE | NE | NE | NE |"
       ),
       info = section
     )
   }
   expect_true(
-    "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. Longest reportable horizon: 2 years (104 weeks)." %in%
+    "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks)." %in%
       res_section(x, RES_NOT)
   )
   expect_true(res_has(x, "minimum-events rule are marked NE."))
@@ -429,8 +445,8 @@ test_that("a result that failed is named with its stored reason", {
   expect_identical(
     x[seq_along(x) > max(from, 0L)],
     c(
-      "- Comparison 1 (Alpha versus Beta), Outcome B, 1 year (52 weeks): all per-protocol and intention-to-treat results. Reason: the analysis file \\<x> is empty.",
-      "- Comparison 1 (Alpha versus Beta), Outcome B, 3 years (156 weeks): per-protocol risk difference with truncated weights. Reason: the model did not converge."
+      "- Comparison 1 (Alpha versus Beta), Outcome B, 1 year (52 weeks): all per-protocol and intention-to-treat results. The recorded reason was: the analysis file \\<x> is empty.",
+      "- Comparison 1 (Alpha versus Beta), Outcome B, 3 years (156 weeks): per-protocol risk difference with truncated weights. The recorded reason was: the model did not converge."
     )
   )
 })
@@ -440,7 +456,7 @@ test_that("a result that is absent without a reason is named too", {
   id <- doc_ett_id(plan, "03", "Outcome A", 156L)
   plan$results_ett[[id]]$rd_pp <- NULL
   expect_true(
-    "- Comparison 3 (Eps versus Zeta), Outcome A, 3 years (156 weeks): per-protocol risk difference with untruncated weights. Reason: not recorded." %in%
+    "- Comparison 3 (Eps versus Zeta), Outcome A, 3 years (156 weeks): per-protocol risk difference with untruncated weights. The recorded reason was: not recorded." %in%
       res_lines(plan)
   )
 })
@@ -467,14 +483,13 @@ test_that("a study without withheld or failed results says so once", {
     res_section(x, RES_NOT),
     "No estimates were withheld because of the minimum-events rule."
   )
-  expect_true(res_has(
-    x,
-    "the data included 80,003 persons and 180,003 person-trials"
-  ))
-  expect_true(res_has(
-    x,
-    "In the intervention arm, 1,102 person-trials were eligible and 1,100 were enrolled. In the comparator arm, 55,004 were eligible and 2,206 were enrolled"
-  ))
+  for (line in c(
+    "| Comparison 1 (Alpha versus Beta) | 80,003 | 180,003 | 52,007 | 56,133 |",
+    "| Comparison 1 (Alpha versus Beta) | Intervention: Alpha | 1,102 | 1,100 |",
+    "| Comparison 1 (Alpha versus Beta) | Comparator: Beta | 55,004 | 2,206 |"
+  )) {
+    expect_true(line %in% x, info = line)
+  }
   expect_identical(grep("^### ", x, value = TRUE), character(0))
   expect_false(res_has(x, "marked NE"))
   expect_false(res_has(x, "Subgroups"))
@@ -490,13 +505,16 @@ test_that("the subgroup table holds each level, the joint test and what is withh
   expect_identical(
     y[startsWith(y, "| Outcome A |")],
     c(
-      "| Outcome A | 1 year | Per-protocol | Sex: men | NE | NE |",
-      "| Outcome A | 1 year | Per-protocol | Sex: women | +300.00 (+290.00 to +310.00) | 1.03 (0.93 to 1.13) |",
-      "| Outcome A | 1 year | Intention-to-treat | Sex | not computed | not computed |",
-      "| Outcome A | 3 years | Per-protocol | Sex: men | -200.00 (-210.00 to -190.00) | 0.98 (0.88 to 1.08) |",
-      "| Outcome A | 3 years | Per-protocol | Sex: women | +300.00 (+290.00 to +310.00) | 1.03 (0.93 to 1.13) |",
-      "| Outcome A | 3 years | Intention-to-treat | Sex: men | -100.00 (-110.00 to -90.00) | 0.99 (0.89 to 1.09) |",
-      "| Outcome A | 3 years | Intention-to-treat | Sex: women | +400.00 (+390.00 to +410.00) | 1.04 (0.94 to 1.14) |"
+      "| Outcome A | 1 year | Per-protocol | Sex: men | NE | NE | NE |",
+      "| Outcome A | 1 year | Per-protocol | Sex: women | +300.00 (+290.00 to +310.00) | 1.03 (0.93 to 1.13) | not estimable |",
+      "| Outcome A | 1 year | Per-protocol | Sex, joint test | NE | - | - |",
+      "| Outcome A | 1 year | Intention-to-treat | Sex | not computed | not computed | not computed |",
+      "| Outcome A | 3 years | Per-protocol | Sex: men | -200.00 (-210.00 to -190.00) | 0.98 (0.88 to 1.08) | not estimable |",
+      "| Outcome A | 3 years | Per-protocol | Sex: women | +300.00 (+290.00 to +310.00) | 1.03 (0.93 to 1.13) | not estimable |",
+      "| Outcome A | 3 years | Per-protocol | Sex, joint test | P \\< 0.001 | - | - |",
+      "| Outcome A | 3 years | Intention-to-treat | Sex: men | -100.00 (-110.00 to -90.00) | 0.99 (0.89 to 1.09) | not estimable |",
+      "| Outcome A | 3 years | Intention-to-treat | Sex: women | +400.00 (+390.00 to +410.00) | 1.04 (0.94 to 1.14) | not estimable |",
+      "| Outcome A | 3 years | Intention-to-treat | Sex, joint test | P = 0.420 | - | - |"
     )
   )
   # The whole estimate is withheld, so every level is.
@@ -508,7 +526,7 @@ test_that("the subgroup table holds each level, the joint test and what is withh
   for (line in c(
     "The subgroup estimates of these analyses were also withheld.",
     "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks), per-protocol. Sex: men; Sex, joint test.",
-    "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks): intention-to-treat risk differences by Sex. Reason: singular fit."
+    "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks): intention-to-treat risk differences by Sex. The recorded reason was: singular fit."
   )) {
     expect_true(line %in% x, info = line)
   }
@@ -523,11 +541,11 @@ test_that("a subgroup analysis that failed is named, and has a line in the table
   )
   x <- res_lines(plan)
   expect_true(
-    "| Outcome A | 1 year | Per-protocol | Sex | not computed | not computed |" %in%
+    "| Outcome A | 1 year | Per-protocol | Sex | not computed | not computed | not computed |" %in%
       x
   )
   expect_true(
-    "- Comparison 3 (Eps versus Zeta), Outcome A, 1 year (52 weeks): per-protocol risk differences by Sex. Reason: one level only." %in%
+    "- Comparison 3 (Eps versus Zeta), Outcome A, 1 year (52 weeks): per-protocol risk differences by Sex. The recorded reason was: one level only." %in%
       x
   )
 })
@@ -568,7 +586,7 @@ test_that("the text starts with its title and the study population, and has no b
   )
   expect_true(res_has(
     x,
-    "Primary result. Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks), per-protocol."
+    "The primary analysis compared Alpha with Beta in comparison 1 for the outcome Outcome A."
   ))
 })
 
@@ -702,9 +720,12 @@ test_that("the Word file holds the paragraphs and the table cells", {
   x <- doc_word_text(plan$write_documents("results")[1L])
   expect_true("0.55 (0.35 to 0.85)" %in% x)
   expect_true("+300.00 (+290.00 to +310.00)" %in% x)
-  expect_true(res_has(x, "Reason: the analysis file <x> is empty."))
   expect_true(res_has(
     x,
-    "The estimates at 3 years were withheld under the minimum-events rule."
+    "The recorded reason was: the analysis file <x> is empty."
+  ))
+  expect_true(res_has(
+    x,
+    "The risk contrasts at 3 years were withheld under the minimum-events rule."
   ))
 })

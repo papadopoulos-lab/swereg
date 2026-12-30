@@ -120,7 +120,7 @@ See [YAML keys](tte-spec-schema.html#every-declared-key-path). Excel entries ref
 | Data inclusion and exclusion | The criteria of "Data collection procedures", and `rare_condition_rule` | Confounders, rows of "Rare-condition rule (rare_condition_rule)". TARGET items 6a and 7. See "The rare-condition rule". |
 | Missing data | Fixed rules, and the `impute_fn` argument of s1 | [Missing data](tte-weights.html#missing-data). TARGET item 11. |
 | Other planned analyses | `subgroups[]`, the untruncated weights of both estimands, and the intention-to-treat estimand beside the per-protocol one | [Subgroups](tte-risks.html#heterogeneity-and-subgroups) and [sensitivity analyses](tte-weights.html#sensitivity-analyses) |
-| Context and additional information | `study$registration$ethics` | Study, row "Version:". See "Deviations after registration". |
+| Context and additional information | `study$registration$ethics` | n/a. See "Deviations after registration". |
 
 ## Statistical models
 
@@ -228,7 +228,9 @@ cat(methods, template$references, sep = "\n")
 | `[horizon]` | the analysis horizon |
 | `[m]` | the threshold of the minimum-events rule, in expected events per arm per follow-up year, for example 5 |
 | `[end]` | the administrative end of study |
-| `[tolerance]` | the tolerance of each arm, in weeks |
+| `[intervention_tolerance]` | the tolerance of the intervention arm, in weeks |
+| `[comparator_tolerance]` | the tolerance of the comparator arm, in weeks |
+| `[conf_level]` | the confidence level in percent, for example 95 |
 | `[subgroups]` | the subgroups |
 | `[denominator]` | Rates and risk differences MUST share one denominator, for example 10,000. You MUST [rescale the stored rates](tte-reporting.html#counts-and-rates) to match. |
 | `[nce]` | the negative control exposure |

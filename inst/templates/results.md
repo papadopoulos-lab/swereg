@@ -1,49 +1,49 @@
 ## Study population
 
-<!-- document one_comparison:
-The study compared `[intervention]` with `[comparator]`. Before screening, the data included `[persons_first]` persons and `[trials_first]` person-trials. After screening but before comparator sampling, `[persons_last]` persons and `[trials_last]` person-trials remained. In the intervention arm, `[intervention_eligible]` person-trials were eligible and `[intervention_enrolled]` were enrolled. In the comparator arm, `[comparator_eligible]` were eligible and `[comparator_enrolled]` were enrolled after sampling.
--->
+`[question]`
 
-<!-- document several_comparisons:
-The study had `[n_comparisons]` comparisons. The table below gives the number of persons and person-trials in each of them, before any eligibility criterion was applied and after all criteria had been applied. The second count was made before comparators were sampled.
+The tables give the persons and person-trials of each comparison and arm.
 
 | Comparison | Persons, before criteria | Person-trials, before criteria | Persons, after criteria | Person-trials, after criteria |
 |---|---:|---:|---:|---:|
 `[persons_table]`
 
-The number of eligible person-trials in each arm, and the number enrolled after comparators had been sampled, were as follows.
-
-| Comparison | Arm | Eligible person-trials | Enrolled person-trials |
+| Comparison | Arm | Eligible person-trials, before the comparator draw | Enrolled person-trials, after the draw |
 |---|---|---:|---:|
 `[arm_table]`
+
+<!-- document omissions:
+`[omissions]`
 -->
-
-`[question]`
-
-`[roles]`
 
 `[baseline]`
 
 ## Risk differences and risk ratios
 
-Primary result. `[primary]`
+`[primary]`
 
-Event counts were unweighted. Each person-trial contributed at most one observed event. Person-years and rates used the truncated inverse probability weights. Rates divided weighted events by weighted person-years. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --> <!-- use death_event -->, so a risk difference is a <!-- use through_death -->. All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
+Event counts were unweighted. Each person-trial contributed at most one observed event. Person-years and rates used the truncated inverse probability weights. Rates divided weighted events by weighted person-years. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --> <!-- use competing_death --> All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
 
-The text gives per-protocol event counts and rates by outcome. The table gives risk differences, risk ratios and numbers needed to treat (NNTs) for both analyses. An NNT was reported only if the CI of the risk difference excluded zero. NNTB denotes a positive NNT and NNTH a negative NNT.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
+The table gives the risk contrasts of both analyses, and the risk difference for death without the outcome. A number needed to treat (NNT) was reported only if the CI of the risk difference excluded zero. NNTB denotes a positive NNT and NNTH a negative NNT.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
 
 `[estimates]`
 
-## Sensitivity analysis with untruncated weights
+## Sensitivity analyses
 
-The per-protocol and intention-to-treat analyses were repeated with untruncated weights. The estimates are given in the table<!-- document several_comparisons:s--> below.
+<!-- use sensitivity --><!-- document sensitivity_comparisons: The estimates with truncated weights are in the section above.-->
 
 `[sensitivity]`
+
+<!-- document controls:
+## Negative controls
+
+<!-- use negative_control --> The estimates are in the section above.
+-->
 
 <!-- document subgroups:
 ## Subgroups
 
-The table gives risk differences per `[denominator]` persons and risk ratios within the levels of `[subgroup_names]`, with truncated weights.
+The table gives risk differences per `[denominator]` persons and risk ratios within the levels of `[subgroup_names]`, with truncated weights. Each ratio of risk ratios divides the risk ratio of a level by that of the first level. The P value of the joint Wald test assesses whether the risk difference is the same in all levels.
 
 `[subgroup_tables]`
 -->
@@ -55,7 +55,7 @@ The table gives risk differences per `[denominator]` persons and risk ratios wit
 -->
 
 <!-- document withheld:
-The estimates below did not meet the minimum-events rule and were withheld. For each of them, this applies to the risk difference, the risk ratio and the NNT, with truncated and with untruncated weights. <!-- use longest_horizon -->
+The estimates below did not meet the minimum-events rule and were withheld. For each of them, this applies to all risk contrasts and the NNT, with truncated and with untruncated weights. <!-- use longest_horizon -->
 
 `[withheld_list]`
 -->

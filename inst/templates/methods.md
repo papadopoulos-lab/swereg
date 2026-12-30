@@ -1,18 +1,22 @@
 <!-- document always:
-## Data sources
+## Background and data sources
 
 `[background]`
 
 `[question]`
 
-Primary result. `[primary]`.
+`[data_sources]`
 
-`[roles]`
+`[primary]`
+-->
+
+<!-- document omissions:
+`[omissions]`
 -->
 
 <!-- document feasibility:No effect was estimated.-->
 
-<!-- use trial_design --> <!-- begin article --><!-- end article --><!-- document always:`[data_sources]`-->
+<!-- use trial_design --> <!-- begin article --><!-- end article -->
 
 <!-- document several_comparisons:
 <!-- use comparisons -->
@@ -24,25 +28,11 @@ Primary result. `[primary]`.
 
 <!-- use eligibility -->
 
-<!-- document inclusion:
-<!-- use inclusion -->
-
-`[inclusion_list]`
--->
-
-<!-- document exclusion:
-<!-- use exclusion -->
-
-`[exclusion_list]`
+<!-- document always:
+`[matrix]`
 -->
 
 <!-- use washout -->
-
-<!-- document look_back_list:
-<!-- use look_back -->
-
-`[look_back_list]`
--->
 
 <!-- document other_washouts:
 `[other_washout_list]`
@@ -50,11 +40,7 @@ Primary result. `[primary]`.
 
 <!-- use assignment -->
 
-<!-- document one_comparison:
-Persons (person-trials) before/after screening: `[persons_first]` (`[trials_first]`)/`[persons_last]` (`[trials_last]`).
--->
-
-<!-- document several_comparisons:
+<!-- document always:
 | Comparison | Persons, before criteria | Person-trials, before criteria | Persons, after criteria | Person-trials, after criteria |
 |---|---:|---:|---:|---:|
 `[persons_table]`
@@ -62,18 +48,8 @@ Persons (person-trials) before/after screening: `[persons_first]` (`[trials_firs
 
 <!-- use comparator_draw -->
 
-<!-- document several_ratios:
-<!-- use sampling_ratio -->
-
-`[ratio_list]`
--->
-
-<!-- document one_comparison:
-Eligible/enrolled person-trials: intervention `[intervention_eligible]`/`[intervention_enrolled]`, comparator `[comparator_eligible]`/`[comparator_enrolled]`.
--->
-
-<!-- document several_comparisons:
-| Comparison | Arm | Eligible person-trials | Enrolled person-trials |
+<!-- document always:
+| Comparison | Arm | Eligible person-trials, before the comparator draw | Enrolled person-trials, after the draw |
 |---|---|---:|---:|
 `[arm_table]`
 -->
@@ -92,18 +68,10 @@ Eligible/enrolled person-trials: intervention `[intervention_eligible]`/`[interv
 
 <!-- use follow_up --> <!-- use competing_death -->
 
-<!-- document horizon_list:
-<!-- use horizons -->
-
-`[horizon_list]`
--->
-
 <!-- use deviation -->
 
-<!-- document tolerance_list:
-<!-- use tolerance -->
-
-`[tolerance_list]`
+<!-- document settings:
+`[settings]`
 -->
 
 ## Assumptions
@@ -116,52 +84,33 @@ Eligible/enrolled person-trials: intervention `[intervention_eligible]`/`[interv
 
 ## Analysis
 
-<!-- document confounders:
-<!-- use confounders -->
-
-`[confounder_list]`
--->
-
 <!-- document rare_rule:
 <!-- use rare_criterion -->
 -->
 
-<!-- document rare_excluded_one:
-<!-- use rare_excluded -->-->
-<!-- document rare_excluded_several:
-<!-- use rare_excluded_many -->-->
-
 <!-- document rare_excluded:
+<!-- use rare_excluded -->
+
 `[excluded_list]`
 -->
 
-<!-- document rare_none_one:
+<!-- document rare_none:
 <!-- use rare_kept -->
-
-`[kept_list]`
--->
-
-<!-- document rare_none_several:
-<!-- use rare_kept_many -->
 
 `[kept_list]`
 -->
 
 <!-- use treatment_weights --><!-- use treatment_fit --> <!-- use standardisation -->
 
-<!-- use censoring_weights --> <!-- use confounder_change --> <!-- use discrete_time --> <!-- use time_zero_model -->
+<!-- use censoring_weights --> <!-- use discrete_time --> <!-- use time_zero_model -->
 
-<!-- use truncation --> <!-- use percentiles --> <!-- use balance -->
+<!-- use truncation --> <!-- use balance --> <!-- use methods_articles -->
 
-<!-- use calendar_time --> <!-- use trial_term --> <!-- use trial_fallback -->
-
-<!-- document always:Two-sided `[conf_level]`% intervals omit multiplicity adjustment.-->
-
-<!-- use risk -->
+<!-- use risk --> <!-- use multiplicity -->
 
 <!-- use nnt -->
 
-<!-- use minimum_events --><!-- begin part_year --> <!-- use part_year --><!-- end part_year --> <!-- use rule_estimands --> <!-- use observed_events --><!-- end rule --><!-- document rule_off:<!-- use rule_off -->-->
+<!-- use minimum_events --><!-- begin part_year --> <!-- use part_year --><!-- end part_year --> <!-- use rule_estimands --><!-- end rule --><!-- document rule_off:<!-- use rule_off -->-->
 
 <!-- document exempt:
 `[exempt_list]`
@@ -178,24 +127,26 @@ Eligible/enrolled person-trials: intervention `[intervention_eligible]`/`[interv
 -->
 
 <!-- document none_withheld:
-Minimum-events rule. <!-- use none_withheld -->.
+<!-- use none_withheld -->.
 -->
 
 <!-- document subgroups_withheld:
 <!-- use rule_levels -->
 -->
 
-<!-- use imputation --><!-- begin subgroups --> <!-- use effect_modification -->.
+<!-- use imputation --><!-- begin subgroups -->
 
-<!-- use subgroup_risk -->. <!-- use subgroup_test --> <!-- use subgroup_ratio --><!-- end subgroups --><!-- begin subgroups_withheld --> <!-- use subgroup_rule --><!-- end subgroups_withheld -->
+<!-- use subgroup_risk -->. <!-- use joint_test --> <!-- use subgroup_ratio --><!-- end subgroups -->
 
 ## Sensitivity analyses
 
 <!-- use sensitivity -->
 
+<!-- begin controls -->
 ## Negative controls
 
-<!-- begin controls --><!-- use negative_control --><!-- end controls --><!-- document no_controls:No negative controls.-->
+<!-- use negative_control -->
+<!-- end controls -->
 
 ## Software
 

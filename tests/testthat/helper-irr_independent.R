@@ -532,8 +532,8 @@ iri_glm <- paste(
   "The loss and deviation models were specified as generalized linear models."
 )
 iri_unknown <- paste(
-  "The choice of separate or pooled censoring models was not recorded.",
-  "The type of model for loss and deviation was not recorded."
+  "The pooling of the arms was not recorded.",
+  "The model type was not recorded."
 )
 iri_planned <- paste(
   "With the default settings, s2 will fit the censoring models separately in each arm.",
@@ -874,19 +874,43 @@ iri_numbers <- function(x, where) {
 # Only the new templates print the investigator's answers. The answers are
 # fixed by doc_ready(iri_spec(...)), independently of the rendered files.
 iri_question <- "Which strategy has lower risk?"
-iri_roles <- "Comparison 1 (main). Comparison 2 (sensitivity)."
-iri_choice <- "Comparison 1 (Treated vs control 01), Outcome A, 6 months (26 weeks), per-protocol"
+iri_choice <- paste(
+  "The primary analysis compares Treated with Control in comparison 1",
+  "(Treated vs control 01) for the outcome Outcome A. It estimates the",
+  "per-protocol risk difference at 6 months (26 weeks), with truncated weights.",
+  "The risk ratio is reported with it."
+)
+iri_roles <- paste(
+  "Comparison 1 (Treated vs control 01) is a main comparison.",
+  "Comparison 2 (Treated vs control 02) is a sensitivity analysis."
+)
 iri_registers <- paste(
   "The example register records weekly visits. January 2010 through December 2023.",
   "All residents of Example County. Each person has a distinct identifier."
 )
+
+# The lead-ins, the joint test and the categories of the OSF text changed. The
+# fixture specification lists no categories.
+iri_lead_ins <- function(x) {
+  x <- sub("(^|\n)Inclusion criteria:", "\\1The inclusion criteria are:", x)
+  x <- sub("(^|\n)Exclusion criteria:", "\\1The exclusion criteria are:", x)
+  x <- sub("Rare confounders: each", "Each", x, fixed = TRUE)
+  x <- sub("Rare conditions: each", "Each", x, fixed = TRUE)
+  x <- sub(" The categories are listed under 'Code list'.", "", x, fixed = TRUE)
+  return(sub(
+    "One joint Wald test assesses",
+    "One joint Wald test of effect modification assesses",
+    x,
+    fixed = TRUE
+  ))
+}
 
 iri_registration <- function(x, old) {
   if (old) {
     # The old form had blanks for subjects, authors and dates.
     x <- x[-c(3, 5, 15, 19, 23, 27, 31, 37, 39, 41, 47, 51, 83, 85, 181)]
   } else {
-    at <- c(3, 5, 15, 19, 21, 25, 29, 33, 35, 41, 43, 45, 51, 55, 87, 183)
+    at <- c(3, 5, 15, 19, 21, 25, 29, 33, 35, 41, 43, 45, 51, 55, 87, 177, 185)
     testthat::expect_identical(
       x[at],
       c(
@@ -900,17 +924,25 @@ iri_registration <- function(x, old) {
         "Synthetic",
         "Example",
         iri_question,
-        paste("Primary result", iri_choice),
+        iri_choice,
         iri_roles,
         "No prior access.",
         "No prior decisions.",
         iri_registers,
+        "We also analyse comparison 2 (Treated vs control 02) as a sensitivity analysis.",
         "No participants. Approval does not apply."
       )
     )
     x <- x[-c(at, 20, 34)]
   }
   return(x[nzchar(x)])
+}
+
+# The lines of the only table with this header.
+iri_table <- function(x, header) {
+  at <- which(startsWith(x, paste0(header, "\n")))
+  testthat::expect_length(at, 1L)
+  return(strsplit(x[at], "\n")[[1L]])
 }
 
 # The two flow tables have one header. Check the original comparison
@@ -930,11 +962,8 @@ iri_flow <- function(x, old) {
     }
     return(c(paste(1, lines[[1L]]), paste(2, lines[[2L]])))
   }
-  lines <- strsplit(x[61], "\n")[[1L]]
-  testthat::expect_identical(
-    lines[1L],
-    "| Comparison | Step | Persons | Person-trials | Intervention | Comparator |"
-  )
+  header <- "| Comparison | Step | Persons | Person-trials | Intervention | Comparator |"
+  lines <- iri_table(x, header)
   return(sub("^\\| ", "", lines[-(1:2)]))
 }
 
@@ -952,608 +981,50 @@ iri_matrix <- function(x, old) {
       row("Adjust for", bullets(127))
     )))
   }
-  cells <- strsplit(x[49], "\n")[[1L]]
-  testthat::expect_identical(
-    cells[1L],
-    "| Criterion | Comparison 1 | Comparison 2 |"
-  )
+  cells <- iri_table(x, "| Criterion | Comparison 1 | Comparison 2 |")
   return(sort(cells[-(1:2)]))
 }
 
-# The old template has no variable table. Use the supplied identifiers,
-# descriptions and codes with the roles of iri_spec().
-iri_variables <- function() {
-  roles <- list(
-    rd_tx = c("treatment", "prior use criterion, at any time before baseline"),
-    rd_death_any_cause = "death",
-    isoyear = "inclusion",
-    osd_a = "outcome",
-    osd_b = "outcome",
-    rd_age_continuous = c("additional inclusion", "confounder"),
-    osd_common = "confounder, at any time before baseline, rd_no_osd_common_everbefore",
-    osd_rare_b = "exclusion, at any time before baseline, rd_no_osd_rare_b_everbefore",
-    rd_sex = c("confounder", "subgroup"),
-    rd_grp = c("confounder", "subgroup")
+# The wording of the SAP and the methods text has its own tests. Here their
+# data MUST agree with the fixture: the persons and person-trials, the withheld
+# estimates, the exempt comparisons and the references.
+iri_data <- function(x) {
+  lines <- unlist(strsplit(x, "\n", fixed = TRUE))
+  # The reference list of the methods text has hyphens, and that of the SAP
+  # numbers in the order of first citation.
+  refs <- sub(
+    "^(- |\\[[0-9]+\\] )",
+    "",
+    grep(" DOI | arXiv:", lines, value = TRUE)
   )
-  d <- doc_sources()$variables
-  fields <- lapply(names(roles), function(id) {
-    v <- d[d$variable == id, ]
-    return(c(
-      paste("|", v$label, "| Identifier |", id, "|"),
-      paste("| - | Source |", v$source, "|"),
-      paste("| - | Definition |", v$definition, "|"),
-      if (!is.na(v$codes)) paste("| - | Codes |", v$codes, "|"),
-      paste("| - | Use in comparisons 1, 2 |", roles[[id]], "|")
-    ))
-  })
-  return(paste(
-    c("| Variable | Field | Value |", "|---|---|---|", unlist(fields)),
-    collapse = "\n"
+  items <- grep("^- .*(horizon is|horizon:)", lines, value = TRUE)
+  items <- sub(
+    "Longest reportable horizon: none",
+    "No horizon is reportable",
+    items
+  )
+  items <- sub(
+    "Longest reportable horizon:",
+    "The longest reportable horizon is",
+    items
+  )
+  return(c(
+    grep("^\\| Comparison [0-9] ", lines, value = TRUE),
+    items,
+    # The planned methods text has the present tense.
+    sub(
+      " was exempt",
+      " is exempt",
+      grep("exempt from the minimum-events rule[.]$", lines, value = TRUE)
+    ),
+    sort(refs)
   ))
 }
 
-# Check the full text of each rewritten block. The unchanged blocks,
-# reference lists, combined flow counts and matrix come from the fixture.
-iri_design_facts <- function(s, m, planned) {
-  check <- function(i, j, sap, methods = sap) {
-    if (i > 0) {
-      testthat::expect_identical(s[i], sap, info = paste("SAP", i))
-    }
-    if (j > 0) {
-      testthat::expect_identical(m[j], methods, info = paste("Methods", j))
-    }
-  }
-  tense <- function(present, past) return(if (planned) present else past)
-  check(0, 3, "## Data sources")
-  check(13, 5, "A fictional comparison.")
-  check(15, 7, iri_question)
-  check(17, 9, paste0("Primary result. ", iri_choice, "."))
-  check(19, 11, iri_roles)
-  check(23, 0, iri_registers)
-  check(25, 0, iri_variables())
-  check(
-    39,
-    21,
-    "Trials use consecutive 4-week enrollment periods and weekly eligibility [4].",
-    "Trials used consecutive 4-week enrollment periods and weekly eligibility (Danaei et al. 2013)."
-  )
-  check(
-    41,
-    73,
-    paste(
-      "Exclude affected persons across comparisons if fewer than 10 persons in at least one arm",
-      "of comparison 1 (Treated vs control 01) have the characteristic at baseline."
-    )
-  )
-  check(43, 75, "Exclusion:")
-  washout <- paste(
-    "The new-user criterion excludes prior use of the intervention.",
-    "Lifetime washout: one initiation per comparison since records began (Data sources)."
-  )
-  check(47, 35, washout)
-  assign <- function(verb, be) {
-    return(paste(
-      "Using eligible weeks on either strategy, we",
-      verb,
-      "people to intervention if on the intervention in at least one of these weeks,",
-      "and to the comparator arm if they",
-      be,
-      "on the comparator in all of them."
-    ))
-  }
-  check(53, 37, assign("assign", "are"), assign("assigned", "were"))
-  draw <- "seeded incidence density sampling within trials (up to 2:1)."
-  check(
-    55,
-    41,
-    paste(
-      "All intervention person-trials enter. Comparators undergo",
-      draw,
-      "No matched sets are formed."
-    ),
-    paste(
-      "All intervention person-trials entered. Comparators underwent",
-      draw,
-      "No matched sets were formed."
-    )
-  )
-  check(
-    59,
-    0,
-    paste(
-      "Each step counts persons once and person-trials by arm.",
-      "Before screening, the comparator count includes person-trials without an intervention week."
-    )
-  )
-  check(
-    63,
-    0,
-    "Eligible counts precede the comparator draw. Enrolled counts follow it."
-  )
-  check(
-    69,
-    47,
-    paste(
-      "Time zero is a landmark, the first week after the end of the enrollment period.",
-      "Entry requires observation then and no outcome during enrollment [5].",
-      "Enrollment contributes neither follow-up nor immortal time."
-    ),
-    paste(
-      "Time zero was a landmark, the first week after the end of the enrollment period.",
-      "Entry required observation then and no outcome during enrollment (Caniglia et al. 2023).",
-      "Enrollment contributed neither follow-up nor immortal time."
-    )
-  )
-  stops <- paste(
-    "at the earliest of the outcome, death, loss, administrative closure",
-    "(<day>, end of ISO week 2019-26) and the horizon. Horizons: 6 months (26 weeks) and 1 year (52 weeks)."
-  )
-  check(
-    71,
-    55,
-    paste(
-      "Follow-up ends",
-      stops,
-      "Loss precedes outcomes in the first unobserved week."
-    ),
-    paste(
-      "Follow-up ended",
-      stops,
-      "Loss preceded outcomes in the first unobserved week.",
-      "Death without the outcome was a competing event."
-    )
-  )
-  check(
-    73,
-    57,
-    paste(
-      "Per-protocol deviation means any week off strategy. Missing status indicates discordance.",
-      "Censoring: first excess week. Under intention-to-treat, deviation does not end follow-up."
-    ),
-    paste(
-      "Per-protocol deviation meant any week off strategy. Missing status indicated discordance.",
-      "Censoring: first excess week. Under intention-to-treat, deviation did not end follow-up."
-    )
-  )
-  check(75, 0, "Planned intervals span 4 weeks from time zero.")
-  check(0, 53, "Codes match by prefix.")
-  check(
-    87,
-    0,
-    "Each analysis counts the first outcome from time zero. Death without the outcome is a competing event."
-  )
-  check(
-    91,
-    61,
-    "Intention-to-treat compares assigned strategies. Per-protocol compares sustained strategies."
-  )
-  effects <- function(citation) {
-    return(paste(
-      "Results give observed event counts and weighted rates per 10,000 person-years in each arm of the per-protocol analysis.",
-      "Person-trials contribute at most one event. The rates in the results text use truncated weights.",
-      "We derive rates for both estimands from weighted events and weighted person-years.",
-      "We report the risk difference per 10,000 persons and the risk ratio, plus NNTs",
-      citation,
-      "The total effect includes an effect through death. We estimate the risk difference for death without the outcome."
-    ))
-  }
-  check(93, 63, effects("[6]."), effects("(Altman 1998)."))
-  check(
-    95,
-    65,
-    paste(
-      "Identification requires consistency, positivity and exchangeability given confounders.",
-      "Intention-to-treat assumes loss independent of the outcome. Per-protocol requires exchangeable censoring and positivity of adherence."
-    )
-  )
-  check(
-    97,
-    0,
-    "Adherence among those observed is assessed at weeks 13 and 26 and multiples of 52."
-  )
-  treatment <- function(be) {
-    return(paste(
-      "Stabilised treatment weights",
-      be,
-      "estimated with a logistic regression of the assigned arm",
-      "on confounders and the trial index, by comparison. Risks are standardised to enrolled person-trials."
-    ))
-  }
-  check(101, 79, treatment("are"), treatment(tense("are", "were")))
-  censoring <- function(change) {
-    return(paste(
-      "Censoring weights cover loss to follow-up, deviation during follow-up and deviation at time zero.",
-      iri_glm,
-      iri_no_fit,
-      "Loss models are fitted to the intervals without an outcome or a death. Deviation models use intervals without an outcome, a death or loss to follow-up.",
-      change,
-      "because weekly data do not show which came first.",
-      "Models include updated confounders, the time since time zero and the calendar period of follow-up.",
-      "Time-zero deviation uses logistic regression on the confounders in the last week before time zero and the trial index."
-    ))
-  }
-  now <- paste(
-    "An interval ends early when the value of a confounder differs from the week before, and a new one starts in that week.",
-    "A deviation at the start of a week is modelled with their values up to the week before.",
-    "Values recorded in the week of the deviation itself are not used,"
-  )
-  then <- paste(
-    "An interval ended early when the value of a confounder differed from the week before, and a new one started in that week.",
-    "A deviation at the start of a week was modelled with their values up to the week before.",
-    "Values recorded in the week of the deviation itself were not used,"
-  )
-  check(103, 81, censoring(now), censoring(tense(now, then)))
-  truncation <- "Truncation: 1st and 99th percentiles"
-  pooling <- paste(
-    "Per-protocol percentiles pool over all intervals of one comparison, outcome and horizon, in both arms and all trials.",
-    "Intention-to-treat pools by comparison."
-  )
-  balance <- "Standardised differences measure balance."
-  check(
-    105,
-    83,
-    paste(
-      "Per-protocol multiplies treatment and censoring weights. Intention-to-treat uses treatment weights alone.",
-      truncation,
-      "[7].",
-      pooling
-    ),
-    paste(truncation, "(Cole and Hern\u00e1n 2008).", pooling, balance)
-  )
-  check(107, 0, balance)
-  fallback <- "Fallback: factor (4-9 trials), linear (10+)."
-  calendar <- "Calendar time is included as the trial index in the treatment model and the model for deviation at time zero."
-  check(
-    115,
-    85,
-    paste(
-      "If both tertiles lie at the same extreme trial, the spline fails.",
-      fallback
-    ),
-    paste(calendar, "Both knots at one boundary prevent fitting.", fallback)
-  )
-  check(117, 0, calendar)
-  check(0, 87, "Two-sided 95% intervals omit multiplicity adjustment.")
-  check(
-    119,
-    89,
-    "Weighted Aalen-Johansen contrasts use percentile intervals with 500 bootstrap replicates of persons and fixed weights."
-  )
-  intervals <- paste(
-    "Intervals cover the risk difference, risk ratio and number needed to treat.",
-    "No intervals until both arms have weighted events.",
-    "NNT equals the negative reciprocal of the risk difference.",
-    "NNT intervals require risk difference limits excluding zero."
-  )
-  check(121, 91, intervals)
-  k <- paste(
-    "Each arm, unless exempt, requires 2 expected events per 52-week year.",
-    "Under the null, expected events equal its weighted person-time multiplied by the pooled weighted event rate of both arms."
-  )
-  pp <- "The truncated per-protocol decision applies to the intention-to-treat analysis and to the analyses with untruncated weights."
-  years <- "Round partial years up for reporting."
-  observed <- "Annually, the rule depends on the observed events, because they determine the pooled event rate."
-  past <- "Annually, the rule depended on the observed events, because they determined the pooled event rate."
-  check(
-    125,
-    93,
-    paste(k, pp, observed, years),
-    paste(k, years, pp, tense(observed, past))
-  )
-  rule <- function(be) {
-    return(paste(
-      "In subgroup analyses, the rule",
-      be,
-      "also applied to each level of the subgroup."
-    ))
-  }
-  check(131, 99, rule("is"), rule(tense("is", "was")))
-  check(
-    135,
-    0,
-    "Two-sided 95% intervals. No correction is made for multiple comparisons, outcomes or horizons."
-  )
-  imputation <- function(verb) {
-    return(paste(
-      "Baseline hot-deck imputation. A later missing weekly value",
-      verb,
-      "the last observed value of the same person from the recruiting week on."
-    ))
-  }
-  subgroup <- "We assess effect modification by Sex and Group on the risk difference scale"
-  check(
-    139,
-    101,
-    paste(
-      imputation("takes"),
-      "Intervals omit imputation uncertainty. Missing treatment weeks do not determine assignment."
-    ),
-    paste0(imputation(tense("takes", "was replaced by")), " ", subgroup, ".")
-  )
-  check(
-    143,
-    0,
-    paste(
-      subgroup,
-      "for the per-protocol and intention-to-treat analyses.",
-      "Observations with a missing subgroup value are not included in the analyses of that subgroup."
-    )
-  )
-  risk <- "Within levels, we estimate the risk in each arm, the risk difference and the risk ratio at each horizon"
-  wald <- function(test, be, verb) {
-    return(paste(
-      "One joint Wald test",
-      test,
-      "whether the risk difference",
-      be,
-      "the same in all levels of a subgroup, on the additive scale. It",
-      verb,
-      "the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates."
-    ))
-  }
-  ratio <- function(be) {
-    return(paste(
-      "The ratio of the risk ratios of two levels",
-      be,
-      "a secondary measure, on the multiplicative scale. We report its CI without testing."
-    ))
-  }
-  level <- function(verb, has) {
-    return(paste(
-      "A level that the rule",
-      verb,
-      has,
-      "no risk, risk difference or risk ratio. This precludes comparisons and joint tests."
-    ))
-  }
-  test <- wald("assesses", "is", "tests")
-  check(
-    145,
-    103,
-    paste(
-      paste0(risk, ", for both analyses."),
-      test,
-      "All levels use the same resamples of persons.",
-      ratio("is")
-    ),
-    paste(
-      paste0(risk, "."),
-      tense(test, wald("assessed", "was", "tested")),
-      ratio(tense("is", "was")),
-      level(tense("withholds", "withheld"), tense("has", "had"))
-    )
-  )
-  check(147, 0, level("withholds", "has"))
-  repeat_plan <- "We repeat both analyses without truncation."
-  check(
-    151,
-    107,
-    repeat_plan,
-    tense(repeat_plan, "We repeated both analyses without truncation.")
-  )
-  check(155, 111, "No negative controls.")
-  software <- "R, swereg version <swereg>, validated against TrialEmulation"
-  check(
-    159,
-    115,
-    paste(
-      software,
-      "[8]. See the swereg articles",
-      "[Weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html) and [Risks](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html)."
-    ),
-    paste(software, "(Su et al. 2024).")
-  )
-  return(invisible(NULL))
-}
-
-iri_design <- function(s, m, old, planned) {
-  if (old) {
-    s <- iri_wording(s, 161, "loss of observation", "loss to follow-up")
-    s <- iri_wording(
-      s,
-      161,
-      "Outcome model, treatment model",
-      "Treatment model"
-    )
-    s <- iri_wording(
-      s,
-      107,
-      "Each code includes all codes that start with it.",
-      "Codes match by prefix."
-    )
-    s[103] <- "Outcomes:"
-    m[c(13, 43, 63)] <- c("Inclusion:", "Outcomes:", "Confounders:")
-    m[c(9, 39, 53, 61, 101)] <- c(
-      "## Design",
-      "## Follow-up",
-      "## Assumptions",
-      "## Analysis",
-      "## Negative controls"
-    )
-    # The protocol cell exceeded 30 words. Its weekly rule stays the same.
-    s <- iri_wording(
-      s,
-      43,
-      paste(
-        "The same criteria, assessed in register data in every week of the enrollment period.",
-        "Persons must also be under observation at time zero and have had no study outcome during the enrollment period"
-      ),
-      "Weekly register assessments. Persons must remain under observation at time zero and free of study outcomes during enrollment"
-    )
-    s[37] <- sub(" The table below.*$", "", s[37])
-    phrase <- "a sequence of target trials in each of 2 comparisons"
-    replacement <- "sequential target trials across 2 comparisons"
-    s <- iri_wording(s, 37, phrase, replacement)
-    m <- iri_wording(m, 3, phrase, replacement)
-    s <- iri_wording(s, 39, "The comparisons are:", "Comparisons:")
-    m <- iri_wording(m, 5, "The comparisons were:", "Comparisons:")
-    m <- iri_wording(
-      m,
-      89,
-      "No estimates were withheld because of the minimum-events rule.",
-      "Minimum-events rule. No estimates were withheld."
-    )
-    m[3] <- sub(" \\*\\*\\[PI: data sources.*$", "", m[3])
-    sap <- s[c(
-      1,
-      7,
-      9,
-      11,
-      23,
-      31,
-      35,
-      37,
-      39,
-      41,
-      43,
-      45,
-      63,
-      69,
-      75,
-      89,
-      91,
-      101,
-      103,
-      105,
-      107,
-      109,
-      113,
-      123,
-      157,
-      159,
-      161,
-      171,
-      175,
-      177,
-      181,
-      185,
-      189,
-      197,
-      201,
-      205,
-      209,
-      211
-    )]
-    methods <- m[c(
-      1,
-      3,
-      5,
-      7,
-      9,
-      13,
-      15,
-      17,
-      19,
-      21,
-      23,
-      31,
-      37,
-      39,
-      43,
-      45,
-      53,
-      61,
-      63,
-      65,
-      69,
-      87,
-      89,
-      97,
-      101,
-      105,
-      109,
-      111
-    )]
-  } else {
-    testthat::expect_length(s, 163L)
-    testthat::expect_identical(s[9], "We did not register this study.")
-    if (planned) {
-      testthat::expect_identical(m[13], "No effect was estimated.")
-      m <- m[-(13:14)]
-    }
-    testthat::expect_length(m, 119L)
-    testthat::expect_false(any(nzchar(s[seq(2, 162, 2)])))
-    testthat::expect_false(any(nzchar(m[seq(2, 118, 2)])))
-    iri_design_facts(s, m, planned)
-    if (planned) {
-      m <- iri_wording(m, 97, " are ", " were ")
-    }
-    testthat::expect_true(endsWith(m[13], paste0(" ", iri_registers)))
-    m[13] <- sub(paste0(" ", iri_registers), "", m[13], fixed = TRUE)
-    sap <- s[c(
-      1,
-      3,
-      5,
-      7,
-      11,
-      21,
-      27,
-      29,
-      31,
-      33,
-      35,
-      37,
-      45,
-      51,
-      57,
-      65,
-      67,
-      77,
-      79,
-      81,
-      83,
-      85,
-      89,
-      99,
-      109,
-      111,
-      113,
-      123,
-      127,
-      129,
-      133,
-      137,
-      141,
-      149,
-      153,
-      157,
-      161,
-      163
-    )]
-    methods <- m[c(
-      1,
-      13,
-      15,
-      17,
-      19,
-      23,
-      25,
-      27,
-      29,
-      31,
-      33,
-      39,
-      43,
-      45,
-      49,
-      51,
-      59,
-      67,
-      69,
-      71,
-      77,
-      95,
-      97,
-      105,
-      109,
-      113,
-      117,
-      119
-    )]
-  }
+iri_design <- function(s, m, old) {
   return(list(
-    sap = c(sap, iri_flow(s, old), iri_matrix(s, old)),
-    methods = methods
+    sap = c(iri_data(s), iri_flow(s, old), iri_matrix(s, old)),
+    methods = iri_data(m)
   ))
 }
 
@@ -1588,7 +1059,7 @@ iri_methods <- function(d, old, planned) {
       "We report its CI without testing."
     )
   }
-  design <- iri_design(sap, methods, old, planned)
+  design <- iri_design(sap, methods, old)
   d$sap_autogenerated <- design$sap
   d$methods_autogenerated <- design$methods
   osf <- iri_numbers(
@@ -1606,6 +1077,13 @@ iri_methods <- function(d, old, planned) {
         paste0(label, " (Treated versus Control).")
       )
     }
+    # The form states whole sentences before its lists.
+    d$osf_autogenerated <- sub(
+      "^Comparison ([12]) (.*), person-trials:$",
+      "The person-trials of comparison \\1 \\2 are:",
+      d$osf_autogenerated
+    )
+    d$osf_autogenerated <- iri_lead_ins(d$osf_autogenerated)
   }
   return(d)
 }
@@ -1618,6 +1096,7 @@ iri_printed <- function(p, old) {
     x <- iri_wording(x, 101, "covariates", "confounders")
     p$print_spec_summary <- iri_smaller(p$print_spec_summary, 47)
     p$tteplan_osf_text <- iri_osf_terms(p$tteplan_osf_text, FALSE)
+    p$tteplan_osf_text <- iri_lead_ins(p$tteplan_osf_text)
     p$tteplan_osf_text <- iri_wording(
       p$tteplan_osf_text,
       4,
@@ -1696,58 +1175,58 @@ iri_results_text <- function(d, old, baseline) {
       collapse = "\n"
     )
   } else {
-    table <- d[19]
-    testthat::expect_identical(
-      d[c(13, 15, 17, 21, 23)],
-      c(
-        iri_question,
-        iri_roles,
-        "Comparison 1 (Treated vs control 01)",
-        "## Risk differences and risk ratios",
-        paste0(
-          "Primary result. ",
-          iri_choice,
-          ". With truncated weights, risk difference per 10,000 persons +621.19 (+241.05 to +1038.31), risk ratio 2.11 (1.34 to 3.47) (95% confidence intervals)."
-        )
-      )
+    table <- d[startsWith(d, "| Characteristic |")]
+    testthat::expect_length(table, 1L)
+    # The column of the standardised differences is new.
+    table <- gsub("(?m) [^|]+[|]$", "", table, perl = TRUE)
+    table <- sub(
+      "---|---|---|---|---|",
+      "---|---|---|---|",
+      table,
+      fixed = TRUE
     )
-    testthat::expect_identical(
-      d[27],
-      paste(
-        "The text gives per-protocol event counts and rates by outcome.",
-        "The table gives risk differences, risk ratios and numbers needed to treat (NNTs) for both analyses.",
-        "An NNT was reported only if the CI of the risk difference excluded zero.",
-        "NNTB denotes a positive NNT and NNTH a negative NNT.",
-        "Estimates that were withheld under the minimum-events rule are marked NE."
+    testthat::expect_true(any(startsWith(
+      d,
+      sub(
+        "is reported",
+        "was reported",
+        sub("estimates", "estimated", sub("compares", "compared", iri_choice))
       )
-    )
-    testthat::expect_identical(
-      d[59],
-      paste(
-        "The table gives risk differences per 10,000 persons and risk ratios within the levels of Sex and Group,",
-        "with truncated weights."
-      )
-    )
-    d <- d[-(13:18)]
+    )))
+    testthat::expect_true(any(grepl(
+      "persons was +621.19 (+241.05 to +1038.31), and the risk ratio was 2.11 (1.34 to 3.47) (95% confidence intervals).",
+      d,
+      fixed = TRUE
+    )))
   }
-  for (i in c(29, 37, 45, 49, 57, 61)) {
-    cells <- utils::read.delim(
-      text = d[i],
-      header = FALSE,
-      sep = "|",
-      quote = "",
-      colClasses = "character"
-    )
-    keep <- if (i >= 57) {
-      2:5
-    } else if (old) {
-      c(2:4, 6:7)
-    } else {
-      c(2:5, 7)
-    }
-    d[i] <- paste(as.matrix(cells[, keep]), collapse = "|")
-  }
-  return(c(d[-c(13, 15, 17, 21, 53)], table))
+  lines <- unlist(strsplit(d, "\n", fixed = TRUE))
+  # The outcome, horizon and analysis, then the columns that both versions
+  # have: the risk difference and the number needed to treat, or the subgroup.
+  # The new rows of the joint tests are left out.
+  cells <- strsplit(
+    grep("^\\| Outcome [AB] \\|", lines, value = TRUE),
+    " | ",
+    fixed = TRUE
+  )
+  cells <- vapply(
+    cells,
+    function(v) {
+      v <- sub("^\\| | \\|$", "", v)
+      if (grepl("^(Sex|Group)", v[4L])) {
+        return(paste(v[1:4], collapse = "|"))
+      }
+      return(paste(v[c(1:3, if (old) 5:6 else c(4L, 6L))], collapse = "|"))
+    },
+    ""
+  )
+  return(c(
+    grep("^\\| Comparison [0-9] ", lines, value = TRUE),
+    grep("^(In the per-protocol analysis of|For Outcome)", lines, value = TRUE),
+    cells[!endsWith(cells, ", joint test")],
+    grep("^- Comparison [0-9] ", lines, value = TRUE),
+    grep("exempt from the minimum-events rule[.]$", lines, value = TRUE),
+    table
+  ))
 }
 
 iri_retained <- function(x, old) {

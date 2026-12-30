@@ -30,6 +30,23 @@ col_fit <- c(
 
 How do swereg's methods compare with the [reference papers](#the-papers)? Do swereg and TrialEmulation [recover the same risk differences](#cross-package-validation-matrix)? See [Validation](tte-validation.html) for the simulations and [Weights](tte-weights.html) for the models and missing data.
 
+This page replaces the methods article. Its sections are now in these places.
+
+- 1.1 to 1.3, eligibility, strategies and assignment: [Eligibility and enrollment](tte-eligibility.html).
+- 1.4 and 1.5, follow-up and outcomes: [Follow-up](tte-follow-up.html).
+- 1.6 and 1.7, contrasts and assumptions: [Risks, RD and RR](tte-risks.html).
+- 1.8.1 to 1.8.3, treatment weights, censoring weights and truncation: [Weights](tte-weights.html).
+- 1.8.4 to 1.8.6, risks and inference: [Weighted risks](tte-risks.html#weighted-risks). swereg no longer fits an outcome model.
+- 1.8.7, missing data: [Missing data](tte-weights.html#missing-data).
+- 1.8.8, subgroups: [Heterogeneity and subgroups](tte-risks.html#heterogeneity-and-subgroups).
+- 1.8.9 and 1.8.10, time terms and baseline characteristics: [Time terms](tte-weights.html#time-terms) and [Baseline characteristics](tte-weights.html#baseline-characteristics).
+- 1.9 and 1.12, sensitivity analyses and software: [Sensitivity analyses](tte-weights.html#sensitivity-analyses) and [Software](tte-weights.html#software).
+- 1.10 and 1.11, limitations and negative controls: [Limitations](tte-risks.html#limitations) and [Negative control exposures](tte-risks.html#negative-control-exposures).
+- 2, reference papers: [below](#the-papers).
+- 3.3 and 3.7, comparison of packages: [below](#cross-package-validation-matrix).
+- 3.1, 3.2, 3.4 to 3.6, 3.8 and 3.9, other validation: [Validation](tte-validation.html).
+- 4, implementation: [TTE terms](tte-nomenclature.html), [validation evidence](https://github.com/papadopoulos-lab/swereg/blob/main/CLAUDE.md#validation-evidence) and [stored plans](tte-workflow.html#stored-enrollments-and-plans).
+
 For a trial protocol, start with [method choice](tte-choice.html), [eligibility and enrollment](tte-eligibility.html) and [follow-up](tte-follow-up.html).
 
 # The papers
@@ -128,9 +145,9 @@ stopifnot(claim("tri_single_covers"))
 stopifnot(claim("tri_single_s3_itt_sign"))
 ```
 
-Of `r 2 * nrow(tri)` intervals, `r covered` covered the exact RD. The swereg PP interval in s3 missed at `r miss$h` intervals. Its lower bound was `r sg4(miss$sw_lo)` and the truth was `r sg4(miss$truth)`.
+We predicted that all `r 2 * nrow(tri)` intervals would cover the exact RD. This failed for one, and `r covered` covered it. The swereg PP interval in s3 missed at `r miss$h` intervals. Its lower bound was `r sg4(miss$sw_lo)` and the truth was `r sg4(miss$truth)`.
 
-The s3 ITT errors at 5, 10 and 20 intervals were `r series(tri[scenario == "s3" & estimand == "itt", sw_est - truth])` for swereg. TrialEmulation gave `r series(tri[scenario == "s3" & estimand == "itt", te_est - truth])`. Only at 10 intervals did both estimates fall below the truth.
+The s3 ITT errors at 5, 10 and 20 intervals were `r series(tri[scenario == "s3" & estimand == "itt", sw_est - truth])` for swereg. TrialEmulation gave `r series(tri[scenario == "s3" & estimand == "itt", te_est - truth])`. We predicted that both estimates would fall below the truth. This failed at 5 and 20 intervals and held at 10.
 
 ## Marginal risks and baseline adjustment
 
@@ -148,7 +165,7 @@ gaps <- tri[, .(
 ), by = h]
 ```
 
-In s1, the larger absolute difference between packages at 5, 10 and 20 intervals was `r series(gaps$s1)`, respectively. Only at 20 intervals were both differences below 0.001. Across s2 and s3, the largest absolute ITT difference (`r series(gaps$itt)`) exceeded the smallest PP difference (`r series(gaps$pp)`) at each horizon. Table 1 gives the error against the exact RD for each fit.
+In s1, the larger absolute difference between packages at 5, 10 and 20 intervals was `r series(gaps$s1)`, respectively. We predicted that both would be below 0.001. This failed at 5 and 10 intervals and held at 20. We also predicted that each ITT difference in s2 and s3 would be smaller than each PP difference. This failed at each horizon. The largest ITT difference was `r series(gaps$itt)` and the smallest PP difference `r series(gaps$pp)`. Table 1 gives the error against the exact RD for each fit.
 
 ## Repeated comparisons
 
@@ -240,13 +257,13 @@ set(pd, j = "panel", value = paste(toupper(pd$estimand), gsub("_", " ", pd$cell)
 error_plot(pd, 2)
 ```
 
-Across Table 2, the largest Monte Carlo SE was `r sprintf("%.4f", max(tr5$sw_se, tr5$swu_se, tr5$te_se))`. In s1 and s2, one mean differed from the truth by more than 3.5 SE. The s2 truncated PP bias at 20 intervals was `r sg4(s2pp$sw_bias)`, or `r sprintf("%.3f", s2pp$sw_bias / s2pp$sw_se)` SE.
+Across Table 2, the largest Monte Carlo SE was `r sprintf("%.4f", max(tr5$sw_se, tr5$swu_se, tr5$te_se))`. We predicted that every mean in s1 and s2 would lie within 3.5 SE of the truth. This failed for one. The s2 truncated PP bias at 20 intervals was `r sg4(s2pp$sw_bias)`, or `r sprintf("%.3f", s2pp$sw_bias / s2pp$sw_se)` SE.
 
 ```{r, include = FALSE}
 stopifnot(claim("tri_s3_pp"))
 ```
 
-In s3, the truncated PP biases at 5, 10 and 20 intervals were `r paste(sprintf("%.3f", s3pp$sw_bias / s3pp$sw_se), collapse = ", ")` SE. Only the last two exceeded 3.5 SE. Untruncated swereg and TrialEmulation stayed within that limit.
+In s3, the truncated PP biases at 5, 10 and 20 intervals were `r paste(sprintf("%.3f", s3pp$sw_bias / s3pp$sw_se), collapse = ", ")` SE. We predicted that all three would exceed 3.5 SE. This failed at five intervals. Untruncated swereg and TrialEmulation stayed within that limit.
 
 Under informative loss, people at high risk who remain under observation can carry large censoring weights. Truncation limits how much they can represent those who left. At 20 intervals it increased the s3 PP mean by `r sg4(s3pp[h == 20, sw_bias - swu_bias])`. [Validation](tte-validation.html#risk-differences-against-exact-truths) compares both weights in s2, s3 and s4.
 

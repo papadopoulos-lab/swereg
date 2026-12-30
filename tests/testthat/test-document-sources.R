@@ -646,6 +646,8 @@ test_that("the SAP includes the selected exposure evidence once in both formats"
 
 test_that("the counted titles, captions and image labels match the writers", {
   plan <- source_exposure()
+  # Different tolerances add the table of the settings.
+  plan$spec$enrollments[[1L]]$intervention_tolerance_weeks <- 4L
   for (name in c("sap", "methods", "results")) {
     stage <- "feasibility"
     if (name == "results") {

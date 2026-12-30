@@ -47,7 +47,7 @@ The protocol specifies the confounders for both assignment and censoring. The la
 
 An unmeasured cause of the outcome that affects adherence or loss violates assumption 5. Weight diagnostics cannot rule out this selection. Consider negative-control outcomes or sensitivity analyses for unmeasured selection.
 
-When treatment affects a cause of later adherence, the choice of censoring confounders matters. Updating them reduced absolute PP bias compared with baseline values at 10 and 20 intervals in the [repeated simulation](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#truncation-bias-and-spread). In [one data set](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#stress-matrix), baseline values gave smaller absolute error at five weeks and updated values at ten and twenty weeks. The parametric g-formula and g-estimation of structural nested models also address feedback. swereg implements neither.
+When treatment affects a cause of later adherence, the choice of censoring confounders matters. Updating them reduced absolute PP bias compared with baseline values at 10 and 20 intervals in the [repeated simulation](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#truncation-bias-and-spread). Bias remained at both horizons. In [one data set](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#stress-matrix), baseline values gave smaller absolute error at five weeks and updated values at ten and twenty weeks. The parametric g-formula and g-estimation of structural nested models also address feedback. Where feedback is central, prefer one of these g-methods. swereg implements neither.
 
 # Weighted risks
 
@@ -86,7 +86,7 @@ The same replicates give percentile intervals for the outcome RD, RR and death R
 - **RD.** If either arm has no positive-weight outcome through the stop, swereg keeps the point estimate but computes no interval. Every available replicate gives that arm risk zero. The percentiles would describe only the other arm's variability. The same rule applies separately to deaths without the outcome.
 - **RR.** Positive intervention risk divided by zero gives infinity, which stays in the percentiles. Two zero risks or a missing arm risk give no ratio. No interval is available if a bound is infinite or more than 5% of replicates lack a ratio.
 
-See [coverage calibration](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#coverage-calibration) for the simulations with independent and informative loss.
+See [coverage calibration](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#coverage-calibration) for the simulations with independent and informative loss. In one scenario with truncated weights, the interval of the death RD covered the truth in fewer than 92% of data sets. See [Risk ratio](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#risk-ratio) for the number and its condition.
 
 ## Number needed to treat
 
@@ -103,6 +103,8 @@ The protocol names a categorical baseline confounder for each subgroup analysis.
 This test is on the additive scale. Knol and VanderWeele (2012) emphasise its importance in biology and public health. They recommend effects within strata and effect modification on both additive and multiplicative scales. `r swereg:::.doc_paragraph("article_ratio")` Each ratio divides the level's RR by the first level's RR.
 
 `r swereg:::.doc_paragraph("article_resampling")` A person can change level between trials, so level estimates can be correlated. Contrasts use the same replicates as the level estimates. The covariance uses replicates with all differences available.
+
+Do not judge effect modification by comparing the intervals of the levels. Overlapping intervals do not imply equal effects.
 
 swereg withholds the joint test and gives a reason in the following cases.
 

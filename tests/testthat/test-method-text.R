@@ -19,6 +19,14 @@ mt_docs <- function(plan, stage = "results") {
   ))
 }
 
+# A plan describes the censoring models in the present tense, and the methods
+# text of a finished study in the past tense.
+mt_expect_models <- function(docs, phrase, expected = TRUE) {
+  finished <- names(docs) == "methods"
+  mt_expect(docs[finished], paste("models were specified", phrase), expected)
+  mt_expect(docs[!finished], paste("models are specified", phrase), expected)
+}
+
 mt_expect <- function(docs, phrase, expected = TRUE) {
   expect_identical(
     names(docs)[grepl(phrase, docs, fixed = TRUE) != expected],
@@ -35,26 +43,10 @@ test_that("the study documents use both recorded settings in every combination",
         plan$results_ett[[id]]$ipcw_pp_options <- mt_settings(by_arm, gam)
       }
       docs <- mt_docs(plan)
-      mt_expect(
-        docs,
-        "The censoring models were specified separately in each arm.",
-        by_arm
-      )
-      mt_expect(
-        docs,
-        "The censoring models were specified once on both arms pooled.",
-        !by_arm
-      )
-      mt_expect(
-        docs,
-        "The loss and deviation models were specified as generalized additive models.",
-        gam
-      )
-      mt_expect(
-        docs,
-        "The loss and deviation models were specified as generalized linear models.",
-        !gam
-      )
+      mt_expect_models(docs, "separately in each arm.", by_arm)
+      mt_expect_models(docs, "once on both arms pooled.", !by_arm)
+      mt_expect_models(docs, "as generalized additive models.", gam)
+      mt_expect_models(docs, "as generalized linear models.", !gam)
       mt_expect(docs, "With the default settings", FALSE)
       mt_expect(docs, "estimated separately in each arm", FALSE)
       mt_expect(docs, "discrete-time generalised additive models", FALSE)
@@ -78,7 +70,7 @@ test_that("mixed fits name each reported ETT, including a missing setting", {
   mt_expect(docs, "generalized linear models for ETT ETT00001.")
   mt_expect(
     docs,
-    "The type of model for loss and deviation was not recorded for ETT ETT00002."
+    "The model type was not recorded for ETT ETT00002."
   )
   # The five-year horizons serve feasibility only.
   for (id in plan$ett$ett_id[plan$ett$follow_up == 260L]) {
@@ -93,11 +85,11 @@ test_that("the s2 record applies only to its run and to ETTs awaiting s3", {
   docs <- mt_docs(plan, "feasibility")
   mt_expect(
     docs,
-    "The censoring models were specified once on both arms pooled."
+    "The censoring models are specified once on both arms pooled."
   )
   mt_expect(
     docs,
-    "The loss and deviation models were specified as generalized linear models."
+    "The loss and deviation models are specified as generalized linear models."
   )
   data.table::set(plan$ett, i = 1L, j = "s2_run_id", value = "other")
   mt_expect(mt_docs(plan, "feasibility"), "was not recorded for ETT ETT00001.")
@@ -129,29 +121,25 @@ test_that("the methods identify the effects, independent loss and the scope of w
   both <- docs[c("sap", "methods")]
   mt_expect(
     both,
-    "observed event counts and weighted rates per 10,000 person-years in each arm"
+    "observed events and weighted rates per 10,000 person-years in each arm"
   )
-  mt_expect(both, "in each arm of the per-protocol analysis.")
-  mt_expect(both, "rates in the results text use truncated weights.")
-  mt_expect(
-    both,
-    "rates for both estimands from weighted events and weighted person-years."
-  )
-  mt_expect(both, "at most one event")
+  mt_expect(both, "For the per-protocol analysis with truncated weights, we")
   mt_expect(both, "the risk difference for death without the outcome")
-  mt_expect(both, "the risk difference per 10,000 persons and the risk ratio")
+  mt_expect(both, "the risk difference per 10,000 persons, the risk ratio and")
   mt_expect(both, "independent of the outcome")
+  mt_expect(both, "to intention-to-treat and to untruncated weights")
   mt_expect(
     both,
-    "to the intention-to-treat analysis and to the analyses with untruncated weights"
-  )
-  mt_expect(
-    both,
-    "over all intervals of one comparison, outcome and horizon, in both arms and all trials"
+    "the per-protocol product of the treatment and censoring weights, at the 1st and 99th percentiles"
   )
   mt_expect(docs, "Estimates in subgroups are not covered", FALSE)
-  mt_expect(docs, "the risk difference, risk ratio and number needed to treat")
-  mt_expect(docs, iri_no_fit)
+  mt_expect(
+    docs["osf"],
+    "the risk difference, risk ratio and number needed to treat"
+  )
+  # The article on the weights gives the rule for the SAP and the methods text.
+  mt_expect(docs["osf"], iri_no_fit)
+  mt_expect(both, "articles/tte-weights.html")
   mt_expect(docs, "loss of observation", FALSE)
   mt_expect(docs, "covariate", FALSE)
   mt_expect(

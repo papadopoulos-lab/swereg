@@ -41,7 +41,8 @@
   body <- c(
     strsplit(cited$text, "\n{2,}", perl = TRUE)[[1L]],
     "## References",
-    paste(cited$references, collapse = "\n\n")
+    paste(cited$references, collapse = "\n\n"),
+    .sap_appendix(plan$document_sources$exposure)
   )
   out <- c(
     .doc_title("sap"),
@@ -99,6 +100,9 @@
     past = FALSE
   )
   values[["other_washout_list"]] <- .methods_other_washout_text(x, past = FALSE)
+  values[["comparison_list"]] <- .methods_comparison_list(x, past = FALSE)
+  values[["primary"]] <- .doc_primary(x$ctx)
+  values[["censoring_settings"]] <- .doc_present(x$censoring_settings)
   return(c(
     values,
     title = .doc_escape(.osf_one_line(title)),
@@ -107,7 +111,6 @@
     )),
     primary_outcome = .sap_primary_names(x$spec),
     variables = .sap_variables(plan, x),
-    matrix = .sap_matrix(x),
     exposure = .sap_exposure(plan$document_sources$exposure),
     flow_tables = .sap_flow_tables(plan, x)
   ))

@@ -1221,12 +1221,15 @@ test_that("the SAP and the methods text name the trial index in both models", {
   read <- function(name) {
     return(swereg:::.doc_template(tools::file_path_sans_ext(name))$text)
   }
-  both <- paste(
-    "included as the trial index in the treatment model and the",
-    "model for deviation at time zero."
-  )
   for (name in c("sap.md", "methods.md")) {
-    expect_match(read(name), both, fixed = TRUE)
+    expect_match(
+      read(name),
+      "logistic regression of the assigned arm on [^.]* and the trial index, which represent(s|ed) calendar time"
+    )
+    expect_match(
+      read(name),
+      "The model for deviation at time zero (is|was) a logistic regression on [^.]* and the trial index\\."
+    )
     expect_no_match(read(name), "not included in the treatment model")
   }
 })

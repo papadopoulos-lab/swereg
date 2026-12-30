@@ -12,9 +12,11 @@
 
 `[question]`
 
-Primary result. `[primary]`.
+`[primary]`
 
-`[roles]`
+<!-- document omissions:
+`[omissions]`
+-->
 
 ## Data sources
 
@@ -48,34 +50,19 @@ Primary result. `[primary]`.
 <!-- use rare_criterion -->
 -->
 
-<!-- document rare_excluded_one:
-<!-- use rare_excluded -->-->
-<!-- document rare_excluded_several:
-<!-- use rare_excluded_many -->-->
-
 <!-- document rare_excluded:
+<!-- use rare_excluded -->
+
 `[excluded_list]`
 -->
 
-<!-- document rare_none_one:
+<!-- document rare_none:
 <!-- use rare_kept -->
 
 `[kept_list]`
 -->
 
-<!-- document rare_none_several:
-<!-- use rare_kept_many -->
-
-`[kept_list]`
--->
-
 <!-- use washout -->
-
-<!-- document look_back_list:
-<!-- use look_back -->
-
-`[look_back_list]`
--->
 
 <!-- document other_washouts:
 `[other_washout_list]`
@@ -87,44 +74,28 @@ Primary result. `[primary]`.
 
 <!-- use assignment -->
 
-<!-- use comparator_draw -->
-
-<!-- document several_ratios:
-<!-- use sampling_ratio -->
-
-`[ratio_list]`
--->
+<!-- use comparator_draw --> <!-- use no_matches -->.
 
 ## Flow of persons and person-trials
 
-Each step counts persons once and person-trials by arm. Before screening, the comparator count includes person-trials without an intervention week.
+Each step counts persons once. Before screening, the comparator count includes person-trials without an intervention week.
 
 `[flow_tables]`
 
-Eligible counts precede the comparator draw. Enrolled counts follow it.
-
-| Comparison | Arm | Eligible person-trials | Enrolled person-trials |
+| Comparison | Arm | Eligible person-trials, before the comparator draw | Enrolled person-trials, after the draw |
 |---|---|---:|---:|
 `[arm_table]`
 
 ## Follow-up
 
-<!-- use time_zero -->
+<!-- use time_zero --> <!-- use immortal_time -->.
 
-<!-- use follow_up -->
-
-<!-- document horizon_list:
-<!-- use horizons -->
-
-`[horizon_list]`
--->
+<!-- use follow_up --> <!-- use loss_week -->
 
 <!-- use deviation -->
 
-<!-- document tolerance_list:
-<!-- use tolerance -->
-
-`[tolerance_list]`
+<!-- document settings:
+`[settings]`
 -->
 
 <!-- use follow_up_intervals -->
@@ -145,8 +116,6 @@ The primary outcome is `[primary_outcome]`.
 
 ## Causal contrasts and identifying assumptions
 
-<!-- use estimands -->
-
 <!-- use effects -->
 
 <!-- use identification --> <!-- use independent_loss --> <!-- use identification_pp --> <!-- use continued_adherence -->
@@ -157,19 +126,15 @@ The primary outcome is `[primary_outcome]`.
 
 <!-- use treatment_weights --><!-- use treatment_fit --> <!-- use standardisation -->
 
-<!-- use censoring_weights --> <!-- use confounder_change --> <!-- use discrete_time --> <!-- use time_zero_model -->
+<!-- use censoring_weights --> <!-- use censoring_sets --> <!-- use confounder_change --> <!-- use discrete_time --> <!-- use time_zero_model -->
 
-<!-- use combined_weights --> <!-- use truncation --> <!-- use percentiles -->
+<!-- use truncation -->
 
 <!-- use balance -->
 
 ## Models
 
 <!-- use time_terms -->
-
-<!-- use knots --> <!-- use trial_fallback -->
-
-<!-- use calendar_time -->
 
 <!-- use risk -->
 
@@ -201,10 +166,6 @@ The primary outcome is `[primary_outcome]`.
 <!-- use none_withheld -->.
 -->
 
-<!-- document subgroups_withheld:
-<!-- use rule_levels -->
--->
-
 ## Estimation framework, confidence level and multiplicity
 
 <!-- use confidence -->
@@ -216,9 +177,7 @@ The primary outcome is `[primary_outcome]`.
 ## Subgroups
 
 <!-- document subgroups:
-<!-- use effect_modification --> for the per-protocol and intention-to-treat analyses. <!-- use missing_subgroup -->
-
-<!-- use subgroup_risk -->, for both analyses. <!-- use subgroup_test --> <!-- use subgroup_resampling --> <!-- use subgroup_ratio -->
+<!-- use subgroup_risk -->. <!-- use subgroup_test --> <!-- use subgroup_ratio --> <!-- use missing_subgroup -->
 -->
 
 <!-- document subgroups_withheld:
@@ -235,8 +194,8 @@ The primary outcome is `[primary_outcome]`.
 
 ## Negative control exposures
 
-<!-- begin controls --><!-- use negative_control --><!-- end controls --><!-- document no_controls:No negative controls.-->
+<!-- begin controls --><!-- use negative_control --><!-- end controls --><!-- document no_controls:The study has no negative control.-->
 
 ## Software
 
-<!-- use software --> See the swereg articles [Weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html) and [Risks](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html).
+<!-- use software --> <!-- use software_bias --> <!-- use methods_articles -->

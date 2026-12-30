@@ -404,7 +404,7 @@ test_that("(e) the Results text gives the share of people who have a computed co
       100 * sum((x * d$ipw_trunc)[i]) / sum(d$ipw_trunc[i])
     ))
   }
-  row <- function(level, x) {
+  row <- function(level, x, smd) {
     return(paste0(
       "| Prior common condition | ",
       level,
@@ -412,9 +412,21 @@ test_that("(e) the Results text gives the share of people who have a computed co
       share(x, TRUE),
       " | ",
       share(x, FALSE),
+      " | ",
+      smd,
       " |"
     ))
   }
+  # The absolute standardised difference of a proportion.
+  p <- vapply(
+    c(TRUE, FALSE),
+    function(arm) {
+      i <- d$baseline_intervention %in% arm
+      return(sum((has * d$ipw_trunc)[i]) / sum(d$ipw_trunc[i]))
+    },
+    numeric(1)
+  )
+  smd <- sprintf("%.3f", abs(diff(p)) / sqrt(mean(p * (1 - p))))
   text <- unlist(strsplit(
     swereg:::.results_document(fx$plan, "results"),
     "\n",
@@ -422,7 +434,7 @@ test_that("(e) the Results text gives the share of people who have a computed co
   ))
   expect_identical(
     grep("^\\| Prior common condition \\|", text, value = TRUE),
-    c(row("Yes", has), row("No", !has))
+    c(row("Yes", has, smd), row("No", !has, "-"))
   )
 })
 
@@ -501,7 +513,8 @@ test_that("(e) only a computed confounder is shown as the presence of its condit
       variable = rep(vars, each = 2L),
       level = cells$Level,
       intervention = cells[["TRUE"]],
-      comparator = cells[["FALSE"]]
+      comparator = cells[["FALSE"]],
+      smd_numeric = NA_real_
     )
   )
   testthat::local_mocked_bindings(
@@ -511,7 +524,7 @@ test_that("(e) only a computed confounder is shown as the presence of its condit
   rows <- strsplit(swereg:::.results_baseline(x), "\n", fixed = TRUE)[[1L]]
   rows <- grep("%", rows, fixed = TRUE, value = TRUE)
   expect_identical(
-    sub("^\\| (.*) \\| [^|]* \\|$", "\\1", rows),
+    sub("^\\| (.*) \\| [^|]* \\| - \\|$", "\\1", rows),
     c(
       "Prior stroke | Yes | 1 (20.0%)",
       "Prior stroke | No | 4 (80.0%)",

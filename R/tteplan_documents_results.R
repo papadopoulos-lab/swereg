@@ -3,18 +3,21 @@
 .results_words <- c(
   title = "# Results",
   baseline = "No weighted baseline panel was stored for the primary comparison.",
+  described = "The next table describes ",
+  at_baseline = " at baseline.",
   held = "The minimum-events rule withheld this estimate.",
-  primary = "With truncated weights, risk difference per ",
-  units = " persons ",
-  ratio = ", risk ratio ",
+  primary = "The risk difference per ",
+  units = " persons was ",
+  ratio = ", and the risk ratio was ",
   interval = "% confidence intervals).",
   missing = "not recorded",
-  reason = ". Reason: ",
+  reason = ". The recorded reason was: ",
   all = "all per-protocol and intention-to-treat results",
   groups = "risk differences by",
   first = "In the per-protocol analysis of ",
   other = "For ",
   joint = ", joint test",
+  p = "P ",
   time = "at ",
   gap = " at ",
   with = " with ",
@@ -216,21 +219,36 @@
 #'
 #' @param row A row of `$get_estimates()`, or `NULL`.
 #' @param withheld Logical(1), the decision of the minimum-events rule.
-#' @return Character(3), the table cells.
+#' @return Character(4), the table cells. The last one is the risk difference
+#'   for death without the outcome.
 #' @noRd
 .results_cells <- function(row, withheld) {
   if (withheld) {
-    return(rep("NE", 3L))
+    return(rep("NE", 4L))
   }
   if (!isTRUE(row$rd_stored)) {
-    return(rep("not computed", 3L))
+    return(rep("not computed", 4L))
   }
   rd <- .sensitivity_rd_cells(row)
   return(c(
     .results_rd_cell(rd),
     .ff_rr_ci(row$rr, row$rr_lo, row$rr_hi),
-    if (is.na(rd[[3L]])) "not reported" else rd[[3L]]
+    if (is.na(rd[[3L]])) "not reported" else rd[[3L]],
+    .results_death_cell(row)
   ))
+}
+
+#' The risk difference for death without the outcome
+#' @noRd
+.results_death_cell <- function(row) {
+  return(.results_rd_cell(.rd_sheet_cells(data.frame(
+    persons_event_int = NA_real_,
+    persons_event_cmp = NA_real_,
+    rd = row$rd_death,
+    rd_lo = row$rd_death_lo,
+    rd_hi = row$rd_death_hi,
+    interval_status = row$rd_death_status
+  ))[3:4]))
 }
 
 #' Format the point and interval of a risk difference together
@@ -282,7 +300,8 @@
     for (g in gap) {
       gaps[[g]] <- c(gaps[[g]], horizon)
     }
-    if (length(gap) == 0L) {
+    # The rule withholds the risk contrasts and leaves the events and rates.
+    if (!"counts" %in% gap) {
       found <- c(
         found,
         .results_counts_text(.results_counts(row), !named, horizon)
@@ -325,8 +344,8 @@
     "were not computed"
   ),
   withheld = c(
-    "the estimates",
-    "the estimates",
+    "the risk contrasts",
+    "the risk contrasts",
     "were withheld under the minimum-events rule",
     "were withheld under the minimum-events rule"
   )
@@ -341,10 +360,10 @@
 #'   missing.
 #' @noRd
 .results_gap <- function(row, withheld) {
-  if (withheld) {
-    return("withheld")
-  }
-  return(if (!.results_has_counts(row)) "counts")
+  return(c(
+    if (withheld) "withheld",
+    if (!.results_has_counts(row)) "counts"
+  ))
 }
 
 
@@ -485,7 +504,13 @@
         ci
       ),
       paste0("Risk ratio", ci),
-      paste0("NNT", ci)
+      paste0("NNT", ci),
+      paste0(
+        "Risk difference for death per ",
+        .doc_count(.DOC_DENOMINATOR),
+        " persons",
+        ci
+      )
     ),
     rows
   ))
@@ -634,14 +659,15 @@
       values <- if (
         whole || sub$subgroup_level[i] %in% rule$levels[rule$withheld]
       ) {
-        c("NE", "NE")
+        rep("NE", 3L)
       } else if (!nrow(sub)) {
-        c("not computed", "not computed")
+        rep("not computed", 3L)
       } else {
         .tte_row <- i
         c(
           .results_rd_cell(.rd_sheet_cells(sub[.tte_row])[3:4]),
-          .ff_rr_ci(sub$rr[i], sub$rr_lo[i], sub$rr_hi[i])
+          .ff_rr_ci(sub$rr[i], sub$rr_lo[i], sub$rr_hi[i]),
+          .results_rr_ratio_cell(sub[.tte_row])
         )
       }
       return(.doc_table_row(c(
@@ -652,6 +678,18 @@
     },
     character(1)
   )
+  if (nrow(sub)) {
+    rows <- c(
+      rows,
+      .doc_table_row(c(
+        .results_id_cells(x, e, estimand),
+        paste0(name, .results_words[["joint"]]),
+        if (whole || rule$test_withheld) "NE" else .results_test_cell(sub),
+        "-",
+        "-"
+      ))
+    )
+  }
   return(list(
     ett_id = e$ett_id,
     variable = variable,
@@ -664,6 +702,33 @@
     },
     rows = rows,
     missing = !nrow(sub)
+  ))
+}
+
+
+#' The ratio of the risk ratio of one level to that of the first level
+#' @noRd
+.results_rr_ratio_cell <- function(row) {
+  if (identical(row$rr_ratio_status, "reference level")) {
+    return("reference")
+  }
+  if (.tte_horizon_withheld(row$rr_ratio_status) %in% TRUE) {
+    return("NE")
+  }
+  return(.ff_rr_ci(row$rr_ratio, row$rr_ratio_lo, row$rr_ratio_hi))
+}
+
+
+#' The P value of the joint test of equal risk differences
+#' @noRd
+.results_test_cell <- function(sub) {
+  p <- sub$em_rd_pvalue[1L]
+  if (!is.finite(p)) {
+    return("not reported")
+  }
+  return(paste0(
+    .results_words[["p"]],
+    if (p < 0.001) "\\< 0.001" else paste("=", .results_number(p, 3L))
   ))
 }
 
@@ -687,7 +752,8 @@
         "Analysis",
         "Subgroup",
         paste0("Risk difference per ", .doc_count(.DOC_DENOMINATOR), ci),
-        paste0("Risk ratio", ci)
+        paste0("Risk ratio", ci),
+        paste0("Ratio of risk ratios", ci)
       ),
       unlist(rows)
     ))
@@ -841,13 +907,13 @@
 #' The parts of the template that the study has
 #' @noRd
 .results_parts <- function(x) {
-  several <- length(x$comparisons) > 1L
   on <- x$threshold > 0
   levels <- length(.results_level_items(x)) > 0L
   withheld <- !is.null(x$withheld)
   return(list(
-    one_comparison = !several,
-    several_comparisons = several,
+    omissions = length(x$spec$document_omissions) > 0L,
+    controls = length(.doc_controls(x)) > 0L,
+    sensitivity_comparisons = length(.doc_sensitivities(x)) > 0L,
     subgroups = length(x$subgroups) > 0L,
     exempt = length(x$exempt) > 0L,
     withheld = withheld,
@@ -878,14 +944,12 @@
 #' The values of the placeholders of the template
 #' @noRd
 .results_values <- function(x) {
-  arms <- x$comparisons[[1L]]$arms
   return(c(
-    n_comparisons = length(x$comparisons),
-    intervention = arms[["intervention"]],
-    comparator = arms[["comparator"]],
     .methods_values_counts(x),
     question = .doc_escape(.osf_one_line(x$spec$study$research_question)),
-    roles = .doc_roles(x$ctx),
+    omissions = .doc_omissions(x$ctx),
+    nce = .osf_and(.doc_controls(x)),
+    sensitivity_comparisons = .osf_and(.doc_sensitivities(x)),
     baseline = .results_baseline(x),
     primary = .results_primary(x),
     denominator = .doc_count(.DOC_DENOMINATOR),
@@ -918,12 +982,12 @@
   if (nrow(e) != 1L) {
     stop("Expected exactly one trial for study.primary_result.", call. = FALSE)
   }
-  row <- .results_row(x, e$ett_id, p$estimand, "truncated")
+  row <- .results_row(x, e$ett_id, p$estimand, .DOC_PRIMARY_WEIGHTS)
   held <- .results_withheld(x, e, p$estimand)
   cells <- .results_cells(row, held)
   return(paste0(
-    .doc_primary(x$ctx),
-    ". ",
+    .doc_primary(x$ctx, past = TRUE),
+    " ",
     if (held) {
       .results_words[["held"]]
     } else {
@@ -988,18 +1052,36 @@
         variable[i],
         level[i],
         d$intervention[i],
-        d$comparator[i]
+        d$comparator[i],
+        # The panel stores one difference for each variable, on its first row.
+        if (is.finite(d$smd_numeric[i])) {
+          .results_number(d$smd_numeric[i], 3L)
+        } else {
+          "-"
+        }
       ))))
     },
     ""
   )
   table <- .results_table(
-    c("Characteristic", "Level", "Intervention", "Comparator"),
+    c(
+      "Characteristic",
+      "Level",
+      "Intervention",
+      "Comparator",
+      "Standardised difference"
+    ),
     rows
   )
   return(.results_baseline_text(x$ctx, id, table))
 }
 
 .results_baseline_text <- function(ctx, id, table) {
-  return(paste(.osf_doc_comparison(ctx, id), table, sep = "\n\n"))
+  return(paste0(
+    .results_words[["described"]],
+    .doc_lower(.osf_doc_comparison(ctx, id)),
+    .results_words[["at_baseline"]],
+    "\n\n",
+    table
+  ))
 }

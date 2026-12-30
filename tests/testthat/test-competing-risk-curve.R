@@ -1942,20 +1942,34 @@ test_that("each document that lists the stops of follow-up lists death", {
   )
 })
 
-test_that("each document leaves deaths out of the rows of the censoring models", {
+test_that("the SAP leaves deaths out of the rows of the censoring models", {
   docs <- cr_documents()
-  for (nm in c("sap_feasibility", "methods_feasibility")) {
-    expect_match(
-      docs[[nm]],
-      "fitted to the intervals without an outcome or a death",
-      fixed = TRUE,
-      info = nm
-    )
-    expect_match(
-      docs[[nm]],
-      "without an outcome, a death or loss to follow-up",
-      fixed = TRUE,
-      info = nm
-    )
+  expect_match(
+    docs$sap_feasibility,
+    "The loss model uses the intervals without an outcome or a death.",
+    fixed = TRUE
+  )
+  expect_match(
+    docs$sap_feasibility,
+    "The deviation model uses the intervals without an outcome, a death or loss to follow-up.",
+    fixed = TRUE
+  )
+  # The methods text leaves these rows to the article that it links to.
+  expect_match(
+    docs$methods_feasibility,
+    "articles/tte-weights.html",
+    fixed = TRUE
+  )
+  for (key in c("article_loss", "article_protocol_deviation")) {
+    expect_true(any(grepl(
+      paste0('doc_paragraph("', key, '")'),
+      readLines(file.path(val_package_root(), "vignettes", "tte-weights.Rmd")),
+      fixed = TRUE
+    )))
   }
+  expect_match(
+    swereg:::.doc_paragraph("article_loss"),
+    "the rows without an outcome and without a competing death",
+    fixed = TRUE
+  )
 })

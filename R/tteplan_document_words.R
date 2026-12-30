@@ -96,17 +96,32 @@
       estimand = "pp"
     ),
     reporting = list(
-      comparisons = c("1" = ""),
+      comparisons = c("1" = "sensitivity"),
       omissions = list(list(type = "", id = "", reason = ""))
     )
   )
   outcome <- list(name = "", implementation = list(variable_combined = "x"))
-  spec <- list(study = study, outcomes = list(outcome))
+  spec <- list(
+    study = study,
+    outcomes = list(outcome),
+    document_omissions = ""
+  )
   return(list(spec = spec, comparison = c("1" = 1L)))
 }
 
-.doc_primary_words <- function(ctx) {
-  text <- .doc_primary(ctx)
+# Two comparisons expose the words that name the primary one.
+.doc_word_arms <- function(ctx) {
+  ctx$spec$enrollments <- lapply(1:2, function(i) {
+    return(list(
+      id = as.character(i),
+      treatment = list(arms = list(intervention = "", comparator = ""))
+    ))
+  })
+  return(ctx)
+}
+
+.doc_primary_words <- function(ctx, past = FALSE) {
+  text <- .doc_primary(.doc_word_arms(ctx), past)
   text <- sub(.doc_horizon(ctx$spec, 3), "", text, fixed = TRUE)
   return(sub(.TTE_ESTIMANDS[["pp"]], "", text, fixed = TRUE))
 }
@@ -126,29 +141,30 @@
   )
   withheld <- .osf_doc_withheld_lines(ctx, held)
   return(list(
-    exempt_list = .doc_exempt_sentence(
-      ctx,
-      ids,
-      name != "sap",
-      authored = TRUE
+    # The planned methods text has the verbs of the SAP too.
+    exempt_list = c(
+      .doc_exempt_sentence(ctx, ids, name != "sap", authored = TRUE),
+      if (name == "methods") .doc_exempt_verbs(FALSE)
     ),
     not_reported_list = .methods_not_reported_sentence(
       list(ctx = ctx),
       ids,
       authored = TRUE
     ),
-    withheld_list = gsub("EST[AB]|[234] weeks", "", withheld)
+    withheld_list = c(
+      gsub("EST[AB]|[234] weeks", "", withheld),
+      .doc_words[["no_horizon"]]
+    )
   ))
 }
 
 # A range and a separate comparison expose both words that join numbers.
-# The merged paragraph shares the data source with the new-user criterion.
-.doc_washout_words <- function(past, merged) {
+.doc_washout_words <- function(past) {
   x <- list(
     ctx = list(comparison = 1:6),
     comparisons = lapply(1:6, function(i) {
       return(list(
-        look_back = if (merged) Inf else 1,
+        look_back = 1,
         other_washouts = list(met = if (i != 5L) "")
       ))
     })
@@ -161,28 +177,10 @@
   ))
 }
 
-.doc_criteria_words <- function() {
-  ctx <- list(
-    spec = list(
-      enrollments = lapply(3:5, function(i) {
-        return(list(id = i, document_label = ""))
-      })
-    ),
-    comparison = c("3" = 3, "4" = 4, "5" = 5)
-  )
-  split <- .osf_split_where(ctx, function(e) {
-    return(if (e$id != 5L) "" else character())
-  })
-  single <- .osf_split_where(ctx, function(e) {
-    return(if (e$id == 3L) "" else character())
-  })
-  split$where <- paste(single$where, split$where)
-  return(.methods_criteria_list(list(groups = list(split))))
-}
-
 # One selected trial gives both primary sentences. The comparison label is
 # common to them. The cell values and the denominator come from the analysis.
 .doc_primary_results <- function(x) {
+  x$ctx <- .doc_word_arms(x$ctx)
   actual <- .results_primary(x)
   cells <- .results_cells(NULL, FALSE)
   actual <- gsub(cells[1L], "", actual, fixed = TRUE)
@@ -193,7 +191,8 @@
     follow_up = 3,
     estimand = .TTE_ESTIMANDS[["pp"]]
   )
-  held <- sub(.doc_primary(x$ctx), "", .results_primary(x), fixed = TRUE)
+  shared <- .doc_primary(x$ctx, past = TRUE)
+  held <- sub(shared, "", .results_primary(x), fixed = TRUE)
   return(c(actual, held))
 }
 
@@ -228,7 +227,10 @@
     text <- sub(.doc_horizon(ctx$spec, 3), "", text, fixed = TRUE)
     return(sub(.TTE_ESTIMANDS[["pp"]], "", text, fixed = TRUE))
   }
+  role <- .osf_comparison_label(ctx, "1")
   return(list(
+    nce = .osf_and(c(role, "")),
+    sensitivity_comparisons = .osf_and(c(role, "")),
     primary = clean(primary),
     baseline = c(
       .results_baseline(list()),
@@ -255,8 +257,8 @@
   ))
 }
 
-# One labelled item exposes each list prefix. Two horizon values expose
-# the join in the common list and the join within a comparison.
+# One labelled item exposes the prefix of the comparison list. Two horizon
+# values expose their join.
 .doc_list_words <- function(ctx) {
   item <- list(
     label = .osf_doc_comparison(ctx, "1"),
@@ -284,26 +286,27 @@
   )
   lists <- .methods_lists(
     c(.doc_controls(x), ""),
+    c(.doc_controls(x), ""),
     c("", ""),
     c(.methods_deciders(ctx, "1"), "")
   )
-  settings <- .methods_values(x)
+  settings <- .methods_values(utils::modifyList(
+    x,
+    list(ctx = .doc_word_arms(ctx))
+  ))
   settings["end"] <- sub(
     admin,
     "",
     sub(.osf_isoweek_sunday(admin), "", settings["end"], fixed = TRUE),
     fixed = TRUE
   )
-  # One duration appears in the criterion and again at reentry. Different
-  # finite durations change reentry. A mixed list adds the lifetime alternative.
+  # Different finite durations change the criterion.
   second <- item
   second$label <- ""
   second$look_back <- 2
   x$comparisons <- list(item, second)
   several <- .methods_values_settings(x)
-  x$comparisons[[2L]]$look_back <- Inf
-  mixed <- .methods_values_settings(x)
-  horizons <- c("horizon_names", "horizon_list")
+  horizons <- "horizon_names"
   for (week in item$weeks) {
     settings[horizons] <- gsub(
       .doc_horizon(spec, week),
@@ -318,7 +321,6 @@
     list(
       finite_look_back = settings[["washout"]],
       washout = c(settings[["washout"]], several[["washout"]]),
-      look_back_list = mixed[["look_back_list"]],
       comparison_list = .methods_held_comparisons(
         settings[["comparison_list"]],
         "",
@@ -332,10 +334,7 @@
       "data_start",
       "end",
       "outcome_list",
-      "tolerance_list",
-      "ratio_list",
-      "horizon_names",
-      "horizon_list"
+      "horizon_names"
     )])
   ))
 }
@@ -354,10 +353,7 @@
           c(1:4, 6L)
         )
       ),
-      merged_washouts = .doc_washout_words(name != "sap", TRUE),
-      other_washout_list = .doc_washout_words(name != "sap", FALSE),
-      inclusion_list = .doc_criteria_words(),
-      exclusion_list = .doc_criteria_words(),
+      other_washout_list = .doc_washout_words(name != "sap"),
       primary_outcome = .sap_primary_names(list(
         outcomes = list(primary, primary)
       )),
@@ -381,9 +377,10 @@
       "Category",
       "Step",
       "Arm",
+      "Settings",
       "Number"
     ),
-    methods = c("Persons", "Arm"),
+    methods = c("Criterion", "Persons", "Arm", "Settings"),
     results = c(
       "Persons",
       "Arm",
@@ -396,7 +393,7 @@
   shared <- .doc_table_caption(captions, "")
   extra <- c(.doc_title(name), if (name == "sap") .sap_images_text)
   ctx <- .doc_word_context()
-  values <- c(.doc_rule_words(name), list(roles = .doc_roles(ctx)))
+  values <- c(.doc_rule_words(name), list(omissions = .doc_omissions(ctx)))
   if (name == "results") {
     values <- c(values, .doc_results_words(ctx))
   } else {
@@ -414,11 +411,6 @@
   text <- gsub(
     "(<!-- begin finite_look_back -->[^`]+)`\\[washout\\]`",
     "\\1`[finite_look_back]`",
-    text
-  )
-  text <- gsub(
-    "(<!-- document merged_washouts: *)`\\[other_washout_list\\]`",
-    "\\1`[merged_washouts]`",
     text
   )
   keys <- regmatches(text, gregexpr("`\\[[a-z_]+\\]`", text))[[1L]]

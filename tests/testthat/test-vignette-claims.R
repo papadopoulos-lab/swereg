@@ -46,9 +46,13 @@ vc_ids <- c(
   exact_pp_untruncated_unbiased = "exact_pp_untruncated_unbiased",
   exact_itt_s2_unbiased = "exact_itt_s2_unbiased",
   exact_pp_truncation_shift = "exact_pp_truncation_shift",
-  exact_pp_truncated_biased_s3_s4 = "exact_pp_truncated_biased_s3_s4",
+  exact_pp_truncated_biased_s3_s4 = "exact_pp_truncated_biased",
   exact_itt_design_bias = "exact_itt_design_bias",
-  rd_coverage_nominal = "rd_coverage_nominal"
+  rd_coverage_nominal = "rd_coverage_nominal",
+  rr_pp_untruncated = "rr_pp_untruncated",
+  rr_itt_design = "rr_itt_design",
+  rr_truncation = "rr_truncation",
+  rr_coverage = "rr_coverage"
 )
 
 test_that("the validation map accounts for the original claims", {
@@ -70,7 +74,8 @@ test_that("the validation map accounts for the original claims", {
     "Only the incidence rate ratio had these two truths."
   )
   live <- m[!is.na(m$id), ]
-  expect_identical(unique(live$quantity), "RD")
+  ratio <- startsWith(live$id, "rr_")
+  expect_identical(live$quantity, ifelse(ratio, "RR", "RD"))
   expect_true(all(nzchar(live$direction, keepNA = TRUE)))
   expect_false(any(grepl(
     "irr|rate[- ]ratio",
@@ -179,12 +184,12 @@ test_that("every RD value agrees with its evidence at each declared horizon", {
     )
     if (h == 20) {
       check(
-        "exact_pp_truncated_biased_s3_s4",
+        "exact_pp_truncated_biased",
         "0",
         h,
         ref[
           scenario %in%
-            c("s3", "s4") &
+            c("s2", "s3", "s4") &
             estimand == "pp" &
             weight == "truncated",
           z
@@ -484,5 +489,94 @@ test_that("every RD value agrees with its evidence at each declared horizon", {
     numeric(1)
   )
   check("feedback_weights_keogh", "6", 5, z5, "visits")
+
+  # The replicate records of the RD and the log RR. The truths are exact.
+  cells <- ev$packages$cells
+  .tte_at <- which(
+    ev$packages$reps$package == "swereg" &
+      ev$packages$reps$quantity %in% c("rd_h20", "log_rr_h20")
+  )
+  reps <- ev$packages$reps[.tte_at]
+  .tte_at <- which(
+    cells$package == "swereg" & cells$quantity %in% c("rd_h20", "log_rr_h20")
+  )
+  truth <- cells[.tte_at, .(scenario, estimand, quantity, truth, truth_se)]
+  expect_true(all(truth$truth_se == 0))
+  reps <- merge(reps, truth, by = c("scenario", "estimand", "quantity"))
+  means <- reps[,
+    .(n = .N, m = mean(estimate), z = vc_z(estimate - truth)),
+    keyby = .(quantity, weight, scenario, estimand)
+  ]
+  expect_identical(means$n, rep(100L, 64))
+  one <- function(q, w) {
+    return(means[quantity == q & weight == w])
+  }
+  rr <- one("log_rr_h20", "untruncated")
+  rd <- one("rd_h20", "untruncated")
+  check("rr_pp_untruncated", "6", 20, rr[estimand == "pp", z])
+  lost <- c("s3", "s4")
+  check(
+    "rr_itt_design",
+    "6",
+    20,
+    c(
+      rd[estimand == "itt" & scenario %in% lost, z],
+      rr[estimand == "itt" & scenario %in% lost, z]
+    )
+  )
+  check(
+    "rr_truncation",
+    "6",
+    20,
+    one("log_rr_h20", "truncated")$m - rr$m
+  )
+  # Coverage from both ends of each of the 500 intervals.
+  kinds <- c(
+    cover_rd = "rd_h20",
+    cover_rr = "log_rr_h20",
+    cover_rd_death = "rd_death_h20"
+  )
+  .tte_at <- which(
+    ev$packages$interval_reps$package == "swereg" &
+      ev$packages$interval_reps$quantity %in% names(kinds)
+  )
+  ends <- ev$packages$interval_reps[.tte_at]
+  exact <- function(s, e, q) {
+    if (q != "cover_rd_death") {
+      .tte_hit <- which(
+        truth$scenario == s & truth$estimand == e & truth$quantity == kinds[[q]]
+      )
+      return(truth$truth[.tte_hit])
+    }
+    d <- ev$packages$truth_check
+    .tte_hit <- which(d$scenario == s & d$estimand == e)
+    d <- d[.tte_hit]
+    return(d$exact[d$quantity == "death1"] - d$exact[d$quantity == "death0"])
+  }
+  covered <- ends[,
+    .(
+      n = .N,
+      share = mean(
+        lo <= exact(scenario, estimand, quantity) &
+          exact(scenario, estimand, quantity) <= hi
+      )
+    ),
+    by = .(quantity, scenario, estimand, weight)
+  ]
+  expect_true(all(covered$n == 500L))
+  covered <- covered[order(
+    match(quantity, names(kinds)),
+    scenario,
+    estimand
+  )]
+  check(
+    "rr_coverage",
+    "6",
+    20,
+    c(
+      covered[weight == "untruncated", share],
+      covered[weight == "truncated", share]
+    )
+  )
   expect_setequal(checked, paste(m$id, m$part, m$horizon))
 })

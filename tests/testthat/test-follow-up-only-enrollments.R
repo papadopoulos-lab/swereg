@@ -280,6 +280,7 @@ test_that("(c) a spec without the key gives the grid, print and OSF text of 27.3
   )
   osf_want <- iri_wording(osf_want, 4, "- Outcome A: a", "- Outcome A.")
   osf_want <- iri_wording(osf_want, 4, "- Outcome B: b", "- Outcome B.")
+  osf_want[] <- iri_lead_ins(osf_want)
   expect_identical(.oe_osf(built$path), osf_want)
 
   # A key that lists every enrollment keeps the whole ETT table and print().

@@ -529,7 +529,12 @@ tteplan_osf_text <- function(
       person = ctx$one
     ),
     .doc_paragraph("osf_treatment", person = ctx$one),
-    .doc_paragraph("osf_time_zero", persons = ctx$many, person = ctx$one),
+    .doc_paragraph(
+      "osf_time_zero",
+      persons = ctx$many,
+      person = ctx$one,
+      omitted = .osf_omitted_outcomes(ctx$spec)
+    ),
     .doc_paragraph(
       "osf_follow_up",
       admin = admin,
@@ -544,6 +549,18 @@ tteplan_osf_text <- function(
     },
     "The statistical analysis is described under 'Statistical models'."
   ))
+}
+
+
+#' The omitted outcomes, as the end of the sentence on time zero
+#' @noRd
+.osf_omitted_outcomes <- function(spec) {
+  type <- vapply(spec$study$reporting$omissions, function(o) return(o$type), "")
+  names <- spec$document_omissions[type == "outcome"]
+  if (!length(names)) {
+    return("")
+  }
+  return(paste0(", and not the omitted ", .osf_and(names), ","))
 }
 
 
@@ -698,10 +715,65 @@ tteplan_osf_text <- function(
     "In each comparison, the treatment is coded 1 for the intervention strategy and 0 for the comparator strategy. Each outcome is a binary indicator.",
     .doc_paragraph("osf_intervals", width = ctx$width),
     .doc_paragraph("osf_covariates"),
+    .osf_categories(ctx$spec),
     .doc_paragraph(
       "osf_time_terms",
       url = paste0(.OSF_ARTICLES, "tte-weights.html#time-terms")
     )
+  ))
+}
+
+
+#' The sentence on the confounders whose categories the code list gives
+#' @noRd
+.osf_categories <- function(spec) {
+  listed <- Filter(
+    function(conf) return(length(unlist(conf$categories)) > 0L),
+    spec$confounders %||% list()
+  )
+  if (!length(listed)) {
+    return("")
+  }
+  return(.doc_paragraph(
+    "osf_categories",
+    confounders = .osf_and(vapply(
+      listed,
+      function(conf) return(trimws(conf$name)),
+      ""
+    ))
+  ))
+}
+
+
+#' The comparisons that people with earlier use can enter
+#' @noRd
+.osf_no_washout <- function(ctx) {
+  none <- vapply(
+    ctx$spec$enrollments,
+    function(e) return(is.na(.methods_look_back(ctx$spec, e))),
+    logical(1)
+  )
+  if (!any(none)) {
+    return("")
+  }
+  labels <- vapply(
+    ctx$spec$enrollments[none],
+    function(e) return(.osf_comparison_label(ctx, e$id)),
+    ""
+  )
+  return(paste(
+    vapply(
+      labels,
+      function(label) {
+        return(.doc_paragraph(
+          "osf_no_washout",
+          scope = sub("^comparison", "Comparison", label),
+          persons = ctx$many
+        ))
+      },
+      ""
+    ),
+    collapse = " "
   ))
 }
 
@@ -945,11 +1017,12 @@ tteplan_osf_text <- function(
   criteria <- .osf_criteria(ctx)
   return(.osf_paragraphs(
     .doc_paragraph("osf_criteria"),
-    "Inclusion criteria:",
+    "The inclusion criteria are:",
     .osf_bullets(criteria$inclusion),
     if (length(criteria$exclusion) > 0L) {
-      c("Exclusion criteria:", .osf_bullets(criteria$exclusion))
+      c("The exclusion criteria are:", .osf_bullets(criteria$exclusion))
     },
+    .osf_no_washout(ctx),
     .osf_sparse_rule(ctx),
     paste0(
       "No ",
@@ -1115,7 +1188,7 @@ tteplan_osf_text <- function(
     one <- length(candidates) == 1L
     return(.doc_paragraph(
       "osf_rare_covariates",
-      which = if (one) "the" else "each",
+      which = if (one) "The" else "Each",
       min_n = rule$min_n,
       persons = ctx$many,
       drivers = .osf_and(drivers),

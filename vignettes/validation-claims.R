@@ -6,12 +6,13 @@
   value,
   result,
   old_id = id,
-  unit = "intervals"
+  unit = "intervals",
+  quantity = "RD"
 ) {
   d <- data.frame(
     old_id,
     id,
-    quantity = "RD",
+    quantity,
     part,
     horizon = paste(h, unit),
     direction,
@@ -115,12 +116,13 @@
     out <- rbind(
       out,
       .vc_claim(
-        "exact_pp_truncated_biased_s3_s4",
+        "exact_pp_truncated_biased",
         "0",
         h,
-        "s3 and s4 truncated PP above 3.5 SE",
-        t$z[3:4],
-        t$z[3:4] > 3.5
+        "s2, s3 and s4 truncated PP above 3.5 SE",
+        t$z[2:4],
+        t$z[2:4] > 3.5,
+        old_id = "exact_pp_truncated_biased_s3_s4"
       )
     )
   }
@@ -268,6 +270,78 @@
     unit = "visits"
   ))
 }
+
+# The risk ratio on the log scale and the risk difference of the same runs.
+# The first set holds 100 data sets for each scenario and estimand, and the
+# coverage 500.
+.vc_ratio <- function(ev) {
+  x <- as.data.frame(ev$packages$cells)
+  x <- x[x$package == "swereg", ]
+  pick <- function(q) {
+    d <- x[x$quantity == q, ]
+    return(d[order(d$scenario, d$estimand), ])
+  }
+  rd <- pick("rd_h20")
+  rr <- pick("log_rr_h20")
+  stopifnot(
+    nrow(rd) == 16,
+    identical(rd$scenario, rr$scenario),
+    identical(rd$estimand, rr$estimand),
+    all(rd$R == 100 & rr$R == 100)
+  )
+  z <- function(d) {
+    return((d$swereg - d$truth) / sqrt(d$swereg_se^2 + d$truth_se^2))
+  }
+  pp <- rr$estimand == "pp"
+  loss <- !pp & rr$scenario %in% c("s3", "s4")
+  shift <- rr$swereg_truncated - rr$swereg
+  farther <- abs(rr$swereg_truncated - rr$truth) > abs(rr$swereg - rr$truth)
+  s1 <- startsWith(rr$scenario, "s1")
+  informative <- !pp & grepl("^s[34]", rr$scenario)
+  cover_rr <- pick("cover_rr")
+  cover <- rbind(pick("cover_rd"), cover_rr, pick("cover_rd_death"))
+  low <- cover$quantity == "cover_rd_death" &
+    cover$scenario == "s4 + death" &
+    cover$estimand == "pp"
+  claim <- function(id, direction, value, result) {
+    return(.vc_claim(id, "6", 20, direction, value, result, quantity = "RR"))
+  }
+  return(rbind(
+    claim(
+      "rr_pp_untruncated",
+      "Every untruncated PP mean within 3 SE",
+      z(rr)[pp],
+      sum(pp) == 8 && all(abs(z(rr)[pp]) <= 3)
+    ),
+    claim(
+      "rr_itt_design",
+      "s3 and s4 ITT without death, RD within 3 SE and RR beyond 3 SE",
+      c(z(rd)[loss], z(rr)[loss]),
+      sum(loss) == 2 && all(abs(z(rd)[loss]) <= 3 & abs(z(rr)[loss]) > 3)
+    ),
+    claim(
+      "rr_truncation",
+      "Towards 1 except in s1, away from the truth in PP, towards it in s3 and s4 ITT",
+      shift,
+      all(rr$swereg < 0) &&
+        all(abs(shift[s1]) < 1e-5) &&
+        all(shift[!s1] > 0 & rr$swereg_truncated[!s1] < 0) &&
+        all(farther[pp & !s1]) &&
+        !any(farther[informative])
+    ),
+    claim(
+      "rr_coverage",
+      "Only the death RD with truncated weights in s4 with death below 0.92",
+      c(cover$swereg, cover$swereg_truncated),
+      all(cover$R == 500) &&
+        sum(low) == 1 &&
+        all(cover$swereg >= 0.92) &&
+        all(cover$swereg_truncated[!low] >= 0.92) &&
+        cover$swereg_truncated[low] < 0.92
+    )
+  ))
+}
+
 .vc_triangle <- function(ev, h) {
   a <- as.data.frame(ev$triangle)
   a <- a[a$h == h, ]
@@ -674,6 +748,7 @@ validation_claims <- function(ev) {
     do.call(rbind, lapply(c(10, 20), function(k) return(.vc_grid(ev, k)))),
     .vc_plan(ev),
     do.call(rbind, lapply(h, function(k) return(.vc_coverage(ev, k)))),
-    .vc_keogh(ev)
+    .vc_keogh(ev),
+    .vc_ratio(ev)
   ))
 }

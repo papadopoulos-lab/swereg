@@ -1,3 +1,16 @@
+# The texts are close to their limits, and the counter stops above a limit.
+# Shorter paragraphs leave room for the words that a test adds.
+doc_count_room <- function(env = parent.frame()) {
+  p <- swereg:::.doc_paragraphs()
+  p[c("imputation", "competing_death", "confounder_change")] <- "Text."
+  testthat::local_mocked_bindings(
+    .doc_paragraphs = function() p,
+    .package = "swereg",
+    .env = env
+  )
+  return(p)
+}
+
 test_that("the authored SAP, methods, results and table cells meet their limits", {
   counts <- swereg:::.doc_authored_words()
   limits <- c(sap = 1500L, methods = 1200L, results = 600L)
@@ -9,7 +22,7 @@ test_that("the authored SAP, methods, results and table cells meet their limits"
 test_that("the counter exposes conditional text, repeats shared prose and excludes inserts", {
   source <- paste(
     "one <!-- document never:two three--> <!-- begin always -->four<!-- end always -->",
-    "<!-- use comparisons --> <!-- use sampling_ratio --> <!-- use comparisons --> <!-- use sampling_ratio -->",
+    "<!-- use truncation_lower --> <!-- use no_matches --> <!-- use truncation_lower --> <!-- use no_matches -->",
     "`[study]` `do not count` $x+y$",
     "",
     "| A | B |",
@@ -20,7 +33,7 @@ test_that("the counter exposes conditional text, repeats shared prose and exclud
   text <- swereg:::.doc_expand(source, "present")
   path <- withr::local_tempfile(fileext = ".md")
   writeLines(swereg:::.doc_count_text(text), path)
-  expect_equal(org::words_per_file(path)[[1L]], 10L)
+  expect_equal(org::words_per_file(path)[[1L]], 16L)
 })
 
 test_that("each template reaches its own limit and stops one word over", {
@@ -86,7 +99,7 @@ test_that("R prose counts with each document and omits inserted values", {
   for (n in c("sap", "methods")) {
     fragments <- swereg:::.doc_fragments(n)
     expect_true(any(grepl(
-      "Minimum-events rule: primary",
+      "all estimates of the primary outcome outcomes in these comparisons",
       fragments,
       fixed = TRUE
     )))
@@ -100,6 +113,7 @@ test_that("R prose counts with each document and omits inserted values", {
 })
 
 test_that("the count includes both branches and each use of a paragraph", {
+  doc_count_room()
   original <- swereg:::.doc_template
   counts <- swereg:::.doc_authored_words()
   testthat::local_mocked_bindings(
@@ -112,8 +126,8 @@ test_that("the count includes both branches and each use of a paragraph", {
             paste(
               "<!-- document no_controls:alpha beta gamma-->",
               "<!-- begin controls -->delta epsilon<!-- end controls -->",
-              "<!-- use comparisons --> <!-- use sampling_ratio -->",
-              "<!-- use comparisons --> <!-- use sampling_ratio -->",
+              "<!-- use truncation_lower --> <!-- use no_matches -->",
+              "<!-- use truncation_lower --> <!-- use no_matches -->",
               sep = "\n\n"
             ),
             "past"
@@ -125,10 +139,11 @@ test_that("the count includes both branches and each use of a paragraph", {
     },
     .package = "swereg"
   )
-  expect_equal(as.numeric(swereg:::.doc_authored_words() - counts), c(11, 0, 0))
+  expect_equal(as.numeric(swereg:::.doc_authored_words() - counts), c(17, 0, 0))
 })
 
 test_that("R wording changes the rendered fallback and the authored count together", {
+  doc_count_room()
   before <- swereg:::.doc_authored_words()
   words <- swereg:::.results_words
   words["baseline"] <- paste("additional words", words["baseline"])
@@ -205,13 +220,12 @@ test_that("the count covers the paragraphs rendered at both stages", {
         anchors <- c(
           "Event counts were unweighted",
           "with rates of",
-          "truncated weights, risk difference per"
+          "The primary analysis compared"
         )
       } else {
         anchors <- c(
           "at the earliest of",
-          "truncated per-protocol decision",
-          "No matched sets",
+          "per-protocol analysis with truncated weights also",
           "new-user criterion",
           "minimum-events rule"
         )
@@ -235,8 +249,7 @@ test_that("the count covers the paragraphs rendered at both stages", {
 })
 
 test_that("planned and completed words count once per use of their shared sentence", {
-  p <- swereg:::.doc_paragraphs()
-  # Leave room for the test words even if the real template is at its limit.
+  p <- doc_count_room()
   p["sensitivity"] <- "We {{repeat|repeated}} both."
   testthat::local_mocked_bindings(
     .doc_paragraphs = function() p,
@@ -280,7 +293,7 @@ test_that("planned and completed words count once per use of their shared senten
 
 test_that("the comparison range in both washout clauses reaches the count", {
   original <- swereg:::.methods_some_comparisons
-  p <- swereg:::.doc_paragraphs()
+  p <- doc_count_room()
   p["sensitivity"] <- "We {{repeat|repeated}} both."
   testthat::local_mocked_bindings(
     .doc_paragraphs = function() p,
@@ -293,7 +306,7 @@ test_that("the comparison range in both washout clauses reaches the count", {
     },
     .package = "swereg"
   )
-  expect_equal(as.numeric(swereg:::.doc_authored_words() - before), c(3, 3, 0))
+  expect_equal(as.numeric(swereg:::.doc_authored_words() - before), c(2, 2, 0))
 })
 
 test_that("both comparison sentences render each form and count shared words once", {
@@ -317,11 +330,11 @@ test_that("both comparison sentences render each form and count shared words onc
       "Comparisons 1 and 2 are exempt from the minimum-events rule.",
       "Comparison 1 was exempt from the minimum-events rule.",
       "Comparisons 1 and 2 were exempt from the minimum-events rule.",
-      "Unlisted estimates: Comparison 1.",
-      "Unlisted estimates: Comparisons 1 and 2."
+      "The estimates of comparison 1 are not listed.",
+      "The estimates of comparisons 1 and 2 are not listed."
     )
   )
-  p <- swereg:::.doc_paragraphs()
+  p <- doc_count_room()
   p["sensitivity"] <- "We {{repeat|repeated}}."
   testthat::local_mocked_bindings(
     .doc_paragraphs = function() p,
@@ -355,9 +368,9 @@ test_that("both comparison sentences render each form and count shared words onc
   check(exempt, " was ", 3L, c(0, 1, 1))
   check(exempt, " were ", 4L, c(0, 1, 1))
   unlisted <- ".methods_not_reported_sentence"
-  check(unlisted, "Unlisted", 5:6, c(1, 1, 0))
-  check(unlisted, "Comparison ", 5L, c(1, 1, 0))
-  check(unlisted, "Comparisons ", 6L, c(1, 1, 0))
+  check(unlisted, "listed", 5:6, c(1, 1, 0))
+  check(unlisted, "comparison ", 5L, c(1, 1, 0))
+  check(unlisted, "comparisons ", 6L, c(1, 1, 0))
   check(unlisted, " and ", 6L, c(1, 1, 0))
 })
 
@@ -376,8 +389,8 @@ test_that("each missing result counts both forms and one shared horizon link", {
     c(
       "the numbers of events at 4 weeks were not computed.",
       "the numbers of events at 4 weeks and 8 weeks were not computed.",
-      "the estimates at 4 weeks were withheld under the minimum-events rule.",
-      "the estimates at 4 weeks and 8 weeks were withheld under the minimum-events rule."
+      "the risk contrasts at 4 weeks were withheld under the minimum-events rule.",
+      "the risk contrasts at 4 weeks and 8 weeks were withheld under the minimum-events rule."
     )
   )
   before <- swereg:::.doc_authored_words()
@@ -435,14 +448,12 @@ test_that("each list conjunction counts at its own template occurrences", {
     exempt_list = c(1, 1, 1),
     not_reported_list = c(1, 1, 0),
     washout_comparisons = c(1, 1, 0),
-    other_washout_list = c(2, 2, 0),
-    inclusion_list = c(0, 1, 0),
-    exclusion_list = c(0, 1, 0),
+    other_washout_list = c(1, 1, 0),
+    sensitivity_comparisons = c(1, 1, 1),
     decided_by = c(1, 1, 0),
-    nce = c(1, 1, 0),
+    nce = c(1, 1, 1),
     subgroups = c(1, 1, 0),
     horizon_names = c(1, 1, 0),
-    horizon_list = c(1, 1, 0),
     primary_outcome = c(1, 0, 0),
     outcome_names = c(0, 0, 0),
     withheld_list = c(2, 2, 2),
@@ -490,20 +501,18 @@ test_that("each list conjunction counts at its own template occurrences", {
 
 test_that("conditional R wording counts only the uses that can show it", {
   methods <- swereg:::.methods_words
-  p <- swereg:::.doc_paragraphs()
+  p <- doc_count_room()
   p["sensitivity"] <- "We {{repeat|repeated}}."
   testthat::local_mocked_bindings(
     .doc_paragraphs = function() p,
     .package = "swereg"
   )
   times <- list(
-    intervention = c(3, 3, 0),
+    intervention = c(2, 2, 0),
     comparator = c(1, 1, 0),
     source = c(2, 2, 0),
-    criteria = c(2, 4, 0),
-    only = c(0, 2, 0),
-    duration = c(3, 3, 0),
-    period = c(1, 1, 0),
+    criteria = c(1, 1, 0),
+    duration = c(1, 1, 0),
     outcome = c(1, 1, 0)
   )
   original <- methods
@@ -533,20 +542,17 @@ test_that("each comparison prefix belongs to its own prose use", {
   words <- swereg:::.doc_words
   prefix <- words[["comparison"]]
   sites <- list(
-    primary = c(1, 1, 1),
-    roles = c(1, 1, 1),
+    primary = c(0, 0, 0),
+    omissions = c(0, 0, 0),
     baseline = c(0, 0, 1),
     comparison_list = c(1, 1, 0),
     decided_by = c(1, 1, 0),
-    nce = c(1, 1, 0),
-    inclusion_list = c(0, 1, 0),
-    exclusion_list = c(0, 1, 0),
-    look_back_list = c(1, 1, 0),
-    ratio_list = c(1, 1, 0),
-    tolerance_list = c(1, 1, 0),
-    horizon_list = c(1, 1, 0),
+    nce = c(1, 1, 1),
+    sensitivity_comparisons = c(1, 1, 1),
+    settings = c(0, 0, 0),
+    matrix = c(0, 0, 0),
     washout_comparisons = c(1, 1, 0),
-    other_washout_list = c(2, 2, 0),
+    other_washout_list = c(1, 1, 0),
     exempt_list = c(1, 1, 1),
     withheld_list = c(1, 1, 1),
     not_reported_list = c(1, 1, 0),
@@ -600,20 +606,19 @@ test_that("the production comparison lists retain each prefix and join", {
   expect_identical(
     values[["nce"]],
     paste(
-      "Comparison 1 (Alpha versus Beta),",
-      "Comparison 2 (Gamma versus Delta) and Comparison 3 (Eps versus Zeta)"
+      "comparison 1 (Alpha versus Beta),",
+      "comparison 2 (Gamma versus Delta) and comparison 3 (Eps versus Zeta)"
     )
   )
   expect_match(values[["decided_by"]], "^comparison 1 .* and comparison 2 ")
-  expect_match(values[["primary"]], "^Comparison 1 ")
-  expect_match(values[["roles"]], "^Comparison 1 ")
+  expect_match(values[["primary"]], " in comparison 1 for the outcome ")
   expect_match(values[["horizon_names"]], " and ")
-  expect_match(values[["horizon_list"]], " and ")
-  for (key in c("comparison", "look_back", "ratio", "tolerance", "horizon")) {
-    items <- strsplit(values[[paste0(key, "_list")]], "\n")[[1L]]
-    expect_length(items, 3L)
-    expect_true(all(startsWith(items, paste("- Comparison", 1:3))), info = key)
-  }
+  items <- strsplit(values[["comparison_list"]], "\n")[[1L]]
+  expect_length(items, 3L)
+  expect_true(all(startsWith(items, paste("- Comparison", 1:3))))
+  rows <- strsplit(values[["settings"]], "\n")[[1L]][-(1:2)]
+  expect_length(rows, 3L)
+  expect_true(all(startsWith(rows, paste("| Comparison", 1:3))))
   # Change one production join at a time. Keep every other field unchanged.
   lists <- swereg:::.methods_lists
   before <- swereg:::.doc_authored_words()
@@ -651,7 +656,7 @@ test_that("the Results values and count share their comparison labels", {
   check <- function(name, keys, drop) {
     original <- get(name, asNamespace("swereg"))
     remove <- function(...) {
-      return(sub("Comparison ", "", original(...), fixed = TRUE))
+      return(sub("[Cc]omparison ", "", original(...)))
     }
     do.call(
       testthat::local_mocked_bindings,
@@ -665,7 +670,6 @@ test_that("the Results values and count share their comparison labels", {
     delta <- counts - swereg:::.doc_authored_words()
     expect_equal(as.numeric(delta), drop, info = name)
   }
-  check(".doc_primary", "primary", c(1, 1, 1))
   check(".results_baseline_text", "baseline", c(0, 0, 1))
   check(
     ".results_heading",
@@ -693,11 +697,12 @@ test_that("the counter follows the production washout at each use", {
   }
   periods <- list(c(26, 52), 26, c(26, Inf), Inf)
   actual <- lapply(periods, render)
-  expect_identical(actual[[1]][["washout"]], "that period")
+  # Several finite periods stand in the table of the settings only.
+  expect_identical(actual[[1]][["washout"]], "")
   expect_identical(actual[[2]][["washout"]], "26 weeks")
   expect_identical(actual[[3]][["washout"]], "26 weeks")
-  expect_match(actual[[3]][["look_back_list"]], "26 weeks.*lifetime")
-  expect_match(actual[[4]][["look_back_list"]], "lifetime")
+  expect_match(actual[[3]][["settings"]], "26 weeks.*lifetime")
+  expect_match(actual[[4]][["settings"]], "lifetime")
   before <- swereg:::.doc_authored_words()
   check <- function(key, word, at, n) {
     testthat::local_mocked_bindings(
@@ -719,11 +724,8 @@ test_that("the counter follows the production washout at each use", {
     delta <- before - swereg:::.doc_authored_words()
     expect_equal(as.numeric(delta), c(n, n, 0), info = paste(key, word))
   }
-  check("washout", "that ", c(1, 4), 1)
-  check("washout", "weeks", c(2, 3), 2)
-  check("look_back_list", "weeks", 1:3, 1)
-  check("look_back_list", "lifetime", 3:4, 1)
-  check("intervention", "the ", c(1, 3), 3)
+  check("washout", "weeks", c(2, 3), 1)
+  check("intervention", "the ", c(1, 3), 2)
   check("comparator", "the ", c(1, 3), 1)
 })
 
@@ -754,7 +756,7 @@ test_that("each authored design value counts where the writer uses it", {
   }
   check("outcome_count", "outcomes")
   check("outcome", "the ")
-  check("confounders", "confounders", c(0, 3, 0))
+  check("confounders", "confounders", c(0, 2, 0))
   check("outcome_list", "codes")
   check("end", "ISO")
   check("data_start", "Data ")
@@ -793,11 +795,11 @@ test_that("the counter follows the primary and missing results at each use", {
     delta <- counts - swereg:::.doc_authored_words()
     expect_equal(as.numeric(delta), c(0, 0, 1), info = word)
   }
-  for (word in c("With ", " persons", "ratio", "intervals")) {
+  for (word in c(" persons", ", and", "intervals")) {
     check(".results_primary", x, "primary", word)
   }
   check(".results_primary", held, "primary", "withheld")
-  for (word in c("recorded", "Reason", "all ")) {
+  for (word in c("recorded", "reason", "all ")) {
     check(".results_missing_items", missing, "not_computed_list", word)
   }
 })
@@ -839,7 +841,7 @@ test_that("each washout scope and window reaches both writers and counts", {
     expect_identical(read(), expected, info = word)
     expect_equal(
       as.numeric(counts - swereg:::.doc_authored_words()),
-      c(2, 2, 0),
+      c(1, 1, 0),
       info = word
     )
   }
@@ -918,12 +920,7 @@ test_that("the single comparison in each washout matches the counted label", {
       expect_identical(label, "comparison 1 (Alpha versus Beta)")
       prefix <- sub("1 (Alpha versus Beta)", "", label, fixed = TRUE)
       expect_identical(counted[["washout_comparisons1"]], prefix)
-      scope <- if (is.infinite(period)) {
-        "merged_washouts2"
-      } else {
-        "other_washout_list2"
-      }
-      expect_identical(counted[[scope]], prefix)
+      expect_identical(counted[["other_washout_list2"]], prefix)
       expect_true(startsWith(
         values[["other_washout_list"]],
         paste0("In ", label, ", eligibility ")
@@ -943,19 +940,14 @@ test_that("each repeated washout keeps its own conditional wording", {
       perl = TRUE
     )
   )
-  merged <- regmatches(
-    paragraph,
-    regexpr("<!-- document merged_washouts:.*?-->", paragraph, perl = TRUE)
-  )
   mixed <- paste(
     "`[washout]`",
-    merged,
     "`[other_washout_list]`",
     finite,
     sep = "\n\n"
   )
-  blocks <- list(whole = whole, finite = finite, merged = merged, mixed = mixed)
-  words <- c(whole = 50, finite = 4, merged = 13, mixed = 3 + 13 + 18 + 4)
+  blocks <- list(whole = whole, finite = finite, mixed = mixed)
+  words <- c(whole = 54, finite = 4, mixed = 1 + 18 + 4)
   text <- ""
   testthat::local_mocked_bindings(
     .doc_template = function(name, ...) {

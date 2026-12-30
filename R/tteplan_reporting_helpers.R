@@ -51,14 +51,22 @@
       if (arguments) "estimate_ipcw_pp_separately_by_treatment",
       "The censoring models were specified",
       c("separately in each arm", "once on both arms pooled"),
-      "The choice of separate or pooled censoring models"
+      if (arguments) {
+        "The choice of separate or pooled censoring models"
+      } else {
+        "The pooling of the arms"
+      }
     ),
     gam = .target_6h_setting_sentence(
       .target_6h_read_setting(opts, "estimate_ipcw_pp_with_gam"),
       if (arguments) "estimate_ipcw_pp_with_gam",
       "The loss and deviation models were specified as",
       c("generalized additive models", "generalized linear models"),
-      "The type of model for loss and deviation"
+      if (arguments) {
+        "The type of model for loss and deviation"
+      } else {
+        "The model type"
+      }
     )
   ))
 }

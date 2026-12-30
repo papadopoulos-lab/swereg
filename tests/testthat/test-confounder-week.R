@@ -3442,7 +3442,7 @@ test_that("the SAP template states the rule and the order within a week", {
   )
   expect_match(
     text,
-    "A deviation at the start of a week is modelled with their values up to the week before",
+    "A deviation at the start of a week is modelled with the confounder values up to the week before",
     fixed = TRUE
   )
   expect_match(
@@ -3457,26 +3457,35 @@ test_that("the SAP template states the rule and the order within a week", {
   )
 })
 
-test_that("the methods template states the rule and the order within a week", {
+test_that("the methods template links to the rule and the order within a week", {
   text <- cwk_template("methods.md")
+  expect_match(text, "articles/tte-follow-up.html", fixed = TRUE)
   expect_match(
     text,
-    "An interval ended early when the value of a confounder differed from the week before, and a new one started in that week",
-    fixed = TRUE
-  )
-  expect_match(
-    text,
-    "A deviation at the start of a week was modelled with their values up to the week before",
-    fixed = TRUE
-  )
-  expect_match(
-    text,
-    "Values recorded in the week of the deviation itself were not used",
+    "The loss and deviation models included the updated confounders",
     fixed = TRUE
   )
   expect_match(
     text,
     "in the last week before time zero and the trial index",
+    fixed = TRUE
+  )
+  article <- paste(
+    readLines(
+      file.path(val_package_root(), "vignettes", "tte-follow-up.Rmd"),
+      encoding = "UTF-8"
+    ),
+    collapse = " "
+  )
+  expect_match(article, 'doc_paragraph("article_change")', fixed = TRUE)
+  expect_match(
+    article,
+    "the weekly skeleton cannot establish which came first",
+    fixed = TRUE
+  )
+  expect_match(
+    swereg:::.doc_paragraph("article_change"),
+    "A change from the preceding week starts a new row in the week of the change",
     fixed = TRUE
   )
 })

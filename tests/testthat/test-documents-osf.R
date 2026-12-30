@@ -144,8 +144,8 @@ test_that("the fields are those of tteplan_osf_text(), from the plan and not fro
 test_that("an exclusion criterion named 'No ...' is printed under inclusion, with its window and its code-list label", {
   plan <- doc_plan(doc_no_criteria)
   x <- doc_section(doc_osf(plan), "## Data inclusion and exclusion")
-  from <- which(x == "Inclusion criteria:")
-  to <- which(x == "Exclusion criteria:")
+  from <- which(x == "The inclusion criteria are:")
+  to <- which(x == "The exclusion criteria are:")
   expect_identical(
     x[(from + 1L):(to + 2L)],
     c(
@@ -153,7 +153,7 @@ test_that("an exclusion criterion named 'No ...' is printed under inclusion, wit
       "- Age 40 to 80 years.",
       "- No earlier event a, at any time before baseline.",
       "- In comparison 2 (Gamma versus Delta) only: No earlier rare event, in the year before baseline.",
-      "Exclusion criteria:",
+      "The exclusion criteria are:",
       "- Prior event b, at any time before baseline.",
       "- In comparison 2 (Gamma versus Delta) only: Nose event, in the year before baseline."
     )
@@ -175,7 +175,7 @@ test_that("an exclusion criterion named 'No ...' is printed under inclusion, wit
   expect_true(
     "- No prior intervention (new-user), at any time before baseline." %in% one
   )
-  expect_false("Exclusion criteria:" %in% one)
+  expect_false("The exclusion criteria are:" %in% one)
 })
 
 test_that("the code list prints a code without its leading ^, in the form and in tteplan_osf_text()", {
@@ -194,15 +194,15 @@ test_that("the code list prints a code without its leading ^, in the form and in
 test_that("the sample size gives the person-trials of each arm of each comparison", {
   x <- doc_section(doc_osf(doc_plan()), "## Sample size")
   expect_identical(
-    grep("^- |person-trials:$", x, value = TRUE),
+    grep("^- |^The person-trials of", x, value = TRUE),
     c(
-      "Comparison 1 (Alpha versus Beta), person-trials:",
+      "The person-trials of comparison 1 (Alpha versus Beta) are:",
       "- Intervention: 1,102 eligible, 1,100 enrolled",
       "- Comparator: 55,004 eligible, 2,206 enrolled",
-      "Comparison 2 (Gamma versus Delta), person-trials:",
+      "The person-trials of comparison 2 (Gamma versus Delta) are:",
       "- Intervention: 2,202 eligible, 2,200 enrolled",
       "- Comparator: 110,004 eligible, 4,406 enrolled",
-      "Comparison 3 (Eps versus Zeta), person-trials:",
+      "The person-trials of comparison 3 (Eps versus Zeta) are:",
       "- Intervention: 3,302 eligible, 3,300 enrolled",
       "- Comparator: 165,004 eligible, 6,606 enrolled"
     )
@@ -235,7 +235,7 @@ test_that("a withheld estimate is named with its longest reportable horizon, and
   x <- doc_section(doc_osf(doc_plan()), "## Inference criteria")
   expect_identical(
     grep("^- ", x, value = TRUE),
-    "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. Longest reportable horizon: 2 years (104 weeks)."
+    "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks)."
   )
   expect_true(any(grepl(
     "Comparison 3 (Eps versus Zeta) is exempt from the rule, so none of its estimates are withheld.",
@@ -254,7 +254,7 @@ test_that("a horizon that fails its first year has no reportable horizon", {
   }
   x <- doc_section(doc_osf(plan), "## Inference criteria")
   expect_true(
-    "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks), per-protocol and intention-to-treat. Longest reportable horizon: none." %in%
+    "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks), per-protocol and intention-to-treat. No horizon is reportable." %in%
       x
   )
 })
@@ -378,7 +378,9 @@ test_that("$write_documents() writes a Word file that holds the text, special ch
   expect_false(file.exists(md))
   x <- doc_word_text(path[1L])
   expect_true("Title with a < b, *stars*, å and a|b" %in% x)
-  expect_true("Comparison 2 (Gamma versus Delta|x <b>), person-trials:" %in% x)
+  expect_true(
+    "The person-trials of comparison 2 (Gamma versus Delta|x <b>) are:" %in% x
+  )
   expect_true("- Comparator: 110,004 eligible, 4,406 enrolled" %in% x)
   expect_true("- Outcome A (outcome). Codes: X10, X11." %in% x)
   expect_true("No participants. Approval does not apply." %in% x)
@@ -520,11 +522,11 @@ test_that("tte_stage('feasibility') writes the Word file, with the counts of the
     at <- which(
       x ==
         paste0(
-          "Comparison ",
+          "The person-trials of comparison ",
           as.integer(eid),
           " (Treated vs control ",
           eid,
-          "), person-trials:"
+          ") are:"
         )
     )
     expect_length(at, 1L)
@@ -557,13 +559,13 @@ test_that("tte_stage('feasibility') writes the Word file, with the counts of the
   )
   expect_identical(sum(fails), 1L)
   expect_identical(
-    grep("Longest reportable horizon:", x, value = TRUE),
+    grep("No horizon is reportable", x, fixed = TRUE, value = TRUE),
     paste0(
       "- Comparison ",
       which(fails),
       " (Treated vs control 0",
       which(fails),
-      "), Outcome A, 1 year (52 weeks), per-protocol and intention-to-treat. Longest reportable horizon: none."
+      "), Outcome A, 1 year (52 weeks), per-protocol and intention-to-treat. No horizon is reportable."
     )
   )
 })

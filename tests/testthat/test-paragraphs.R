@@ -3,7 +3,7 @@
 # The writing article links to the methods template and its shared paragraphs.
 paragraph_destinations <- list(
   time_zero = c(
-    sap = "time_zero",
+    sap = "time_zero immortal_time",
     methods = "time_zero",
     osf = "osf_time_zero",
     target = "target_follow_up target_stops",
@@ -22,7 +22,7 @@ paragraph_destinations <- list(
     eligibility = "article_eligibility article_ranges article_lookback article_washout article_prevalent article_assignment article_recruit article_missing_treatment"
   ),
   comparator_draw = c(
-    sap = "comparator_draw",
+    sap = "comparator_draw no_matches",
     methods = "comparator_draw",
     osf = "osf_draw",
     target = "target_draw target_draw_size target_cap target_pairing",
@@ -32,7 +32,7 @@ paragraph_destinations <- list(
     consort = "draw_variables"
   ),
   follow_up = c(
-    sap = "follow_up",
+    sap = "follow_up loss_week",
     methods = "follow_up",
     osf = "osf_follow_up",
     target = "target_follow_up target_stops",
@@ -51,7 +51,7 @@ paragraph_destinations <- list(
   ),
   confounder_change = c(
     sap = "confounder_change",
-    methods = "confounder_change",
+    methods = "discrete_time",
     osf = "osf_weights osf_intervals",
     target = "target_change",
     spec = "spec_censoring",
@@ -66,7 +66,7 @@ paragraph_destinations <- list(
     weights = "article_treatment"
   ),
   censoring = c(
-    sap = "censoring_weights time_zero_model",
+    sap = "censoring_weights censoring_sets time_zero_model",
     methods = "censoring_weights time_zero_model independent_loss continued_adherence",
     osf = "osf_weights",
     target = "target_censoring target_loss target_time_zero_model",
@@ -77,8 +77,8 @@ paragraph_destinations <- list(
     follow = "timing_censoring"
   ),
   truncation = c(
-    sap = "truncation percentiles",
-    methods = "truncation percentiles",
+    sap = "truncation",
+    methods = "truncation",
     osf = "osf_weights",
     target = "target_truncation",
     protocol = "protocol_truncation",
@@ -88,8 +88,8 @@ paragraph_destinations <- list(
     article = "truncation_limits"
   ),
   time_terms = c(
-    sap = "time_terms calendar_time",
-    methods = "calendar_time trial_term",
+    sap = "time_terms treatment_weights",
+    methods = "treatment_weights methods_articles",
     osf = "osf_time_terms",
     target = "target_time_terms",
     spec = "spec_calendar",
@@ -100,7 +100,7 @@ paragraph_destinations <- list(
     sap = "competing_death effects",
     methods = "competing_death effects",
     osf = "osf_effects osf_follow_up",
-    results = "death_event risk_difference through_death",
+    results = "competing_death risk_difference",
     target = "target_effects",
     protocol = "protocol_effect",
     follow = "article_competing_death article_death",
@@ -116,7 +116,7 @@ paragraph_destinations <- list(
     workflow = "workflow_effects"
   ),
   minimum_events = c(
-    sap = "minimum_events rule_off rule_estimands",
+    sap = "minimum_events rule_off rule_estimands observed_events",
     methods = "minimum_events rule_off rule_estimands rule_levels",
     osf = "osf_minimum osf_null osf_estimands",
     workbook = "target_minimum target_null",
@@ -129,7 +129,7 @@ paragraph_destinations <- list(
   ),
   subgroups = c(
     sap = "subgroup_risk subgroup_test subgroup_ratio subgroup_rule no_subgroups",
-    methods = "subgroup_risk subgroup_test subgroup_ratio subgroup_rule",
+    methods = "subgroup_risk joint_test subgroup_ratio rule_levels",
     osf = "osf_subgroup_risk osf_subgroup_rule",
     workbook = "target_subgroup_rule",
     protocol = "protocol_subgroup_rule",
@@ -147,8 +147,8 @@ paragraph_destinations <- list(
     article = "registration_missing"
   ),
   rare = c(
-    sap = "rare_criterion rare_excluded rare_excluded_many rare_kept rare_kept_many",
-    methods = "rare_criterion rare_excluded rare_excluded_many rare_kept rare_kept_many",
+    sap = "rare_criterion rare_excluded rare_kept",
+    methods = "rare_criterion rare_excluded rare_kept",
     osf = "osf_rare_covariates osf_rare_conditions",
     rare = "rare_threshold rare_design rare_count rare_protocol_excluded rare_protocol_kept",
     article = "registration_rare rare_basis",
@@ -327,7 +327,9 @@ test_that("each shared rule has one source across its reports", {
       "landmark_week"
     ),
     assignment_rule = c("assignment", "osf_assignment"),
-    no_matches = c("comparator_draw", "osf_draw"),
+    no_matches = "osf_draw",
+    joint_test = "subgroup_test",
+    through_death = c("competing_death", "osf_effects"),
     stopping_events = c(
       "target_follow_up",
       "target_stops",
@@ -336,9 +338,13 @@ test_that("each shared rule has one source across its reports", {
     itt_deviation = c("deviation", "osf_deviation"),
     early_change = c("confounder_change", "osf_change"),
     treatment_model = c("treatment_weights", "osf_treatment_weights"),
-    truncated_product = c("osf_truncation", "protocol_truncation"),
+    truncated_product = c(
+      "truncation",
+      "osf_truncation",
+      "protocol_truncation"
+    ),
     target_tolerance = c("target_deviation", "target_stops"),
-    immortal_time = c("article_landmark", "time_zero"),
+    immortal_time = "article_landmark",
     observed_rate = c("observed_events", "osf_observed"),
     nnt_definition = c("nnt", "target_bootstrap"),
     rare_candidate = c("rare_decision", "rare_threshold"),
@@ -353,7 +359,6 @@ test_that("each shared rule has one source across its reports", {
     period_multiple = c("overview_draw", "article_draw"),
     same_week = c("confounder_change", "target_change"),
     skipped_cause = c(
-      "censoring_weights",
       "target_censoring",
       "protocol_censoring",
       "osf_censoring",
@@ -485,7 +490,11 @@ test_that("intervals require weighted events in both arms and NNT limits exclude
       text <- doc_lines(paste0(doc, "_autogenerated"), plan, stage)
       expect_true(
         any(grepl(
-          "No intervals until both arms have weighted events.",
+          if (stage == "results" && doc == "methods") {
+            "We reported a CI only if both arms had weighted events."
+          } else {
+            "We report a CI only if both arms have weighted events."
+          },
           text,
           fixed = TRUE
         )),
@@ -493,7 +502,11 @@ test_that("intervals require weighted events in both arms and NNT limits exclude
       )
       expect_true(
         any(grepl(
-          "NNT intervals require risk difference limits excluding zero.",
+          if (stage == "results" && doc == "methods") {
+            "reported only if the CI of the risk difference excluded zero."
+          } else {
+            "reported only if the CI of the risk difference excludes zero."
+          },
           text,
           fixed = TRUE
         )),

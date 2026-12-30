@@ -4,121 +4,94 @@ We {{emulate|emulated}} sequential target trials<!-- begin one_comparison --> of
 <!-- paragraph protocol -->
 | Component | Target trial | Emulation |
 |---|---|---|
-| Eligibility criteria | Persons who meet the inclusion criteria and none of the exclusion criteria | Weekly register assessments. Persons must remain under observation at time zero and free of study outcomes during enrollment |
+| Eligibility criteria | Persons who meet the inclusion criteria and none of the exclusion criteria | Weekly register assessments. Persons must be under observation at time zero and free of study outcomes during the enrollment period<!-- document omitted_outcomes:, including `[omitted_outcomes]`--> |
 | Treatment strategies | <!-- document one_comparison:`[intervention]` and `[comparator]`--><!-- document several_comparisons:The intervention and the comparator of each comparison--> | The same strategies, identified from the weekly treatment status |
 | Assignment | Random assignment to one of the two strategies, without blinding | Assignment to the strategy that the person was on during the enrollment period. Assignment is assumed to be random given the confounders |
 | Outcomes | `[outcome_names]` | The same outcomes, as recorded in the registers |
 | Follow-up | From assignment until the earliest of the outcome, death, loss to follow-up, the administrative end of study and the horizon | From time zero, <!-- use time_zero_week -->, until the earliest of the same events |
-| Causal contrasts | Intention-to-treat effect and per-protocol effect | Observational analogues of both effects |
+| Causal contrasts | Intention-to-treat effect of the strategies as assigned, and per-protocol effect of the strategies as sustained | Observational analogues of both effects |
 | Statistical analysis | Comparison of the arms as assigned, and comparison under adherence with adjustment for the determinants of deviation and loss to follow-up | The same analyses, with inverse probability of treatment weights in both and inverse probability of censoring weights in the per-protocol analysis |
 
 <!-- paragraph comparisons -->
-Comparisons:
-
-<!-- paragraph inclusion -->
-Inclusion:
-
-<!-- paragraph exclusion -->
-Exclusion criteria:
-
-<!-- paragraph look_back -->
-Look-back:
-
-<!-- paragraph sampling_ratio -->
-Sampling ratios:
-
-<!-- paragraph horizons -->
-Horizons:
-
-<!-- paragraph tolerance -->
-Tolerance:
+The study {{has|had}} these comparisons:
 
 <!-- paragraph outcomes -->
-Outcomes:
-
-<!-- paragraph confounders -->
-Confounders:
+The following {{counts|counted}} as an outcome:
 
 <!-- paragraph eligibility -->
-Trials {{use|used}} consecutive `[width]`-week enrollment periods and weekly eligibility (Danaei et al. 2013).
+One trial {{starts|started}} in each consecutive `[width]`-week enrollment period. We {{assess|assessed}} eligibility every week (Danaei et al. 2013).
 
 <!-- paragraph rare_criterion -->
-Exclude affected persons across comparisons if <!-- use rare_minimum --> have the characteristic at baseline.
+If <!-- use rare_minimum --> {{have|had}} a candidate characteristic at baseline, everyone with it {{is|was}} excluded from every comparison.
 
 <!-- paragraph rare_excluded -->
-Exclusion:
-
-<!-- paragraph rare_excluded_many -->
-Exclusions:
+This rule {{excludes|excluded}} people with the following:
 
 <!-- paragraph rare_kept -->
-Retained confounder:
-
-<!-- paragraph rare_kept_many -->
-Retained confounders:
+This rule {{excludes|excluded}} nobody.
 
 <!-- paragraph washout -->
-<!-- begin washout -->The new-user criterion<!-- document some_washouts: in `[washout_comparisons]`--> excludes <!-- document lifetime_look_back:prior -->use of `[intervention]`<!-- begin finite_look_back --> in the preceding `[washout]`<!-- end finite_look_back --><!-- document several_look_backs: during look-back-->.<!-- document merged_washouts: `[other_washout_list]`--><!-- begin lifetime_washout --> Lifetime washout: one initiation per comparison since records began (`[data_start]`).<!-- end lifetime_washout --><!-- begin finite_washout --> Reentry: `[washout]` without treatment.<!-- end finite_washout --><!-- end washout -->
+<!-- begin washout -->The new-user criterion<!-- document some_washouts: in `[washout_comparisons]`--> {{excludes|excluded}} <!-- document lifetime_look_back:prior -->use of `[intervention]`<!-- begin finite_look_back --> in the preceding `[washout]`<!-- end finite_look_back --><!-- document several_look_backs: during the look-back period-->.<!-- document some_washouts: In the other comparisons, people with earlier use {{can|could}} enter.--><!-- begin lifetime_washout --> A lifetime look-back {{starts|started}} with the records (`[data_start]`).<!-- end lifetime_washout --><!-- end washout --><!-- document no_washout:Without a new-user criterion, people with earlier use of the intervention {{can|could}} enter.-->
 
 <!-- paragraph assignment -->
-Using eligible weeks on either strategy, we {{assign|assigned}} people to intervention if <!-- use assignment_rule -->
+Assignment {{uses|used}} the eligible weeks of the enrollment period on either strategy. We {{assign|assigned}} people to the intervention arm if they {{are|were}} <!-- use assignment_rule -->
 
 <!-- paragraph no_matches -->
 No matched sets {{are|were}} formed
 
 <!-- paragraph comparator_draw -->
-All intervention person-trials {{enter|entered}}. Comparators {{undergo|underwent}} seeded incidence density sampling within trials<!-- begin one_ratio --> (up to `[k]`:1)<!-- end one_ratio -->. <!-- use no_matches -->.
+All intervention person-trials {{enter|entered}}. Within each trial, we {{draw|drew}} comparators by seeded incidence density sampling<!-- begin one_ratio -->, up to `[k]`:1<!-- end one_ratio -->.
 
 <!-- paragraph time_zero -->
-Time zero {{is|was}} a landmark, <!-- use time_zero_week -->. Entry {{requires|required}} observation then and no outcome during enrollment (Caniglia et al. 2023). <!-- use immortal_time -->.
+Time zero {{is|was}} a landmark, <!-- use time_zero_week -->. Entry {{requires|required}} observation in that week and no study outcome during the enrollment period<!-- document omitted_outcomes:, including `[omitted_outcomes]`--> (Caniglia et al. 2023).
 
 <!-- paragraph competing_death -->
-<!-- use death_event -->.
+<!-- use death_event -->, so the risk difference {{is|was}} a <!-- use through_death -->.
 
 <!-- paragraph first_occurrence -->
 Each analysis counts the first outcome from time zero.
 
 <!-- paragraph follow_up -->
-Follow-up {{ends|ended}} at the earliest of `[outcome]`, death, loss, administrative closure (`[end]`) and the horizon<!-- begin one_horizon --> of `[horizon]`<!-- end one_horizon -->.<!-- document several_horizons: Horizons: `[horizon_names]`.--> Loss {{precedes|preceded}} outcomes in the first unobserved week.
+Follow-up {{ends|ended}} at the earliest of `[outcome]`, death, loss to follow-up, the administrative end (`[end]`) and the horizon<!-- begin one_horizon --> of `[horizon]`<!-- end one_horizon -->.<!-- document several_horizons: The horizons {{are|were}} `[horizon_names]`.-->
 
 <!-- paragraph deviation -->
-Per-protocol deviation {{means|meant}} <!-- begin one_tolerance -->more than `[tolerance]` consecutive weeks<!-- end one_tolerance --><!-- document zero_tolerance:any week--><!-- document several_tolerances:exceeding arm tolerance--> off strategy.<!-- document arm_tolerances: Weeks allowed: intervention `[intervention_tolerance]`, comparator `[comparator_tolerance]`.--> Missing status {{indicates|indicated}} discordance. Censoring: first excess week. Under intention-to-treat, <!-- use itt_deviation -->
+In the per-protocol analysis, we {{censor|censored}} a person in the first week off the assigned strategy<!-- document some_tolerance: beyond the tolerance-->.<!-- begin arm_tolerances --> The tolerance {{is|was}} `[intervention_tolerance]` consecutive weeks in the intervention arm and `[comparator_tolerance]` in the comparator arm.<!-- end arm_tolerances --> A week with missing treatment status {{counts|counted}} as off the strategy. Under intention-to-treat, <!-- use itt_deviation -->
 
 <!-- paragraph follow_up_intervals -->
-Planned intervals span `[width]` weeks from time zero.
+Follow-up {{is|was}} divided into intervals of `[width]` weeks from time zero.
 
 <!-- paragraph outcome_codes -->
-<!-- document outcome_codes:Codes match by prefix.--><!-- document outcome_codes_minus: ! excludes codes.-->
+<!-- document outcome_codes:A code includes all codes that start with it.--><!-- document outcome_codes_minus: A code after ! is excluded.-->
 
 <!-- paragraph estimands -->
-Intention-to-treat compares assigned strategies. Per-protocol compares sustained <!-- begin one_comparison -->`[intervention]` with sustained `[comparator]`<!-- end one_comparison --><!-- document several_comparisons:strategies-->.
+The intention-to-treat analysis {{compares|compared}} the strategies as assigned. The per-protocol analysis {{compares|compared}} sustained <!-- begin one_comparison -->`[intervention]` with sustained `[comparator]`<!-- end one_comparison --><!-- document several_comparisons:strategies-->.
 
 <!-- paragraph effects -->
-Results give observed event counts and weighted rates per `[denominator]` person-years in each arm of the per-protocol analysis. Person-trials contribute at most one event. The rates in the results text use truncated weights. We derive rates for both estimands from weighted events and weighted person-years. We report the risk difference per `[denominator]` persons and the risk ratio, plus NNTs (Altman 1998). The total effect includes an effect through death. We estimate the risk difference for death without the outcome.
+For both analyses, we {{report|reported}} the risk difference per `[denominator]` persons, the risk ratio and the number needed to treat (NNT) (Altman 1998). We also {{estimate|estimated}} the risk difference for death without the outcome. For the per-protocol analysis with truncated weights, we {{report|reported}} observed events and weighted rates per `[denominator]` person-years in each arm.
 
 <!-- paragraph adherence -->
-Adherence among those observed is assessed at weeks 13 and 26 and multiples of 52.
+We assess adherence among those observed at weeks 13 and 26 and at multiples of 52.
 
 <!-- paragraph identification -->
-Identification requires consistency, positivity and exchangeability given `[confounders]`.
+Both analyses {{assume|assumed}} consistency, positivity and exchangeability given the `[confounders]`.
 
 <!-- paragraph independent_loss -->
-Intention-to-treat assumes loss independent of the outcome.
+Intention-to-treat {{assumes|assumed}} loss independent of the outcome.
 
 <!-- paragraph identification_pp -->
-Per-protocol requires exchangeable censoring
+The per-protocol analysis {{requires|required}} exchangeable censoring
 
 <!-- paragraph continued_adherence -->
  and positivity of adherence.
 
 <!-- paragraph treatment_weights -->
-Stabilised treatment weights <!-- use treatment_model --> `[confounders]` and the trial index
+Stabilised treatment weights <!-- use treatment_model --> `[confounders]` and the trial index, which {{represents|represented}} calendar time
 
 <!-- paragraph standardisation -->
-Risks are standardised to enrolled person-trials.
+Risks {{are|were}} standardised to the enrolled person-trials.
 
 <!-- paragraph treatment_fit -->
-, by comparison.
+, separately in each comparison.
 
 <!-- paragraph skipped_cause -->
 If no person-trial in a group is censored for a given cause, its factor is one and no model is fitted.
@@ -127,74 +100,56 @@ If no person-trial in a group is censored for a given cause, its factor is one a
 With the default settings, s2 will fit the censoring models `[arms]`. It will use `[models]` for loss to follow-up and deviation during follow-up.
 
 <!-- paragraph censoring_weights -->
-Censoring weights cover <!-- use censoring_causes -->. `[censoring_settings]` <!-- use skipped_cause --> Loss models are fitted to the intervals without an outcome or a death. Deviation models use intervals without an outcome, a death or loss to follow-up.
+The per-protocol analysis also {{uses|used}} censoring weights for <!-- use censoring_causes -->. `[censoring_settings]`
 
 <!-- paragraph confounder_change -->
-<!-- use early_change -->, and a new one {{starts|started}} in that week. A deviation at the start of a week {{is|was}} modelled with their values up to the week before. Values recorded in the week of the deviation itself <!-- use same_week -->
+<!-- use early_change -->, and a new one {{starts|started}} in that week. <!-- use values_before --> Values recorded in the week of the deviation itself <!-- use same_week -->
 
 <!-- paragraph time_zero_model -->
-Time-zero deviation uses logistic regression on the `[confounders]` in the last week before time zero and the trial index.
+The model for deviation at time zero {{is|was}} a logistic regression on the confounders in the last week before time zero and the trial index.
 
 <!-- paragraph discrete_time -->
-Models include updated confounders, <!-- use follow_up_terms -->.
+The loss and deviation models {{include|included}} the updated confounders, <!-- use follow_up_terms -->.
 
 <!-- paragraph truncation -->
-Truncation: <!-- use truncation_limits --> (Cole and Hernán 2008).
-
-<!-- paragraph combined_weights -->
-Per-protocol multiplies treatment and censoring weights. Intention-to-treat uses treatment weights alone.
-
-<!-- paragraph percentiles -->
-Per-protocol percentiles pool over all intervals of one comparison, outcome and horizon, in both arms and all trials. Intention-to-treat pools by comparison.
+We {{truncate|truncated}} the <!-- use truncated_product -->, at the <!-- use truncation_limits --> (Cole and Hernán 2008).
 
 <!-- paragraph balance -->
-Standardised differences measure balance.
+We {{assess|assessed}} balance with standardised differences.
 
 <!-- paragraph time_terms -->
 The form of each time term depends on the number of distinct values in the data to which the model is fitted:
 
 | Number of distinct values | Models for loss to follow-up and deviation during follow-up | Treatment model and model for deviation at time zero |
 |---|---|---|
-| 10 or more | Penalised spline for an additive model, natural cubic spline with 3 degrees of freedom for a generalised linear model | Natural cubic spline with 3 degrees of freedom |
-| 4 to 9 | Natural cubic spline with 3 degrees of freedom | Natural cubic spline with 3 degrees of freedom |
+| 10 or more | Penalised spline for an additive model, natural cubic spline with 3 degrees of freedom for a generalised linear model | Natural cubic spline with 3 degrees of freedom, or a linear term if the spline cannot be fitted |
+| 4 to 9 | Natural cubic spline with 3 degrees of freedom | Natural cubic spline with 3 degrees of freedom, or a factor if the spline cannot be fitted |
 | 2 or 3 | Factor | Factor |
 | 1 | No term | No term |
 
-<!-- paragraph calendar_time -->
-Calendar time is included as the trial index in the treatment model and the model for deviation at time zero.
-
-<!-- paragraph knots -->
-If both tertiles lie at the same extreme trial, the spline fails.
-
-<!-- paragraph trial_fallback -->
-Fallback: factor (4-9 trials), linear (10+).
-
-<!-- paragraph trial_term -->
-Both knots at one boundary prevent fitting.
-
 <!-- paragraph risk -->
-Weighted Aalen-Johansen contrasts use percentile intervals with <!-- use replicates --> of persons and fixed weights.
+We {{estimate|estimated}} the risk in each arm with the weighted Aalen-Johansen estimator. The `[conf_level]`% confidence intervals (CIs) {{are|were}} percentile intervals from <!-- use replicates --> of persons, with fixed weights.
 
 <!-- paragraph nnt -->
-Intervals cover <!-- use risk_contrasts -->. No intervals until both arms have weighted events. NNT equals <!-- use nnt_definition -->. NNT intervals require risk difference limits excluding zero.
+We {{report|reported}} a CI only if both arms {{have|had}} weighted events. The NNT {{is|was}} <!-- use nnt_definition -->, reported only if the CI of the risk difference {{excludes|excluded}} zero.
 
 <!-- paragraph minimum_events -->
-<!-- begin rule -->Each arm<!-- document exempt:, unless exempt,--> requires `[m]` expected events per 52-week year. Under the null, expected events equal <!-- use null_rate -->
+<!-- begin rule -->Each arm<!-- document exempt:, unless exempt,--> {{needs|needed}} at least `[m]` expected events in each 52-week year of follow-up. Under the null, the expected events of an arm {{are|were}} <!-- use null_rate --> If a year up to the horizon {{fails|failed}}, the risks, risk contrasts and NNT {{are|were}} withheld and marked NE.
 
 <!-- paragraph rule_estimands -->
-The truncated per-protocol decision applies to the intention-to-treat analysis and to the analyses with untruncated weights.
+The decision for the per-protocol analysis with truncated weights also {{applies|applied}} to intention-to-treat and to untruncated weights.
 
 <!-- paragraph part_year -->
-Round partial years up for reporting.
+If a horizon {{is|was}} not a whole number of years, the next whole year {{must|had to}} pass.
 
 <!-- paragraph observed_events -->
-Annually, <!-- use observed_rate -->
+Whether a year {{passes|passed}} <!-- use observed_rate -->
 
 <!-- paragraph rule_off -->
-Zero disables the minimum-events rule.
+No minimum-events rule {{applies|was applied}}.
 
 <!-- paragraph withheld -->
-Withheld estimates, longest horizons:
+The following estimates {{are|were}} withheld:
 
 <!-- paragraph none_withheld -->
 No estimates {{are|were}} withheld
@@ -206,46 +161,43 @@ This refers to the estimates in all persons of a comparison.
 In subgroup analyses, the rule {{is|was}} also applied to each level of the subgroup.
 
 <!-- paragraph confidence -->
-Two-sided `[conf_level]`% intervals. <!-- use multiplicity -->
+We report two-sided `[conf_level]`% confidence intervals. <!-- use multiplicity -->
 
 <!-- paragraph imputation -->
-Baseline hot-deck imputation. <!-- use last_observed -->.
+A missing confounder value at baseline {{is|was}} replaced by one random draw from the observed values (hot-deck imputation). <!-- use last_observed -->.
 
 <!-- paragraph missing_values -->
-Intervals omit imputation uncertainty. Missing treatment weeks do not determine assignment.
+The confidence intervals do not include the uncertainty from imputation. Weeks with missing treatment status do not determine assignment.
 
 <!-- paragraph effect_modification -->
-We assess effect modification by `[subgroups]` on the risk difference scale
+We {{assess|assessed}} effect modification by `[subgroups]` on the risk difference scale
 
 <!-- paragraph missing_subgroup -->
 Observations with a missing subgroup value are not included in the analyses of that subgroup.
 
 <!-- paragraph subgroup_risk -->
-Within levels, we estimate <!-- use subgroup_estimates -->
+Within each level of `[subgroups]`, we {{estimate|estimated}} <!-- use subgroup_estimates -->
 
 <!-- paragraph subgroup_test -->
-One joint Wald test {{assesses|assessed}} whether the risk difference {{is|was}} the same in all levels of a subgroup, on the additive scale. It {{tests|tested}} the <!-- use level_comparison -->, with their covariance over the bootstrap replicates.
-
-<!-- paragraph subgroup_resampling -->
-All levels {{use|used}} the same resamples of persons.
+<!-- use joint_test --> It {{tests|tested}} the <!-- use level_comparison -->, with their covariance over the bootstrap replicates.
 
 <!-- paragraph subgroup_ratio -->
-<!-- use relative_modification --> {{is|was}} a secondary measure, on the multiplicative scale. We report its CI without testing.
+<!-- use relative_modification --> {{is|was}} a secondary measure, on the multiplicative scale. We {{report|reported}} its CI without testing.
 
 <!-- paragraph subgroup_rule -->
-A level that the rule {{withholds|withheld}} {{has|had}} no risk, risk difference or risk ratio. This precludes comparisons and joint tests.
+The minimum-events rule also {{applies|applied}} to each level. If it {{withholds|withheld}} a level, its comparisons with other levels and the joint test {{are|were}} withheld too.
 
 <!-- paragraph no_subgroups -->
 No subgroup analyses are planned.
 
 <!-- paragraph sensitivity -->
-We {{repeat|repeated}} both analyses without truncation.
+We {{repeat|repeated}} both analyses with untruncated weights.<!-- document sensitivity_comparisons: <!-- use sensitivity_comparisons -->-->
 
 <!-- paragraph negative_control -->
-`[nce]` trials {{have|had}} their own population and eligibility criteria, and the same weights and analysis as the trials of `[intervention]`.
+As a negative control, we {{analyse|analysed}} `[nce]` with the same weights and methods as the other comparisons.
 
 <!-- paragraph software -->
-R, swereg<!-- document always: version `[swereg_version]`-->, validated against TrialEmulation (Su et al. 2024).
+We {{use|used}} R and the package swereg<!-- document always:, version `[swereg_version]`-->. In [simulated data](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html), its risk differences were compared with exact values and with TrialEmulation (Su et al. 2024).
 
 <!-- paragraph landmark -->
 <!-- use entry --> <!-- use prior_outcome -->
@@ -466,7 +418,7 @@ The study emulates a sequence of target trials in register data. Calendar time f
 Each `[person]` is assigned to a treatment strategy based on treatment during the enrollment period, as described under 'Measured variables/Exposures'.
 
 <!-- paragraph osf_time_zero -->
-Time zero is <!-- use time_zero_week --> in both arms. Only `[persons]` who are still under observation at time zero, and who have none of the outcomes listed under 'Measured variables/Outcomes' during the enrollment period, enter the trial. A `[person]` with an outcome before the enrollment period is excluded only if this is an eligibility criterion.
+Time zero is <!-- use time_zero_week --> in both arms. Only `[persons]` who are still under observation at time zero, and who have none of the outcomes listed under 'Measured variables/Outcomes'`[omitted]` during the enrollment period, enter the trial. A `[person]` with an outcome before the enrollment period is excluded only if this is an eligibility criterion.
 
 <!-- paragraph osf_follow_up -->
 Follow-up starts at time zero and ends at the first of the following: the outcome; death; loss to follow-up, defined as the first week after time zero without observation; `[admin]`; and the end of the analysis horizon. <!-- use death_event -->, and not censoring. The horizons are `[horizons]`.`[scope]`
@@ -508,7 +460,7 @@ Confounder balance is reported as standardized mean differences before and after
 Follow-up is split into intervals of `[width]` weeks from time zero. An interval ends early where a confounder changes. The <!-- use follow_up_models --> include the log length of each interval as an offset. The treatment model and the model for deviation at time zero are logistic regressions with one observation per person-trial.
 
 <!-- paragraph osf_covariates -->
-Confounders are included in the weight models as main effects, without interactions or splines. Numeric confounders are included as one linear term, binary confounders as one term, and categorical confounders as indicator variables with the first level as the reference. The choice of reference does not change the fitted weights. The categories are listed under 'Code list'.
+Confounders are included in the weight models as main effects, without interactions or splines. Numeric confounders are included as one linear term, binary confounders as one term, and categorical confounders as indicator variables with the first level as the reference. The choice of reference does not change the fitted weights.
 
 <!-- paragraph osf_time_terms -->
 The time since time zero, the trial and calendar time are each included as a spline, as a factor, or not at all, depending on the number of distinct values, as described under Time terms in Weights (`[url]`). Only the treatment model and the model for deviation at time zero have one more rule: if the spline of the trial cannot be fitted, <!-- use spline_replacement --> it.
@@ -541,12 +493,12 @@ The rule is applied to the per-protocol estimate. The intention-to-treat estimat
 Whether a year passes <!-- use observed_rate -->
 
 <!-- paragraph osf_rare_covariates -->
-Rare confounders: `[which]` <!-- use rare_covariate --> in every arm of `[drivers]` have it at baseline. Otherwise `[persons]` who have it are excluded from every comparison. This is <!-- use rare_basis -->.
+`[which]` <!-- use rare_covariate --> in every arm of `[drivers]` have it at baseline. Otherwise `[persons]` who have it are excluded from every comparison. This is <!-- use rare_basis -->.
 
 `[candidates]`
 
 <!-- paragraph osf_rare_conditions -->
-Rare conditions: each <!-- use rare_covariate --> have the condition at baseline in every arm of `[drivers]`. Otherwise `[persons]` with the condition are excluded from every comparison. This is <!-- use rare_basis -->.
+Each <!-- use rare_covariate --> have the condition at baseline in every arm of `[drivers]`. Otherwise `[persons]` with the condition are excluded from every comparison. This is <!-- use rare_basis -->.
 
 `[candidates]`
 
@@ -902,7 +854,7 @@ A candidate person-trial with no such week is ineligible for that trial
 The longest reportable horizon is the longest horizon at which the estimate {{meets|met}} the rule for that comparison and outcome.
 
 <!-- paragraph multiplicity -->
-No correction is made for multiple comparisons, outcomes or horizons.
+No correction {{is|was}} made for multiple comparisons, outcomes or horizons.
 
 <!-- paragraph year_rule -->
 Follow-up {{is|was}} {{divided|cut}} into years of `[weeks]` weeks from time zero. If a horizon {{is|was}} not a whole number of years, its estimate {{is|was}} reported when the estimate at the next whole year {{passes|passed}} the rule.
@@ -1035,3 +987,36 @@ so it forms no matched set, and no later step conditions on one.
 
 <!-- paragraph no_later_censoring -->
 loss or a deviation on the same week does not censor
+
+<!-- paragraph osf_categories -->
+The categories of `[confounders]` are listed under 'Code list'.
+
+<!-- paragraph osf_no_washout -->
+`[scope]` has no new-user criterion, so `[persons]` with earlier use of the intervention strategy can enter it.
+
+<!-- paragraph values_before -->
+A deviation at the start of a week {{is|was}} modelled with the confounder values up to the week before.
+
+<!-- paragraph censoring_sets -->
+The loss model {{uses|used}} the intervals without an outcome or a death. The deviation model {{uses|used}} the intervals without an outcome, a death or loss to follow-up.
+
+<!-- paragraph primary_analysis -->
+The primary analysis {{compares|compared}} `[contrast]` for the outcome `[primary_outcome]`. It {{estimates|estimated}} the `[estimand]` risk difference at `[primary_horizon]`, with `[weights]` weights. The risk ratio {{is|was}} reported with it.
+
+<!-- paragraph sensitivity_comparisons -->
+We also {{analyse|analysed}} `[sensitivity_comparisons]` as a sensitivity analysis.
+
+<!-- paragraph software_bias -->
+Truncated per-protocol estimates were biased there at longer horizons when loss depended on a cause of the outcome.
+
+<!-- paragraph loss_week -->
+An outcome {{does|did}} not count from the first unobserved week onwards.
+
+<!-- paragraph omission -->
+This document omits `[omitted]`.
+
+<!-- paragraph joint_test -->
+One joint Wald test of effect modification {{assesses|assessed}} whether the risk difference {{is|was}} the same in all levels of a subgroup, on the additive scale.
+
+<!-- paragraph methods_articles -->
+The swereg articles [Follow-up](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html), [Weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html) and [Risks](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html) give the rules and formulas.

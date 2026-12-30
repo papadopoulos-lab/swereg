@@ -12,6 +12,9 @@
     ))
   })
   terms <- unique(unlist(criteria))
+  # An inclusion criterion of a later comparison stands with the others.
+  kind <- sub(" .*", "", terms)
+  terms <- terms[order(match(kind, c("Include", "Exclude", "Adjust")))]
   rows <- vapply(
     terms,
     function(term) {
@@ -43,8 +46,9 @@
   return(.results_table(names(d), rows))
 }
 
-# Keep the definition and method in separate cells. Each use names all
-# comparisons with the same role, window and derived variable.
+# One row holds one variable. Each use names all comparisons with the same
+# role and window. A cell holds at most 30 words, so further uses of a variable
+# go to a second row.
 .sap_variables <- function(plan, x) {
   uses <- .doc_variables(plan)
   ids <- x$ctx$comparison
@@ -53,65 +57,109 @@
   uses$role[
     uses$role == "confounder" & result %in% x$rare$excluded_vars
   ] <- "exclusion"
-  uses$role[uses$role == "washout"] <- "prior use criterion"
   keep <- uses$role != "outcome" | result %in% outcomes
   d <- uses[keep & uses$enrollment_id %in% names(ids), ]
-  fields <- lapply(unique(d$variable), function(id) {
+  rows <- lapply(unique(d$variable), function(id) {
     g <- d[d$variable == id, ]
     first <- g[1L, ]
-    field <- c(
-      "Identifier",
-      "Source",
-      "Definition",
-      if (is.na(first$method)) "Codes" else "Method"
-    )
-    value <- c(
-      id,
-      first$source,
-      first$definition,
-      if (is.na(first$method)) first$codes else first$method
-    )
-    key <- paste(g$role, g$window, g$derived, sep = "\r")
-    for (k in unique(key)) {
-      i <- match(k, key)
-      w <- g$window[i]
-      window <- if (!is.na(w)) {
-        if (startsWith(w, "lifetime")) {
-          .osf_window(list(window = w))
-        } else {
-          .osf_window_weeks(w)
-        }
-      }
-      role <- gsub("_", " ", g$role[i], fixed = TRUE)
-      details <- c(role, window, if (!is.na(g$derived[i])) g$derived[i])
-      numbers <- unique(ids[g$enrollment_id[key == k]])
-      field <- c(
-        field,
-        paste(
-          if (length(numbers) == 1L) {
-            "Use in comparison"
-          } else {
-            "Use in comparisons"
-          },
-          toString(numbers)
-        )
-      )
-      value <- c(value, toString(details))
-    }
-    keep <- !is.na(value)
-    label <- c(first$label, rep("-", sum(keep) - 1L))
+    cells <- .sap_use_cells(.sap_uses(g, ids))
+    derived <- unique(g$derived[!is.na(g$derived)])
+    rest <- rep("-", length(cells) - 1L)
     return(data.frame(
-      Variable = label,
-      Field = field[keep],
-      Value = value[keep]
+      Variable = c(first$label, rep(first$label, length(rest))),
+      Identifier = c(paste(c(id, derived), collapse = " and "), rest),
+      Source = c(first$source, rest),
+      Definition = c(first$definition, rest),
+      Codes = c(if (is.na(first$method)) first$codes else first$method, rest),
+      Use = cells
     ))
   })
-  return(.doc_data_table(do.call(rbind, fields)))
+  out <- do.call(rbind, rows)
+  if (any(!is.na(d$method))) {
+    names(out)[names(out) == "Codes"] <- "Codes or method"
+  }
+  return(.doc_data_table(out))
 }
 
+.SAP_ROLES <- c(
+  treatment = "treatment",
+  observation = "observation",
+  death = "death",
+  outcome = "outcome",
+  inclusion = "inclusion criterion",
+  exclusion = "exclusion criterion",
+  washout = "criterion on prior use",
+  additional_inclusion = "inclusion criterion",
+  additional_exclusion = "exclusion criterion",
+  confounder = "confounder",
+  subgroup = "subgroup"
+)
+
+# The uses of one variable, as "confounder, at any time before baseline". A
+# use of some comparisons names them.
+.sap_uses <- function(g, ids) {
+  role <- .SAP_ROLES[g$role]
+  window <- vapply(
+    g$window,
+    function(w) {
+      if (is.na(w)) {
+        return("")
+      }
+      if (startsWith(w, "lifetime")) {
+        return(paste0(", ", .osf_window(list(window = w))))
+      }
+      return(paste0(", ", .osf_window_weeks(w)))
+    },
+    ""
+  )
+  text <- paste0(role, window)
+  return(vapply(
+    unique(text),
+    function(u) {
+      numbers <- unique(ids[g$enrollment_id[text == u]])
+      if (length(numbers) == length(ids)) {
+        return(u)
+      }
+      return(paste0(
+        u,
+        if (length(numbers) == 1L) " in comparison " else " in comparisons ",
+        .osf_and(as.character(numbers))
+      ))
+    },
+    "",
+    USE.NAMES = FALSE
+  ))
+}
+
+.sap_use_cells <- function(uses) {
+  cells <- character(0)
+  for (u in uses) {
+    last <- length(cells)
+    joined <- paste(c(cells[last], u), collapse = "; ")
+    if (last > 0L && lengths(strsplit(joined, "\\s+")) <= 30L) {
+      cells[last] <- joined
+    } else {
+      cells <- c(cells, u)
+    }
+  }
+  return(cells)
+}
+
+# The section on the exposure keeps the text and names the appendix, which
+# holds the long table of products.
 .sap_exposure <- function(e) {
   if (is.null(e)) {
     return("")
+  }
+  return(paste(
+    c(.doc_escape(e$methods_text), .doc_words[["appendix"]]),
+    collapse = "\n\n"
+  ))
+}
+
+.sap_appendix <- function(e) {
+  if (is.null(e)) {
+    return(NULL)
   }
   tab <- as.data.frame(e$tables$categories)
   names(tab) <- sub("^level_(.+)$", "Approach \\1 (level_\\1)", names(tab))
@@ -119,11 +167,10 @@
     c("category", "meaning", "products", "periods"),
     names(tab)
   )] <- c("Category", "Meaning", "Products", "Periods")
-  return(paste(
-    c(.doc_escape(e$methods_text), .doc_data_table(tab)),
-    collapse = "\n\n"
-  ))
+  return(c(.SAP_APPENDIX, .doc_data_table(tab)))
 }
+
+.SAP_APPENDIX <- "## Appendix. Products by category"
 
 .doc_captions <- c(
   Component = "Target trial and emulation",
@@ -133,6 +180,7 @@
   Step = "Flow by comparison",
   Arm = "Enrollment by arm",
   Persons = "Eligibility counts",
+  Settings = "Settings by comparison",
   Number = "Time terms",
   Characteristic = "Baseline characteristics with truncated treatment weights",
   Outcome = "Risk contrasts with truncated weights",
@@ -160,7 +208,13 @@
 .doc_caption <- function(header, section, number) {
   key <- sub(" .*", "", header[1L])
   if (key == "Comparison") {
-    key <- switch(header[2L], Arm = "Arm", Step = "Step", "Persons")
+    key <- switch(
+      header[2L],
+      Arm = "Arm",
+      Step = "Step",
+      "Look-back for earlier use" = "Settings",
+      "Persons"
+    )
   }
   if (key == "Outcome") {
     if ("Subgroup" %in% header) {
@@ -199,7 +253,7 @@
     ))
     lines <- append(lines[-seq.int(start, last)], table, after = start - 1L)
   }
-  heads <- grep("^## ", lines)
+  heads <- grep("^## (?!Appendix)", lines, perl = TRUE)
   lines[heads] <- paste(
     "##",
     paste0(seq_along(heads), "."),

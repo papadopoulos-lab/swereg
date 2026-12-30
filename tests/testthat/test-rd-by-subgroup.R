@@ -1998,7 +1998,7 @@ sg_says <- function(name, ...) {
       estimated = "estimate"
     )[[word]]
     text <- gsub(
-      paste0("(test|It|rule|we) ", word),
+      paste0("(test|It|rule|we|modification) ", word),
       paste0("\\1 ", present),
       text
     )
@@ -2007,7 +2007,7 @@ sg_says <- function(name, ...) {
 }
 
 SG_SAYS_LEVEL <- "estimate the risk in each arm, the risk difference and the risk ratio at each horizon"
-SG_SAYS_TEST <- "One joint Wald test assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale."
+SG_SAYS_TEST <- "One joint Wald test of effect modification assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale."
 SG_SAYS_COV <- "It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates."
 SG_SAYS_RATIO <- "The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale."
 
@@ -2017,7 +2017,7 @@ test_that("the SAP of a study with subgroups describes the risk differences by l
   expect_match(text, SG_SAYS_TEST, fixed = TRUE)
   expect_match(text, SG_SAYS_COV, fixed = TRUE)
   expect_match(text, SG_SAYS_RATIO, fixed = TRUE)
-  rule <- "A level that the rule withholds has no risk, risk difference or risk ratio."
+  rule <- "The minimum-events rule also applies to each level. If it withholds a level, its comparisons with other levels and the joint test are withheld too."
   expect_match(text, rule, fixed = TRUE)
 })
 
@@ -2025,9 +2025,9 @@ test_that("the methods text of a study with subgroups describes the risk differe
   text <- sg_says("methods")
   expect_match(text, SG_SAYS_LEVEL, fixed = TRUE)
   expect_match(text, SG_SAYS_TEST, fixed = TRUE)
-  expect_match(text, SG_SAYS_COV, fixed = TRUE)
+  # The SAP and the article on the risks say how the test is calculated.
   expect_match(text, SG_SAYS_RATIO, fixed = TRUE)
-  rule <- "A level that the rule withholds has no risk, risk difference or risk ratio."
+  rule <- "In subgroup analyses, the rule is also applied to each level of the subgroup."
   expect_match(text, rule, fixed = TRUE)
 })
 
@@ -2045,7 +2045,11 @@ test_that("a document of a study without subgroups does not mention the test", {
   for (name in c("sap", "methods", "osf")) {
     text <- sg_says(name, subgroups = FALSE)
     expect_no_match(text, "joint Wald test", fixed = TRUE, info = name)
-    expect_no_match(text, "[Ll]evel that (the|fails)", info = name)
+    expect_no_match(
+      text,
+      "[Ll]evel that (the|fails)|to each level|withholds a level",
+      info = name
+    )
   }
 })
 
@@ -2053,7 +2057,11 @@ test_that("a document names the rule for a level only when the study has the rul
   for (name in c("sap", "methods", "osf")) {
     text <- sg_says(name, threshold = 0)
     expect_match(text, SG_SAYS_TEST, fixed = TRUE, info = name)
-    expect_no_match(text, "[Ll]evel that (the|fails)", info = name)
+    expect_no_match(
+      text,
+      "[Ll]evel that (the|fails)|to each level|withholds a level",
+      info = name
+    )
   }
 })
 

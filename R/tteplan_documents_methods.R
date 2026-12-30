@@ -14,7 +14,6 @@
 .methods_words <- c(
   title = "# Methods",
   criteria = "In ",
-  only = " only:",
   week = ", eligibility",
   all_week = "Eligibility",
   earliest = " since records began (",
@@ -27,18 +26,17 @@
   comparator = "the comparator",
   confounders = "confounders",
   duration = "weeks",
-  period = "that period",
   lifetime = "lifetime",
   comparisons = "Comparisons",
-  held = "- Planned, not reported",
-  threshold = "Minimum-events rule: primary ",
+  held = "- Comparisons without reported estimates",
+  threshold = "The minimum-events rule ",
+  all = " all estimates of the primary ",
   primary_many = "outcomes",
   primary = "outcome",
-  last = " withheld at every horizon.",
-  estimates = "Unlisted estimates: ",
-  int = "intervention ",
-  cmp = " weeks, comparator ",
-  unit = " weeks"
+  last = " in these comparisons.",
+  estimates = "The estimates of ",
+  unlisted = " are not listed.",
+  none = "none"
 )
 
 #
@@ -114,57 +112,10 @@
       function(o) return(.doc_escape(.osf_one_line(o$name))),
       character(1)
     ),
-    criteria = lapply(.osf_criteria_grouped(ctx), function(k) {
-      return(list(
-        common = .doc_escape(k$common),
-        groups = lapply(k$groups, function(g) {
-          return(list(
-            where = .doc_escape(g$where),
-            criteria = .doc_escape(g$criteria)
-          ))
-        })
-      ))
-    }),
     rare = .methods_rare(plan),
     threshold = threshold,
     exempt = names(exempt)[exempt],
     withheld = .doc_withheld(plan, run$stage)
-  ))
-}
-
-
-#' The number of the criteria in one list of `.osf_criteria_grouped()`
-#'
-#' @param k The `inclusion` or the `exclusion` element.
-#' @return Integer(1).
-#' @noRd
-.methods_criteria_count <- function(k) {
-  return(length(k$common) + sum(lengths(lapply(k$groups, `[[`, "criteria"))))
-}
-
-
-#' One list of the criteria, as Markdown
-#'
-#' The criteria of every comparison come first, as bullets. Then each set of
-#' comparisons has a lead-in line, "In comparisons 2 and 3 only:", and its
-#' criteria as bullets. A blank line goes before and after each lead-in.
-#' Without it, commonmark joins the lead-in to the last bullet above it.
-#'
-#' @param k The `inclusion` or the `exclusion` element of `x$criteria`.
-#' @return Character(1). Without a group, `.osf_bullets()` of the criteria.
-#' @noRd
-.methods_criteria_list <- function(k) {
-  if (length(k$groups) == 0L) {
-    return(.osf_bullets(k$common))
-  }
-  return(.osf_paragraphs(
-    if (length(k$common) > 0L) .osf_bullets(k$common),
-    lapply(k$groups, function(g) {
-      return(c(
-        paste0(.methods_words[["criteria"]], g$where, .methods_words[["only"]]),
-        .osf_bullets(g$criteria)
-      ))
-    })
   ))
 }
 
@@ -317,7 +268,7 @@
 
 
 .methods_one_comparison <- function(label) {
-  return(paste0(tolower(substr(label, 1L, 1L)), substring(label, 2L)))
+  return(.doc_lower(label))
 }
 
 
@@ -346,25 +297,6 @@
 }
 
 
-#' Whether the other lifetime washouts join the new-user paragraph
-#'
-#' They join it when every look-back of the new-user criterion is lifetime.
-#' The paragraph then states the start of the data once, for all of them.
-#'
-#' @param x The facts of `.methods_facts()`.
-#' @return Logical(1).
-#' @noRd
-.methods_washouts_merged <- function(x) {
-  look_back <- unlist(.methods_setting(x, "look_back"))
-  found <- look_back[!is.na(look_back)]
-  return(
-    length(found) > 0L &&
-      all(is.infinite(found)) &&
-      length(unlist(.methods_setting(x, "other_washouts"))) > 0L
-  )
-}
-
-
 .methods_washout_scope <- function(x, at) {
   if (length(at) == length(x$comparisons)) {
     return(.methods_words[["all_week"]])
@@ -388,25 +320,17 @@
 
 #' One sentence for each lifetime criterion that is no new-user criterion
 #'
-#' In the new-user paragraph, each sentence states the rule only. The
-#' paragraph then states the start of the data once.
-#'
 #' @param x The facts of `.methods_facts()`.
 #' @param past Logical(1), whether the text is in the past tense.
 #' @return Character(1) of Markdown, `""` when the study has none.
 #' @noRd
 .methods_other_washout_text <- function(x, past = TRUE) {
   verb <- .methods_requirement(past)
-  merged <- .methods_washouts_merged(x)
-  end <- if (merged) {
-    "."
-  } else {
-    paste0(
-      .methods_words[["earliest"]],
-      .methods_words[["source"]],
-      ")."
-    )
-  }
+  end <- paste0(
+    .methods_words[["earliest"]],
+    .methods_words[["source"]],
+    ")."
+  )
   other <- .methods_setting(x, "other_washouts")
   out <- character(0)
   for (form in c("met", "not_met")) {
@@ -514,28 +438,24 @@
 #' @noRd
 .methods_parts <- function(x) {
   several <- length(x$comparisons) > 1L
-  none_rare <- length(x$rare$excluded) == 0L
   return(c(
     list(
       article = FALSE,
       feasibility = x$run$stage == "feasibility",
       controls = length(.doc_controls(x)) > 0L,
       no_controls = !length(.doc_controls(x)),
+      sensitivity_comparisons = length(.doc_sensitivities(x)) > 0L,
+      omissions = length(x$spec$document_omissions) > 0L,
+      omitted_outcomes = nzchar(.doc_omitted_outcomes(x$spec)),
       sap = FALSE,
       plural = TRUE,
       always = TRUE,
       one_comparison = !several,
       several_comparisons = several,
       wide_period = x$spec$period_width > 1,
-      inclusion = .methods_criteria_count(x$criteria$inclusion) > 0L,
-      exclusion = .methods_criteria_count(x$criteria$exclusion) > 0L,
-      confounders = length(x$rare$confounders) > 0L,
       rare_rule = length(x$rare$excluded) + length(x$rare$kept) > 0L,
-      rare_excluded_one = length(x$rare$excluded) == 1L,
-      rare_excluded_several = length(x$rare$excluded) > 1L,
       rare_excluded = length(x$rare$excluded) > 0L,
-      rare_none_one = none_rare && length(x$rare$kept) == 1L,
-      rare_none_several = none_rare && length(x$rare$kept) > 1L,
+      rare_none = !length(x$rare$excluded) && length(x$rare$kept) > 0L,
       subgroups = length(x$spec$subgroups) > 0L,
       outcome_codes = length(.methods_codes(x$spec)) > 0L,
       outcome_codes_minus = any(grepl(
@@ -558,33 +478,26 @@
   one_look_back <- .methods_same(found)
   ratio_same <- .methods_same(.methods_setting(x, "ratio"))
   tolerance <- .methods_setting(x, "tolerance")
-  one_tolerance <- .methods_same(unlist(tolerance))
   no_tolerance <- all(unlist(tolerance) == 0)
   return(list(
     washout = length(found) > 0L,
-    every_washout = length(found) == length(look_back),
+    no_washout = length(found) == 0L,
     some_washouts = length(found) < length(look_back),
-    other_washouts = length(unlist(.methods_setting(x, "other_washouts"))) >
-      0L &&
-      !.methods_washouts_merged(x),
-    merged_washouts = .methods_washouts_merged(x),
+    other_washouts = length(unlist(.methods_setting(x, "other_washouts"))) > 0L,
     finite_look_back = one_look_back && is.finite(found[1L]),
     lifetime_look_back = one_look_back && is.infinite(found[1L]),
     several_look_backs = !one_look_back,
-    look_back_list = length(found) > 0L && !one_look_back,
     lifetime_washout = any(is.infinite(found)),
-    finite_washout = any(is.finite(found)),
     one_ratio = ratio_same,
-    several_ratios = !ratio_same,
-    one_tolerance = one_tolerance && !no_tolerance,
-    zero_tolerance = no_tolerance,
     some_tolerance = !no_tolerance,
-    several_tolerances = !one_tolerance,
-    arm_tolerances = !one_tolerance && .methods_same(tolerance),
-    tolerance_list = !.methods_same(tolerance),
+    arm_tolerances = !no_tolerance && .methods_same(tolerance),
     one_horizon = length(x$weeks) == 1L,
     several_horizons = length(x$weeks) > 1L,
-    horizon_list = !.methods_same(.methods_setting(x, "weeks"))
+    settings = length(found) > 0L &&
+      !one_look_back ||
+      !ratio_same ||
+      !.methods_same(tolerance) ||
+      !.methods_same(.methods_setting(x, "weeks"))
   ))
 }
 
@@ -606,9 +519,10 @@
 }
 
 
-.methods_lists <- function(controls, subgroups, deciders) {
+.methods_lists <- function(controls, sensitivities, subgroups, deciders) {
   return(c(
     nce = .osf_and(controls),
+    sensitivity_comparisons = .osf_and(sensitivities),
     subgroups = .doc_escape(.osf_and(subgroups)),
     decided_by = .osf_and(deciders)
   ))
@@ -623,6 +537,7 @@
 .methods_values <- function(x) {
   spec <- x$spec
   admin <- spec[["admin_censoring_isoyearweek"]]
+  planned <- identical(x$run$stage, "feasibility")
   subgroups <- vapply(
     spec$subgroups %||% list(),
     function(g) {
@@ -643,16 +558,18 @@
     } else {
       .methods_words[["outcome"]]
     },
+    matrix = .sap_matrix(x),
     outcome_list = .osf_bullets(.methods_outcome_items(spec)),
     confounders = .methods_words[["confounders"]],
-    confounder_list = .osf_bullets(x$rare$confounders),
-    inclusion_list = .methods_criteria_list(x$criteria$inclusion),
-    exclusion_list = .methods_criteria_list(x$criteria$exclusion),
     min_n = x$rare$min_n %||% "",
     excluded_list = .osf_bullets(x$rare$excluded),
     kept_list = .osf_bullets(x$rare$kept),
     width = spec$period_width,
-    censoring_settings = x$censoring_settings,
+    censoring_settings = if (planned) {
+      .doc_present(x$censoring_settings)
+    } else {
+      x$censoring_settings
+    },
     end = paste0(
       .osf_isoweek_sunday(admin),
       .methods_words[["calendar"]],
@@ -663,11 +580,17 @@
     swereg_version = x$run$swereg_version,
     background = .doc_escape(.osf_one_line(spec$study$background)),
     question = .doc_escape(.osf_one_line(spec$study$research_question)),
-    primary = .doc_primary(x$ctx),
-    roles = .doc_roles(x$ctx),
+    primary = .doc_primary(x$ctx, past = !planned),
+    omissions = .doc_omissions(x$ctx),
+    omitted_outcomes = .doc_omitted_outcomes(spec),
     data_sources = .doc_registers(x$sources),
     data_start = .methods_words[["source"]],
-    .methods_lists(.doc_controls(x), subgroups, x$rare$decided_by),
+    .methods_lists(
+      .doc_controls(x),
+      .doc_sensitivities(x),
+      subgroups,
+      x$rare$decided_by
+    ),
     .methods_values_settings(x),
     .methods_values_counts(x),
     .methods_values_rule(x)
@@ -699,11 +622,58 @@
 }
 
 
-#' One list item per comparison of `keep`: its label, then a value
+#' The horizons in weeks, as "1 year (52 weeks) and 3 years (156 weeks)"
 #' @noRd
-.methods_items <- function(x, values, keep = TRUE) {
-  labels <- unlist(.methods_setting(x, "label"))
-  return(.osf_bullets(paste0(labels, ": ", values)[keep]))
+.methods_horizons <- function(spec, weeks) {
+  return(.osf_and(vapply(
+    weeks,
+    function(w) return(.doc_horizon(spec, w)),
+    character(1)
+  )))
+}
+
+
+#' The settings that can differ between comparisons, as a table
+#'
+#' @param x The facts of `.methods_facts()`.
+#' @return Character(1) of Markdown, with one row per comparison.
+#' @noRd
+.methods_settings_table <- function(x) {
+  rows <- vapply(
+    x$comparisons,
+    function(k) {
+      look_back <- if (is.na(k$look_back)) {
+        .methods_words[["none"]]
+      } else if (is.infinite(k$look_back)) {
+        .methods_words[["lifetime"]]
+      } else {
+        paste(k$look_back, .methods_words[["duration"]])
+      }
+      return(.doc_table_row(c(
+        k$label,
+        look_back,
+        paste0(k$ratio, ":1"),
+        k$tolerance,
+        if (length(k$weeks)) {
+          .methods_horizons(x$spec, k$weeks)
+        } else {
+          .methods_words[["none"]]
+        }
+      )))
+    },
+    character(1)
+  )
+  return(.results_table(
+    c(
+      "Comparison",
+      "Look-back for earlier use",
+      "Sampling ratio",
+      "Tolerance in weeks, intervention",
+      "Tolerance in weeks, comparator",
+      "Horizons"
+    ),
+    rows
+  ))
 }
 
 
@@ -713,13 +683,14 @@
 #' and there are two or more families. Each family is one item, with its
 #' comparisons as items below it. The families come in the order of their
 #' first comparison. The comparisons of `.methods_not_reported()` come last,
-#' under "Planned, not reported", and one sentence after the list gives the
+#' under a heading of their own, and one sentence after the list gives the
 #' reason.
 #'
 #' @param x The facts of `.methods_facts()`.
+#' @param past Logical(1), whether the text is in the past tense.
 #' @return Character(1) of Markdown.
 #' @noRd
-.methods_comparison_list <- function(x) {
+.methods_comparison_list <- function(x, past = TRUE) {
   labels <- unlist(.methods_setting(x, "label"))
   family <- .methods_setting(x, "family")
   named <- vapply(
@@ -741,11 +712,11 @@
     return(items)
   }
   several <- length(.sap_primary_outcome(x$spec)) > 1L
-  return(.methods_held_comparisons(items, labels[out], several))
+  return(.methods_held_comparisons(items, labels[out], several, past))
 }
 
 
-.methods_held_comparisons <- function(items, held, several) {
+.methods_held_comparisons <- function(items, held, several, past = TRUE) {
   outcome <- ifelse(
     several,
     .methods_words[["primary_many"]],
@@ -763,6 +734,8 @@
     # Without the blank line, commonmark adds the sentence to the last item.
     "\n\n",
     .methods_words[["threshold"]],
+    if (past) "withheld" else "withholds",
+    .methods_words[["all"]],
     paste(outcome, collapse = " "),
     .methods_words[["last"]]
   ))
@@ -876,14 +849,6 @@
   finite <- unique(look_back[is.finite(look_back)])
   ratio <- unlist(.methods_setting(x, "ratio"))
   tolerance <- .methods_setting(x, "tolerance")
-  weeks <- .methods_setting(x, "weeks")
-  horizons <- function(weeks) {
-    return(.osf_and(vapply(
-      weeks,
-      function(w) return(.doc_horizon(x$spec, w)),
-      character(1)
-    )))
-  }
   return(c(
     intervention = if (several) {
       .methods_words[["intervention"]]
@@ -899,7 +864,7 @@
     washout = if (length(finite) == 1L) {
       paste(finite, .methods_words[["duration"]])
     } else {
-      .methods_words[["period"]]
+      ""
     },
     washout_comparisons = if (anyNA(look_back) && !all(is.na(look_back))) {
       .methods_some_comparisons(x, which(!is.na(look_back)))
@@ -907,43 +872,12 @@
       ""
     },
     other_washout_list = .methods_other_washout_text(x),
-    look_back_list = .methods_items(
-      x,
-      ifelse(
-        is.infinite(look_back),
-        .methods_words[["lifetime"]],
-        paste(look_back, .methods_words[["duration"]])
-      ),
-      keep = !is.na(look_back)
-    ),
     k = ratio[1L],
-    ratio_list = .methods_items(x, paste0(ratio, ":1")),
-    tolerance = tolerance[[1L]][1L],
     intervention_tolerance = tolerance[[1L]][1L],
     comparator_tolerance = tolerance[[1L]][2L],
-    tolerance_list = .methods_items(
-      x,
-      vapply(
-        tolerance,
-        function(t) {
-          return(paste0(
-            .methods_words[["int"]],
-            t[1L],
-            .methods_words[["cmp"]],
-            t[2L],
-            .methods_words[["unit"]]
-          ))
-        },
-        character(1)
-      )
-    ),
     horizon = .doc_horizon(x$spec, x$weeks[1L]),
-    horizon_names = horizons(x$weeks),
-    horizon_list = .methods_items(
-      x,
-      vapply(weeks, horizons, character(1)),
-      keep = lengths(weeks) > 0L
-    )
+    horizon_names = .methods_horizons(x$spec, x$weeks),
+    settings = .methods_settings_table(x)
   ))
 }
 
@@ -1009,7 +943,11 @@
 .methods_values_rule <- function(x) {
   return(c(
     m = format(x$threshold, trim = TRUE, scientific = FALSE),
-    exempt_list = .doc_exempt_sentence(x$ctx, x$exempt),
+    exempt_list = .doc_exempt_sentence(
+      x$ctx,
+      x$exempt,
+      past = !identical(x$run$stage, "feasibility")
+    ),
     withheld_list = if (is.null(.methods_withheld_reported(x))) {
       ""
     } else {
@@ -1037,12 +975,16 @@
   }
   comparisons <- .doc_number_form(
     length(ids),
-    .osf_doc_comparison(x$ctx, ids[1L]),
+    .doc_lower(.osf_doc_comparison(x$ctx, ids[1L])),
     paste(
-      .methods_words[["comparisons"]],
+      .doc_lower(.methods_words[["comparisons"]]),
       .osf_and(as.character(unlist(x$ctx$comparison[ids])))
     ),
     authored
   )
-  return(paste0(.methods_words[["estimates"]], comparisons, "."))
+  return(paste0(
+    .methods_words[["estimates"]],
+    comparisons,
+    .methods_words[["unlisted"]]
+  ))
 }

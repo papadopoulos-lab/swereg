@@ -191,54 +191,70 @@ test_that("the persons are those of the overall attrition, and the arms are not 
   }
 })
 
-test_that("one comparison is written as sentences, with the names of its arms and outcome", {
+test_that("one comparison is named by its arms, and its counts stand in the tables", {
   x <- mth_lines(doc_plan(mth_one))
   for (text in c(
     "target trials of Alpha versus Beta for Outcome A (",
-    "excludes prior use of Alpha.",
-    "Lifetime washout: one initiation per comparison since records began",
-    "Persons (person-trials) before/after screening: 80,003 (180,003)/52,007 (56,133).",
-    "Eligible/enrolled person-trials: intervention 1,102/1,100",
-    "comparator 55,004/2,206",
-    "the earliest of Outcome A, death, loss",
-    "administrative closure (31 December 2023, end of ISO week 2023-52)",
+    "excluded prior use of Alpha.",
+    "A lifetime look-back started with the records (Data sources).",
+    "| Comparison 1 (Alpha versus Beta) | 80,003 | 180,003 | 52,007 | 56,133 |",
+    "| Intervention: Alpha | 1,102 | 1,100 |",
+    "| Comparator: Beta | 55,004 | 2,206 |",
+    "the earliest of Outcome A, death, loss to follow-up,",
+    "the administrative end (31 December 2023, end of ISO week 2023-52)",
     "the horizon of 1 year (52 weeks).",
     "sustained Alpha with sustained Beta.",
-    "Minimum-events rule. No estimates are withheld."
+    "No estimates are withheld."
   )) {
     expect_true(mth_has(x, text), info = text)
   }
-  expect_identical(grep("^\\|", x, value = TRUE), character(0))
   expect_false(mth_has(x, "Gamma"))
 })
+
+# The settings table, without the comparison and the horizons.
+mth_settings <- function(lines) {
+  at <- grep("^\\| Comparison \\| Look-back", lines)
+  if (length(at) != 1L) {
+    return(NULL)
+  }
+  rows <- grep("^\\| Comparison [0-9]", lines[-seq_len(at)], value = TRUE)
+  return(strsplit(rows[1:3], " | ", fixed = TRUE))
+}
 
 test_that("two comparisons with different washouts each keep their own", {
   x <- mth_lines(doc_plan(mth_differ))
   expect_identical(
-    grep("^- Comparison [0-9].*(weeks|lifetime|criterion)$", x, value = TRUE)[
-      1:2
-    ],
-    c(
-      "- Comparison 1 (Alpha versus Beta): lifetime",
-      "- Comparison 2 (Gamma versus Delta): 52 weeks"
-    )
+    vapply(mth_settings(x), `[`, "", 2L),
+    c("lifetime", "52 weeks", "none")
   )
-  # Comparison 3 has no such criterion, so the text names the other two.
-  expect_false(mth_has(x, "Comparison 3 (Eps versus Zeta): no"))
   expect_true(mth_has(
     x,
-    "The new-user criterion in comparisons 1 and 2 excludes use of"
+    "The new-user criterion in comparisons 1 and 2 excluded use of"
   ))
   expect_true(mth_has(
     x,
-    "use of the intervention during look-back."
+    "use of the intervention during the look-back period."
+  ))
+  # Comparison 3 has no such criterion.
+  expect_true(mth_has(
+    x,
+    "In the other comparisons, people with earlier use could enter."
   ))
   expect_false(mth_has(x, "prior use of the intervention"))
-  expect_true(mth_has(x, "Lifetime washout"))
-  expect_true(mth_has(x, "Reentry: 52 weeks without treatment."))
+  expect_true(mth_has(x, "A lifetime look-back started with the records"))
 })
 
-test_that("a lifetime washout and another lifetime criterion are one paragraph", {
+test_that("a study without a new-user criterion says that earlier users can enter", {
+  sentence <- "Without a new-user criterion, people with earlier use of the intervention could enter."
+  none <- function(s) {
+    s$exclusion_criteria <- list()
+    return(s)
+  }
+  expect_true(mth_has(mth_lines(doc_plan(none)), sentence))
+  expect_false(mth_has(mth_lines(doc_plan()), "earlier use"))
+})
+
+test_that("a lifetime washout and another lifetime criterion each state their window", {
   # Comparisons 1 and 2 have a lifetime washout. Comparison 3 studies another
   # treatment, so its lifetime criterion on rd_tx is no new-user criterion.
   x <- mth_lines(doc_plan(function(s) {
@@ -262,48 +278,50 @@ test_that("a lifetime washout and another lifetime criterion are one paragraph",
   }))
   expect_identical(
     grep(
-      "new-user criterion in comparisons 1 and 2 excludes",
+      "new-user criterion in comparisons 1 and 2 excluded",
       x,
       value = TRUE
     ),
     paste(
-      "The new-user criterion in comparisons 1 and 2 excludes prior use of the intervention.",
-      "In comparison 3 (Eps versus Zeta), eligibility required 'No earlier treatment' in every prior week.",
-      "Lifetime washout: one initiation per comparison since records began (Data sources)."
+      "The new-user criterion in comparisons 1 and 2 excluded prior use of the intervention.",
+      "In the other comparisons, people with earlier use could enter.",
+      "A lifetime look-back started with the records (Data sources)."
     )
   )
-  expect_length(grep("records began", x), 1L)
+  expect_true(
+    "In comparison 3 (Eps versus Zeta), eligibility required 'No earlier treatment' in every prior week since records began (Data sources)." %in%
+      x
+  )
   expect_false(mth_has(x, "met in all earlier weeks"))
 })
 
-test_that("a ratio, tolerance, horizon or criterion that differs is listed per comparison", {
+test_that("a ratio, tolerance, horizon or criterion that differs is given per comparison", {
   x <- mth_lines(doc_plan(mth_differ))
-  for (line in c(
-    "- Comparison 1 (Alpha versus Beta): 2:1",
-    "- Comparison 2 (Gamma versus Delta): 5:1",
-    "- Comparison 1 (Alpha versus Beta): intervention 0 weeks, comparator 0 weeks",
-    "- Comparison 3 (Eps versus Zeta): intervention 1 week, comparator 8 weeks",
-    "- Comparison 2 (Gamma versus Delta): 1 year (52 weeks) and 3 years (156 weeks)",
-    "- Comparison 3 (Eps versus Zeta): 1 year (52 weeks)",
-    "In comparison 2 (Gamma versus Delta) only:",
-    "- No prior intervention 52, in the year before baseline."
-  )) {
-    expect_true(line %in% x, info = line)
-  }
+  settings <- mth_settings(x)
+  expect_identical(vapply(settings, `[`, "", 3L), c("2:1", "5:1", "2:1"))
+  expect_identical(vapply(settings, `[`, "", 4L), c("0", "0", "1"))
+  expect_identical(vapply(settings, `[`, "", 5L), c("0", "0", "8"))
+  both <- "1 year (52 weeks) and 3 years (156 weeks) |"
+  expect_identical(
+    vapply(settings, `[`, "", 6L),
+    c(both, both, "1 year (52 weeks) |")
+  )
+  expect_true(
+    "| Include No prior intervention 52, in the year before baseline. | No | Yes | No |" %in%
+      x
+  )
+  expect_true(mth_has(x, "seeded incidence density sampling."))
   expect_true(mth_has(
     x,
-    "seeded incidence density sampling within trials"
+    "the first week off the assigned strategy beyond the tolerance."
   ))
-  expect_true(mth_has(
-    x,
-    "exceeding arm tolerance off strategy."
-  ))
+  expect_null(mth_settings(mth_lines(doc_plan())))
 })
 
 # The list of the comparisons, from its lead-in to the last list item that
 # follows it.
 mth_comparison_list <- function(lines) {
-  from <- which(lines == "Comparisons:")
+  from <- which(lines == "The study had these comparisons:")
   if (length(from) != 1L) {
     return(character(0))
   }
@@ -396,10 +414,16 @@ mth_not_reported <- function(
   ))
 }
 
-MTH_REASON <- "Minimum-events rule: primary outcome withheld at every horizon."
+MTH_REASON <- paste(
+  "The minimum-events rule withheld all estimates of the primary outcome",
+  "in these comparisons."
+)
 
 test_that("a comparison whose primary outcome was withheld at every horizon is listed last, as not reported", {
-  last <- c("- Planned, not reported", "  - Comparison 2 (Gamma versus Delta)")
+  last <- c(
+    "- Comparisons without reported estimates",
+    "  - Comparison 2 (Gamma versus Delta)"
+  )
   expected <- list(
     flat = c(
       "- Comparison 1 (Alpha versus Beta)",
@@ -427,16 +451,22 @@ test_that("a comparison whose primary outcome was withheld at every horizon is l
     for (n in names(x)) {
       list <- mth_comparison_list(x[[n]])
       expect_identical(list, expected[[k]], info = paste(k, n))
-      at <- which(x[[n]] == "Comparisons:") + length(list) + 1L
+      at <- which(x[[n]] == "The study had these comparisons:") +
+        length(list) +
+        1L
       expect_identical(x[[n]][at], MTH_REASON, info = paste(k, n))
       expect_identical(
-        grep("Longest reportable horizon:", x[[n]], value = TRUE),
-        "- Comparison 1 (Alpha versus Beta), Outcome A, 3 years (156 weeks), per-protocol and intention-to-treat. Longest reportable horizon: none.",
+        grep(
+          "([Ll]ongest reportable horizon is|No horizon is reportable)",
+          x[[n]],
+          value = TRUE
+        ),
+        "- Comparison 1 (Alpha versus Beta), Outcome A, 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable.",
         info = paste(k, n)
       )
       expect_identical(
-        grep("Unlisted estimates:", x[[n]], value = TRUE),
-        "Unlisted estimates: Comparison 2 (Gamma versus Delta).",
+        grep("are not listed", x[[n]], value = TRUE),
+        "The estimates of comparison 2 (Gamma versus Delta) are not listed.",
         info = paste(k, n)
       )
     }
@@ -476,12 +506,15 @@ test_that("with one comparison or no primary outcome, the methods text lists eve
     x <- mth_not_reported(get(k), eid = "01")
     for (n in names(x)) {
       expect_true(
-        "- Comparison 1 (Alpha versus Beta), Outcome B, 1 year (52 weeks) and 3 years (156 weeks), per-protocol and intention-to-treat. Longest reportable horizon: none." %in%
+        "- Comparison 1 (Alpha versus Beta), Outcome B, 1 year (52 weeks) and 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable." %in%
           x[[n]],
         info = paste(k, n)
       )
-      expect_false(mth_has(x[[n]], "Planned, not reported"), info = paste(k, n))
-      expect_false(mth_has(x[[n]], "Unlisted estimates:"), info = paste(k, n))
+      expect_false(
+        mth_has(x[[n]], "Comparisons without reported estimates"),
+        info = paste(k, n)
+      )
+      expect_false(mth_has(x[[n]], "are not listed"), info = paste(k, n))
     }
   }
 })
@@ -556,13 +589,20 @@ test_that("a comparison whose primary outcome is reported for one estimand at on
       ),
       info = n
     )
-    expect_false(mth_has(x[[n]], "Planned, not reported"), info = n)
-    expect_false(mth_has(x[[n]], "Unlisted estimates:"), info = n)
+    expect_false(
+      mth_has(x[[n]], "Comparisons without reported estimates"),
+      info = n
+    )
+    expect_false(mth_has(x[[n]], "are not listed"), info = n)
     expect_identical(
-      grep("Longest reportable horizon:", x[[n]], value = TRUE),
+      grep(
+        "([Ll]ongest reportable horizon is|No horizon is reportable)",
+        x[[n]],
+        value = TRUE
+      ),
       c(
-        "- Comparison 2 (Gamma versus Delta), Outcome B, 1 year (52 weeks) and 3 years (156 weeks), per-protocol. Longest reportable horizon: none.",
-        "- Comparison 2 (Gamma versus Delta), Outcome B, 1 year (52 weeks), intention-to-treat. Longest reportable horizon: none."
+        "- Comparison 2 (Gamma versus Delta), Outcome B, 1 year (52 weeks) and 3 years (156 weeks), per-protocol. No horizon is reportable.",
+        "- Comparison 2 (Gamma versus Delta), Outcome B, 1 year (52 weeks), intention-to-treat. No horizon is reportable."
       ),
       info = n
     )
@@ -582,15 +622,20 @@ test_that("two primary outcomes are named in the plural in the reason", {
     feasibility = mth_lines(plan),
     results = mth_lines(doc_results_plan(plan), "results")
   )
-  reason <- "Minimum-events rule: primary outcomes withheld at every horizon."
+  reason <- sub("outcome", "outcomes", MTH_REASON)
   for (n in names(x)) {
     list <- mth_comparison_list(x[[n]])
     expect_identical(
       list[3:4],
-      c("- Planned, not reported", "  - Comparison 2 (Gamma versus Delta)"),
+      c(
+        "- Comparisons without reported estimates",
+        "  - Comparison 2 (Gamma versus Delta)"
+      ),
       info = n
     )
-    at <- which(x[[n]] == "Comparisons:") + length(list) + 1L
+    at <- which(x[[n]] == "The study had these comparisons:") +
+      length(list) +
+      1L
     expect_identical(x[[n]][at], reason, info = n)
   }
   pandoc <- Sys.which("pandoc")
@@ -611,24 +656,25 @@ test_that("two primary outcomes are named in the plural in the reason", {
   )
 })
 
-test_that("an exclusion criterion named 'No ...' is listed under inclusion", {
-  x <- mth_lines(doc_plan(doc_no_criteria))
-  from <- which(x == "Inclusion:")
+# The table of the criteria and confounders, without its header.
+mth_matrix <- function(lines) {
+  return(grep("^\\| (Include|Exclude|Adjust for) ", lines, value = TRUE))
+}
+
+test_that("an exclusion criterion named 'No ...' is given as an inclusion criterion", {
+  x <- mth_matrix(mth_lines(doc_plan(doc_no_criteria)))
   expect_identical(
-    x[from + 1:9],
+    grep("Adjust for", x, value = TRUE, invert = TRUE),
     c(
-      "- Trial entry in ISO years 2018 to 2019.",
-      "- Age 40 to 80 years.",
-      "- No earlier event a, at any time before baseline.",
-      "In comparison 2 (Gamma versus Delta) only:",
-      "- No earlier rare event, in the year before baseline.",
-      "Exclusion criteria:",
-      "- Prior event b, at any time before baseline.",
-      "In comparison 2 (Gamma versus Delta) only:",
-      "- Nose event, in the year before baseline."
+      "| Include Trial entry in ISO years 2018 to 2019. | Yes | Yes | Yes |",
+      "| Include Age 40 to 80 years. | Yes | Yes | Yes |",
+      "| Include No earlier event a, at any time before baseline. | Yes | Yes | Yes |",
+      "| Include No earlier rare event, in the year before baseline. | No | Yes | No |",
+      "| Exclude Prior event b, at any time before baseline. | Yes | Yes | Yes |",
+      "| Exclude Nose event, in the year before baseline. | No | Yes | No |"
     )
   )
-  expect_false("Exclusion criteria:" %in% mth_lines(doc_plan()))
+  expect_false(mth_has(mth_lines(doc_plan()), "| Exclude "))
 })
 
 # Criteria of every comparison, of comparisons 1 and 2, of comparison 3, of
@@ -666,82 +712,20 @@ mth_criteria_groups <- function(spec) {
   return(spec)
 }
 
-test_that("criteria of some comparisons follow one lead-in per set of comparisons", {
-  plan <- doc_plan(mth_criteria_groups)
-  text <- paste(mth_text(plan), collapse = "\n")
-  expect_match(
-    text,
-    paste(
-      "Inclusion:",
-      "",
-      "- Trial entry in ISO years 2018 to 2019.",
-      "- Age 40 to 80 years.",
-      "",
-      "In comparisons 1 and 2 only:",
-      "",
-      "- No earlier event a, in the year before baseline.",
-      "",
-      "In comparison 3 (Eps versus Zeta) only:",
-      "",
-      "- No earlier rare event, in the 2 years before baseline.",
-      "",
-      "Exclusion criteria:",
-      "",
-      "- Prior event b, at any time before baseline.",
-      "",
-      "In comparison 1 (Alpha versus Beta) only:",
-      "",
-      "- Own event, in the year before baseline.",
-      "",
-      "In comparisons 2 and 3 only:",
-      "",
-      "- Shared event, in the year before baseline.",
-      "- Second shared event, in the year before baseline.",
-      "",
-      "Using eligible weeks on either strategy",
-      sep = "\n"
-    ),
-    fixed = TRUE
-  )
-  expect_false(grepl(" only: ", text, fixed = TRUE))
-  pandoc <- Sys.which("pandoc")
-  skip_if(!nzchar(pandoc), "pandoc is not on the PATH")
-  md <- withr::local_tempfile(fileext = ".md")
-  writeLines(mth_text(plan), md)
-  html <- system2(
-    pandoc,
-    c("--from=commonmark+pipe_tables", "--to=html", "--wrap=none", shQuote(md)),
-    stdout = TRUE
-  )
-  expect_match(
-    paste(html, collapse = "\n"),
-    paste(
-      "<li>Age 40 to 80 years.</li>",
-      "</ul>",
-      "<p>In comparisons 1 and 2 only:</p>",
-      "<ul>",
-      "<li>No earlier event a, in the year before baseline.</li>",
-      "</ul>",
-      "<p>In comparison 3 (Eps versus Zeta) only:</p>",
-      "<ul>",
-      "<li>No earlier rare event, in the 2 years before baseline.</li>",
-      "</ul>",
-      "<p>Exclusion criteria:</p>",
-      "<ul>",
-      "<li>Prior event b, at any time before baseline.</li>",
-      "</ul>",
-      "<p>In comparison 1 (Alpha versus Beta) only:</p>",
-      "<ul>",
-      "<li>Own event, in the year before baseline.</li>",
-      "</ul>",
-      "<p>In comparisons 2 and 3 only:</p>",
-      "<ul>",
-      "<li>Shared event, in the year before baseline.</li>",
-      "<li>Second shared event, in the year before baseline.</li>",
-      "</ul>",
-      sep = "\n"
-    ),
-    fixed = TRUE
+test_that("the table names the comparisons of each criterion", {
+  x <- mth_matrix(mth_lines(doc_plan(mth_criteria_groups)))
+  expect_identical(
+    grep("Adjust for", x, value = TRUE, invert = TRUE),
+    c(
+      "| Include Trial entry in ISO years 2018 to 2019. | Yes | Yes | Yes |",
+      "| Include Age 40 to 80 years. | Yes | Yes | Yes |",
+      "| Include No earlier event a, in the year before baseline. | Yes | Yes | No |",
+      "| Include No earlier rare event, in the 2 years before baseline. | No | No | Yes |",
+      "| Exclude Prior event b, at any time before baseline. | Yes | Yes | Yes |",
+      "| Exclude Own event, in the year before baseline. | Yes | No | No |",
+      "| Exclude Shared event, in the year before baseline. | No | Yes | Yes |",
+      "| Exclude Second shared event, in the year before baseline. | No | Yes | Yes |"
+    )
   )
 })
 
@@ -769,32 +753,27 @@ mth_criteria_common <- function(spec) {
   return(spec)
 }
 
-test_that("without criteria of some comparisons, the lists are the bullets of every criterion", {
+test_that("the table holds every criterion of the OSF form", {
   for (change in list(identity, mth_criteria_common)) {
     plan <- doc_plan(change)
     flat <- lapply(
       swereg:::.osf_criteria(swereg:::.osf_doc_ctx(plan)),
       swereg:::.doc_escape
     )
-    expect_false(any(grepl(" only: ", unlist(flat), fixed = TRUE)))
-    values <- swereg:::.methods_values(
-      swereg:::.methods_facts(plan, swereg:::.doc_run(plan, "feasibility"))
+    x <- mth_matrix(mth_lines(plan))
+    expected <- c(
+      paste("Include", flat$inclusion),
+      paste("Exclude", flat$exclusion, recycle0 = TRUE)
     )
-    for (k in c("inclusion", "exclusion")) {
-      expect_identical(
-        values[[paste0(k, "_list")]],
-        swereg:::.osf_bullets(flat[[k]])
-      )
-    }
+    expect_identical(
+      grep("Adjust for", x, value = TRUE, invert = TRUE),
+      paste("|", expected, "| Yes | Yes | Yes |")
+    )
   }
   # The escaped name, and the criterion that every enrollment holds.
-  expect_identical(
-    values[["exclusion_list"]],
-    paste(
-      "- Prior \\*event\\* b, in the year before baseline.",
-      "- Shared event, in the year before baseline.",
-      sep = "\n"
-    )
+  expect_true(
+    "| Exclude Prior \\*event\\* b, in the year before baseline. | Yes | Yes | Yes |" %in%
+      x
   )
 })
 
@@ -802,17 +781,29 @@ test_that("a withheld estimate is named, at both stages, and an exempt one is ca
   x <- mth_stages()
   for (stage in names(x)) {
     expect_identical(
-      grep("Longest reportable horizon:", x[[stage]], value = TRUE),
-      "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. Longest reportable horizon: 2 years (104 weeks).",
+      grep(
+        "([Ll]ongest reportable horizon is|No horizon is reportable)",
+        x[[stage]],
+        value = TRUE
+      ),
+      "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks).",
       info = stage
     )
     expect_true(mth_has(
       x[[stage]],
-      "Withheld estimates, longest horizons:"
+      if (stage == "results") {
+        "The following estimates were withheld:"
+      } else {
+        "The following estimates are withheld:"
+      }
     ))
     expect_false(mth_has(x[[stage]], "No estimates were withheld"))
     expect_true(
-      "Comparison 3 (Eps versus Zeta) was exempt from the minimum-events rule." %in%
+      paste(
+        "Comparison 3 (Eps versus Zeta)",
+        if (stage == "results") "was" else "is",
+        "exempt from the minimum-events rule."
+      ) %in%
         x[[stage]]
     )
     # The feasibility horizon of 5 years is no horizon of the study.
@@ -831,18 +822,19 @@ test_that("a tolerance of 0 weeks, of 1 week and of several weeks each read as a
       return(s)
     })))
   }
-  expect_true(mth_has(tolerance(0L), "deviation meant any week off strategy."))
+  censored <- "we censored a person in the first week off the assigned strategy"
+  expect_true(mth_has(tolerance(0L), paste0(censored, ".")))
   expect_false(mth_has(tolerance(0L), "beyond the tolerance"))
   expect_true(mth_has(
     tolerance(1L),
-    "deviation meant more than 1 consecutive week off strategy."
+    "The tolerance was 1 consecutive week in the intervention arm and 1 in the comparator arm."
   ))
   x <- tolerance(4L)
+  expect_true(mth_has(x, paste(censored, "beyond the tolerance.")))
   expect_true(mth_has(
     x,
-    "deviation meant more than 4 consecutive weeks off strategy."
+    "The tolerance was 4 consecutive weeks in the intervention arm and 4 in the comparator arm."
   ))
-  expect_true(mth_has(x, "Censoring: first excess week."))
 })
 
 # Words that name a detail of the software, or that do not suit a methods
@@ -875,7 +867,6 @@ test_that("a part that the study lacks is left out", {
     return(s)
   }))
   for (no in c(
-    "new-user",
     "washout",
     "start of the treatment records",
     "exclusion criteria were",
@@ -889,7 +880,7 @@ test_that("a part that the study lacks is left out", {
   )) {
     expect_false(mth_has(x, no), info = no)
   }
-  expect_true(mth_has(x, "consecutive 1-week enrollment periods"))
+  expect_true(mth_has(x, "consecutive 1-week enrollment period."))
   y <- mth_lines(doc_plan(function(s) {
     s$follow_up <- c(s$follow_up, list(list(label = "6 months", weeks = 26L)))
     s$subgroups <- list(list(
@@ -898,10 +889,10 @@ test_that("a part that the study lacks is left out", {
     ))
     return(s)
   }))
-  expect_true(mth_has(y, "Round partial years up for reporting."))
+  expect_true(mth_has(y, "the next whole year must pass."))
   expect_true(mth_has(
     y,
-    "effect modification by Age on the risk difference scale"
+    "Within each level of Age, we estimate"
   ))
 })
 
@@ -909,18 +900,25 @@ test_that("a condition that the rare-condition rule excluded is named, and is no
   x <- mth_lines(mth_rare_plan())
   expect_true(mth_has(
     x,
-    "fewer than 10 persons in at least one arm of comparison 1 (Alpha versus Beta) have the characteristic at baseline."
+    "fewer than 10 persons in at least one arm of comparison 1 (Alpha versus Beta) have a candidate characteristic at baseline, everyone with it is excluded from every comparison."
   ))
   expect_true("- Prior rare condition A" %in% x)
   expect_true("- Prior rare condition B" %in% x)
-  expect_true("- Prior common condition, at any time before baseline." %in% x)
-  expect_false(mth_has(x, "- Prior rare condition A, at any time"))
+  expect_true(mth_has(
+    x,
+    "| Adjust for Prior common condition, at any time before baseline. | Yes"
+  ))
+  expect_true(mth_has(x, "| Exclude Prior rare condition A | Yes"))
+  expect_false(mth_has(x, "| Adjust for Prior rare condition A"))
   y <- mth_lines(mth_rare_plan(none = TRUE))
   expect_true(mth_has(
     y,
-    "Retained confounders:"
+    "This rule excludes nobody."
   ))
-  expect_true("- Prior rare condition A, at any time before baseline." %in% y)
+  expect_true(mth_has(
+    y,
+    "| Adjust for Prior rare condition A, at any time before baseline. | Yes"
+  ))
   plan <- mth_rare_plan()
   plan$sparse_decision <- NULL
   expect_error(mth_text(plan), "not decided yet", fixed = TRUE)
@@ -1253,7 +1251,13 @@ test_that("the held comparison wording reaches the writer and the count", {
     .methods_held_comparisons = function(...) sub(word, "", original(...)),
     .package = "swereg"
   )
-  for (word in c("Planned", "primary", "outcome ", "outcomes ", "withheld")) {
+  for (word in c(
+    "Comparisons",
+    "primary",
+    "outcome ",
+    "outcomes ",
+    "withheld"
+  )) {
     expected <- lapply(actual, function(text) sub(word, "", text))
     expect_false(identical(actual, expected))
     expect_identical(read(), expected, info = word)

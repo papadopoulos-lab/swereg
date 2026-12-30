@@ -255,6 +255,7 @@
   outcomes <- vapply(spec$outcomes, .tte_study_outcome_id, "")
   omitted <- .tte_study_omissions(report$omissions, names(ids), outcomes)
   keep <- !names(ids) %in% omitted$comparison
+  spec$document_omissions <- .doc_omission_names(spec, report$omissions, ids)
   spec$document_numbers <- ids[keep]
   spec$enrollments <- spec$enrollments[keep]
   spec$outcomes <- spec$outcomes[!outcomes %in% omitted$outcome]
@@ -276,6 +277,28 @@
   return(spec)
 }
 
+# The names of what the report omits. The selected spec no longer has them.
+.doc_omission_names <- function(spec, omissions, ids) {
+  ctx <- list(spec = spec, comparison = ids)
+  outcomes <- vapply(spec$outcomes, .tte_study_outcome_id, "")
+  return(vapply(
+    omissions,
+    function(o) {
+      if (o$type == "comparison") {
+        return(.osf_comparison_label(ctx, o$id))
+      }
+      return(.osf_one_line(spec$outcomes[[match(o$id, outcomes)]]$name))
+    },
+    ""
+  ))
+}
+
+# An omitted outcome still removes a person at time zero.
+.doc_omitted_outcomes <- function(spec) {
+  type <- vapply(spec$study$reporting$omissions, function(o) return(o$type), "")
+  return(.doc_escape(.osf_and(spec$document_omissions[type == "outcome"])))
+}
+
 .doc_ett <- function(plan, spec = .doc_selection(plan$spec)) {
   ett <- .plan_ett_reported(plan)
   ids <- names(.osf_comparison_numbers(spec))
@@ -288,38 +311,98 @@
   return(paste(.doc_escape(.osf_one_line(unlist(src[fields]))), collapse = " "))
 }
 
+# The role of each comparison, as a sentence.
 .doc_roles <- function(ctx) {
-  report <- ctx$spec$study$reporting
-  ids <- ctx$comparison
-  roles <- gsub("_", " ", unlist(report$comparisons[names(ids)]), fixed = TRUE)
-  omissions <- vapply(
-    report$omissions,
-    function(o) {
-      return(paste(
-        .doc_words[["omitted"]],
-        o$type,
-        paste0(.doc_escape(as.character(o$id)), "."),
-        .doc_escape(.osf_one_line(o$reason))
-      ))
-    },
-    ""
-  )
+  roles <- unlist(ctx$spec$study$reporting$comparisons[names(ctx$comparison)])
   return(paste(
-    c(paste0(.doc_words[["comparison"]], ids, " (", roles, ")."), omissions),
+    vapply(
+      names(ctx$comparison),
+      function(id) {
+        return(paste0(
+          .osf_doc_comparison(ctx, id),
+          .DOC_ROLES[[roles[[id]]]],
+          "."
+        ))
+      },
+      ""
+    ),
     collapse = " "
   ))
 }
 
-.doc_primary <- function(ctx) {
+.DOC_ROLES <- list(
+  main = " is a main comparison",
+  sensitivity = " is a sensitivity analysis",
+  negative_control = " is a negative control"
+)
+
+.doc_omissions <- function(ctx) {
+  omissions <- ctx$spec$study$reporting$omissions
+  return(paste(
+    vapply(
+      seq_along(omissions),
+      function(i) {
+        return(paste(
+          .doc_paragraph(
+            "omission",
+            omitted = .doc_escape(ctx$spec$document_omissions[[i]])
+          ),
+          .doc_escape(.osf_one_line(omissions[[i]]$reason))
+        ))
+      },
+      ""
+    ),
+    collapse = " "
+  ))
+}
+
+# The weights of the primary analysis. The results text reads its estimate.
+.DOC_PRIMARY_WEIGHTS <- "truncated"
+
+#' The primary analysis in full, as one paragraph
+#'
+#' @param ctx The context of `.osf_doc_ctx()`.
+#' @param past Logical(1), whether the analysis is completed.
+#' @return Character(1) of Markdown: the comparison, outcome, estimand,
+#'   horizon, weights and the measures.
+#' @noRd
+.doc_primary <- function(ctx, past = FALSE) {
   spec <- ctx$spec
   choice <- spec$study$primary_result
+  id <- as.character(choice$enrollment)
   i <- match(choice$outcome, vapply(spec$outcomes, .tte_study_outcome_id, ""))
-  return(paste(
-    .osf_doc_comparison(ctx, as.character(choice$enrollment)),
-    .doc_escape(.osf_one_line(spec$outcomes[[i]]$name)),
-    .doc_horizon(spec, choice$weeks),
-    .TTE_ESTIMANDS[[choice$estimand]],
-    sep = ", "
+  return(.doc_paragraph(
+    "primary_analysis",
+    if (past) "past" else "present",
+    contrast = .doc_escape(.doc_contrast(ctx, id)),
+    primary_outcome = .doc_escape(.osf_one_line(spec$outcomes[[i]]$name)),
+    estimand = .TTE_ESTIMANDS[[choice$estimand]],
+    primary_horizon = .doc_horizon(spec, choice$weeks),
+    weights = .DOC_PRIMARY_WEIGHTS
+  ))
+}
+
+# "A with B in comparison 1". A comparison that shares its arms with another
+# also has its name: "A with B in comparison 1 (Ages 50 to 59)".
+.doc_contrast <- function(ctx, id) {
+  ids <- vapply(
+    ctx$spec$enrollments,
+    function(e) return(as.character(e$id)),
+    ""
+  )
+  enr <- ctx$spec$enrollments[[match(id, ids)]]
+  arms <- .osf_arms(enr)
+  return(paste0(
+    arms[["intervention"]],
+    .doc_words[["with"]],
+    arms[["comparator"]],
+    if (length(ids) > 1L) {
+      paste0(
+        .doc_words[["in_comparison"]],
+        ctx$comparison[[id]],
+        if (!is.null(enr$document_label)) paste0(" (", enr$document_label, ")")
+      )
+    }
   ))
 }
 
@@ -328,13 +411,22 @@
   return(.doc_escape(.osf_one_line(c(r$status, r$statement))))
 }
 
-.doc_controls <- function(x) {
+# The comparisons with one role, as "comparison 2 (A versus B)".
+.doc_with_role <- function(x, role) {
   roles <- x$spec$study$reporting$comparisons
   ids <- names(x$ctx$comparison)
-  selected <- ids[unlist(roles[ids]) == "negative_control"]
+  selected <- ids[unlist(roles[ids]) == role]
   return(vapply(
     selected,
-    function(id) return(.osf_doc_comparison(x$ctx, id)),
+    function(id) return(.doc_escape(.osf_comparison_label(x$ctx, id))),
     ""
   ))
+}
+
+.doc_controls <- function(x) {
+  return(.doc_with_role(x, "negative_control"))
+}
+
+.doc_sensitivities <- function(x) {
+  return(.doc_with_role(x, "sensitivity"))
 }
