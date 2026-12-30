@@ -1,3 +1,25 @@
+# swereg 27.3.51
+
+## Breaking changes
+
+* `$export_tables()` changed the layout of `tables.xlsx`. Read PP and ITT estimates from Results, effect modification from Subgroups and estimates with untruncated weights from Sensitivity.
+* The feasibility sheets moved out of `tables.xlsx`. Read them from `feasibility.xlsx`.
+* `tteplan_forest_plot()` switched to observed events and added weighted rates. Supply `events_unweighted_int`, `events_unweighted_cmp`, `rate_int` and `rate_cmp` alongside weighted person-years.
+* Missing required study fields or sources stopped `$write_documents()`. Computation alone still accepted a design without these inputs.
+* With a results directory, missing or invalid study fields or `document_sources` stopped both automatic exports. `$export_tables()` stopped after it saved the workbooks. `tte_stage("feasibility", ...)` stopped after it saved the feasibility workbook and the plan.
+* The automatic writer still gave warnings for rendering errors. Without a results directory, it gave a warning and skipped the documents.
+* `tteplan_osf_text()` omitted treatment and outcome descriptions. For the complete OSF form, supply the required study fields and `document_sources`, then call `$write_documents()`.
+* The specification reader and `$reload_spec()` checked the study text and reporting choices against the design. Install Pandoc for word counts. Under `study`, supply `background`, `research_question`, `primary_result`, `reporting` and `registration` for documents.
+* `tteplan_from_spec_and_registrystudy()` gained `document_sources`. Pass register and variable descriptions at s0. For PRE2DUP, include the exposure description and the independent build record as shown in `vignette("tte-workflow")`.
+
+## Changes
+
+* Added `tteplan_flow_diagram()`, `tteplan_risk_plot()` and `tteplan_table1()`.
+* The statistical analysis plan added a matrix of eligibility criteria and confounders, variable definitions and data sources.
+* The OSF form and statistical analysis plan used the supplied registration statement. The results text reported the selected primary estimate and its comparison's baseline characteristics.
+* Follow-up lists omitted comparisons without a study horizon. Reference lists matched complete citation keys.
+* Added a dependency on org 2026.12.26 or later and raised the minimum writeit version to 2027.1.9.
+
 # swereg 27.3.50
 
 ## Breaking changes
