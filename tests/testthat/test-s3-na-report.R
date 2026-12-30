@@ -108,6 +108,27 @@ test_that("s3_analyze names each missing risk difference and interval on stdout"
 })
 
 
+test_that("s3_analyze does not call estimates complete when an arm has no events", {
+  plan <- .s3rep_fixture_plan()
+  # The point estimate is finite, and no interval exists.
+  testthat::local_mocked_bindings(
+    .batch_run = .s3rep_fake_batch_run(list(
+      ETT00001 = .s3rep_rd_row(0.1, TRUE),
+      ETT00002 = .s3rep_rd_row(0.9, TRUE),
+      ETT00003 = .s3rep_rd_row(0.2, FALSE)
+    )),
+    .package = "swereg"
+  )
+  out <- utils::capture.output(
+    plan$s3_analyze(output_dir = withr::local_tempdir(), n_workers = 1L)
+  )
+  expect_identical(
+    grep("risk differences", out, value = TRUE),
+    "s3: 2 of 3 risk differences have no interval: ETT00001, ETT00002"
+  )
+})
+
+
 test_that("s3_analyze reports the complete case", {
   plan <- .s3rep_fixture_plan()
   testthat::local_mocked_bindings(
@@ -124,7 +145,7 @@ test_that("s3_analyze reports the complete case", {
     plan$s3_analyze(output_dir = output_dir, n_workers = 1L)
   )
 
-  expect_length(grep("all 3 risk differences are finite", out), 1L)
+  expect_length(grep("all 3 risk differences have an interval", out), 1L)
   expect_length(grep("have no interval", out), 0L)
   expect_length(grep("risk differences are missing", out), 0L)
 

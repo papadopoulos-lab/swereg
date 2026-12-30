@@ -531,6 +531,9 @@ TTEPlan$set(
 #' minimum-events rule. A changed threshold needs no rerun of s1 or s2. The
 #' writers stop until `$s3_analyze()` reruns.
 #'
+#' It also copies `study$primary_result`. If the plan holds results, a change
+#' of the primary result warns and gives the old and the new value.
+#'
 #' Structural fields (confounders, exclusion criteria, follow-up windows,
 #' comparator-draw parameters, etc.) are *not* applied - they would invalidate
 #' the cached results. The differences are surfaced via a loud warning
@@ -567,8 +570,23 @@ TTEPlan$set("public", "reload_spec", function(spec_path = NULL, quiet = FALSE) {
   }
   .apply_cosmetic_spec_updates(self, new_spec)
   self$spec_reloaded_at <- Sys.time()
+  n_cosm <- length(diffs$cosmetic)
+  old_primary <- old_spec$study$primary_result
+  new_primary <- new_spec$study$primary_result
+  if (
+    length(.plan_analysed_ett_ids(self)) > 0L &&
+      !identical(old_primary, new_primary)
+  ) {
+    n_cosm <- n_cosm - 1L
+    warning(
+      "study$primary_result changed after the results were computed:\n  old: ",
+      .ds_show_fields(old_primary),
+      "\n  new: ",
+      .ds_show_fields(new_primary),
+      call. = FALSE
+    )
+  }
   if (!quiet) {
-    n_cosm <- length(diffs$cosmetic)
     message(
       "Spec reloaded: ",
       n_cosm,

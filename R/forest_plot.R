@@ -11,8 +11,9 @@
 #'   The estimates are `rd` (a probability difference), `rd_lo`, `rd_hi`, `rr`, `rr_lo` and `rr_hi`.
 #'   The stored decisions are `interval_status`, `rr_status` and `horizon_status`.
 #'   The optional columns `nnt`, `nnt_lo`, `nnt_hi` and `nnt_direction` give the number needed to treat.
+#'   It reads "not reported" if the interval of the risk difference includes zero.
 #'   The optional column `group_label` sets the group headings.
-#'   Each group MUST use one pair of arm names.
+#'   If a group has several pairs of arm names, each row label names its pair.
 #'   A trial identifier MAY occur in several contrasts.
 #' @param title Optional title.
 #' @param label_format Optional label template, for example `"{outcome_name} ({follow_up}w)"`.

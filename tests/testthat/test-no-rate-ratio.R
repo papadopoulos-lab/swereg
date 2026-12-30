@@ -444,7 +444,7 @@ test_that("the s3 log counts the risk differences and reads no rate ratio", {
   )
   expect_identical(
     capture.output(swereg:::.s3_report_rd_health(health["E1"])),
-    "s3: all 1 risk differences are finite."
+    "s3: all 1 risk differences have an interval."
   )
   expect_identical(
     capture.output(swereg:::.s3_report_rd_health(health["E5"])),

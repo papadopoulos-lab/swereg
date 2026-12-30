@@ -216,8 +216,20 @@ test_that("one trial can have two contrasts with separate arm pairs", {
   labels <- ggplot2::ggplot_build(q[[1]])$data
   expect_identical(labels[[2]]$label, c("A", "B"))
   expect_identical(labels[[3]]$label, c("first (A vs C)", "second (B vs C)"))
+  # Two pairs in one group: the row label names each pair, once.
   d$group_label <- "one"
-  expect_error(swereg::tteplan_forest_plot(d), "more than one pair")
+  q <- swereg::tteplan_forest_plot(d, label_format = "{ett_id}")
+  labels <- ggplot2::ggplot_build(q[[1]])$data
+  expect_identical(labels[[2]]$label, c("shared (A vs C)", "shared (B vs C)"))
+  expect_identical(labels[[3]]$label, "one")
+  q <- swereg::tteplan_forest_plot(
+    d,
+    label_format = "{intervention_name} vs {comparator_name}"
+  )
+  expect_identical(
+    ggplot2::ggplot_build(q[[1]])$data[[2]]$label,
+    c("A vs C", "B vs C")
+  )
 })
 
 test_that("a stored withholding decision suppresses even a finite point", {

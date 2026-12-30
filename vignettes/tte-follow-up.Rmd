@@ -27,6 +27,7 @@ timing <- list(
   period_width = PW,
   inclusion_criteria = list(isoyears = c(2020L, 2020L)),
   admin_censoring_isoyearweek = weeks[PW + FU],
+  death_var = "rd_death_any_cause",
   enrollments = list(list(
     id = "01",
     intervention_tolerance_weeks = 0L,

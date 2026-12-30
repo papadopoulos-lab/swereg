@@ -588,20 +588,16 @@
 #' The name of a subgroup variable in the spec
 #' @noRd
 .results_subgroup_name <- function(spec, variable) {
-  for (g in spec$subgroups) {
-    if (identical(g$implementation$variable, variable)) {
-      return(.doc_escape(trimws(as.character(g$name %||% variable))))
-    }
-  }
-  return(.doc_escape(variable))
+  return(.doc_escape(trimws(.tte_subgroup_name(spec, variable))))
 }
 
 
 #' The label of each subgroup level, as "Sex: men"
 #' @noRd
-.results_level_labels <- function(name, levels) {
+.results_level_labels <- function(spec, variable, levels) {
+  levels <- .tte_reader_level(spec, variable, levels)
   return(paste0(
-    name,
+    .results_subgroup_name(spec, variable),
     ": ",
     .doc_escape(.tte_level_text(levels)),
     recycle0 = TRUE
@@ -628,7 +624,7 @@
   )
   sub <- stored[.tte_hit]
   whole <- .results_withheld(x, e, estimand)
-  labels <- .results_level_labels(name, sub$subgroup_level)
+  labels <- .results_level_labels(x$spec, variable, sub$subgroup_level)
   if (!nrow(sub)) {
     labels <- name
   }
@@ -662,7 +658,7 @@
     estimand = estimand,
     withheld = if (!whole) {
       c(
-        .results_level_labels(name, rule$levels[rule$withheld]),
+        .results_level_labels(x$spec, variable, rule$levels[rule$withheld]),
         if (rule$test_withheld) paste0(name, .results_words[["joint"]])
       )
     },
@@ -978,8 +974,13 @@
   )
   names <- vapply(confounders, function(entry) return(entry$name), "")
   label[is.na(label)] <- names[match(variable[is.na(label)], derived)]
-  variable[!is.na(label)] <- label[!is.na(label)]
   level <- ifelse(nzchar(d$level), d$level, ifelse(mean_sd, "Mean (SD)", "-"))
+  for (v in unique(variable)) {
+    hit <- which(variable == v)
+    level[hit] <- .tte_reader_level(x$spec, v, level[hit])
+    label[hit] <- .tte_absent_condition(x$spec, v) %||% label[hit]
+  }
+  variable[!is.na(label)] <- label[!is.na(label)]
   rows <- vapply(
     seq_len(nrow(d)),
     function(i) {

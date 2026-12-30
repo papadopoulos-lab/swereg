@@ -166,6 +166,64 @@ test_that("manifest exposure labels follow positions for a repeated trial", {
   expect_identical(ggplot2::layer_data(q[[1]], 2)$label, c("First", "Second"))
 })
 
+test_that("$export() draws one outcome for two enrollments with different arm names", {
+  p <- .xp_plan("new")
+  arms <- list(
+    list(intervention = "Drug A", comparator = "No drug"),
+    list(intervention = "Drug B", comparator = "Old drug")
+  )
+  for (i in 1:2) {
+    p$spec$enrollments[[i]]$treatment$arms <- arms[[i]]
+  }
+  q <- NULL
+  render <- swereg::tteplan_forest_plot
+  testthat::local_mocked_bindings(
+    tteplan_forest_plot = function(...) {
+      q <<- render(...)
+      return(q)
+    },
+    .package = "swereg"
+  )
+  dir <- withr::local_tempdir()
+  p$export(
+    list(list(
+      type = "forest",
+      group_by = "outcome",
+      # Outcome A in enrollments 01 and 02.
+      exposures = list(First = "ETT00001", Second = "ETT00003")
+    )),
+    dir = dir
+  )
+  expect_length(list.files(dir, pattern = "[.]png$"), 1L)
+  expect_identical(
+    ggplot2::layer_data(q[[1]], 2)$label,
+    c("First (Drug A vs No drug)", "Second (Drug B vs Old drug)")
+  )
+  heading <- function(i) {
+    return(sub("\n.*", "", ggplot2::layer_data(q[[i]], 1)$label))
+  }
+  expect_identical(heading(2), "Intervention")
+  expect_identical(heading(3), "Comparator")
+})
+
+test_that("an NNT whose interval spans zero reads as in the Results text", {
+  d <- .xp_plan("new")$get_estimates()[1:2]
+  d$rd <- c(-0.01, 0.02)
+  d$rd_lo <- c(-0.02, 0.01)
+  d$rd_hi <- c(0.005, 0.04)
+  nnt <- swereg:::.tte_nntb(d$rd, d$rd_lo, d$rd_hi)
+  d$nnt <- nnt$nntb
+  d$nnt_lo <- nnt$nntb_lo
+  d$nnt_hi <- nnt$nntb_hi
+  d$nnt_direction <- c("benefit", "harm")
+  d$interval_status <- c("spans null", "ok")
+  d$rd_stored <- TRUE
+  q <- swereg::tteplan_forest_plot(d)
+  shown <- ggplot2::layer_data(q[[5]], 2)$label
+  expect_identical(shown, c("not reported", "NNTH 50 (25 to 100)"))
+  expect_identical(swereg:::.results_cells(d[1L], FALSE)[3L], shown[1L])
+})
+
 test_that("arm labels cannot replace Table 1 cells", {
   d <- data.frame(
     variable = "Age",

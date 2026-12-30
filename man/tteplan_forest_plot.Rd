@@ -22,8 +22,9 @@ A dash marks a missing value, including a subgroup rate that the analysis did no
 The estimates are \code{rd} (a probability difference), \code{rd_lo}, \code{rd_hi}, \code{rr}, \code{rr_lo} and \code{rr_hi}.
 The stored decisions are \code{interval_status}, \code{rr_status} and \code{horizon_status}.
 The optional columns \code{nnt}, \code{nnt_lo}, \code{nnt_hi} and \code{nnt_direction} give the number needed to treat.
+It reads "not reported" if the interval of the risk difference includes zero.
 The optional column \code{group_label} sets the group headings.
-Each group MUST use one pair of arm names.
+If a group has several pairs of arm names, each row label names its pair.
 A trial identifier MAY occur in several contrasts.}
 
 \item{title}{Optional title.}

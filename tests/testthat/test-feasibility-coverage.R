@@ -18,10 +18,12 @@
     ),
     confounders = list(
       list(name = "Diabetes", implementation = list(
+        computed = TRUE,
         variable = "rd_no_os_e11_everbefore",
         source_variable = list("os_e11")
       )),
       list(name = "Lupus", implementation = list(
+        computed = TRUE,
         variable = "rd_no_os_m32_everbefore",
         source_variable = list("os_m32")
       )),
@@ -137,6 +139,19 @@ test_that("ETT coverage flags a criterion that removes nobody, an empty arm and 
   expect_identical(conf[variable == "rd_no_os_e11_everbefore"]$flag, fl[["arm_absent"]])
   # Excluded by the rare-condition rule: 0 is expected, so no flag.
   expect_identical(conf[variable == "rd_no_os_m32_everbefore"]$flag, "")
+  # `rd_no_` is TRUE for a person without the condition, and the s1b counts
+  # are the persons with it. Both rows show the condition by its name.
+  expect_identical(conf$level, c("No", "No", "married", "widowed"))
+  plan$sparse_counts <- data.table::data.table(
+    enrollment_id = "A",
+    variable = "rd_no_os_e11_everbefore",
+    arm = c("intervention", "comparator"),
+    n_persons = c(12, 30)
+  )
+  rare <- swereg:::.tte_coverage_ett(plan, cov, records)
+  rare <- rare[section == "Rare-condition candidate"]
+  expect_identical(rare$level, "Yes")
+  expect_identical(c(rare$intervention, rare$comparator), c("12", "30"))
   # The declared category widowed has no baseline row.
   expect_identical(conf[level == "widowed"]$flag, fl[["arm_absent"]])
   out <- tab[section == "Outcome"]

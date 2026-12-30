@@ -97,7 +97,11 @@
 }
 
 
-#' Use arm names as column headings or give each group its own pair
+#' Use arm names as column headings, or name each pair beside the rows
+#'
+#' With several pairs, the headings are Intervention and Comparator. A group
+#' with one pair shows it in the group heading. If a group has more than one,
+#' the column `arm_pair` holds the pair of each row for its label.
 #' @noRd
 .forest_arms <- function(df) {
   pairs <- data.frame(
@@ -107,14 +111,15 @@
   if (nrow(unique(pairs)) == 1L) {
     return(unlist(pairs[1L, ], use.names = TRUE))
   }
+  labels <- paste(df$intervention_name, "vs", df$comparator_name)
   groups <- match(df$group_label, unique(df$group_label))
   if (anyDuplicated(unique(cbind(groups, pairs))$groups)) {
-    stop("One forest group has more than one pair of arm names.", call. = FALSE)
+    data.table::set(df, j = "arm_pair", value = labels)
+  } else {
+    named <- which(!is.na(df$group_label) & nzchar(df$group_label))
+    labels[named] <- paste0(df$group_label[named], " (", labels[named], ")")
+    data.table::set(df, j = "group_label", value = labels)
   }
-  labels <- paste(df$intervention_name, "vs", df$comparator_name)
-  named <- which(!is.na(df$group_label) & nzchar(df$group_label))
-  labels[named] <- paste0(df$group_label[named], " (", labels[named], ")")
-  data.table::set(df, j = "group_label", value = labels)
   return(c(intervention = "Intervention", comparator = "Comparator"))
 }
 
@@ -149,7 +154,13 @@
           .tte_level_text(df$subgroup_level[.tte_i])
         ))
       }
-      return(.forest_format_label(label_format, df[.tte_i]))
+      label <- .forest_format_label(label_format, df[.tte_i])
+      pair <- df$arm_pair[.tte_i]
+      # A label that already names both arms does not repeat them.
+      if (is.null(pair) || grepl(pair, label, fixed = TRUE)) {
+        return(label)
+      }
+      return(paste0(label, " (", pair, ")"))
     },
     character(1)
   )
@@ -159,7 +170,10 @@
   nnt <- .forest_nnt(df)
   zero <- df$interval_status %in% "zero-event arm"
   rd[zero] <- "not estimable"
-  nnt[zero | df$interval_status %in% "spans null"] <- ""
+  nnt[zero] <- ""
+  # The Results text prints the same words. A subgroup level has no NNT.
+  spans <- df$interval_status %in% "spans null" & is.na(df$subgroup_level)
+  nnt[spans] <- "not reported"
   rr[which(startsWith(df$rr_status, "no event in "))] <- "not estimable"
   few <- df$rr_status %in% "too few replicates with a ratio"
   rr[few] <- vapply(

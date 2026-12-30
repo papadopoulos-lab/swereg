@@ -575,6 +575,8 @@ test_that("comparisons with the same arm labels are named by their enrollment", 
       x[[n]],
       gregexpr("[Cc]omparison [0-9]( \\(|: )[^)]*(\\)|[.])", x[[n]])
     ))
+    # The exposures of the OSF form give the name and then both arms.
+    found <- sub(": (.*) \\(Alpha versus Beta\\)$", " (\\1)", found)
     found <- unique(sub("^c", "C", sub(": (.*)[.]$", " (\\1)", found)))
     expect_true(all(
       c(

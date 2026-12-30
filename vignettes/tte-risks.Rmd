@@ -92,7 +92,7 @@ See [coverage calibration](https://papadopoulos-lab.github.io/swereg/articles/tt
 
 The signed number needed to treat is $-1/\mathrm{RD}(t)$ on the proportion scale. A zero RD gives no reciprocal. The point estimate alone determines direction. A positive reciprocal denotes benefit (NNTB). A negative reciprocal denotes harm and appears as its magnitude (NNTH).
 
-The signed interval is $(-1/\mathrm{RD}_{\mathrm{lo}},-1/\mathrm{RD}_{\mathrm{hi}})$ when the RD interval strictly excludes zero. If the interval touches or crosses zero, the reciprocal is undefined at zero. Altman (1998) describes an interval from NNTH through infinity to NNTB. swereg gives no interval in that case. The weight truncation sheets leave the cell blank without an interval.
+The signed interval is $(-1/\mathrm{RD}_{\mathrm{lo}},-1/\mathrm{RD}_{\mathrm{hi}})$ when the RD interval strictly excludes zero. If the interval touches or crosses zero, the reciprocal is undefined at zero. Altman (1998) describes an interval from NNTH through infinity to NNTB. swereg gives no interval in that case. The Results and Sensitivity sheets leave the cell blank without an interval.
 
 # Heterogeneity and subgroups
 

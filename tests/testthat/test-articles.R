@@ -587,3 +587,178 @@ test_that("enrollment inclusion precedes global exclusion in attrition", {
   )
   expect_identical(out$eligible, c(FALSE, FALSE, TRUE, TRUE))
 })
+
+# ---- the names of workbook sheets -------------------------------------------
+
+# The words before "sheet" that name no sheet: "the two sheets", "each sheet",
+# "the feasibility sheets" and "both horizon sheets" (the pair with the two
+# horizon grids). "cheat sheet" is no workbook sheet.
+SHEET_WORDS <- c(
+  "a",
+  "an",
+  "the",
+  "this",
+  "that",
+  "these",
+  "each",
+  "every",
+  "no",
+  "any",
+  "one",
+  "two",
+  "both",
+  "first",
+  "last",
+  "same",
+  "required",
+  "conditional",
+  "workbook",
+  "feasibility",
+  "horizon",
+  "cheat"
+)
+
+# The words before "sheet" or "sheets" that name neither a sheet nor one of
+# SHEET_WORDS. `known` holds the sheet names. A list, "the Results and Flow
+# sheets", is read name by name.
+unknown_sheets <- function(lines, known) {
+  plain <- function(x) return(tolower(gsub("-", " ", x, fixed = TRUE)))
+  text <- gsub("[`*_]", "", paste(lines, collapse = " "))
+  text <- gsub("[[:space:]]+", " ", text)
+  # A full stop, a semicolon, a colon or a table border ends the phrase.
+  parts <- unlist(strsplit(text, "[;:|]|[.!?] "))
+  known <- plain(known[order(-nchar(known))])
+  ending <- function(x, words) {
+    hit <- words[endsWith(x, words)]
+    if (length(hit) == 0L) {
+      return(NA_character_)
+    }
+    at <- nchar(x) - nchar(hit)
+    return(hit[at == 0L | !grepl("[[:alnum:]]", substr(x, at, at))][1L])
+  }
+  bad <- character()
+  for (part in parts) {
+    for (end in gregexpr("\\bsheets?\\b", part, ignore.case = TRUE)[[1L]]) {
+      before <- trimws(substr(part, 1L, end - 1L))
+      if (end < 1L || !nzchar(before)) {
+        next
+      }
+      rest <- plain(before)
+      repeat {
+        name <- ending(rest, known)
+        if (is.na(name)) {
+          if (is.na(ending(rest, SHEET_WORDS))) {
+            bad <- c(bad, paste(before, "sheet"))
+          }
+          break
+        }
+        rest <- trimws(substr(rest, 1L, nchar(rest) - nchar(name)))
+        if (!grepl("(,| and| or)$", rest)) {
+          break
+        }
+        rest <- trimws(sub("(,|,? and|,? or)$", "", rest))
+      }
+    }
+  }
+  return(bad)
+}
+
+# The text of a file without its fenced code.
+sheet_text <- function(path) {
+  x <- readLines(path, encoding = "UTF-8", warn = FALSE)
+  fence <- grepl("^\\s*```", x)
+  # A blank line ends a paragraph, and with it a phrase.
+  x[!nzchar(trimws(x))] <- "|"
+  return(x[cumsum(fence) %% 2L == 0L & !fence])
+}
+
+test_that("the reader of sheet names finds an unknown name", {
+  known <- c("Results", "Table 1", "Coverage (ETT)", "Minimum events")
+  expect_identical(
+    unknown_sheets(
+      c(
+        "See the `Results` sheet and the Results and Table 1 sheets.",
+        "The Coverage (ETT) sheet and the two minimum-events sheets agree.",
+        "Both sheets, and the eight required sheets, stay."
+      ),
+      known
+    ),
+    character()
+  )
+  for (text in c(
+    "The Summary sheet lists it.",
+    "The weight truncation sheets leave it blank.",
+    "Read the Summary and Results sheets."
+  )) {
+    expect_length(unknown_sheets(text, known), 1L)
+  }
+})
+
+test_that("each sheet that an article or a template names is one that swereg writes", {
+  skip_on_cran()
+  skip_if_not_installed("openxlsx")
+  skip_if_not_installed("qs2")
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("patchwork")
+  # A study with the rare-condition rule and a real s1, so both conditional
+  # feasibility sheets and the Rare conditions sheet are written.
+  run <- spr_report_pipeline()
+  withr::defer(unlink(run$root, recursive = TRUE))
+  dir <- withr::local_tempdir()
+  suppressMessages(suppressWarnings(utils::capture.output({
+    run$plan$export_tables(path = file.path(dir, "tables.xlsx"))
+    run$plan$excel_spec_summary(path = file.path(dir, "spec.xlsx"))
+  })))
+  books <- list.files(dir, pattern = "[.]xlsx$", full.names = TRUE)
+  expect_setequal(
+    basename(books),
+    c("tables.xlsx", "feasibility.xlsx", "spec.xlsx")
+  )
+  known <- unique(unlist(lapply(books, openxlsx::getSheetNames)))
+  files <- c(
+    list.files(
+      article_dir,
+      "[.](Rmd|inc)$",
+      full.names = TRUE,
+      recursive = TRUE
+    ),
+    list.files(
+      system.file("templates", package = "swereg"),
+      "[.]md$",
+      full.names = TRUE
+    )
+  )
+  expect_gt(length(files), 20L)
+  for (path in files) {
+    expect_identical(
+      unknown_sheets(sheet_text(path), known),
+      character(),
+      info = paste0(
+        basename(path),
+        ": write the name that the workbook shows directly before \"sheet\". ",
+        "The sheets are ",
+        paste(known, collapse = ", "),
+        "."
+      )
+    )
+  }
+})
+
+test_that("Figure 1 of the follow-up article names death as an end of follow-up", {
+  text <- article_lines("tte-follow-up")
+  from <- grep("^```\\{r timeline", text)
+  to <- grep("^```$", text)
+  code <- text[(from + 1L):(to[to > from][1L] - 1L)]
+  env <- new.env()
+  weeks <- cstime::dates_by_isoyearweek$isoyearweek
+  env$weeks <- weeks[startsWith(weeks, "2020-")]
+  env$PW <- 4L
+  env$FU <- 12L
+  q <- eval(parse(text = code), env)
+  labels <- unlist(lapply(ggplot2::ggplot_build(q)$data, function(d) d$label))
+  expect_true(any(grepl(
+    "Outcome, death, loss to follow-up",
+    gsub("\n", " ", labels, fixed = TRUE),
+    fixed = TRUE
+  )))
+})

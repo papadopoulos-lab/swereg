@@ -70,7 +70,10 @@ doc_history <- function(word) {
     estimand = "itt"
   )
   yaml::write_yaml(s, p$spec_path)
-  p$reload_spec(quiet = TRUE)
+  expect_warning(
+    p$reload_spec(quiet = TRUE),
+    "primary_result changed after the results were computed"
+  )
   current <- p$write_documents("results")
   expect_identical(sub("_.*", "", basename(current)), c("results", "methods"))
   expect_identical(tools::md5sum(paths[1:2]), original)

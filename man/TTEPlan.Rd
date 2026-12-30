@@ -1939,6 +1939,9 @@ It also copies \code{min_expected_events_per_arm_per_year}, the threshold of the
 minimum-events rule. A changed threshold needs no rerun of s1 or s2. The
 writers stop until \verb{$s3_analyze()} reruns.
 
+It also copies \code{study$primary_result}. If the plan holds results, a change
+of the primary result warns and gives the old and the new value.
+
 Structural fields (confounders, exclusion criteria, follow-up windows,
 comparator-draw parameters, etc.) are \emph{not} applied - they would invalidate
 the cached results. The differences are surfaced via a loud warning

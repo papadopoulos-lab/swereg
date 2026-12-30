@@ -296,6 +296,38 @@ test_that("a prose reload preserves saved analysis settings and estimates", {
   expect_identical(plan$spec, tteplan_load(plan$tteplan)$spec)
 })
 
+test_that("a changed primary result warns with both values once results exist", {
+  change_primary <- function(plan) {
+    change <- yaml::read_yaml(plan$spec_path)
+    change$study$primary_result$estimand <- "itt"
+    change$study$primary_result$weeks <- 156L
+    return(change)
+  }
+  plan <- doc_full_plan(doc_study)
+  path <- study_path(change_primary(plan))
+  expect_warning(
+    expect_message(plan$reload_spec(path), "0 cosmetic field"),
+    paste0(
+      "primary_result changed after the results were computed:\n",
+      "  old: enrollment 01, outcome osd_a, weeks 52, estimand pp\n",
+      "  new: enrollment 01, outcome osd_a, weeks 156, estimand itt"
+    ),
+    fixed = TRUE
+  )
+  expect_identical(plan$spec$study$primary_result$estimand, "itt")
+  expect_identical(plan$spec$study$primary_result$weeks, 156L)
+  # The same file again changes nothing.
+  expect_no_warning(plan$reload_spec(path, quiet = TRUE))
+
+  # Before s3 the choice is still free.
+  before <- doc_plan(doc_study)
+  expect_no_warning(before$reload_spec(
+    study_path(change_primary(before)),
+    quiet = TRUE
+  ))
+  expect_identical(before$spec$study$primary_result$estimand, "itt")
+})
+
 test_that("a mixed reload keeps saved structural values and refreshes valid choices", {
   plan <- doc_plan(doc_study)
   old <- plan$spec

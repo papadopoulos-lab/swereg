@@ -8,10 +8,12 @@
 # and "Prior common condition" (computed on `osd_common`, lifetime before
 # baseline), and no rare_condition_rule. The subgroup is the derived column
 # `rd_no_osd_common_everbefore`. It is TRUE when no earlier week holds
-# `osd_common`, so the subgroup is named for the TRUE level. The threshold of
+# `osd_common`. A reader sees the condition by its confounder name, with "Yes"
+# for the people who have it, whatever the subgroup is called. The threshold of
 # the minimum-events rule is 1, so a level with no events fails it.
 
 SGC_NAME <- "No prior common condition"
+SGC_CONDITION <- "Prior common condition"
 SGC_VAR <- spr_var("osd_common")
 SGC_EIDS <- c("01", "02")
 
@@ -168,9 +170,9 @@ SGC_EIDS <- c("01", "02")
   return(paste0(
     swereg:::.enrollment_label(fx$plan, eid),
     " | ",
-    SGC_NAME,
+    SGC_CONDITION,
     ": ",
-    level
+    c("FALSE" = "Yes", "TRUE" = "No", missing = "missing")[level]
   ))
 }
 
@@ -369,4 +371,156 @@ test_that("(d) the feasibility workbooks have per-level rows of the derived colu
     n_levels <- vapply(want, nrow, 1L)
     expect_identical(nrow(rows), as.integer(sum(1L + n_levels)), info = b)
   }
+})
+
+# ---- (e): the reader sees who has the condition ---------------------------
+
+# Whether each person-trial of `d` had an `osd_common` event before it was
+# recruited, from the event weeks of the skeleton. Every event of the fixture
+# is in the last week of an enrollment period or in the first skeleton week, so
+# an event counts for the trials of the later periods only.
+.sgc_has <- function(fx, d) {
+  weeks <- cstime::dates_by_isoyearweek$isoyearweek
+  hit <- which(fx$sk$osd_common %in% TRUE)
+  first <- tapply(match(fx$sk$isoyearweek[hit], weeks), fx$sk$id[hit], min)
+  event_period <- (first[as.character(d$id)] - 1L) %/% 4L
+  return(unname(!is.na(event_period) & event_period < d$enrollment_period_id))
+}
+
+test_that("(e) the Results text gives the share of people who have a computed condition as Yes", {
+  .sgc_skip()
+  fx <- .sgc_fixture()
+  ett <- fx$plan$ett
+  d <- qs2::qs_read(file.path(
+    fx$dir,
+    ett$file_imp[ett$enrollment_id == "01"][1L]
+  ))$data
+  d <- d[d$tstart == 0]
+  has <- .sgc_has(fx, d)
+  share <- function(x, arm) {
+    i <- d$baseline_intervention %in% arm
+    return(sprintf(
+      "%.1f%%",
+      100 * sum((x * d$ipw_trunc)[i]) / sum(d$ipw_trunc[i])
+    ))
+  }
+  row <- function(level, x) {
+    return(paste0(
+      "| Prior common condition | ",
+      level,
+      " | ",
+      share(x, TRUE),
+      " | ",
+      share(x, FALSE),
+      " |"
+    ))
+  }
+  text <- unlist(strsplit(
+    swereg:::.results_document(fx$plan, "results"),
+    "\n",
+    fixed = TRUE
+  ))
+  expect_identical(
+    grep("^\\| Prior common condition \\|", text, value = TRUE),
+    c(row("Yes", has), row("No", !has))
+  )
+})
+
+test_that("(e) the subgroup rows of the Results text and the forest plot give the events of the people who have the condition as Yes", {
+  .sgc_skip()
+  fx <- .sgc_fixture()
+  forest <- swereg:::.build_forest_df(fx$plan)
+  forest <- forest[!is.na(forest$subgroup_level)]
+  expect_identical(unique(forest$subgroup_name), SGC_CONDITION)
+  text <- paste(
+    swereg:::.results_document(fx$plan, "results"),
+    collapse = "\n"
+  )
+  expect_no_match(text, "common condition: (TRUE|FALSE)")
+  for (id in c("ETT00001", "ETT00002")) {
+    f <- fx$plan$ett$file_analysis[fx$plan$ett$ett_id == id]
+    d <- qs2::qs_read(file.path(fx$dir, f))$data
+    has <- .sgc_has(fx, d)
+    events <- function(x, arm) {
+      return(sum(d$event[x & d$baseline_intervention %in% arm]))
+    }
+    g <- forest[forest$ett_id == id]
+    expect_identical(g$subgroup_level, c("Yes", "No"))
+    expect_equal(
+      g$events_unweighted_int,
+      c(events(has, TRUE), events(!has, TRUE)),
+      info = id
+    )
+    expect_equal(
+      g$events_unweighted_cmp,
+      c(events(has, FALSE), events(!has, FALSE)),
+      info = id
+    )
+  }
+  # Nobody with the condition has an event in comparison 2, so the rule
+  # withholds that level and no other.
+  expect_identical(events(has, TRUE) + events(has, FALSE), 0L)
+  expect_match(text, "| Prior common condition: Yes | NE | NE |", fixed = TRUE)
+  expect_no_match(text, "| Prior common condition: No | NE |", fixed = TRUE)
+})
+
+test_that("(e) only a computed confounder is shown as the presence of its condition", {
+  spec <- list(
+    confounders = list(
+      spr_computed("Prior stroke", "osd_a"),
+      spr_computed("No prior fracture", "osd_b"),
+      # An ordinary logical column, whatever its name says.
+      list(
+        name = "Lives alone",
+        implementation = list(variable = "rd_no_partner")
+      ),
+      list(name = "Smoker", implementation = list(variable = "rd_smoker"))
+    ),
+    study = list(primary_result = list(enrollment = "01")),
+    enrollments = list(list(id = "01"))
+  )
+  vars <- c(spr_var("osd_a"), spr_var("osd_b"), "rd_no_partner", "rd_smoker")
+  spec$confounders[[1L]]$implementation$variable <- vars[1L]
+  spec$confounders[[2L]]$implementation$variable <- vars[2L]
+  # One person in five has each of the four characteristics.
+  has <- c(TRUE, FALSE, FALSE, FALSE, FALSE)
+  people <- data.table::data.table(arm = rep(c(FALSE, TRUE), each = 5L))
+  people[,
+    (vars) := list(rep(!has, 2L), rep(!has, 2L), rep(has, 2L), rep(has, 2L))
+  ]
+  cells <- swereg:::.swereg_table1(people, vars, "arm", include_smd = FALSE)
+  cells <- cells[-(1:2)]
+  x <- list(
+    spec = spec,
+    ctx = list(spec = spec, comparison = c("01" = 1L)),
+    variables = data.frame(variable = "rd_smoker", label = "Current smoker"),
+    baseline = data.table::data.table(
+      enrollment_id = "01",
+      variant = "main",
+      weighting = "ipw_trunc",
+      variable = rep(vars, each = 2L),
+      level = cells$Level,
+      intervention = cells[["TRUE"]],
+      comparator = cells[["FALSE"]]
+    )
+  )
+  testthat::local_mocked_bindings(
+    .results_baseline_text = function(ctx, id, table) table,
+    .package = "swereg"
+  )
+  rows <- strsplit(swereg:::.results_baseline(x), "\n", fixed = TRUE)[[1L]]
+  rows <- grep("%", rows, fixed = TRUE, value = TRUE)
+  expect_identical(
+    sub("^\\| (.*) \\| [^|]* \\|$", "\\1", rows),
+    c(
+      "Prior stroke | Yes | 1 (20.0%)",
+      "Prior stroke | No | 4 (80.0%)",
+      "Prior fracture | Yes | 1 (20.0%)",
+      "Prior fracture | No | 4 (80.0%)",
+      "Lives alone | FALSE | 4 (80.0%)",
+      "Lives alone | TRUE | 1 (20.0%)",
+      "Current smoker | FALSE | 4 (80.0%)",
+      "Current smoker | TRUE | 1 (20.0%)"
+    )
+  )
 })

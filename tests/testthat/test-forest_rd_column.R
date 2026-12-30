@@ -783,11 +783,11 @@ test_that("export path reads the cached risk difference and passes it to the ren
   row <- got_out$text$ett_id == "ETT00001" & !is.na(got_out$text$ett_id)
   expect_true(nzchar(got_out$text$txt_rd[row]))
   # 500 bootstrap replicates on 9 person-trials give an interval that spans the
-  # null, so the number needed to treat is undefined and its cell is EMPTY.
+  # null, so the number needed to treat is undefined and its cell says so.
   # A finite-looking number here would come from a loosened guard.
   expect_lt(got_rd$rd_lo, 0)
   expect_gt(got_rd$rd_hi, 0)
-  expect_identical(got_out$text$txt_nnt[row], "")
+  expect_identical(got_out$text$txt_nnt[row], "not reported")
 
   # The row s3 stored is the row the sheet reads. That cache is the only source
   # the Results sheet has for these counts. s3 now fills it whether or not

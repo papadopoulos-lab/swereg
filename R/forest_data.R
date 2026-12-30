@@ -116,6 +116,16 @@
       ))
     })
     levels <- cbind(levels, data.table::rbindlist(totals))
+    data.table::set(
+      levels,
+      j = "subgroup_level",
+      value = mapply(
+        function(v, lv) return(.tte_reader_level(plan$spec, v, lv)),
+        levels$subgroup_var,
+        levels$subgroup_level,
+        USE.NAMES = FALSE
+      )
+    )
     for (nm in names(labels)) {
       data.table::set(levels, j = nm, value = labels[[nm]])
     }

@@ -661,11 +661,12 @@
   }
   if (any(health$missing)) {
     line(health$missing, "are missing")
-  } else {
-    cat(sprintf("s3: all %d risk differences are finite.\n", n))
   }
   if (any(health$no_interval)) {
     line(health$no_interval, "have no interval")
+  }
+  if (!any(health$missing | health$no_interval)) {
+    cat(sprintf("s3: all %d risk differences have an interval.\n", n))
   }
   return(invisible(NULL))
 }

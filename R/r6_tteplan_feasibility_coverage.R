@@ -229,15 +229,58 @@
 }
 
 
+#' The condition whose absence a computed confounder records
+#'
+#' `implementation$computed` decides. s1 derives every computed confounder as
+#' TRUE when no earlier week in the window holds the source.
+#' `.tte_build_confounder_specs()` offers no other meaning.
+#'
+#' @param spec The study specification.
+#' @param variable Character(1), a column.
+#' @return Character(1), the confounder name without a leading "No ".
+#'   `NULL` when no computed confounder of `spec` has this column.
+#' @noRd
+.tte_absent_condition <- function(spec, variable) {
+  for (conf in spec$confounders) {
+    impl <- conf$implementation
+    if (isTRUE(impl$computed) && identical(impl$variable, variable)) {
+      return(.tte_failure_name(as.character(conf$name %||% variable)))
+    }
+  }
+  return(NULL)
+}
+
+
+#' The levels of a variable, as a reader sees them beside its name
+#'
+#' @param spec The study specification.
+#' @param variable Character(1), the column.
+#' @param level Character, the stored levels.
+#' @return `level`. For a computed confounder, FALSE is "Yes" (the person has
+#'   the condition) and TRUE is "No".
+#' @noRd
+.tte_reader_level <- function(spec, variable, level) {
+  if (!is.null(.tte_absent_condition(spec, variable))) {
+    level[level %in% "FALSE"] <- "Yes"
+    level[level %in% "TRUE"] <- "No"
+  }
+  return(level)
+}
+
+
 #' The name of a subgroup variable, from the spec
 #'
 #' @param spec The study specification.
 #' @param subgroup_var Character(1), the subgroup column.
-#' @return Character(1): `name` of the entry of `spec$subgroups` whose
-#'   `implementation$variable` is `subgroup_var`, and otherwise
-#'   `subgroup_var`.
+#' @return Character(1): the condition of `.tte_absent_condition()` for a
+#'   computed confounder. Otherwise `name` of the entry of `spec$subgroups`
+#'   whose `implementation$variable` is `subgroup_var`, or `subgroup_var`.
 #' @noRd
 .tte_subgroup_name <- function(spec, subgroup_var) {
+  condition <- .tte_absent_condition(spec, subgroup_var)
+  if (!is.null(condition)) {
+    return(condition)
+  }
   for (s in spec$subgroups) {
     if (identical(s$implementation$variable, subgroup_var)) {
       return(as.character(s$name %||% subgroup_var))
@@ -260,7 +303,7 @@
     " | ",
     .tte_subgroup_name(spec, subgroup_var),
     ": ",
-    level
+    .tte_reader_level(spec, subgroup_var, level)
   ))
 }
 
@@ -961,6 +1004,10 @@
     return(NULL)
   }
   out <- data.table::rbindlist(rows, use.names = TRUE)
+  for (i in which(out$section == "Confounder at baseline")) {
+    shown <- .tte_reader_level(plan$spec, out$variable[i], out$level[i])
+    data.table::set(out, i, "level", shown)
+  }
   section_order <- c(
     "Eligibility",
     "Confounder at baseline",
@@ -1066,7 +1113,7 @@
   for (cf in spec$confounders) {
     v <- as.character(cf$implementation[["variable"]] %||% NA_character_)[1L]
     if (!is.na(v)) {
-      conf_name[[v]] <- cf$name
+      conf_name[[v]] <- .tte_absent_condition(spec, v) %||% cf$name
       conf_cats[[v]] <- as.character(unlist(cf$categories))
     }
   }
@@ -1154,7 +1201,7 @@
     persons = "",
     flag = flag,
     note = if (excluded) {
-      "The rare-condition rule made it an exclusion, so every baseline row is FALSE"
+      "The rare-condition rule made it an exclusion, so no baseline row has the condition"
     } else {
       "Person-trials at baseline, before imputation"
     }
@@ -1204,7 +1251,8 @@
     section = "Rare-condition candidate",
     name = as.character(conf_name[[v]] %||% v),
     variable = v,
-    level = "TRUE",
+    # The s1b counts are the persons who have the condition.
+    level = "Yes",
     intervention = .coverage_count(ni),
     comparator = .coverage_count(nc),
     persons = "",

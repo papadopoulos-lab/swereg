@@ -741,6 +741,16 @@
 }
 
 
+#' Show each key of a mapping with its value, as "outcome osd_a, weeks 52"
+#' @noRd
+.ds_show_fields <- function(x) {
+  if (is.null(x)) {
+    return("not declared")
+  }
+  return(paste(names(x), vapply(x, .ds_show, ""), collapse = ", "))
+}
+
+
 #' Copy one block's label keys from `new_lst` onto `old_lst`, matched by the
 #' implementation variable.
 #'

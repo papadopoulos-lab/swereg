@@ -403,11 +403,15 @@ tteplan_osf_text <- function(
 #' "A versus B", or the `document_label` of the enrollment
 #' @noRd
 .osf_enrollment_label <- function(enr) {
+  return(enr$document_label %||% .osf_versus(enr))
+}
+
+
+#' "A versus B"
+#' @noRd
+.osf_versus <- function(enr) {
   a <- .osf_arms(enr)
-  return(
-    enr$document_label %||%
-      paste0(a[["intervention"]], " versus ", a[["comparator"]])
-  )
+  return(paste0(a[["intervention"]], " versus ", a[["comparator"]]))
 }
 
 
@@ -587,7 +591,10 @@ tteplan_osf_text <- function(
   items <- vapply(
     ctx$spec$enrollments,
     function(e) {
-      return(paste0(.osf_enrollment_label(e), "."))
+      if (is.null(e$document_label)) {
+        return(paste0(.osf_versus(e), "."))
+      }
+      return(paste0(e$document_label, " (", .osf_versus(e), ")."))
     },
     character(1)
   )
