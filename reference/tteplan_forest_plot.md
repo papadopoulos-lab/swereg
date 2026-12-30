@@ -1,8 +1,9 @@
 # Plot risk differences and risk ratios
 
 The forest plot shows signed risk differences per 10,000 people and risk
-ratios with their confidence intervals. Each arm contributes its
-weighted events and person-years.
+ratios with their confidence intervals. Each arm contributes observed
+events, weighted person-years and the weighted rate per 100,000
+person-years.
 
 ## Usage
 
@@ -24,14 +25,15 @@ tteplan_forest_plot(
   A data frame with one row per contrast, in plot order. Use rows of
   `TTEPlan$get_estimates()` for one estimand and weighting. Supply
   `enrollment_name`, `outcome_name`, `follow_up` in weeks,
-  `intervention_name` and `comparator_name`. Supply `events_int`,
-  `py_int`, `events_cmp` and `py_cmp` for the intervention and
-  comparator. The estimates are `rd` (a probability difference),
-  `rd_lo`, `rd_hi`, `rr`, `rr_lo` and `rr_hi`. The stored decisions are
-  `interval_status`, `rr_status` and `horizon_status`. The optional
-  columns `nnt`, `nnt_lo`, `nnt_hi` and `nnt_direction` give the number
-  needed to treat. The optional column `group_label` sets the group
-  headings. Each group MUST use one pair of arm names. A trial
+  `intervention_name` and `comparator_name`. Supply
+  `events_unweighted_int`, `py_int`, `rate_int` and their `_cmp`
+  counterparts. A dash marks a missing value, including a subgroup rate
+  that the analysis did not store. The estimates are `rd` (a probability
+  difference), `rd_lo`, `rd_hi`, `rr`, `rr_lo` and `rr_hi`. The stored
+  decisions are `interval_status`, `rr_status` and `horizon_status`. The
+  optional columns `nnt`, `nnt_lo`, `nnt_hi` and `nnt_direction` give
+  the number needed to treat. The optional column `group_label` sets the
+  group headings. Each group MUST use one pair of arm names. A trial
   identifier MAY occur in several contrasts.
 
 - title:
@@ -70,8 +72,11 @@ Other tte_plan:
 [`registrystudy_load()`](https://papadopoulos-lab.github.io/swereg/reference/registrystudy_load.md),
 [`tte_s0_flags()`](https://papadopoulos-lab.github.io/swereg/reference/tte_s0_flags.md),
 [`tte_stage()`](https://papadopoulos-lab.github.io/swereg/reference/tte_stage.md),
+[`tteplan_flow_diagram()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_flow_diagram.md),
 [`tteplan_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_load.md),
-[`tteplan_locate_and_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_locate_and_load.md)
+[`tteplan_locate_and_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_locate_and_load.md),
+[`tteplan_risk_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_risk_plot.md),
+[`tteplan_table1()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_table1.md)
 
 ## Examples
 
@@ -79,7 +84,8 @@ Other tte_plan:
 d <- data.frame(
   enrollment_name = "Treatment", outcome_name = "Admission", follow_up = 52,
   intervention_name = "Treated", comparator_name = "Untreated",
-  events_int = 15, py_int = 992, events_cmp = 20, py_cmp = 989,
+  events_unweighted_int = 15, py_int = 992, rate_int = 1503,
+  events_unweighted_cmp = 20, py_cmp = 989, rate_cmp = 2045,
   rd = -0.005, rd_lo = -0.017, rd_hi = 0.007,
   rr = 0.75, rr_lo = 0.39, rr_hi = 1.46,
   interval_status = "spans null", rr_status = "ok",

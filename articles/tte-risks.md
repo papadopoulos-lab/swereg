@@ -53,8 +53,7 @@ TARGET items 6g, 7g.i and 7g.ii concern these assumptions.
 2.  No unmeasured confounding of assignment, given the protocol
     confounders at the recruiting week.
 3.  Positivity of assignment within confounder strata.
-4.  The intention-to-treat analysis uses no censoring weights. It
-    assumes that loss to follow-up is independent of the outcome.
+4.  Intention-to-treat assumes loss independent of the outcome.
 
 For example, in simulation scenario s3 a cause of the outcome also
 predicts loss. See the [exact

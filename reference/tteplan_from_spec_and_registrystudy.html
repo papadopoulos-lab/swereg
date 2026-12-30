@@ -15,7 +15,7 @@ plan[[i]]$treatment_impl."><meta property="og:image" content="https://papadopoul
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,7 +94,8 @@ details in the ETT data.table so they are available via
 <span>  spec_version <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  project_id <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_skeleton_files <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  check_skeletons <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  check_skeletons <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  document_sources <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -155,6 +156,13 @@ than flowing into a TTE plan. It scans every sidecar in the skeleton
 directory, which on a large store is minutes over a network mount.
 Pass <code>FALSE</code> only for a dev iteration you do not intend to trust,
 typically alongside <code>n_skeleton_files</code>.</p></dd>
+
+
+<dt id="arg-document-sources">document_sources<a class="anchor" aria-label="anchor" href="#arg-document-sources"></a></dt>
+<dd><p>A list of register and variable descriptions.
+See <code><a href="../articles/tte-workflow.html">vignette("tte-workflow")</a></code> for the fields and the separate exposure
+build record. <code>NULL</code> permits computation. The document writers stop
+without these sources.</p></dd>
 
 </dl></div>
     <div class="section level2">

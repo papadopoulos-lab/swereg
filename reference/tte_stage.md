@@ -49,9 +49,9 @@ Each call loads the plan from disk, and a Slurm job runs one stage per
 process. So every stage MUST save the plan. s2 stamps each ETT with its
 s2 run, and s3 refuses an ETT without that stamp.
 
-The feasibility stage first removes the documents that an earlier run of
-the same spec version wrote. A document that fails gives one warning
-that names it, and the stage continues.
+The feasibility stage checks study fields and document sources after it
+saves the plan. An input error stops the stage before it removes earlier
+documents. A rendering error gives a warning and the stage continues.
 
 Every element of `...` MUST carry a name. `tte_stage()` matches each
 name against the formals of the stage method, and forwards by name.
@@ -84,9 +84,12 @@ Section "Running a stage under Slurm: `tte_stage()`" of
 Other tte_plan:
 [`registrystudy_load()`](https://papadopoulos-lab.github.io/swereg/reference/registrystudy_load.md),
 [`tte_s0_flags()`](https://papadopoulos-lab.github.io/swereg/reference/tte_s0_flags.md),
+[`tteplan_flow_diagram()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_flow_diagram.md),
 [`tteplan_forest_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_forest_plot.md),
 [`tteplan_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_load.md),
-[`tteplan_locate_and_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_locate_and_load.md)
+[`tteplan_locate_and_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_locate_and_load.md),
+[`tteplan_risk_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_risk_plot.md),
+[`tteplan_table1()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_table1.md)
 
 ## Examples
 

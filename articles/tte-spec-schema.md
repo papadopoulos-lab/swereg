@@ -49,7 +49,7 @@ knitr::kable(
 
 | class    | key paths |
 |:---------|----------:|
-| consumed |       129 |
+| consumed |       153 |
 | metadata |         9 |
 
 swereg reads `consumed` keys and accepts `metadata` without reading its
@@ -83,7 +83,7 @@ knitr::kable(
 
 ## Every declared key path
 
-The schema covers 138 paths in 38 mapping contexts.
+The schema covers 162 paths in 42 mapping contexts.
 
 ``` r
 knitr::kable(
@@ -209,16 +209,40 @@ knitr::kable(
 | `$/standing_methods/comparator_to_intervention_ratio_default` | `note` | metadata |
 | `$/standing_methods/matching_ratio_default` | `handling` | metadata |
 | `$/standing_methods/matching_ratio_default` | `note` | metadata |
+| `$/study` | `background` | consumed |
 | `$/study` | `description` | consumed |
 | `$/study` | `design` | consumed |
 | `$/study` | `implementation` | consumed |
+| `$/study` | `primary_result` | consumed |
 | `$/study` | `principal_investigator` | consumed |
+| `$/study` | `registration` | consumed |
+| `$/study` | `reporting` | consumed |
+| `$/study` | `research_question` | consumed |
 | `$/study` | `title` | consumed |
 | `$/study/implementation` | `conf_level` | consumed |
 | `$/study/implementation` | `date` | consumed |
 | `$/study/implementation` | `project_prefix` | consumed |
 | `$/study/implementation` | `status` | consumed |
 | `$/study/implementation` | `version` | consumed |
+| `$/study/primary_result` | `enrollment` | consumed |
+| `$/study/primary_result` | `estimand` | consumed |
+| `$/study/primary_result` | `outcome` | consumed |
+| `$/study/primary_result` | `weeks` | consumed |
+| `$/study/registration` | `contributors` | consumed |
+| `$/study/registration` | `ethics` | consumed |
+| `$/study/registration` | `license` | consumed |
+| `$/study/registration` | `prior_access` | consumed |
+| `$/study/registration` | `prior_decisions` | consumed |
+| `$/study/registration` | `statement` | consumed |
+| `$/study/registration` | `status` | consumed |
+| `$/study/registration` | `subjects` | consumed |
+| `$/study/registration` | `tags` | consumed |
+| `$/study/reporting` | `comparisons` | consumed |
+| `$/study/reporting` | `omissions` | consumed |
+| `$/study/reporting` | `outcomes` | consumed |
+| `$/study/reporting/omissions[]` | `id` | consumed |
+| `$/study/reporting/omissions[]` | `reason` | consumed |
+| `$/study/reporting/omissions[]` | `type` | consumed |
 | `$/subgroups[]` | `implementation` | consumed |
 | `$/subgroups[]` | `name` | consumed |
 | `$/subgroups[]/implementation` | `variable` | consumed |
@@ -236,6 +260,68 @@ knitr::kable(
 | `$/target_trial/follow_up_period` | `specification` | consumed |
 | `$/target_trial/outcome` | `specification` | consumed |
 | `$/target_trial/treatment_strategies` | `specification` | consumed |
+
+## The study question and reporting choices
+
+Supply [document
+sources](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.html#document-sources)
+separately at plan construction. The YAML file cannot establish which
+classifier built the exposure data.
+
+You MAY omit the study text and reporting choices for computation. For
+study documents, keep `study.title` and `study.implementation.version`
+and supply these fields under `study`.
+
+``` yaml
+study:
+  background: "Two strategies may differ in their effect on event risk."
+  research_question: "Which strategy lowers risk at one year?"
+  primary_result:
+    enrollment: "01"
+    outcome: osd_a__osd_b
+    weeks: 52
+    estimand: pp
+  reporting:
+    comparisons:
+      "01": main
+      "02": sensitivity
+      "03": negative_control
+    outcomes: [osd_a__osd_b, osd_b]
+    omissions:
+      - type: outcome
+        id: osd_b
+        reason: "The question concerns the combined outcome."
+  registration:
+    status: "Unregistered"
+    statement: "We did not register this study."
+    contributors: ["A. Author", "B. Author"]
+    ethics: "Approval does not apply to synthetic data."
+    license: "CC BY"
+    subjects: ["Epidemiology"]
+    tags: ["Synthetic", "Example"]
+    prior_access: "No prior access."
+    prior_decisions: "No prior decisions."
+```
+
+Use plain text without markup. The limits are 150 words for `background`
+and 50 for `research_question`. The reader counts words with
+[`org::words_per_file()`](https://www.rwhite.no/org/reference/words_per_file.html).
+Each registration field MUST give an answer, even when the item does not
+apply. Contributors, subjects and tags MAY each list several values.
+
+Supply `primary_result` and `reporting` together. The primary result
+MUST use an included `main` comparison, an included outcome and either
+`pp` or `itt`. Its weeks MUST match exactly one study horizon assigned
+to that comparison. A feasibility horizon alone does not qualify.
+
+Assign each enrollment ID a role of `main`, `sensitivity` or
+`negative_control`. Quote IDs with leading zeros. List each outcome once
+by its combined variable, the trial grid’s `outcome_var`. For example,
+`[osd_a, osd_b]` gives `osd_a__osd_b`, distinct from `osd_b` alone.
+
+The report includes every listed comparison and outcome unless
+`omissions` names it. Keep omitted IDs in their lists. Give each
+omission a type (`comparison` or `outcome`), an ID and a reason.
 
 ## The design keys
 

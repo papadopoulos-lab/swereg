@@ -11,7 +11,7 @@ one pass."><meta property="og:image" content="https://papadopoulos-lab.github.io
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -192,7 +192,8 @@ key still gives its <code>read_error</code> row.</p></dd>
 
 <dt><code>read_error</code></dt>
 <dd><p><code><a href="tteplan_read_spec.html">tteplan_read_spec()</a></code> stops after its key gate. The
-message is the message of that error. A missing or bad design key
+message repeats the reader error, including the field name for invalid
+study text and reporting choices. A missing or bad design key
 gives one row of this kind on the path <code>$</code>, also when the key gate
 fails. The two design keys are <code>period_width</code> and
 <code>admin_censoring_isoyearweek</code>, and the message names both.</p></dd>
@@ -239,7 +240,7 @@ schema declares.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4:                              $       read_error</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                                                                                                                                                          message</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                                                                                                                                                                                                                                           &lt;char&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1:                                                                                                                                                    Unknown key 'colour'. $/study accepts: description, design, implementation, principal_investigator, title.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1:                                                                            Unknown key 'colour'. $/study accepts: background, description, design, implementation, primary_result, principal_investigator, registration, reporting, research_question, title.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2:                                                                                                                                                                        study$implementation$version is 'v001', and the file name spec_v002.yaml gives 'v002'.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3: The spec MUST declare the top-level key death_var, the logical skeleton column that is TRUE in the week of death.\n  death_var is missing.\nAdd this line to a new version of the spec, with the column name of your skeleton:\ndeath_var: rd_death_any_cause</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4:              The spec MUST declare both top-level design keys, period_width and admin_censoring_isoyearweek.\n  period_width is missing.\n  admin_censoring_isoyearweek is missing.\nFor example: period_width: 4 and admin_censoring_isoyearweek: "2025-01".</span>

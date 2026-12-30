@@ -19,7 +19,8 @@ tteplan_from_spec_and_registrystudy(
   spec_version = NULL,
   project_id = NULL,
   n_skeleton_files = NULL,
-  check_skeletons = TRUE
+  check_skeletons = TRUE,
+  document_sources = NULL
 )
 ```
 
@@ -83,6 +84,13 @@ tteplan_from_spec_and_registrystudy(
   in the skeleton directory, which on a large store is minutes over a
   network mount. Pass `FALSE` only for a dev iteration you do not intend
   to trust, typically alongside `n_skeleton_files`.
+
+- document_sources:
+
+  A list of register and variable descriptions. See
+  [`vignette("tte-workflow")`](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md)
+  for the fields and the separate exposure build record. `NULL` permits
+  computation. The document writers stop without these sources.
 
 ## Value
 

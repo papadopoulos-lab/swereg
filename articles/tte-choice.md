@@ -84,11 +84,12 @@ The pipeline prepares both analyses for each combination of enrollment,
 outcome and requested horizon (ETT). Both follow the [minimum-events
 rule](https://papadopoulos-lab.github.io/swereg/articles/tte-reporting.html#minimum-events-rule).
 
-`$export_tables()` writes separate `PP results` and `ITT results`
-sheets. The workbook contains no forest plot. In the `$export()`
-manifest, a `type = "forest"` request draws only the PP plot by default.
-Set `estimands = c("pp", "itt")` in that request to draw a separate plot
-for each estimand.
+`$export_tables()` writes PP and ITT estimates on separate rows of
+Results. Sensitivity shows both estimands with untruncated weights. The
+workbook contains no forest plot. In the `$export()` manifest, a
+`type = "forest"` request draws only the PP plot by default. Set
+`estimands = c("pp", "itt")` in that request to draw a separate plot for
+each estimand.
 
 | `TTEEnrollment$s4_prepare_for_analysis()` | Primary weight | Untruncated weight for sensitivity analysis |
 |:---|:---|:---|

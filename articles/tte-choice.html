@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -203,11 +203,12 @@ changes</a>.</p>
 <p>The pipeline prepares both analyses for each combination of
 enrollment, outcome and requested horizon (ETT). Both follow the <a href="tte-reporting.html#minimum-events-rule">minimum-events
 rule</a>.</p>
-<p><code>$export_tables()</code> writes separate <code>PP results</code>
-and <code>ITT results</code> sheets. The workbook contains no forest
-plot. In the <code>$export()</code> manifest, a
-<code>type = "forest"</code> request draws only the PP plot by default.
-Set <code>estimands = c("pp", "itt")</code> in that request to draw a
+<p><code>$export_tables()</code> writes PP and ITT estimates on separate
+rows of Results. Sensitivity shows both estimands with untruncated
+weights. The workbook contains no forest plot. In the
+<code>$export()</code> manifest, a <code>type = "forest"</code> request
+draws only the PP plot by default. Set
+<code>estimands = c("pp", "itt")</code> in that request to draw a
 separate plot for each estimand.</p>
 <table class="table">
 <colgroup>

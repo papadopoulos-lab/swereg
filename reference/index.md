@@ -94,6 +94,9 @@ methodology
 - [`tteplan_excel_spec_summary()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_excel_spec_summary.md)
   : Write the specification workbook from a spec, without a plan
 
+- [`tteplan_flow_diagram()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_flow_diagram.md)
+  : Draw the flow of persons and person-trials
+
 - [`tteplan_forest_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_forest_plot.md)
   : Plot risk differences and risk ratios
 
@@ -111,6 +114,12 @@ methodology
 
 - [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
   : Read and validate a YAML study specification
+
+- [`tteplan_risk_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_risk_plot.md)
+  : Plot cumulative risk and the numbers at risk
+
+- [`tteplan_table1()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_table1.md)
+  : Format baseline characteristics by arm
 
 - [`tteplan_validate_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_validate_spec.md)
   : Validate spec variables against skeleton data

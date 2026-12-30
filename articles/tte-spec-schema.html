@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -159,7 +159,7 @@ confounders.</p>
 <tbody>
 <tr class="odd">
 <td align="left">consumed</td>
-<td align="right">129</td>
+<td align="right">153</td>
 </tr>
 <tr class="even">
 <td align="left">metadata</td>
@@ -234,7 +234,7 @@ for human readers.</p>
 <div class="section level2">
 <h2 id="every-declared-key-path">Every declared key path<a class="anchor" aria-label="anchor" href="#every-declared-key-path"></a>
 </h2>
-<p>The schema covers 138 paths in 38 mapping contexts.</p>
+<p>The schema covers 162 paths in 42 mapping contexts.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -813,17 +813,27 @@ for human readers.</p>
 </tr>
 <tr class="even">
 <td align="left"><code>$/study</code></td>
-<td align="left"><code>description</code></td>
+<td align="left"><code>background</code></td>
 <td align="left">consumed</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>$/study</code></td>
-<td align="left"><code>design</code></td>
+<td align="left"><code>description</code></td>
 <td align="left">consumed</td>
 </tr>
 <tr class="even">
 <td align="left"><code>$/study</code></td>
+<td align="left"><code>design</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study</code></td>
 <td align="left"><code>implementation</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study</code></td>
+<td align="left"><code>primary_result</code></td>
 <td align="left">consumed</td>
 </tr>
 <tr class="odd">
@@ -833,32 +843,142 @@ for human readers.</p>
 </tr>
 <tr class="even">
 <td align="left"><code>$/study</code></td>
-<td align="left"><code>title</code></td>
+<td align="left"><code>registration</code></td>
 <td align="left">consumed</td>
 </tr>
 <tr class="odd">
+<td align="left"><code>$/study</code></td>
+<td align="left"><code>reporting</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study</code></td>
+<td align="left"><code>research_question</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study</code></td>
+<td align="left"><code>title</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
 <td align="left"><code>$/study/implementation</code></td>
 <td align="left"><code>conf_level</code></td>
 <td align="left">consumed</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"><code>$/study/implementation</code></td>
 <td align="left"><code>date</code></td>
 <td align="left">consumed</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><code>$/study/implementation</code></td>
 <td align="left"><code>project_prefix</code></td>
 <td align="left">consumed</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left"><code>$/study/implementation</code></td>
 <td align="left"><code>status</code></td>
 <td align="left">consumed</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left"><code>$/study/implementation</code></td>
 <td align="left"><code>version</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study/primary_result</code></td>
+<td align="left"><code>enrollment</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study/primary_result</code></td>
+<td align="left"><code>estimand</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study/primary_result</code></td>
+<td align="left"><code>outcome</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study/primary_result</code></td>
+<td align="left"><code>weeks</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study/registration</code></td>
+<td align="left"><code>contributors</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study/registration</code></td>
+<td align="left"><code>ethics</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study/registration</code></td>
+<td align="left"><code>license</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study/registration</code></td>
+<td align="left"><code>prior_access</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study/registration</code></td>
+<td align="left"><code>prior_decisions</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study/registration</code></td>
+<td align="left"><code>statement</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study/registration</code></td>
+<td align="left"><code>status</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study/registration</code></td>
+<td align="left"><code>subjects</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study/registration</code></td>
+<td align="left"><code>tags</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study/reporting</code></td>
+<td align="left"><code>comparisons</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study/reporting</code></td>
+<td align="left"><code>omissions</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study/reporting</code></td>
+<td align="left"><code>outcomes</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study/reporting/omissions[]</code></td>
+<td align="left"><code>id</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="even">
+<td align="left"><code>$/study/reporting/omissions[]</code></td>
+<td align="left"><code>reason</code></td>
+<td align="left">consumed</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>$/study/reporting/omissions[]</code></td>
+<td align="left"><code>type</code></td>
 <td align="left">consumed</td>
 </tr>
 <tr class="even">
@@ -950,12 +1070,72 @@ for human readers.</p>
 </table>
 </div>
 <div class="section level2">
+<h2 id="the-study-question-and-reporting-choices">The study question and reporting choices<a class="anchor" aria-label="anchor" href="#the-study-question-and-reporting-choices"></a>
+</h2>
+<p>Supply <a href="tte-workflow.html#document-sources">document
+sources</a> separately at plan construction. The YAML file cannot
+establish which classifier built the exposure data.</p>
+<p>You MAY omit the study text and reporting choices for computation.
+For study documents, keep <code>study.title</code> and
+<code>study.implementation.version</code> and supply these fields under
+<code>study</code>.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">study</span><span class="kw">:</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="at">  </span><span class="fu">background</span><span class="kw">:</span><span class="at"> </span><span class="st">"Two strategies may differ in their effect on event risk."</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="at">  </span><span class="fu">research_question</span><span class="kw">:</span><span class="at"> </span><span class="st">"Which strategy lowers risk at one year?"</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="at">  </span><span class="fu">primary_result</span><span class="kw">:</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="at">    </span><span class="fu">enrollment</span><span class="kw">:</span><span class="at"> </span><span class="st">"01"</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="at">    </span><span class="fu">outcome</span><span class="kw">:</span><span class="at"> osd_a__osd_b</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="at">    </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">52</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="at">    </span><span class="fu">estimand</span><span class="kw">:</span><span class="at"> pp</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="at">  </span><span class="fu">reporting</span><span class="kw">:</span></span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="at">    </span><span class="fu">comparisons</span><span class="kw">:</span></span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="at">      </span><span class="fu">"01"</span><span class="kw">:</span><span class="at"> main</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="at">      </span><span class="fu">"02"</span><span class="kw">:</span><span class="at"> sensitivity</span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a><span class="at">      </span><span class="fu">"03"</span><span class="kw">:</span><span class="at"> negative_control</span></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="at">    </span><span class="fu">outcomes</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">osd_a__osd_b</span><span class="kw">,</span><span class="at"> osd_b</span><span class="kw">]</span></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="at">    </span><span class="fu">omissions</span><span class="kw">:</span></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a><span class="at">      </span><span class="kw">-</span><span class="at"> </span><span class="fu">type</span><span class="kw">:</span><span class="at"> outcome</span></span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="at">        </span><span class="fu">id</span><span class="kw">:</span><span class="at"> osd_b</span></span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="at">        </span><span class="fu">reason</span><span class="kw">:</span><span class="at"> </span><span class="st">"The question concerns the combined outcome."</span></span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="at">  </span><span class="fu">registration</span><span class="kw">:</span></span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a><span class="at">    </span><span class="fu">status</span><span class="kw">:</span><span class="at"> </span><span class="st">"Unregistered"</span></span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="at">    </span><span class="fu">statement</span><span class="kw">:</span><span class="at"> </span><span class="st">"We did not register this study."</span></span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a><span class="at">    </span><span class="fu">contributors</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"A. Author"</span><span class="kw">,</span><span class="at"> </span><span class="st">"B. Author"</span><span class="kw">]</span></span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a><span class="at">    </span><span class="fu">ethics</span><span class="kw">:</span><span class="at"> </span><span class="st">"Approval does not apply to synthetic data."</span></span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a><span class="at">    </span><span class="fu">license</span><span class="kw">:</span><span class="at"> </span><span class="st">"CC BY"</span></span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a><span class="at">    </span><span class="fu">subjects</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"Epidemiology"</span><span class="kw">]</span></span>
+<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a><span class="at">    </span><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"Synthetic"</span><span class="kw">,</span><span class="at"> </span><span class="st">"Example"</span><span class="kw">]</span></span>
+<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a><span class="at">    </span><span class="fu">prior_access</span><span class="kw">:</span><span class="at"> </span><span class="st">"No prior access."</span></span>
+<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a><span class="at">    </span><span class="fu">prior_decisions</span><span class="kw">:</span><span class="at"> </span><span class="st">"No prior decisions."</span></span></code></pre></div>
+<p>Use plain text without markup. The limits are 150 words for
+<code>background</code> and 50 for <code>research_question</code>. The
+reader counts words with <code><a href="https://www.rwhite.no/org/reference/words_per_file.html" class="external-link">org::words_per_file()</a></code>. Each
+registration field MUST give an answer, even when the item does not
+apply. Contributors, subjects and tags MAY each list several values.</p>
+<p>Supply <code>primary_result</code> and <code>reporting</code>
+together. The primary result MUST use an included <code>main</code>
+comparison, an included outcome and either <code>pp</code> or
+<code>itt</code>. Its weeks MUST match exactly one study horizon
+assigned to that comparison. A feasibility horizon alone does not
+qualify.</p>
+<p>Assign each enrollment ID a role of <code>main</code>,
+<code>sensitivity</code> or <code>negative_control</code>. Quote IDs
+with leading zeros. List each outcome once by its combined variable, the
+trial grid’s <code>outcome_var</code>. For example,
+<code>[osd_a, osd_b]</code> gives <code>osd_a__osd_b</code>, distinct
+from <code>osd_b</code> alone.</p>
+<p>The report includes every listed comparison and outcome unless
+<code>omissions</code> names it. Keep omitted IDs in their lists. Give
+each omission a type (<code>comparison</code> or <code>outcome</code>),
+an ID and a reason.</p>
+</div>
+<div class="section level2">
 <h2 id="the-design-keys">The design keys<a class="anchor" aria-label="anchor" href="#the-design-keys"></a>
 </h2>
 <p>The specification MUST set both top-level keys. s0 takes them from
 YAML alone and does not check the week against the skeleton.</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">period_width</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span></span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="fu">admin_censoring_isoyearweek</span><span class="kw">:</span><span class="at"> </span><span class="st">"2025-01"</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">period_width</span><span class="kw">:</span><span class="at"> </span><span class="dv">4</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a><span class="fu">admin_censoring_isoyearweek</span><span class="kw">:</span><span class="at"> </span><span class="st">"2025-01"</span></span></code></pre></div>
 <ul>
 <li>
 <code>period_width</code> sets enrollment and follow-up interval
@@ -977,7 +1157,7 @@ reports that message once as <code>read_error</code> at
 <p>Top-level <code>death_var</code> MUST name one logical column, TRUE
 in the week of death from any cause. Keep that row. Otherwise swereg
 misses the death. Death without the outcome competes with it. See <a href="tte-follow-up.html#stops-and-ties">Stops and ties</a>.</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">death_var</span><span class="kw">:</span><span class="at"> rd_death_any_cause</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">death_var</span><span class="kw">:</span><span class="at"> rd_death_any_cause</span></span></code></pre></div>
 <ul>
 <li>For missing or invalid names the reader stops and shows the required
 line. The checker repeats it once as <code>death_var</code> at
@@ -996,7 +1176,7 @@ changes. Rebuild from s0 through s3.</li>
 <p>Optionally list study GitHub issue numbers (integers 1 to
 2147483647). Record the question, responsible person and answer
 there.</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="fu">open_questions</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">12</span><span class="kw">,</span><span class="at"> </span><span class="dv">15</span><span class="kw">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">open_questions</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">12</span><span class="kw">,</span><span class="at"> </span><span class="dv">15</span><span class="kw">]</span></span></code></pre></div>
 <p>The reader warns <code>2 open question(s) in spec: #12, #15</code>.
 Empty or absent lists give no warning. Invalid entries stop the read and
 the message names them. Write <code>[12]</code> for a single issue.</p>
@@ -1008,15 +1188,15 @@ the message names them. Write <code>[12]</code> for a single issue.</p>
 and <code>criteria</code>. Each criterion MUST declare one type at the
 level shown below. The reader refuses other types or both levels
 together.</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">inclusion_criteria</span><span class="kw">:</span></span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="at">  </span><span class="fu">isoyears</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">2010</span><span class="kw">,</span><span class="at"> </span><span class="dv">2023</span><span class="kw">]</span></span>
-<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="at">  </span><span class="fu">criteria</span><span class="kw">:</span></span>
-<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Recorded gender dysphoria diagnosis"</span></span>
-<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="at">      </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"The study population is people with the diagnosis"</span></span>
-<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="at">      </span><span class="fu">type</span><span class="kw">:</span><span class="at"> has_event</span></span>
-<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="at">      </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="at">        </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_f64</span></span>
-<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="at">        </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">inclusion_criteria</span><span class="kw">:</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="at">  </span><span class="fu">isoyears</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">2010</span><span class="kw">,</span><span class="at"> </span><span class="dv">2023</span><span class="kw">]</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="at">  </span><span class="fu">criteria</span><span class="kw">:</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Recorded gender dysphoria diagnosis"</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="at">      </span><span class="fu">rationale</span><span class="kw">:</span><span class="at"> </span><span class="st">"The study population is people with the diagnosis"</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="at">      </span><span class="fu">type</span><span class="kw">:</span><span class="at"> has_event</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="at">      </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a><span class="at">        </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_f64</span></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a><span class="at">        </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="how-it-differs-from-a-per-enrollment-additional_inclusion">How it differs from a per-enrollment
 <code>additional_inclusion</code><a class="anchor" aria-label="anchor" href="#how-it-differs-from-a-per-enrollment-additional_inclusion"></a>
@@ -1069,11 +1249,11 @@ each local to that enrollment. The reader rejects
 criteria. See <a href="#the-forms">The forms</a> for column names. The
 reader rejects a second <code>age_range</code> because it would
 overwrite <code>eligible_age</code>.</p>
-<div class="sourceCode" id="cb8"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">additional_inclusion</span><span class="kw">:</span></span>
-<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Trial registration 2008-2016"</span></span>
-<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> isoyear_range</span></span>
-<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="at">    </span><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">2008</span></span>
-<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="at">    </span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">2016</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">additional_inclusion</span><span class="kw">:</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Trial registration 2008-2016"</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="at">    </span><span class="fu">type</span><span class="kw">:</span><span class="at"> isoyear_range</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="at">    </span><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">2008</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="at">    </span><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">2016</span></span></code></pre></div>
 <p>Here <code>eligible_isoyears_2008_2016</code> limits registration
 alongside any age criterion. For enrollment in a study plan, include an
 age range. Only in-range weeks recruit in a four-week period crossing
@@ -1102,11 +1282,11 @@ prior window.</p>
 <code>implementation</code>. Declare categories outside
 <code>implementation</code> only. Validation rejects unlisted values.
 Name an existing column under <code>implementation</code>.</p>
-<div class="sourceCode" id="cb9"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Education"</span></span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="at">    </span><span class="fu">categories</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"primary"</span><span class="kw">,</span><span class="at"> </span><span class="st">"secondary"</span><span class="kw">,</span><span class="at"> </span><span class="st">"tertiary"</span><span class="kw">]</span></span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_education</span></span></code></pre></div>
+<div class="sourceCode" id="cb10"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Education"</span></span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="at">    </span><span class="fu">categories</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">"primary"</span><span class="kw">,</span><span class="at"> </span><span class="st">"secondary"</span><span class="kw">,</span><span class="at"> </span><span class="st">"tertiary"</span><span class="kw">]</span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_education</span></span></code></pre></div>
 <p>For a computed column, set <code>computed: true</code>,
 <code>source_variable</code> and <code>window</code> there. The reader
 derives its name and s1 writes it.</p>
@@ -1241,7 +1421,7 @@ the first to the second year, both included.</li>
 <strong>Unobserved weeks:</strong> A week’s own ISO year decides. No
 other week is read.</li>
 </ul>
-<div class="sourceCode" id="cb10"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="fu">isoyears</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">2019</span><span class="kw">,</span><span class="at"> </span><span class="dv">2019</span><span class="kw">]</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">isoyears</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="dv">2019</span><span class="kw">,</span><span class="at"> </span><span class="dv">2019</span><span class="kw">]</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="left">isoyearweek</th>
@@ -1299,11 +1479,11 @@ window.</li>
 window. An NA week follows <code><a href="https://rdrr.io/r/base/any.html" class="external-link">any()</a></code>: the result is NA when the
 window holds an NA week and no TRUE week.</li>
 </ul>
-<div class="sourceCode" id="cb11"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Recorded diagnosis before baseline"</span></span>
-<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">type</span><span class="kw">:</span><span class="at"> has_event</span></span>
-<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_f64</span></span>
-<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Recorded diagnosis before baseline"</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">type</span><span class="kw">:</span><span class="at"> has_event</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_f64</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="left">isoyearweek</th>
@@ -1370,12 +1550,12 @@ an age of 54.5.</li>
 <strong>Unobserved weeks:</strong> A week’s own value decides. No
 other week is read.</li>
 </ul>
-<div class="sourceCode" id="cb12"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Age 40-54"</span></span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="fu">type</span><span class="kw">:</span><span class="at"> age_range</span></span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">40</span></span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">54</span></span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="at">  </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_age_continuous</span></span></code></pre></div>
+<div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Age 40-54"</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">type</span><span class="kw">:</span><span class="at"> age_range</span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">40</span></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">54</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="at">  </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_age_continuous</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="left">isoyearweek</th>
@@ -1441,10 +1621,10 @@ inside <code>inclusion_criteria$isoyears</code>.</li>
 <strong>Unobserved weeks:</strong> A week’s own ISO year decides. No
 other week is read.</li>
 </ul>
-<div class="sourceCode" id="cb13"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Trial registration in 2019"</span></span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="fu">type</span><span class="kw">:</span><span class="at"> isoyear_range</span></span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">2019</span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">2019</span></span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Trial registration in 2019"</span></span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="fu">type</span><span class="kw">:</span><span class="at"> isoyear_range</span></span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="fu">min</span><span class="kw">:</span><span class="at"> </span><span class="dv">2019</span></span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a><span class="fu">max</span><span class="kw">:</span><span class="at"> </span><span class="dv">2019</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="left">isoyearweek</th>
@@ -1501,12 +1681,12 @@ its own window.</li>
 <strong>Unobserved weeks:</strong> A week with no row, and an NA
 week, hold no value, so neither breaks the rule.</li>
 </ul>
-<div class="sourceCode" id="cb14"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No earlier treatment"</span></span>
-<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="at">  </span><span class="fu">type</span><span class="kw">:</span><span class="at"> no_prior_value</span></span>
-<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> rd_tx</span></span>
-<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a><span class="at">  </span><span class="fu">value</span><span class="kw">:</span><span class="at"> treated</span></span>
-<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No earlier treatment"</span></span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="at">  </span><span class="fu">type</span><span class="kw">:</span><span class="at"> no_prior_value</span></span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> rd_tx</span></span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="at">  </span><span class="fu">value</span><span class="kw">:</span><span class="at"> treated</span></span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="left">isoyearweek</th>
@@ -1574,12 +1754,12 @@ week, hold no value, so neither breaks the rule. A window with no
 observed week therefore passes: the rule does not require any week at
 <code>value</code>.</li>
 </ul>
-<div class="sourceCode" id="cb15"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Treated in every week of the 2 weeks before baseline"</span></span>
-<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="at">  </span><span class="fu">type</span><span class="kw">:</span><span class="at"> only_prior_value</span></span>
-<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> rd_tx</span></span>
-<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="at">  </span><span class="fu">value</span><span class="kw">:</span><span class="at"> treated</span></span>
-<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="dv">2</span></span></code></pre></div>
+<div class="sourceCode" id="cb16"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Treated in every week of the 2 weeks before baseline"</span></span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a><span class="at">  </span><span class="fu">type</span><span class="kw">:</span><span class="at"> only_prior_value</span></span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> rd_tx</span></span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a><span class="at">  </span><span class="fu">value</span><span class="kw">:</span><span class="at"> treated</span></span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="dv">2</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="left">isoyearweek</th>
@@ -1646,10 +1826,10 @@ window.</li>
 window. An NA week follows <code><a href="https://rdrr.io/r/base/any.html" class="external-link">any()</a></code>: the result is NA when the
 window holds an NA week and no TRUE week.</li>
 </ul>
-<div class="sourceCode" id="cb16"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No cancer in the 2 weeks before baseline"</span></span>
-<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_c</span></span>
-<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="dv">2</span></span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No cancer in the 2 weeks before baseline"</span></span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_c</span></span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="dv">2</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="left">isoyearweek</th>
@@ -1715,10 +1895,10 @@ whole person.</li>
 <strong>Unobserved weeks:</strong> An NA week is skipped
 (<code>any(na.rm = TRUE)</code>).</li>
 </ul>
-<div class="sourceCode" id="cb17"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Record flagged in the delivery"</span></span>
-<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> ri_flagged</span></span>
-<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_and_after_baseline</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Record flagged in the delivery"</span></span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> ri_flagged</span></span>
+<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_and_after_baseline</span></span></code></pre></div>
 <table class="table">
 <colgroup>
 <col width="14%">
@@ -1793,10 +1973,10 @@ the combined column.</li>
 <strong>Unobserved weeks:</strong> As for the form that holds the
 list.</li>
 </ul>
-<div class="sourceCode" id="cb18"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No cancer before baseline, in either register"</span></span>
-<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">osd_c</span><span class="kw">,</span><span class="at"> can_c</span><span class="kw">]</span></span>
-<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No cancer before baseline, in either register"</span></span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">osd_c</span><span class="kw">,</span><span class="at"> can_c</span><span class="kw">]</span></span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="left">isoyearweek</th>
@@ -1875,11 +2055,11 @@ it.</li>
 window. An NA week follows <code><a href="https://rdrr.io/r/base/any.html" class="external-link">any()</a></code>: the result is NA when the
 window holds an NA week and no TRUE week.</li>
 </ul>
-<div class="sourceCode" id="cb19"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Diabetes in the 2 weeks before baseline"</span></span>
-<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a><span class="at">  </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_e11</span></span>
-<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="dv">2</span></span></code></pre></div>
+<div class="sourceCode" id="cb20"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Diabetes in the 2 weeks before baseline"</span></span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a><span class="at">  </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a><span class="at">  </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_e11</span></span>
+<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a><span class="at">  </span><span class="fu">window</span><span class="kw">:</span><span class="at"> </span><span class="dv">2</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="left">isoyearweek</th>
@@ -2100,13 +2280,13 @@ number. YAML reads <code>01</code> as 1, distinct from
 nonempty string. Quote numeric labels like <code>"2008"</code>.
 Violations stop the reader and give <code>enrollment_family</code>
 findings.</p>
-<div class="sourceCode" id="cb20"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="fu">enrollments</span><span class="kw">:</span></span>
-<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"01"</span></span>
-<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none"</span></span>
-<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a><span class="at">    </span><span class="fu">family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main"</span></span>
-<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"02"</span></span>
-<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none, age 54-60"</span></span>
-<span id="cb20-7"><a href="#cb20-7" tabindex="-1"></a><span class="at">    </span><span class="fu">family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sens: age 54-60"</span></span></code></pre></div>
+<div class="sourceCode" id="cb21"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="fu">enrollments</span><span class="kw">:</span></span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"01"</span></span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none"</span></span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a><span class="at">    </span><span class="fu">family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Main"</span></span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"02"</span></span>
+<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none, age 54-60"</span></span>
+<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a><span class="at">    </span><span class="fu">family</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sens: age 54-60"</span></span></code></pre></div>
 <p><code>$export_tables()</code> groups enrollments by Family on
 Summary. <code>$reload_spec()</code> updates labels without changing
 cohorts, models, estimates or cache validity.</p>
@@ -2124,10 +2304,10 @@ name in that enrollment’s protocol table.</p>
 single logical is valid. Numbers, strings, null, <code>NA</code> and
 sequences stop the reader. The checker names the id under
 <code>enrollment_rule_exempt</code>.</p>
-<div class="sourceCode" id="cb21"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="fu">enrollments</span><span class="kw">:</span></span>
-<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"18"</span></span>
-<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none"</span></span>
-<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a><span class="at">    </span><span class="fu">minimum_events_rule_exempt</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div>
+<div class="sourceCode" id="cb22"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="fu">enrollments</span><span class="kw">:</span></span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">id</span><span class="kw">:</span><span class="at"> </span><span class="st">"18"</span></span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a><span class="at">    </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Statin initiation vs none"</span></span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a><span class="at">    </span><span class="fu">minimum_events_rule_exempt</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span></code></pre></div>
 <p>Set true for negative controls, including age subgroups. The check
 needs an estimate regardless of precision to assess proximity to the
 null. Explain exceptions in the specification.</p>
@@ -2144,10 +2324,10 @@ which otherwise stop.</p>
 </h2>
 <p>A <code>follow_up</code> entry applies to every enrollment unless
 <code>only_enrollments</code> restricts it.</p>
-<div class="sourceCode" id="cb22"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="fu">follow_up</span><span class="kw">:</span></span>
-<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"6 months"</span><span class="kw">,</span><span class="at"> </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">26</span><span class="at"> </span><span class="kw">}</span></span>
-<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"1 year"</span><span class="kw">,</span><span class="at">   </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">52</span><span class="at"> </span><span class="kw">}</span></span>
-<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"3 years"</span><span class="kw">,</span><span class="at">  </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">156</span><span class="kw">,</span><span class="at"> </span><span class="fu">only_enrollments</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">M01</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="fu">follow_up</span><span class="kw">:</span></span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"6 months"</span><span class="kw">,</span><span class="at"> </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">26</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"1 year"</span><span class="kw">,</span><span class="at">   </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">52</span><span class="at"> </span><span class="kw">}</span></span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">{</span><span class="at"> </span><span class="fu">label</span><span class="kw">:</span><span class="at"> </span><span class="st">"3 years"</span><span class="kw">,</span><span class="at">  </span><span class="fu">weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">156</span><span class="kw">,</span><span class="at"> </span><span class="fu">only_enrollments</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">M01</span><span class="kw">]</span><span class="at"> </span><span class="kw">}</span></span></code></pre></div>
 <p>Only M01 gets 156 weeks. Omitted combinations consume no ETT ids.
 <code>M01</code> equals <code>[M01]</code>. The <a href="tte-reporting.html#part-year-horizons">26-week decision</a> comes
 from 52 weeks for that comparison and outcome.</p>
@@ -2163,7 +2343,7 @@ one positive integer. Logicals, strings, null, <code>NA</code>,
 nonpositive values, fractions, infinities and sequences stop the reader.
 The checker names the key under
 <code>feasibility_follow_up_weeks</code>.</p>
-<div class="sourceCode" id="cb23"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="fu">feasibility_follow_up_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">260</span></span></code></pre></div>
+<div class="sourceCode" id="cb24"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a><span class="fu">feasibility_follow_up_weeks</span><span class="kw">:</span><span class="at"> </span><span class="dv">260</span></span></code></pre></div>
 <p>Only enrollments with shorter maximum horizons gain one ETT per
 outcome for the rule alone. s1 extends enrollment accordingly. Only the
 two minimum-events sheets show these ETTs. <code>only_enrollments</code>
@@ -2178,10 +2358,10 @@ cannot target this horizon.</p>
 </h3>
 <p>Each optional top-level list entry names one baseline modifier.
 <code>name</code> labels workbook results.</p>
-<div class="sourceCode" id="cb24"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a><span class="fu">subgroups</span><span class="kw">:</span></span>
-<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sex"</span></span>
-<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_sex</span></span></code></pre></div>
+<div class="sourceCode" id="cb25"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="fu">subgroups</span><span class="kw">:</span></span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"Sex"</span></span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_sex</span></span></code></pre></div>
 <p><code><a href="../reference/tteplan_validate_spec.html">tteplan_validate_spec()</a></code> requires a skeleton or computed
 column declared as a confounder. Within-stratum weighting requires its
 inclusion in treatment and censoring models.</p>
@@ -2202,16 +2382,16 @@ level comes last and receives <a href="tte-reporting.html#subgroup-levels">no de
 </h3>
 <p>Use the derived <code>rd_no_&lt;source&gt;_&lt;window&gt;</code>
 name. Label the TRUE level.</p>
-<div class="sourceCode" id="cb25"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
-<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No prior atrial fibrillation"</span></span>
-<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
-<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_i48</span></span>
-<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span>
-<span id="cb25-7"><a href="#cb25-7" tabindex="-1"></a><span class="fu">subgroups</span><span class="kw">:</span></span>
-<span id="cb25-8"><a href="#cb25-8" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No prior atrial fibrillation"</span></span>
-<span id="cb25-9"><a href="#cb25-9" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
-<span id="cb25-10"><a href="#cb25-10" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_no_osd_i48_everbefore</span></span></code></pre></div>
+<div class="sourceCode" id="cb26"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="fu">confounders</span><span class="kw">:</span></span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No prior atrial fibrillation"</span></span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a><span class="at">      </span><span class="fu">computed</span><span class="kw">:</span><span class="at"> </span><span class="ch">true</span></span>
+<span id="cb26-5"><a href="#cb26-5" tabindex="-1"></a><span class="at">      </span><span class="fu">source_variable</span><span class="kw">:</span><span class="at"> osd_i48</span></span>
+<span id="cb26-6"><a href="#cb26-6" tabindex="-1"></a><span class="at">      </span><span class="fu">window</span><span class="kw">:</span><span class="at"> lifetime_before_baseline</span></span>
+<span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a><span class="fu">subgroups</span><span class="kw">:</span></span>
+<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="fu">name</span><span class="kw">:</span><span class="at"> </span><span class="st">"No prior atrial fibrillation"</span></span>
+<span id="cb26-9"><a href="#cb26-9" tabindex="-1"></a><span class="at">    </span><span class="fu">implementation</span><span class="kw">:</span></span>
+<span id="cb26-10"><a href="#cb26-10" tabindex="-1"></a><span class="at">      </span><span class="fu">variable</span><span class="kw">:</span><span class="at"> rd_no_osd_i48_everbefore</span></span></code></pre></div>
 <p>TRUE means no earlier atrial fibrillation. The baseline week never
 counts. <code>No prior atrial fibrillation: FALSE</code> means a prior
 event.</p>
@@ -2232,7 +2412,7 @@ sheets. Rerun s3 or <code>$s3_feasibility()</code>.</p>
 </h2>
 <p>The reader reports undeclared keys together before reading data. Each
 finding lists accepted keys.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">spec_path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"spec_v001.yaml"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -2255,7 +2435,7 @@ finding lists accepted keys.</p>
 <p>One key fails, because the walk stops there without checking
 children. Move the entries into <code>criteria</code>. Misspellings give
 the same message.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html" class="external-link">writeLines</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"inclusion_criteria:"</span>, <span class="st">"  isoyear: 2010"</span><span class="op">)</span>,</span>
 <span>  <span class="va">spec_path</span></span>

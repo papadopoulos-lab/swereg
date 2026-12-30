@@ -137,10 +137,12 @@ The checker reports fourteen kinds of problem:
 - `read_error`:
 
   [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
-  stops after its key gate. The message is the message of that error. A
-  missing or bad design key gives one row of this kind on the path `$`,
-  also when the key gate fails. The two design keys are `period_width`
-  and `admin_censoring_isoyearweek`, and the message names both.
+  stops after its key gate. The message repeats the reader error,
+  including the field name for invalid study text and reporting choices.
+  A missing or bad design key gives one row of this kind on the path
+  `$`, also when the key gate fails. The two design keys are
+  `period_width` and `admin_censoring_isoyearweek`, and the message
+  names both.
 
 The checker reports every undeclared key path. A retired key is an
 undeclared key.
@@ -190,7 +192,7 @@ tteplan_check_spec(spec_path)
 #> 4:                              $       read_error
 #>                                                                                                                                                                                                                                                          message
 #>                                                                                                                                                                                                                                                           <char>
-#> 1:                                                                                                                                                    Unknown key 'colour'. $/study accepts: description, design, implementation, principal_investigator, title.
+#> 1:                                                                            Unknown key 'colour'. $/study accepts: background, description, design, implementation, primary_result, principal_investigator, registration, reporting, research_question, title.
 #> 2:                                                                                                                                                                        study$implementation$version is 'v001', and the file name spec_v002.yaml gives 'v002'.
 #> 3: The spec MUST declare the top-level key death_var, the logical skeleton column that is TRUE in the week of death.\n  death_var is missing.\nAdd this line to a new version of the spec, with the column name of your skeleton:\ndeath_var: rd_death_any_cause
 #> 4:              The spec MUST declare both top-level design keys, period_width and admin_censoring_isoyearweek.\n  period_width is missing.\n  admin_censoring_isoyearweek is missing.\nFor example: period_width: 4 and admin_censoring_isoyearweek: "2025-01".

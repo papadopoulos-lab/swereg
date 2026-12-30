@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -245,8 +245,8 @@ et al. (2008) and Danaei et al. (2013)</a>.</p>
 <ul>
 <li>
 <code>family</code> groups <a href="tte-spec-schema.html#the-enrollment-family">enrollments</a> on the
-Summary sheet. The treatment block gives the two values of
-<code>rd_statin_status</code>, the sampling ratio and seed.</li>
+Results and Sensitivity sheets. The treatment block gives the two values
+of <code>rd_statin_status</code>, the sampling ratio and seed.</li>
 <li>The <a href="tte-eligibility.html#washout">washout</a> checks
 <code>rd_statin_status</code> for any earlier <code>initiated</code>
 value. The first initiation can qualify. A later one cannot, even if
@@ -275,7 +275,71 @@ before use.</li>
 <p>The project examples require an existing <code>RegistryStudy</code>
 with the named columns. Substitute your directories. Resolve any
 findings before you create the plan.</p>
+<div class="section level3">
+<h3 id="document-sources">Document sources<a class="anchor" aria-label="anchor" href="#document-sources"></a>
+</h3>
+<p>For documents, complete the <a href="tte-spec-schema.html#the-study-question-and-reporting-choices">study
+fields</a> and supply this list at s0. The study supplies the public
+text and the table of variable definitions.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sources</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>  registers <span class="op">=</span> <span class="va">register_description</span>,</span>
+<span>  dates <span class="op">=</span> <span class="va">dates_of_coverage</span>,</span>
+<span>  population <span class="op">=</span> <span class="va">covered_population</span>,</span>
+<span>  reused_identifiers <span class="op">=</span> <span class="va">rule_for_reused_identifiers</span>,</span>
+<span>  variables <span class="op">=</span> <span class="va">definitions</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Each text field MUST contain one nonempty string.
+<code>variables</code> is a data frame with these character columns.</p>
+<ul>
+<li>
+<code>variable</code> gives the exact skeleton column name
+once.</li>
+<li>
+<code>label</code> gives the display name.</li>
+<li>
+<code>source</code> identifies the register.</li>
+<li>
+<code>definition</code> describes the measurement or
+derivation.</li>
+<li>
+<code>codes</code> gives the registry code list, or
+<code>NA_character_</code> for a variable without codes. Codes MUST
+agree with the code registry.</li>
+</ul>
+<p>Include treatment, observation, death, outcomes, eligibility,
+washouts, confounders and subgroups. Include <code>isoyear</code> and
+each input to a combined outcome or computed confounder. Omit generated
+columns and the <code>row_presence</code> sentinel. The plan takes the
+window and comparison of each use from the specification.</p>
+<p>For PRE2DUP treatment or washout columns, use these additional
+fields. Omit those columns from <code>variables</code>.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sources</span><span class="op">$</span><span class="va">exposure</span> <span class="op">&lt;-</span> <span class="fu">mht</span><span class="fu">::</span><span class="fu">describe_lmed_v20261218</span><span class="op">(</span><span class="va">columns</span>, <span class="va">pre2dup_categories</span><span class="op">)</span></span>
+<span><span class="va">sources</span><span class="op">$</span><span class="va">exposure_build</span> <span class="op">&lt;-</span> <span class="va">build_record</span></span></code></pre></div>
+<p>Pass the unmodified description of the exact selected columns. The
+independent record from the data build MUST contain these fields.</p>
+<ul>
+<li>
+<code>classifier</code> is <code>"add_lmed_v20261218"</code>.</li>
+<li>
+<code>package_version</code> is the exact version string from the
+build.</li>
+<li>
+<code>pre2dup_categories</code> is the set of categories from the
+build.</li>
+<li>
+<code>columns</code> lists the columns from the build. It MAY
+include unused columns.</li>
+</ul>
+<p>The classifier, version and category set MUST agree with the
+description. The installed version cannot establish the version of the
+build.</p>
+</div>
+<div class="section level3">
+<h3 id="create-the-plan">Create the plan<a class="anchor" aria-label="anchor" href="#create-the-plan"></a>
+</h3>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
 <span><span class="va">spec_path</span> <span class="op">&lt;-</span> <span class="st">"/path/to/spec/spec_v001.yaml"</span></span>
 <span><span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tteplan_check_spec.html">tteplan_check_spec</a></span><span class="op">(</span><span class="va">spec_path</span><span class="op">)</span></span>
@@ -286,7 +350,8 @@ findings before you create the plan.</p>
 <span>  candidate_dir_tteplan <span class="op">=</span> <span class="st">"/path/to/plans/my_study"</span>,</span>
 <span>  candidate_dir_results <span class="op">=</span> <span class="st">"/path/to/results"</span>,</span>
 <span>  spec_version <span class="op">=</span> <span class="st">"v001"</span>,</span>
-<span>  project_id <span class="op">=</span> <span class="st">"my_study"</span></span>
+<span>  project_id <span class="op">=</span> <span class="st">"my_study"</span>,</span>
+<span>  document_sources <span class="op">=</span> <span class="va">sources</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">[</span>, <span class="fu">.</span><span class="op">(</span><span class="va">ett_id</span>, <span class="va">enrollment_id</span>, <span class="va">outcome_var</span>, <span class="va">follow_up</span>, <span class="va">file_analysis</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
@@ -305,14 +370,19 @@ give prevalent-user week counts or unlisted categories.</li>
 <li>Observation and death column types, and missing weekly death
 indicators.</li>
 </ul>
+<p>The plan retains <code>document_sources</code> across save, load and
+specification reload. You MAY omit the list for computation alone.
+Direct and automatic writers stop before they change documents if study
+fields or sources are missing or inconsistent.</p>
 <p>Before continuing, choose <a href="tte-methods-sap.html#when-to-register">when to register</a>. Save
 the plan after each direct stage call. The separate <a href="#running-a-stage-under-slurm-tte_stage">Slurm commands</a> save it
 automatically.</p>
 </div>
+</div>
 <div class="section level2">
 <h2 id="s1--enroll-and-estimate-treatment-weights">s1. Enroll and estimate treatment weights<a class="anchor" aria-label="anchor" href="#s1--enroll-and-estimate-treatment-weights"></a>
 </h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">s1_generate_enrollments_and_ipw</span><span class="op">(</span>n_workers <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>The first loop shares work across ETTs with the same
@@ -347,7 +417,7 @@ operations. In this separate example, four people initiate and eight do
 not. Each contributes one eligible week and two weeks of follow-up. A
 2:1 draw uses all eight comparators. The study pipeline uses its own
 pooled draw.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://r-datatable.com" class="external-link">data.table</a></span><span class="op">)</span></span>
 <span><span class="va">person_week_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/data.table/man/J.html" class="external-link">CJ</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">12</span>, isoyearweek <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2020-01"</span>, <span class="st">"2020-02"</span>, <span class="st">"2020-03"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">person_week_data</span><span class="op">[</span>, <span class="fu">`:=`</span><span class="op">(</span></span>
@@ -398,7 +468,7 @@ treatment truncation use the reported follow-up range.</p>
 <div class="section level2">
 <h2 id="s2--prepare-both-panels">s2. Prepare both panels<a class="anchor" aria-label="anchor" href="#s2--prepare-both-panels"></a>
 </h2>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">s2_generate_analysis_files_and_ipcw_pp</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>The second loop uses one worker by default. Increase
@@ -438,7 +508,7 @@ registration. It reads the same analysis files, weights, horizons and
 threshold as s3. The same code applies the <a href="tte-reporting.html#minimum-events-rule">minimum-events rule</a>
 without estimating effects. See <a href="tte-reporting.html#planning-and-feasibility">what the verdict
 reveals</a>.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">s3_feasibility</span><span class="op">(</span>n_workers <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="fu">write_documents</span><span class="op">(</span><span class="st">"feasibility"</span><span class="op">)</span></span></code></pre></div>
@@ -507,7 +577,7 @@ to 4 count as present.</p>
 <div class="section level2">
 <h2 id="s3--analyse-and-export">s3. Analyse and export<a class="anchor" aria-label="anchor" href="#s3--analyse-and-export"></a>
 </h2>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plan</span><span class="op">$</span><span class="fu">s3_analyze</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="fu">results_summary</span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="fu">save</span><span class="op">(</span><span class="op">)</span></span>
@@ -519,8 +589,10 @@ comparator arm. The risk ratio divides the first risk by the second.
 Both intervals use bootstrap samples of persons.</p>
 <p>Export writes <code>results.qs2</code>,
 <code>feasibility.xlsx</code>, <code>tables.xlsx</code> and <a href="tte-methods-sap.html#the-files-that-swereg-writes">study
-documents</a>. In <code>tables.xlsx</code> the feasibility sheets follow
-Provenance and Summary and precede the results.</p>
+documents</a>. The feasibility sheets stay in
+<code>feasibility.xlsx</code>. The sheets in <code>tables.xlsx</code>
+are Overview, Specification, Flow, Table 1, Results, Subgroups,
+Sensitivity and Data checks.</p>
 <div class="section level3">
 <h3 id="inspect-one-analysis-file">Inspect one analysis file<a class="anchor" aria-label="anchor" href="#inspect-one-analysis-file"></a>
 </h3>
@@ -528,7 +600,7 @@ Provenance and Summary and precede the results.</p>
 for grid values to distinguish them from data columns. Each estimator
 takes the weight column first. The panel already identifies the
 outcome.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">i</span> <span class="op">&lt;-</span> <span class="fl">1L</span></span>
 <span><span class="va">x_ett_id</span> <span class="op">&lt;-</span> <span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">$</span><span class="va">ett_id</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
 <span><span class="va">x_outcome</span> <span class="op">&lt;-</span> <span class="va">plan</span><span class="op">$</span><span class="va">ett</span><span class="op">$</span><span class="va">outcome_var</span><span class="op">[</span><span class="va">i</span><span class="op">]</span></span>
@@ -549,7 +621,7 @@ Direct calls bypass the study reporting rule.</p>
 <p>For <a href="tte-risks.html#heterogeneity-and-subgroups">subgroup
 inference</a>, choose a categorical confounder with at least two levels.
 The statin example uses <code>ri_sex</code>.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">enrollment</span><span class="op">$</span><span class="fu">rd_by_subgroup</span><span class="op">(</span></span>
 <span>  weight_col <span class="op">=</span> <span class="st">"analysis_weight_pp_trunc"</span>,</span>
 <span>  subgroup_var <span class="op">=</span> <span class="st">"ri_sex"</span>,</span>
@@ -567,7 +639,7 @@ before s0 and inspect <code>plan$get_subgroups()</code> after s3.</p>
 </h3>
 <p>Use one script per job. This s1 example loads
 <code>tteplan.qs2</code> from the first existing directory.</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># s1.R, submitted as its own Slurm job</span></span>
 <span><span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tte_stage.html">tte_stage</a></span><span class="op">(</span></span>
 <span>  <span class="st">"s1"</span>,</span>

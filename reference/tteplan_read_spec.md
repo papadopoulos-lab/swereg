@@ -23,6 +23,11 @@ fields added to exclusion criteria and confounders.
 
 ## Details
 
+Study documents use the background, research question, primary result,
+reporting choices and registration answers under `study`. The reader
+checks supplied choices against the design. See the study example in
+[`vignette("tte-spec-schema")`](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.md).
+
 Window conversion rules:
 
 - `"lifetime_before_baseline"` -\> `Inf`

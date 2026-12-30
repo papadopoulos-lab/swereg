@@ -556,7 +556,7 @@ sets but has no per-protocol row. See [Censoring
 weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#censoring-weights)
 for the three risk sets.
 
-The attrition sheet and CONSORT diagram report “Deviated from assigned
+The Flow sheet and CONSORT diagram report “Deviated from assigned
 strategy at time zero” by arm. The diagram puts that box between
 enrollment and the per-protocol analysis set. A separate box above it
 counts entries with no follow-up because the administrative period

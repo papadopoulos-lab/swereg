@@ -11,7 +11,7 @@ fields are present."><meta property="og:image" content="https://papadopoulos-lab
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -98,7 +98,11 @@ fields are present.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Window conversion rules:</p><ul><li><p><code>"lifetime_before_baseline"</code> -&gt; <code>Inf</code></p></li>
+    <p>Study documents use the background, research question, primary result,
+reporting choices and registration answers under <code>study</code>. The reader
+checks supplied choices against the design. See the study example in
+<code><a href="../articles/tte-spec-schema.html">vignette("tte-spec-schema")</a></code>.</p>
+<p>Window conversion rules:</p><ul><li><p><code>"lifetime_before_baseline"</code> -&gt; <code>Inf</code></p></li>
 <li><p>A bare number -&gt; that many weeks. A fraction is truncated, so
 <code>12.5</code> reads as 12</p></li>
 <li><p><code>"N year"</code> or <code>"N years"</code>, with N a whole number -&gt; <code>N * 52</code></p></li>

@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.50</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.52</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -646,11 +646,11 @@ the assigned arm from the first follow-up week.</p>
 would give <code>censor_loss = 1</code>. ZERO remains in the enrolled
 and intention-to-treat sets but has no per-protocol row. See <a href="tte-weights.html#censoring-weights">Censoring weights</a> for the
 three risk sets.</p>
-<p>The attrition sheet and CONSORT diagram report “Deviated from
-assigned strategy at time zero” by arm. The diagram puts that box
-between enrollment and the per-protocol analysis set. A separate box
-above it counts entries with no follow-up because the administrative
-period already ended.</p>
+<p>The Flow sheet and CONSORT diagram report “Deviated from assigned
+strategy at time zero” by arm. The diagram puts that box between
+enrollment and the per-protocol analysis set. A separate box above it
+counts entries with no follow-up because the administrative period
+already ended.</p>
 <p>Follow-up and outcomes correspond to TARGET items 6d, 7d, 6e and 7e.
 The package tests <code>test-interval-convention.R</code> and
 <code>test-competing-death.R</code> check the exclusive boundaries where

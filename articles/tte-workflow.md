@@ -155,8 +155,8 @@ enrollments:
 
 - `family` groups
   [enrollments](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.html#the-enrollment-family)
-  on the Summary sheet. The treatment block gives the two values of
-  `rd_statin_status`, the sampling ratio and seed.
+  on the Results and Sensitivity sheets. The treatment block gives the
+  two values of `rd_statin_status`, the sampling ratio and seed.
 - The
   [washout](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#washout)
   checks `rd_statin_status` for any earlier `initiated` value. The first
@@ -188,6 +188,62 @@ The project examples require an existing `RegistryStudy` with the named
 columns. Substitute your directories. Resolve any findings before you
 create the plan.
 
+### Document sources
+
+For documents, complete the [study
+fields](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.html#the-study-question-and-reporting-choices)
+and supply this list at s0. The study supplies the public text and the
+table of variable definitions.
+
+``` r
+sources <- list(
+  registers = register_description,
+  dates = dates_of_coverage,
+  population = covered_population,
+  reused_identifiers = rule_for_reused_identifiers,
+  variables = definitions
+)
+```
+
+Each text field MUST contain one nonempty string. `variables` is a data
+frame with these character columns.
+
+- `variable` gives the exact skeleton column name once.
+- `label` gives the display name.
+- `source` identifies the register.
+- `definition` describes the measurement or derivation.
+- `codes` gives the registry code list, or `NA_character_` for a
+  variable without codes. Codes MUST agree with the code registry.
+
+Include treatment, observation, death, outcomes, eligibility, washouts,
+confounders and subgroups. Include `isoyear` and each input to a
+combined outcome or computed confounder. Omit generated columns and the
+`row_presence` sentinel. The plan takes the window and comparison of
+each use from the specification.
+
+For PRE2DUP treatment or washout columns, use these additional fields.
+Omit those columns from `variables`.
+
+``` r
+sources$exposure <- mht::describe_lmed_v20261218(columns, pre2dup_categories)
+sources$exposure_build <- build_record
+```
+
+Pass the unmodified description of the exact selected columns. The
+independent record from the data build MUST contain these fields.
+
+- `classifier` is `"add_lmed_v20261218"`.
+- `package_version` is the exact version string from the build.
+- `pre2dup_categories` is the set of categories from the build.
+- `columns` lists the columns from the build. It MAY include unused
+  columns.
+
+The classifier, version and category set MUST agree with the
+description. The installed version cannot establish the version of the
+build.
+
+### Create the plan
+
 ``` r
 library(data.table)
 spec_path <- "/path/to/spec/spec_v001.yaml"
@@ -199,7 +255,8 @@ plan <- swereg::tteplan_from_spec_and_registrystudy(
   candidate_dir_tteplan = "/path/to/plans/my_study",
   candidate_dir_results = "/path/to/results",
   spec_version = "v001",
-  project_id = "my_study"
+  project_id = "my_study",
+  document_sources = sources
 )
 plan$ett[, .(ett_id, enrollment_id, outcome_var, follow_up, file_analysis)]
 plan$save()
@@ -219,6 +276,11 @@ absent. Validation can stop or warn. It checks these inputs.
   give prevalent-user week counts or unlisted categories.
 - Observation and death column types, and missing weekly death
   indicators.
+
+The plan retains `document_sources` across save, load and specification
+reload. You MAY omit the list for computation alone. Direct and
+automatic writers stop before they change documents if study fields or
+sources are missing or inconsistent.
 
 Before continuing, choose [when to
 register](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.html#when-to-register).
@@ -442,8 +504,9 @@ risk by the second. Both intervals use bootstrap samples of persons.
 Export writes `results.qs2`, `feasibility.xlsx`, `tables.xlsx` and
 [study
 documents](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.html#the-files-that-swereg-writes).
-In `tables.xlsx` the feasibility sheets follow Provenance and Summary
-and precede the results.
+The feasibility sheets stay in `feasibility.xlsx`. The sheets in
+`tables.xlsx` are Overview, Specification, Flow, Table 1, Results,
+Subgroups, Sensitivity and Data checks.
 
 ### Inspect one analysis file
 

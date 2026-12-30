@@ -311,8 +311,7 @@ cannot exclude anyone at this step.
 An outcome before the enrollment period excludes the person only where
 an eligibility criterion says so. The window of that criterion sets how
 far back it reads. An outcome in the time-zero week is a follow-up
-event. The enrollment period therefore contributes no follow-up and no
-immortal time.
+event. Enrollment contributes neither follow-up nor immortal time.
 
 W and K start treatment in week 4. Only W has the outcome in week 2.
 
