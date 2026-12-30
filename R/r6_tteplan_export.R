@@ -216,7 +216,7 @@ TTEPlan$set(
 #' It shows the risk ratio and its interval beside the plot.
 #' The figure includes each stored subgroup level and shows the
 #' observed events, weighted person-years and stored weighted rates of both arms.
-#' Each group MUST use one pair of arm names.
+#' If a group holds several pairs of arm names, each row label names its pair.
 #'
 #' The minimum-events rule applies to both figures.
 #' A `"survival"` curve stops at the reportable horizon.

@@ -251,6 +251,54 @@
 }
 
 
+#' The specification with each computed confounder under its reader's name
+#'
+#' Every output that prints the confounders or the subgroups of a study reads
+#' them from here. The stored specification keeps the names of the author.
+#'
+#' @param spec The study specification.
+#' @return `spec`. Each computed confounder, and each subgroup on one, has the
+#'   name of `.tte_absent_condition()`.
+#' @noRd
+.tte_reader_spec <- function(spec) {
+  for (block in c("confounders", "subgroups")) {
+    for (i in seq_along(spec[[block]])) {
+      variable <- spec[[block]][[i]]$implementation$variable
+      condition <- .tte_absent_condition(spec, variable)
+      if (!is.null(condition)) {
+        spec[[block]][[i]]$name <- condition
+      }
+    }
+  }
+  return(spec)
+}
+
+
+#' A label of the rare-condition decision, as a reader sees it
+#'
+#' s1b counts the people who have a condition, and it stores the name of the
+#' author, which can say "No prior X".
+#'
+#' @param plan A TTEPlan.
+#' @param variable,label Character vectors of one length: the columns and the
+#'   stored labels.
+#' @return `label`, with the name of `.tte_absent_condition()` for each computed
+#'   confounder.
+#' @noRd
+.tte_sparse_label <- function(plan, variable, label) {
+  return(vapply(
+    seq_along(variable),
+    function(i) {
+      return(
+        .tte_absent_condition(plan$spec, as.character(variable[i])) %||%
+          as.character(label[i])
+      )
+    },
+    character(1)
+  ))
+}
+
+
 #' The levels of a variable, as a reader sees them beside its name
 #'
 #' @param spec The study specification.
@@ -748,7 +796,7 @@
     built_at <- found$built_at
     source <- found$source
   }
-  tab <- .tte_spec_columns(plan$spec)
+  tab <- .tte_spec_columns(.tte_reader_spec(plan$spec))
   if (is.null(summary_columns) || nrow(tab) == 0L) {
     return(list(table = NULL, built_at = built_at, source = source))
   }

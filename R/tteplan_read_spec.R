@@ -1365,7 +1365,7 @@ tteplan_read_spec <- function(spec_path) {
 #' @noRd
 .tte_confounder_labels <- function(spec) {
   out <- character()
-  for (conf in (spec[["confounders"]] %||% list())) {
+  for (conf in (.tte_reader_spec(spec)[["confounders"]] %||% list())) {
     variable <- conf[["implementation"]][["variable"]]
     if (!is.null(variable) && !is.null(conf[["name"]])) {
       out[[variable]] <- conf[["name"]]

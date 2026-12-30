@@ -668,8 +668,8 @@
       "Comparison",
       "Look-back for earlier use",
       "Sampling ratio",
-      "Tolerance in weeks, intervention",
-      "Tolerance in weeks, comparator",
+      "Tolerance in consecutive weeks, intervention",
+      "Tolerance in consecutive weeks, comparator",
       "Horizons"
     ),
     rows

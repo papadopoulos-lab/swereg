@@ -1136,7 +1136,8 @@
 #'
 #' Every other column matches against the spec's `exclusion_criteria` and the
 #' enrollment's `additional_exclusion` block, through a forgiving core match.
-#' It extracts the "core" variable name from the criterion column, which is the
+#' The criterion whose rule builds that column wins. Otherwise the match
+#' extracts the "core" variable name from the criterion column, which is the
 #' part between the prefix and the window suffix. It then compares that against
 #' each spec criterion's core `source_variable`. Normalisation strips an
 #' optional trailing `c` on `osdc`-style prefixes so this works even when the
@@ -1375,8 +1376,8 @@
 #' A rule with no `implementation` or no source variable gives no core.
 #'
 #' @param ec_specs The list of `.criterion_exclusion_specs()`.
-#' @return A list of cores, each a list with `sv`, `sv_norm`, `name` and
-#'   `window_line`.
+#' @return A list of cores, each a list with `column`, `sv`, `sv_norm`, `name`
+#'   and `window_line`.
 #' @noRd
 .criterion_spec_cores <- function(ec_specs) {
   spec_cores <- list()
@@ -1393,7 +1394,10 @@
       window = impl$window,
       window_weeks = impl$window_weeks
     )
+    impl$source_variable_combined <- sv
     spec_cores[[length(spec_cores) + 1L]] <- list(
+      # Without `window_weeks`, which the reader sets, the name is unknown.
+      column = if (!is.null(impl$window_weeks)) .tte_exclusion_col_name(impl),
       sv = sv,
       sv_norm = .criterion_normalise(sv),
       # Only a washout rule has a failure voice. Any other name stays as written.
@@ -1444,8 +1448,10 @@
 
 #' The exclusion rule a criterion column belongs to
 #'
-#' An exact match on the variable part wins. Otherwise the first core whose
-#' normalised source variable occurs inside the normalised variable part.
+#' The core of the same column wins, because two rules can read one variable
+#' over different windows. Next comes an exact match on the variable part. The
+#' last choice is the first core whose normalised source variable occurs inside
+#' the normalised variable part.
 #'
 #' @param crit The criterion column name.
 #' @param spec_cores The list of `.criterion_spec_cores()`.
@@ -1455,6 +1461,11 @@
   crit_stripped <- .criterion_column_core(crit)
   if (is.null(crit_stripped)) {
     return(NULL)
+  }
+  for (s in spec_cores) {
+    if (identical(.criterion_normalise(crit), .criterion_normalise(s$column))) {
+      return(s)
+    }
   }
   crit_norm <- .criterion_normalise(crit_stripped)
   for (s in spec_cores) {

@@ -955,6 +955,7 @@
 #' @return A `data.table` with seven rows and exactly three columns.
 #' @noRd
 .build_protocol_table <- function(spec, ctx) {
+  spec <- .tte_reader_spec(spec)
   comps <- .tte_protocol_components()
   return(data.table::data.table(
     `Protocol component` = vapply(comps, function(x) x$label, character(1)),

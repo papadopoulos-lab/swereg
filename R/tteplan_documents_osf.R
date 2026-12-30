@@ -229,9 +229,9 @@
     fields[["Transformations"]],
     "## Inference criteria",
     paste0(
-      "Each estimate is reported with a two-sided ",
+      "Each reported estimate has a two-sided ",
       100 * .s3_conf_level(plan$spec),
-      "% confidence interval. ",
+      "% confidence interval, if one can be computed. ",
       .doc_paragraph("multiplicity"),
       " Rates are given per 10,000 person-years and risk differences per 10,000 persons."
     ),

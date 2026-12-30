@@ -613,7 +613,8 @@
 }
 
 # One candidate per source variable of each criterion in `crits`: the
-# variable `v` and the label, `prefix` and the criterion name.
+# variable `v`, the eligibility `column` that the criterion builds, and the
+# label, `prefix` and the criterion name.
 .overview_step_candidates <- function(prefix, crits) {
   cands <- list()
   for (cr in crits) {
@@ -623,9 +624,18 @@
         impl[["source_variable"]] %||%
         impl[["variable"]]
     ))
+    # Without `window_weeks`, which the reader sets, the name is unknown.
+    column <- if (is.null(impl$window_weeks)) {
+      NULL
+    } else if (identical(.tte_entry_type(cr), "has_event")) {
+      .tte_has_event_col_name(impl)
+    } else {
+      .tte_exclusion_col_name(impl)
+    }
     for (v in sv) {
       cands[[length(cands) + 1L]] <- list(
         v = v,
+        column = column,
         label = paste0(prefix, cr$name)
       )
     }
@@ -633,9 +643,14 @@
   return(cands)
 }
 
-# The first candidate of `cands` with the longest variable that occurs in
-# `step`, or NULL.
+# The candidate of `cands` that builds the column `step`. Otherwise the first
+# one with the longest variable that occurs in `step`, or NULL.
 .overview_step_best <- function(cands, step) {
+  for (cd in cands) {
+    if (identical(cd$column, step)) {
+      return(cd)
+    }
+  }
   best <- NULL
   for (cd in cands) {
     if (
@@ -875,13 +890,14 @@
   return(decision)
 }
 
-#' The confounder name of each candidate variable, or the variable itself
+#' The reader's name of each candidate variable, or the variable itself
 #' @noRd
 .overview_rare_labels <- function(plan, cands) {
+  confounders <- .tte_reader_spec(plan$spec)$confounders
   return(vapply(
     cands,
     function(v) {
-      for (cf in plan$spec$confounders) {
+      for (cf in confounders) {
         if (identical(cf$implementation[["variable"]], v)) {
           return(as.character(cf$name))
         }

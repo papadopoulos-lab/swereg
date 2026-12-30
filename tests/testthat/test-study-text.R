@@ -319,6 +319,17 @@ test_that("a changed primary result warns with both values once results exist", 
   # The same file again changes nothing.
   expect_no_warning(plan$reload_spec(path, quiet = TRUE))
 
+  # The order of the keys has no meaning, and a change under it still warns.
+  change <- change_primary(plan)
+  change$study$primary_result <- rev(change$study$primary_result)
+  expect_no_warning(plan$reload_spec(study_path(change), quiet = TRUE))
+  change$study$primary_result$weeks <- 52L
+  expect_warning(
+    plan$reload_spec(study_path(change), quiet = TRUE),
+    "primary_result changed after the results were computed",
+    fixed = TRUE
+  )
+
   # Before s3 the choice is still free.
   before <- doc_plan(doc_study)
   expect_no_warning(before$reload_spec(

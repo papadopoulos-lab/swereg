@@ -691,11 +691,11 @@ pk <- as.data.table(ev$packages$cells)[package == "swereg"]
 
 Each analysis takes the RD and the RR from the same two risks and the same bootstrap samples. The other simulations are therefore not repeated for the RR. The RR still needs its own check, because errors in the two risks can cancel in the difference and not in the ratio.
 
-Table 18 gives the mean estimates in `r pk[quantity == "log_rr_h20", R[1]]` data sets for each scenario and estimand. A mean RR is the exponential of the mean log RR. In the scenarios with death, death without the outcome is a competing event. Coverage was simulated in some scenarios only.
+Table 18 gives the mean estimates in `r pk[quantity == "log_rr_h20", R[1]]` data sets for each scenario and estimand. A mean RR is the exponential of the mean log RR. The Monte Carlo standard errors (SE) belong to the means with untruncated weights. In the scenarios with death, death without the outcome is a competing event. Coverage was simulated in some scenarios only.
 
 ```{r}
 rr_cell <- function(q) {
-  return(pk[quantity == q, .(scenario, estimand, truth, u = swereg, t = swereg_truncated, R)])
+  return(pk[quantity == q, .(scenario, estimand, truth, u = swereg, se = swereg_se, t = swereg_truncated, R)])
 }
 rd20 <- rr_cell("rd_h20")
 rr20 <- rr_cell("log_rr_h20")[rd20[, .(scenario, estimand)], on = c("scenario", "estimand")]
@@ -707,13 +707,13 @@ cv_rr <- rr_cell("cover_rr")
 knitr::kable(
   data.table(
     rd20$scenario, toupper(rd20$estimand),
-    sprintf("%.4f", rd20$truth), sprintf("%.4f / %.4f", rd20$u, rd20$t), share("cover_rd"),
+    sprintf("%.4f", rd20$truth), sprintf("%.4f / %.4f", rd20$u, rd20$t), sprintf("%.4f", rd20$se), share("cover_rd"),
     sprintf("%.3f", exp(rr20$truth)), sprintf("%.3f / %.3f", exp(rr20$u), exp(rr20$t)),
-    share("cover_rr"), share("cover_rd_death")
+    sprintf("%.4f", rr20$se), share("cover_rr"), share("cover_rd_death")
   ),
-  col.names = c("Scenario", "Estimand", "True RD", "Mean RD", "RD coverage (%)",
-    "True RR", "Mean RR", "RR coverage (%)", "Death RD coverage (%)"),
-  align = "llrrrrrrr",
+  col.names = c("Scenario", "Estimand", "True RD", "Mean RD", "SE of mean RD", "RD coverage (%)",
+    "True RR", "Mean RR", "SE of mean log RR", "RR coverage (%)", "Death RD coverage (%)"),
+  align = "llrrrrrrrrr",
   caption = paste("Table 18. RD and RR after 20 intervals, with untruncated / truncated weights.",
     sprintf("Coverage of the 95%% intervals, in %d data sets.", cv_rr$R[1]))
 )

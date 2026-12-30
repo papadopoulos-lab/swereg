@@ -571,11 +571,13 @@ TTEPlan$set("public", "reload_spec", function(spec_path = NULL, quiet = FALSE) {
   .apply_cosmetic_spec_updates(self, new_spec)
   self$spec_reloaded_at <- Sys.time()
   n_cosm <- length(diffs$cosmetic)
+  # The order of the keys has no meaning.
+  by_name <- function(x) return(x[sort(as.character(names(x)))])
   old_primary <- old_spec$study$primary_result
   new_primary <- new_spec$study$primary_result
   if (
     length(.plan_analysed_ett_ids(self)) > 0L &&
-      !identical(old_primary, new_primary)
+      !identical(by_name(old_primary), by_name(new_primary))
   ) {
     n_cosm <- n_cosm - 1L
     warning(

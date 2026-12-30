@@ -349,16 +349,16 @@ test_that("per-protocol and intention-to-treat each keep their own estimates, on
   expect_identical(
     main[startsWith(main, paste0("| ", id))],
     c(
-      "| Outcome A | 3 years | Per-protocol | -6.10 (-6.60 to -5.60) | 0.75 (0.55 to 1.05) | NNTB 1,639 (1,515 to 1,786) | not reported |",
-      "| Outcome A | 3 years | Intention-to-treat | -6.30 (-6.80 to -5.80) | 0.77 (0.57 to 1.07) | NNTB 1,587 (1,471 to 1,724) | not reported |"
+      "| Outcome A | 3 years | Per-protocol | -6.10 (-6.60 to -5.60) | 0.75 (0.55 to 1.05) | NNTB 1,639 (1,515 to 1,786) | not computed |",
+      "| Outcome A | 3 years | Intention-to-treat | -6.30 (-6.80 to -5.80) | 0.77 (0.57 to 1.07) | NNTB 1,587 (1,471 to 1,724) | not computed |"
     )
   )
   other <- res_section(res_section(x, RES_UNTRUNCATED), RES_C2)
   expect_identical(
     other[startsWith(other, paste0("| ", id))],
     c(
-      "| Outcome A | 3 years | Per-protocol | -6.20 (-6.70 to -5.70) | 0.76 (0.56 to 1.06) | NNTB 1,613 (1,493 to 1,754) | not reported |",
-      "| Outcome A | 3 years | Intention-to-treat | -6.40 (-6.90 to -5.90) | 0.78 (0.58 to 1.08) | NNTB 1,562 (1,449 to 1,695) | not reported |"
+      "| Outcome A | 3 years | Per-protocol | -6.20 (-6.70 to -5.70) | 0.76 (0.56 to 1.06) | NNTB 1,613 (1,493 to 1,754) | not computed |",
+      "| Outcome A | 3 years | Intention-to-treat | -6.40 (-6.90 to -5.90) | 0.78 (0.58 to 1.08) | NNTB 1,562 (1,449 to 1,695) | not computed |"
     )
   )
 })
@@ -381,9 +381,9 @@ test_that("an estimate without a value or an interval is marked in the table", {
   x <- res_section(res_lines(doc_full_plan()), RES_MAIN)
   for (line in c(
     "| Outcome B | 1 year | Per-protocol | not computed | not computed | not computed | not computed |",
-    "| Outcome B | 1 year | Per-protocol | not reported | not estimable | not reported | not reported |",
-    "| Outcome B | 3 years | Per-protocol | -12.10 (-12.60 to -11.60) | 0.88 (no CI) | NNTB 826 (794 to 862) | not reported |",
-    "| Outcome A | 1 year | Per-protocol | -1.10 (-1.60 to +10.00) | 0.55 (0.35 to 0.85) | not reported | not reported |"
+    "| Outcome B | 1 year | Per-protocol | not reported | not estimable | not reported | not computed |",
+    "| Outcome B | 3 years | Per-protocol | -12.10 (-12.60 to -11.60) | 0.88 (no CI) | NNTB 826 (794 to 862) | not computed |",
+    "| Outcome A | 1 year | Per-protocol | -1.10 (-1.60 to +10.00) | 0.55 (0.35 to 0.85) | not reported | not computed |"
   )) {
     expect_true(line %in% x, info = line)
   }

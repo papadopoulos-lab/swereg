@@ -1,3 +1,28 @@
+# swereg 27.3.53
+
+Do not use the study documents of 27.3.51 and 27.3.52. Their results text gave a computed confounder with its levels reversed. The workbooks and all estimates were right. No estimate changes in this version.
+
+## Corrected
+
+- All outputs name a computed confounder by its condition, with Yes for the people who have it. The results text and the forest plot showed TRUE for the people without it. "No prior X" stood beside the counts of the people who have X, and beside the decision of the rare-condition rule. `$get_sparse_decision()` and `$get_attrition()` give the condition name too, also for plans of earlier versions.
+- Two criteria on one variable with different windows keep their own labels in the flow diagram, the flow tables, the SAP and the sheet Attrition by arm.
+- A forest plot with `group_by = "outcome"` accepts exposures with different arm names and names the arms in each row label.
+- The forest plot prints "not reported" for a number needed to treat when the interval of the risk difference includes zero.
+- The documents no longer say that a withheld estimate was reported. They state when an interval is absent and why a risk difference for death is absent.
+- The OSF form names both arms and the tolerance of every comparison.
+- The s3 log no longer calls risk differences without an interval finite.
+- `$reload_spec()` warns, with the old and the new value, when `study$primary_result` changes after the results were computed.
+
+## Documents and articles
+
+- The SAP, methods, results and OSF texts use whole sentences and state the primary analysis in one paragraph.
+- The results text gives the joint test of equal risk differences, the ratio of risk ratios, the risk difference for death without the outcome and the standardised differences after weighting. It keeps the events and rates of withheld estimates.
+- The SAP lists each variable in one table row and moves the exposure products to an appendix.
+- The documents name sensitivity comparisons in the section on sensitivity analyses, say when earlier users can enter, and name omitted outcomes that still exclude people.
+- The SAP and the methods text name two more assumptions, on entry and on late follow-up. The article on risks explains them, and the bias from treatment that stops before time zero.
+- The validation article checks the risk ratio. Both evidence articles say which predictions failed.
+- The articles name the current workbook sheets, and a test compares these names with the workbook.
+
 # swereg 27.3.52
 
 * Workbook tests allowed for rounding differences in numeric cells on the Results and Sensitivity sheets.

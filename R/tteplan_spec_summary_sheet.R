@@ -288,7 +288,7 @@
 .write_spec_summary <- function(wb, plan) {
   sht <- "Study Specification"
   openxlsx::addWorksheet(wb, sht)
-  spec <- plan$spec
+  spec <- .tte_reader_spec(plan$spec)
   if (is.null(spec)) {
     openxlsx::writeData(wb, sht, "No spec available.")
     return(invisible(NULL))

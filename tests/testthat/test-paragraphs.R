@@ -335,7 +335,7 @@ test_that("each shared rule has one source across its reports", {
       "target_stops",
       "protocol_follow_up"
     ),
-    itt_deviation = c("deviation", "osf_deviation"),
+    itt_deviation = "osf_deviation",
     early_change = c("confounder_change", "osf_change"),
     treatment_model = c("treatment_weights", "osf_treatment_weights"),
     truncated_product = c(

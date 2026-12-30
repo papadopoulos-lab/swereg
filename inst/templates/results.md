@@ -30,14 +30,14 @@ The table gives the risk contrasts of both analyses, and the risk difference for
 
 ## Sensitivity analyses
 
-<!-- use sensitivity --><!-- document sensitivity_comparisons: The estimates with truncated weights are in the section above.-->
+<!-- use sensitivity --><!-- document sensitivity_comparisons: For truncated weights, see the section above.-->
 
 `[sensitivity]`
 
 <!-- document controls:
 ## Negative controls
 
-<!-- use negative_control --> The estimates are in the section above.
+<!-- use negative_control --> See the section above.
 -->
 
 <!-- document subgroups:

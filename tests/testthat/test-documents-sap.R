@@ -1617,3 +1617,119 @@ test_that("the SAP cites by number, in order, and lists only the references it c
   expect_identical(sort(unique(cited)), seq_along(refs))
   expect_identical(unique(cited), seq_along(refs))
 })
+
+test_that("two criteria on one column with different windows keep their own labels in every flow", {
+  entry <- function(name, window) {
+    return(list(
+      name = name,
+      implementation = list(
+        source_variable = "osd_rare_a",
+        window = window,
+        computed = TRUE
+      )
+    ))
+  }
+  plan <- doc_plan(function(s) {
+    s$exclusion_criteria <- list(
+      entry("Recent event", 26L),
+      entry("Event within a year", 52L),
+      entry("Event in the records", "lifetime_before_baseline")
+    )
+    s$enrollments[[1L]]$additional_exclusion <- list(
+      entry("Event within two years", 104L)
+    )
+    return(s)
+  })
+  # The columns that the eligibility rules add to a skeleton, in their order.
+  sk <- swereg::tteplan_apply_exclusions(
+    spr_skeleton(n_persons = 10L),
+    plan$spec,
+    list(enrollment_id = "01")
+  )
+  steps <- grep("osd_rare_a", attr(sk, "eligible_cols"), value = TRUE)
+  expect_length(steps, 4L)
+  att <- plan$enrollment_counts[["01"]]$attrition
+  last <- att[att$criterion == "landmark_event_free"]
+  added <- lapply(seq_along(steps), function(i) {
+    d <- data.table::copy(last)
+    data.table::set(d, j = "criterion", value = steps[i])
+    n <- grep("^n_", names(d), value = TRUE)
+    for (v in n) {
+      data.table::set(d, j = v, value = d[[v]] - i)
+    }
+    # The arms add up to the person-trials.
+    data.table::set(
+      d,
+      j = "n_person_trials",
+      value = d$n_intervention + d$n_comparator
+    )
+    return(d)
+  })
+  plan$enrollment_counts[["01"]]$attrition <- data.table::rbindlist(c(
+    list(att),
+    added
+  ))
+  names <- c(
+    "Recent event",
+    "Event within a year",
+    "Event in the records",
+    "Event within two years"
+  )
+  windows <- c("26 weeks", "52 weeks", "", "104 weeks")
+
+  # The flow tables of the workbook and of the SAP.
+  sheet <- swereg:::.workbook_flow_rows(plan, "01")
+  label <- sheet$step_label[match(steps, sheet$step)]
+  expect_true(all(startsWith(label, names)))
+  expect_true(all(mapply(grepl, windows, label, fixed = TRUE)))
+  sap <- grep(
+    "[Ee]vent (within|in the records)|Recent event",
+    swereg:::.sap_flow_rows(plan, "01"),
+    value = TRUE
+  )
+  expect_length(sap, 4L)
+  expect_true(all(mapply(
+    grepl,
+    paste("Exclusion:", names),
+    sap,
+    fixed = TRUE
+  )))
+
+  # The Attrition by arm sheet, with one row for each step.
+  expect_identical(
+    vapply(
+      steps,
+      swereg:::.overview_step_label,
+      "",
+      spec = plan$spec,
+      eid = "01",
+      USE.NAMES = FALSE
+    ),
+    paste("Excl.", names)
+  )
+
+  # The flow diagram.
+  skip_if_not_installed("DiagrammeR")
+  skip_if_not_installed("DiagrammeRsvg")
+  skip_if_not_installed("rsvg")
+  dot <- NULL
+  build <- swereg:::.build_consort_dot
+  testthat::local_mocked_bindings(
+    .build_consort_dot = function(...) {
+      dot <<- build(...)
+      return(dot)
+    },
+    .package = "swereg"
+  )
+  swereg:::.render_consort_sidecars(
+    plan,
+    swereg:::.plan_cohort_counts(plan, "01"),
+    "01",
+    "Comparison 1",
+    withr::local_tempdir()
+  )
+  for (name in names) {
+    expect_length(gregexpr(name, dot, fixed = TRUE)[[1L]], 1L)
+    expect_match(dot, name, fixed = TRUE)
+  }
+})

@@ -145,7 +145,7 @@ TTEPlan$set("public", "print_spec_summary", function() {
 #' @return `invisible(NULL)`.
 #' @noRd
 .plan_print_spec_summary <- function(plan) {
-  spec <- plan$spec
+  spec <- .tte_reader_spec(plan$spec)
   if (is.null(spec)) {
     stop("plan has no spec", call. = FALSE)
   }

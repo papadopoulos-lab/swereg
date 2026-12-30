@@ -324,6 +324,7 @@
 #'   - `document_label` of an enrollment is its name, when another enrollment
 #'     has the same arm labels.
 #'   - `document` is `TRUE`, which chooses the wording on rare confounders.
+#'   - A computed confounder has the name of `.tte_reader_spec()`.
 #'   - `states_window` marks a criterion or confounder whose name states its
 #'     window.
 #'
@@ -331,7 +332,7 @@
 #' @return The spec, a list.
 #' @noRd
 .doc_spec <- function(plan) {
-  spec <- plan$spec
+  spec <- .tte_reader_spec(plan$spec)
   codes <- .osf_code_map(.tte_spec_only_code_registry(plan$code_registry))
   spec$outcomes <- lapply(spec$outcomes, function(o) {
     o$description <- NULL

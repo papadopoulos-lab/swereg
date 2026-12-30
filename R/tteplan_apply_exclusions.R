@@ -303,6 +303,33 @@
 }
 
 
+#' The eligibility column of one exclusion criterion
+#'
+#' The labels of the cohort flow find their criterion by this name.
+#'
+#' @param impl The `implementation` block of the criterion.
+#' @return Character(1).
+#' @noRd
+.tte_exclusion_col_name <- function(impl) {
+  if (identical(impl$window, "lifetime_before_and_after_baseline")) {
+    return(paste0(
+      "eligible_no_",
+      impl$source_variable_combined,
+      "_lifetime_before_and_after_baseline"
+    ))
+  }
+  if (isTRUE(impl$type %in% .TTE_WASHOUT_TYPES)) {
+    return(.tte_washout_col_name(impl))
+  }
+  return(paste0(
+    "eligible_no_",
+    impl$source_variable_combined,
+    "_",
+    .window_label(impl$window_weeks)
+  ))
+}
+
+
 #' The grouped spec of one exclusion criterion
 #'
 #' The global `exclusion_criteria` and an enrollment's `additional_exclusion`
@@ -318,20 +345,14 @@
   impl <- ec$implementation
   sv <- impl$source_variable_combined
   skeleton <- .ensure_combined_column(skeleton, impl)
+  col_name <- .tte_exclusion_col_name(impl)
 
   if (identical(impl$window, "lifetime_before_and_after_baseline")) {
-    col_name <- paste0(
-      "eligible_no_",
-      sv,
-      "_lifetime_before_and_after_baseline"
-    )
     sp <- list(col_name = col_name, type = "lifetime", source_var = sv)
   } else if (isTRUE(impl$type %in% .TTE_WASHOUT_TYPES)) {
     sp <- .tte_washout_batch_spec(impl)
-    col_name <- sp$col_name
   } else {
     window <- impl$window_weeks
-    col_name <- paste0("eligible_no_", sv, "_", .window_label(window))
     sp <- list(
       col_name = col_name,
       type = "windowed",

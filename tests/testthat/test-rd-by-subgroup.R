@@ -2006,7 +2006,7 @@ sg_says <- function(name, ...) {
   return(gsub("\\bwas\\b", "is", gsub("\\bhad\\b", "has", text)))
 }
 
-SG_SAYS_LEVEL <- "estimate the risk in each arm, the risk difference and the risk ratio at each horizon"
+SG_SAYS_LEVEL <- "estimate the risk difference and the risk ratio at each horizon"
 SG_SAYS_TEST <- "One joint Wald test of effect modification assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale."
 SG_SAYS_COV <- "It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates."
 SG_SAYS_RATIO <- "The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale."

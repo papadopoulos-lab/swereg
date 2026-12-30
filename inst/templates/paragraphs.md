@@ -55,7 +55,7 @@ Each analysis counts the first outcome from time zero.
 Follow-up {{ends|ended}} at the earliest of `[outcome]`, death, loss to follow-up, the administrative end (`[end]`) and the horizon<!-- begin one_horizon --> of `[horizon]`<!-- end one_horizon -->.<!-- document several_horizons: The horizons {{are|were}} `[horizon_names]`.-->
 
 <!-- paragraph deviation -->
-In the per-protocol analysis, we {{censor|censored}} a person in the first week off the assigned strategy<!-- document some_tolerance: beyond the tolerance-->.<!-- begin arm_tolerances --> The tolerance {{is|was}} `[intervention_tolerance]` consecutive weeks in the intervention arm and `[comparator_tolerance]` in the comparator arm.<!-- end arm_tolerances --> A week with missing treatment status {{counts|counted}} as off the strategy. Under intention-to-treat, <!-- use itt_deviation -->
+In the per-protocol analysis only, we {{censor|censored}} a person in the first week off the assigned strategy<!-- document some_tolerance: beyond the tolerance-->.<!-- begin arm_tolerances --> The tolerance {{is|was}} `[intervention_tolerance]` consecutive weeks in the intervention arm and `[comparator_tolerance]` in the comparator arm.<!-- end arm_tolerances --> A week with missing treatment status {{counts|counted}} as off the strategy.
 
 <!-- paragraph follow_up_intervals -->
 Follow-up {{is|was}} divided into intervals of `[width]` weeks from time zero.
@@ -67,13 +67,13 @@ Follow-up {{is|was}} divided into intervals of `[width]` weeks from time zero.
 The intention-to-treat analysis {{compares|compared}} the strategies as assigned. The per-protocol analysis {{compares|compared}} sustained <!-- begin one_comparison -->`[intervention]` with sustained `[comparator]`<!-- end one_comparison --><!-- document several_comparisons:strategies-->.
 
 <!-- paragraph effects -->
-For both analyses, we {{report|reported}} the risk difference per `[denominator]` persons, the risk ratio and the number needed to treat (NNT) (Altman 1998). We also {{estimate|estimated}} the risk difference for death without the outcome. For the per-protocol analysis with truncated weights, we {{report|reported}} observed events and weighted rates per `[denominator]` person-years in each arm.
+For both analyses, we {{estimate|estimated}} the risk difference per `[denominator]` persons, the risk ratio and the number needed to treat (NNT) (Altman 1998). We {{estimate|estimated}} the risk difference for death without the outcome. For the per-protocol analysis with truncated weights, we {{report|reported}} observed events and weighted rates per `[denominator]` person-years in each arm.
 
 <!-- paragraph adherence -->
 We assess adherence among those observed at weeks 13 and 26 and at multiples of 52.
 
 <!-- paragraph identification -->
-Both analyses {{assume|assumed}} consistency, positivity and exchangeability given the `[confounders]`.
+Both analyses {{assume|assumed}} consistency, positivity, exchangeability given the `[confounders]`, similar later risks across entry periods and no treatment effect on reaching time zero.
 
 <!-- paragraph independent_loss -->
 Intention-to-treat {{assumes|assumed}} loss independent of the outcome.
@@ -100,7 +100,7 @@ If no person-trial in a group is censored for a given cause, its factor is one a
 With the default settings, s2 will fit the censoring models `[arms]`. It will use `[models]` for loss to follow-up and deviation during follow-up.
 
 <!-- paragraph censoring_weights -->
-The per-protocol analysis also {{uses|used}} censoring weights for <!-- use censoring_causes -->. `[censoring_settings]`
+The per-protocol analysis {{uses|used}} censoring weights for <!-- use censoring_causes -->. `[censoring_settings]`
 
 <!-- paragraph confounder_change -->
 <!-- use early_change -->, and a new one {{starts|started}} in that week. <!-- use values_before --> Values recorded in the week of the deviation itself <!-- use same_week -->
@@ -182,7 +182,7 @@ Within each level of `[subgroups]`, we {{estimate|estimated}} <!-- use subgroup_
 <!-- use joint_test --> It {{tests|tested}} the <!-- use level_comparison -->, with their covariance over the bootstrap replicates.
 
 <!-- paragraph subgroup_ratio -->
-<!-- use relative_modification --> {{is|was}} a secondary measure, on the multiplicative scale. We {{report|reported}} its CI without testing.
+<!-- use relative_modification --> {{is|was}} a secondary measure, on the multiplicative scale. We {{report|reported}} any available CI without testing.
 
 <!-- paragraph subgroup_rule -->
 The minimum-events rule also {{applies|applied}} to each level. If it {{withholds|withheld}} a level, its comparisons with other levels and the joint test {{are|were}} withheld too.
@@ -409,7 +409,7 @@ Events, person-time and rates were still reported. Which years passed depended o
 The estimates below are withheld. The longest reportable horizon is the longest horizon at which the estimate passes the rule for that comparison and outcome.
 
 <!-- paragraph osf_tolerance -->
-In `[comparison]`, the tolerance is `[intervention_tolerance]` weeks in the intervention arm and `[comparator_tolerance]` weeks in the comparator arm.
+In `[comparison]`, the tolerance is `[intervention_tolerance]` in the intervention arm and `[comparator_tolerance]` in the comparator arm.
 
 <!-- paragraph osf_design -->
 The study emulates a sequence of target trials in register data. Calendar time from ISO year `[first]` to ISO year `[last]` is divided into consecutive enrollment periods of `[width]` weeks, and one trial starts in each enrollment period`[comparisons]`. Eligibility is assessed in every week, and a `[person]` can enter more than one trial.
@@ -506,7 +506,7 @@ Each <!-- use rare_covariate --> have the condition at baseline in every arm of 
 The per-protocol and the intention-to-treat analyses are each repeated with untruncated weights, and the results are reported together with those for truncated weights.
 
 <!-- paragraph osf_subgroups -->
-Subgroup analyses estimate the risks and contrasts within each level of `[subgroups]`.
+Subgroup analyses estimate the risk difference and the risk ratio within each level of `[subgroups]`.
 
 <!-- paragraph osf_subgroup_risk -->
 Within each level, the subgroup analyses estimate <!-- use subgroup_estimates -->. <!-- use subgroup_test --> <!-- use subgroup_ratio -->
@@ -548,7 +548,7 @@ the first week after the end of the enrollment period
 loss to follow-up, deviation during follow-up and deviation at time zero
 
 <!-- paragraph subgroup_estimates -->
-the risk in each arm, the risk difference and the risk ratio at each horizon
+the risk difference and the risk ratio at each horizon
 
 <!-- paragraph draw_multiple -->
 times that trial's count of intervention individuals
@@ -581,7 +581,7 @@ The per-protocol analysis also uses stabilized inverse probability of censoring 
 Stabilized inverse probability of treatment weights <!-- use treatment_model --> the confounder values at the recruiting week and the trial.
 
 <!-- paragraph osf_bootstrap -->
-Percentile intervals use <!-- use boot_person --> `[persons]`. Each effect is reported with its `[conf_level]`% confidence interval.
+Percentile intervals use <!-- use boot_person --> `[persons]`. Each reported effect has a `[conf_level]`% confidence interval, if one can be computed.
 
 <!-- paragraph boot_person -->
 <!-- use replicates --> that resample
@@ -1001,7 +1001,7 @@ A deviation at the start of a week {{is|was}} modelled with the confounder value
 The loss model {{uses|used}} the intervals without an outcome or a death. The deviation model {{uses|used}} the intervals without an outcome, a death or loss to follow-up.
 
 <!-- paragraph primary_analysis -->
-The primary analysis {{compares|compared}} `[contrast]` for the outcome `[primary_outcome]`. It {{estimates|estimated}} the `[estimand]` risk difference at `[primary_horizon]`, with `[weights]` weights. The risk ratio {{is|was}} reported with it.
+The primary analysis {{compares|compared}} `[contrast]` for the outcome `[primary_outcome]`. It {{estimates|estimated}} the `[estimand]` risk difference at `[primary_horizon]`, with `[weights]` weights. The risk ratio {{is|was}} estimated with it.
 
 <!-- paragraph sensitivity_comparisons -->
 We also {{analyse|analysed}} `[sensitivity_comparisons]` as a sensitivity analysis.

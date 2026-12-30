@@ -977,7 +977,7 @@
     if (!all(.ACC_ATTRITION_COLS %in% names(att))) {
       return(NULL)
     }
-    criterion <- as.character(att$criterion)
+    criterion <- .tte_sparse_reader_steps(plan, as.character(att$criterion))
     return(data.table::data.table(
       enrollment_id = as.character(eid),
       enrollment_period_id = as.integer(att$enrollment_period_id),

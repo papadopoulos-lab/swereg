@@ -206,6 +206,54 @@ test_that("$export() draws one outcome for two enrollments with different arm na
   expect_identical(heading(3), "Comparator")
 })
 
+test_that("$export() names the arm pair of each subgroup row of a group with several pairs", {
+  # Comparison 1 is Alpha versus Beta, comparison 2 is Gamma versus Delta, and
+  # each has the subgroup Sex.
+  p <- doc_subgroup_plan()
+  for (id in names(p$results_ett)) {
+    p$results_ett[[id]]$horizon_itt$decided_by <- "pp"
+  }
+  p <- tte_stamp_stages(p)
+  q <- NULL
+  render <- swereg::tteplan_forest_plot
+  testthat::local_mocked_bindings(
+    tteplan_forest_plot = function(...) {
+      q <<- render(...)
+      return(q)
+    },
+    .package = "swereg"
+  )
+  ids <- list(
+    First = doc_ett_id(p, "01", "Outcome A", 52L),
+    Second = doc_ett_id(p, "02", "Outcome A", 52L)
+  )
+  labels <- function(exposures) {
+    # The hand-made results name another swereg version, which warns.
+    suppressWarnings(p$export(
+      list(list(
+        type = "forest",
+        group_by = "outcome",
+        exposures = exposures
+      )),
+      dir = withr::local_tempdir()
+    ))
+    return(ggplot2::layer_data(q[[1]], 2)$label)
+  }
+  expect_identical(
+    labels(ids),
+    c(
+      "First (Alpha vs Beta)",
+      "Sex: men (Alpha vs Beta)",
+      "Sex: women (Alpha vs Beta)",
+      "Second (Gamma vs Delta)",
+      "Sex: men (Gamma vs Delta)",
+      "Sex: women (Gamma vs Delta)"
+    )
+  )
+  # With one pair the column headings name the arms.
+  expect_identical(labels(ids[1L]), c("First", "Sex: men", "Sex: women"))
+})
+
 test_that("an NNT whose interval spans zero reads as in the Results text", {
   d <- .xp_plan("new")$get_estimates()[1:2]
   d$rd <- c(-0.01, 0.02)

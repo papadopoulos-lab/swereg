@@ -211,6 +211,7 @@ test_that("a sparse decision and an intention-to-treat file column reach the obj
   plan <- .xp_plan("new", subgroups = TRUE, fill_summary = TRUE)
   plan$sparse_decision <- data.table::data.table(
     variable = c("rd_b", "rd_a"),
+    label = c("B", "A"),
     decision = c("excluded", "adjusted")
   )
   plan$ett[, file_analysis_itt := sprintf("analysis_itt_00%d.qs2", 1:8)]

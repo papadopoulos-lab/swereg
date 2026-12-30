@@ -580,3 +580,57 @@ test_that("every RD value agrees with its evidence at each declared horizon", {
   )
   expect_setequal(checked, paste(m$id, m$part, m$horizon))
 })
+
+test_that("Table 18 shows the standard errors on which its text rests", {
+  article <- file.path(
+    val_package_root(),
+    "vignettes",
+    "articles",
+    "tte-validation.Rmd"
+  )
+  # The built package leaves out the website articles.
+  skip_if_not(file.exists(article))
+  skip_if_not_installed("knitr")
+  lines <- readLines(article, warn = FALSE)
+  fence <- grep("^```", lines)
+  at <- grep("Table 18. RD and RR", lines, fixed = TRUE)
+  expect_length(at, 1L)
+  code <- lines[(max(fence[fence < at]) + 1L):(min(fence[fence > at]) - 1L)]
+  ev <- readRDS(vc_files()$evidence)
+  env <- new.env(parent = asNamespace("data.table"))
+  env$pk <- data.table::as.data.table(ev$packages$cells)[package == "swereg"]
+  # The table is the value of the kable() call.
+  calls <- as.list(parse(text = code))
+  is_table <- vapply(
+    calls,
+    function(x) return(identical(x[[1L]], quote(knitr::kable))),
+    logical(1)
+  )
+  for (x in calls[!is_table]) {
+    eval(x, env)
+  }
+  expect_equal(sum(is_table), 1L)
+  shown <- eval(calls[[which(is_table)]][[2L]], env)
+  heads <- as.character(eval(calls[[which(is_table)]]$col.names, env))
+  data.table::setnames(shown, heads)
+  expect_true(all(c("SE of mean RD", "SE of mean log RR") %in% heads))
+
+  cells <- ev$packages$cells
+  number <- function(name) return(as.numeric(sub(" / .*", "", shown[[name]])))
+  se <- function(q) {
+    d <- cells[cells$package == "swereg" & cells$quantity == q, ]
+    key <- paste(d$scenario, toupper(d$estimand))
+    return(d$swereg_se[match(paste(shown$Scenario, shown$Estimand), key)])
+  }
+  expect_equal(number("SE of mean RD"), round(se("rd_h20"), 4))
+  expect_equal(number("SE of mean log RR"), round(se("log_rr_h20"), 4))
+  # A reader can repeat both statements from the cells of the table.
+  z_rd <- (number("Mean RD") - number("True RD")) / number("SE of mean RD")
+  z_rr <- log(number("Mean RR") / number("True RR")) /
+    number("SE of mean log RR")
+  pp <- shown$Estimand == "PP"
+  loss <- !pp & shown$Scenario %in% c("s3", "s4")
+  expect_true(all(abs(z_rr[pp]) <= 3))
+  expect_true(all(abs(z_rd[loss]) <= 3))
+  expect_true(all(abs(z_rr[loss]) > 3))
+})

@@ -24,7 +24,10 @@
   weights = " weights",
   respectively = ", respectively",
   events = "events and person-years",
-  difference = "risk difference"
+  difference = "risk difference",
+  no_death = "no such deaths",
+  one_arm_death = "no such deaths in one arm",
+  death_absent = "not computed"
 )
 
 #
@@ -239,8 +242,21 @@
 }
 
 #' The risk difference for death without the outcome
+#'
+#' Without a death in an arm there is no interval, so the cell names that
+#' reason. The minimum-events rule marks the whole row NE before this.
+#'
+#' @param row A row of `$get_estimates()`.
+#' @return Character(1).
 #' @noRd
 .results_death_cell <- function(row) {
+  if (row$rd_death_status %in% "zero-death arm") {
+    deaths <- c(row$risk_death_int, row$risk_death_cmp) > 0
+    return(.results_words[[if (any(deaths)) "one_arm_death" else "no_death"]])
+  }
+  if (is.na(row$rd_death_status)) {
+    return(.results_words[["death_absent"]])
+  }
   return(.results_rd_cell(.rd_sheet_cells(data.frame(
     persons_event_int = NA_real_,
     persons_event_cmp = NA_real_,

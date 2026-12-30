@@ -25,8 +25,12 @@ spr_report_spec <- function(rule = spr_report_rule()) {
 }
 
 # Run the real s1 -> s2 -> s3 dispatch, save the plan, and load it back.
-# Returns the loaded plan and the root directory.
-spr_report_pipeline <- function(rule = spr_report_rule(), sk = spr_skeleton()) {
+# Returns the loaded plan and the root directory. `change` edits the spec.
+spr_report_pipeline <- function(
+  rule = spr_report_rule(),
+  sk = spr_skeleton(),
+  change = identity
+) {
   root <- tempfile("sprrep_")
   dirs <- file.path(root, c("spec", "tteplan", "results", "meta"))
   for (d in dirs) {
@@ -36,7 +40,7 @@ spr_report_pipeline <- function(rule = spr_report_rule(), sk = spr_skeleton()) {
   qs2::qs_save(sk, skel_path)
   spec <- spr_report_spec(rule)
   spec$admin_censoring_isoyearweek <- sk[, max(isoyearweek, na.rm = TRUE)]
-  spr_write_spec(doc_ready(spec), dirs[1])
+  spr_write_spec(change(doc_ready(spec)), dirs[1])
   plan <- swereg::tteplan_from_spec_and_registrystudy(
     study = list(skeleton_files = skel_path, data_meta_dir = dirs[4]),
     candidate_dir_spec = dirs[1],

@@ -44,7 +44,7 @@
   }
   excluded <- d$decision == "excluded"
   ex_vars <- as.character(d$variable[excluded])
-  confs <- plan$spec[["confounders"]] %||% list()
+  confs <- .tte_reader_spec(plan$spec)[["confounders"]] %||% list()
   conf_var <- vapply(
     confs,
     function(conf) {
@@ -191,7 +191,7 @@
 #' @noRd
 .tte_sparse_candidate_names <- function(plan) {
   return(vapply(
-    .tte_sparse_condition_entries(plan$spec),
+    .tte_sparse_condition_entries(.tte_reader_spec(plan$spec)),
     function(conf) {
       return(as.character(conf$name %||% conf$implementation$variable))
     },

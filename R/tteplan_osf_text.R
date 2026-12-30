@@ -499,24 +499,29 @@ tteplan_osf_text <- function(
     .osf_isoweek_sunday(ctx$admin),
     ")"
   )
+  zero <- all(vapply(
+    ctx$spec$enrollments,
+    function(e) {
+      return(all(
+        c(e$intervention_tolerance_weeks, e$comparator_tolerance_weeks) == 0
+      ))
+    },
+    logical(1)
+  ))
   tol <- vapply(
     ctx$spec$enrollments,
     function(e) {
       i <- as.numeric(e$intervention_tolerance_weeks %||% 0)
       c <- as.numeric(e$comparator_tolerance_weeks %||% 0)
-      if (i == 0 && c == 0) {
-        return(NA_character_)
-      }
       return(.doc_paragraph(
         "osf_tolerance",
         comparison = .osf_comparison_label(ctx, e$id),
-        intervention_tolerance = i,
-        comparator_tolerance = c
+        intervention_tolerance = .osf_tolerance_weeks(i),
+        comparator_tolerance = .osf_tolerance_weeks(c)
       ))
     },
     character(1)
   )
-  tol <- tol[!is.na(tol)]
   return(.osf_paragraphs(
     .doc_paragraph(
       "osf_design",
@@ -542,12 +547,28 @@ tteplan_osf_text <- function(
       scope = .osf_horizon_scope(ctx)
     ),
     .doc_paragraph("osf_deviation"),
-    if (length(tol) > 0L) {
-      paste(tol, collapse = " ")
-    } else {
+    if (zero) {
       .doc_paragraph("osf_zero_tolerance")
+    } else {
+      paste(tol, collapse = " ")
     },
     "The statistical analysis is described under 'Statistical models'."
+  ))
+}
+
+
+#' A tolerance as "0 weeks", "1 week" or "4 consecutive weeks"
+#' @noRd
+.osf_tolerance_weeks <- function(weeks) {
+  return(paste(
+    weeks,
+    if (weeks == 0) {
+      "weeks"
+    } else if (weeks == 1) {
+      "week"
+    } else {
+      "consecutive weeks"
+    }
   ))
 }
 

@@ -147,14 +147,15 @@
   desc <- vapply(
     seq_len(nrow(df)),
     function(.tte_i) {
-      if (!is.na(df$subgroup_level[.tte_i])) {
-        return(paste0(
+      label <- if (is.na(df$subgroup_level[.tte_i])) {
+        .forest_format_label(label_format, df[.tte_i])
+      } else {
+        paste0(
           df$subgroup_name[.tte_i],
           ": ",
           .tte_level_text(df$subgroup_level[.tte_i])
-        ))
+        )
       }
-      label <- .forest_format_label(label_format, df[.tte_i])
       pair <- df$arm_pair[.tte_i]
       # A label that already names both arms does not repeat them.
       if (is.null(pair) || grepl(pair, label, fixed = TRUE)) {

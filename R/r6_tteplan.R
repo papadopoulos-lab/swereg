@@ -307,12 +307,17 @@ TTEPlan <- R6::R6Class(
     #' @description Read the frozen decision of the spec's
     #'   `rare_condition_rule`.
     #' @return A copy of the `sparse_decision` field, or NULL when the spec has
-    #'   no `rare_condition_rule` or s1 has not run.
+    #'   no `rare_condition_rule` or s1 has not run. `label` names the condition
+    #'   that the counts refer to: "Prior stroke" for a confounder named
+    #'   "No prior stroke".
     get_sparse_decision = function() {
       if (is.null(self$sparse_decision)) {
         return(NULL)
       }
-      return(data.table::copy(self$sparse_decision))
+      d <- data.table::copy(self$sparse_decision)
+      label <- .tte_sparse_label(self, d$variable, d$label)
+      data.table::set(d, j = "label", value = label)
+      return(d)
     },
 
     #' @description Save the plan to disk as `tteplan.qs2`.

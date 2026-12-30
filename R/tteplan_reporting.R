@@ -20,7 +20,7 @@
   criterion <- n_person_trials <- NULL # nolint
   n_intervention <- n_comparator <- NULL # nolint
 
-  spec <- plan$spec
+  spec <- .tte_reader_spec(plan$spec)
   if (is.null(spec)) {
     stop("plan has no spec -- set plan$spec first", call. = FALSE)
   }
