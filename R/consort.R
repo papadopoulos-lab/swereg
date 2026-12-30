@@ -1462,10 +1462,9 @@
   if (is.null(crit_stripped)) {
     return(NULL)
   }
-  for (s in spec_cores) {
-    if (identical(.criterion_normalise(crit), .criterion_normalise(s$column))) {
-      return(s)
-    }
+  same <- .criterion_match_column(crit, spec_cores)
+  if (!is.null(same)) {
+    return(same)
   }
   crit_norm <- .criterion_normalise(crit_stripped)
   for (s in spec_cores) {

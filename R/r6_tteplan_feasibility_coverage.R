@@ -229,115 +229,6 @@
 }
 
 
-#' The condition whose absence a computed confounder records
-#'
-#' `implementation$computed` decides. s1 derives every computed confounder as
-#' TRUE when no earlier week in the window holds the source.
-#' `.tte_build_confounder_specs()` offers no other meaning.
-#'
-#' @param spec The study specification.
-#' @param variable Character(1), a column.
-#' @return Character(1), the confounder name without a leading "No ".
-#'   `NULL` when no computed confounder of `spec` has this column.
-#' @noRd
-.tte_absent_condition <- function(spec, variable) {
-  for (conf in spec$confounders) {
-    impl <- conf$implementation
-    if (isTRUE(impl$computed) && identical(impl$variable, variable)) {
-      return(.tte_failure_name(as.character(conf$name %||% variable)))
-    }
-  }
-  return(NULL)
-}
-
-
-#' The specification with each computed confounder under its reader's name
-#'
-#' Every output that prints the confounders or the subgroups of a study reads
-#' them from here. The stored specification keeps the names of the author.
-#'
-#' @param spec The study specification.
-#' @return `spec`. Each computed confounder, and each subgroup on one, has the
-#'   name of `.tte_absent_condition()`.
-#' @noRd
-.tte_reader_spec <- function(spec) {
-  for (block in c("confounders", "subgroups")) {
-    for (i in seq_along(spec[[block]])) {
-      variable <- spec[[block]][[i]]$implementation$variable
-      condition <- .tte_absent_condition(spec, variable)
-      if (!is.null(condition)) {
-        spec[[block]][[i]]$name <- condition
-      }
-    }
-  }
-  return(spec)
-}
-
-
-#' A label of the rare-condition decision, as a reader sees it
-#'
-#' s1b counts the people who have a condition, and it stores the name of the
-#' author, which can say "No prior X".
-#'
-#' @param plan A TTEPlan.
-#' @param variable,label Character vectors of one length: the columns and the
-#'   stored labels.
-#' @return `label`, with the name of `.tte_absent_condition()` for each computed
-#'   confounder.
-#' @noRd
-.tte_sparse_label <- function(plan, variable, label) {
-  return(vapply(
-    seq_along(variable),
-    function(i) {
-      return(
-        .tte_absent_condition(plan$spec, as.character(variable[i])) %||%
-          as.character(label[i])
-      )
-    },
-    character(1)
-  ))
-}
-
-
-#' The levels of a variable, as a reader sees them beside its name
-#'
-#' @param spec The study specification.
-#' @param variable Character(1), the column.
-#' @param level Character, the stored levels.
-#' @return `level`. For a computed confounder, FALSE is "Yes" (the person has
-#'   the condition) and TRUE is "No".
-#' @noRd
-.tte_reader_level <- function(spec, variable, level) {
-  if (!is.null(.tte_absent_condition(spec, variable))) {
-    level[level %in% "FALSE"] <- "Yes"
-    level[level %in% "TRUE"] <- "No"
-  }
-  return(level)
-}
-
-
-#' The name of a subgroup variable, from the spec
-#'
-#' @param spec The study specification.
-#' @param subgroup_var Character(1), the subgroup column.
-#' @return Character(1): the condition of `.tte_absent_condition()` for a
-#'   computed confounder. Otherwise `name` of the entry of `spec$subgroups`
-#'   whose `implementation$variable` is `subgroup_var`, or `subgroup_var`.
-#' @noRd
-.tte_subgroup_name <- function(spec, subgroup_var) {
-  condition <- .tte_absent_condition(spec, subgroup_var)
-  if (!is.null(condition)) {
-    return(condition)
-  }
-  for (s in spec$subgroups) {
-    if (identical(s$implementation$variable, subgroup_var)) {
-      return(as.character(s$name %||% subgroup_var))
-    }
-  }
-  return(subgroup_var)
-}
-
-
 #' The row label of one subgroup level in the feasibility sheets
 #'
 #' @param comparison Character(1), the label of the comparison row.
@@ -1039,7 +930,7 @@
   enrollment_id <- section <- NULL
   # The sections in the order the table shows them. Each helper returns a
   # list of one-row data.tables.
-  rows <- .coverage_ett_eligibility(plan$get_attrition())
+  rows <- .coverage_ett_eligibility(plan$get_attrition(), plan)
   conf <- .coverage_ett_confounder_meta(plan$spec)
   dec <- plan$sparse_decision
   rows <- c(
@@ -1104,9 +995,10 @@
 #' global rows count persons across trials.
 #'
 #' @param att The attrition table of `plan$get_attrition()`.
+#' @param plan The TTEPlan.
 #' @return A list of one-row data.tables.
 #' @noRd
-.coverage_ett_eligibility <- function(att) {
+.coverage_ett_eligibility <- function(att, plan) {
   enrollment_period_id <- enrollment_id <- step_order <- NULL
   rows <- list()
   if (nrow(att) == 0L) {
@@ -1126,7 +1018,7 @@
           enrollment_id = eid,
           ett_id = "",
           section = "Eligibility",
-          name = g$step_name[k],
+          name = .tte_sparse_reader_steps(plan, g$step_name[k]),
           variable = "",
           level = "",
           intervention = .coverage_count(

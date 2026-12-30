@@ -219,7 +219,10 @@ TTEPlan$set("public", "get_adherence", function() {
 #' those.
 #'
 #' `step_order` is the position of the criterion in stored order, so every
-#' row of one criterion carries the same value.
+#' row of one criterion carries the same value. `step_name` is the stored
+#' identifier of the criterion. For the rare-condition rule it holds the name
+#' of the confounder in the specification, which can start with "No ". The
+#' column `step_label` of the Flow sheet has the name for a reader.
 #'
 #' The table holds the ELIGIBILITY CASCADE only. It holds no comparator-draw step
 #' and no analysis step, because `$s1_generate_enrollments_and_ipw()` stores

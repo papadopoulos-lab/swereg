@@ -16,8 +16,13 @@ NPN_WRITTEN <- "no prior (rare|common) condition"
 # Where the name may stand as the author wrote it, with the reason. Each entry
 # is the name of an output of `.npn_outputs()`. No other output may hold it.
 NPN_AS_WRITTEN <- c(
+  # The stored identifiers of the steps, which are the keys of the counts. The
+  # column `step_label` beside them has the name for a reader.
+  "tables.xlsx: Flow, column step",
   # A copy of the parsed specification for programs. It MUST equal `$spec`.
-  "results.qs2: spec"
+  "results.qs2: spec",
+  # The same identifiers, for programs.
+  "results.qs2: attrition, column step_name"
 )
 
 .npn_skip <- function() {
@@ -54,6 +59,15 @@ NPN_AS_WRITTEN <- c(
     )))))
   })
   names(out) <- paste0(basename(path), ": ", sheets)
+  # The identifiers of the Flow sheet stand in its column `step`.
+  if ("Flow" %in% sheets) {
+    m <- openxlsx::read.xlsx(path, sheet = "Flow", colNames = FALSE)
+    at <- which(vapply(m, function(x) return("step" %in% x), logical(1)))
+    stopifnot(length(at) == 1L)
+    flow <- paste0(basename(path), ": Flow")
+    out[[flow]] <- as.character(unlist(m[-at]))
+    out[[paste0(flow, ", column step")]] <- as.character(m[[at]])
+  }
   return(out)
 }
 
@@ -150,6 +164,9 @@ NPN_AS_WRITTEN <- c(
   docs <- list.files(dir, pattern = "[.]docx$", full.names = TRUE)
   books <- list.files(dir, pattern = "[.]xlsx$", full.names = TRUE)
   stored <- qs2::qs_read(file.path(dir, "results.qs2"))
+  steps <- stored$attrition$step_name
+  stored$attrition$step_name <- NULL
+  stored[["attrition, column step_name"]] <- steps
   csv <- list.files(dir, "[.]csv$", full.names = TRUE, recursive = TRUE)
   return(c(
     read(docs, doc_word_text),
@@ -330,7 +347,7 @@ test_that("the flow gives the people left after the exclusion of those who have 
     "Flow",
     "enrollment_id"
   )
-  step <- paste("Excluded (fewer than 10 at baseline):", condition)
+  step <- paste("Excluded (fewer than 10 at baseline):", NPN_RARE)
   for (k in 1:2) {
     eid <- c("01", "02")[k]
     tp <- fx$tuples[[eid]]

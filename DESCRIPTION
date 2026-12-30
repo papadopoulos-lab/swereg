@@ -216,6 +216,7 @@ Collate:
     'tteplan_overview_sheets.R'
     'tteplan_paragraphs.R'
     'tteplan_read_spec.R'
+    'tteplan_reader_names.R'
     'tteplan_reporting.R'
     'tteplan_reporting_helpers.R'
     'tteplan_result_accessors.R'

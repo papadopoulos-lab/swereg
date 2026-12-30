@@ -785,7 +785,7 @@ At the end of follow-up, the pipeline estimates risks, RD and RR for each level 
 The test of effect modification on the absolute scale asks whether the risk difference is the same in every level. It is one Wald test of the ${K}-1$ <!-- use level_comparison -->.
 
 <!-- paragraph article_ratio -->
-<!-- use relative_modification --> measures effect modification on the multiplicative scale. It is secondary. It is reported with a percentile interval and without a test.
+<!-- use relative_modification --> measures effect modification on the multiplicative scale. It is secondary. It has a percentile interval if one can be computed, and no test.
 
 <!-- paragraph article_resampling -->
 All levels share one bootstrap draw of persons.

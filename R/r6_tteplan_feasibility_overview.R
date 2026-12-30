@@ -586,6 +586,26 @@
   if (!startsWith(step, "eligible_")) {
     return(step)
   }
+  best <- .overview_step_criterion(step, spec, eid)
+  if (!is.null(best)) {
+    return(best$label)
+  }
+  if (grepl("isoyear", step, fixed = TRUE)) {
+    years <- regmatches(step, gregexpr("[0-9]{4}", step))[[1L]]
+    return(trimws(paste(
+      "Incl. enrollment calendar years",
+      paste(years, collapse = " to ")
+    )))
+  }
+  return(step)
+}
+
+# The candidate of `.overview_step_best()` among the criteria of `eid`, or
+# NULL.
+.overview_step_criterion <- function(step, spec, eid) {
+  if (!startsWith(step, "eligible_")) {
+    return(NULL)
+  }
   enr <- .overview_step_enrollment(spec, eid)
   cands <- c(
     .overview_step_candidates("Incl. ", spec$inclusion_criteria$criteria),
@@ -593,14 +613,37 @@
     .overview_step_candidates("Excl. ", spec$exclusion_criteria),
     .overview_step_candidates("Excl. ", enr$additional_exclusion)
   )
-  best <- .overview_step_best(cands, step)
-  if (!is.null(best)) {
-    return(best$label)
-  }
-  if (grepl("isoyear", step, fixed = TRUE)) {
-    return("Incl. enrollment calendar years")
-  }
-  return(step)
+  return(.overview_step_best(cands, step))
+}
+
+#' The label of each step of the Attrition by arm sheet
+#'
+#' One step has one row, whatever its label. Two enrollments can name one
+#' column differently, and the label then holds both names. Two steps with one
+#' label also state their windows.
+#'
+#' @param steps Character, the distinct steps in sheet order.
+#' @param glob The global rows of `$get_attrition()`.
+#' @param plan A TTEPlan.
+#' @return Character, one label per step.
+#' @noRd
+.overview_step_labels <- function(steps, glob, plan) {
+  found <- lapply(steps, function(step) {
+    eids <- unique(glob$enrollment_id[glob$step_name == step])
+    labels <- vapply(
+      eids,
+      function(eid) return(.overview_step_label(step, plan$spec, eid)),
+      character(1)
+    )
+    best <- .overview_step_criterion(step, plan$spec, eids[1L])
+    return(list(
+      label = paste(unique(labels), collapse = " / "),
+      window = best$window %||% NA_character_
+    ))
+  })
+  label <- vapply(found, function(x) return(x$label), character(1))
+  window <- vapply(found, function(x) return(x$window), character(1))
+  return(.tte_distinct_labels(.tte_sparse_reader_steps(plan, label), window))
 }
 
 # The last enrollment of `spec` with id `eid`, or NULL.
@@ -613,8 +656,8 @@
 }
 
 # One candidate per source variable of each criterion in `crits`: the
-# variable `v`, the eligibility `column` that the criterion builds, and the
-# label, `prefix` and the criterion name.
+# variable `v`, the eligibility `column` that the criterion builds, its window
+# and the label, `prefix` and the criterion name.
 .overview_step_candidates <- function(prefix, crits) {
   cands <- list()
   for (cr in crits) {
@@ -636,6 +679,7 @@
       cands[[length(cands) + 1L]] <- list(
         v = v,
         column = column,
+        window = .tte_window_text(impl),
         label = paste0(prefix, cr$name)
       )
     }
@@ -646,10 +690,9 @@
 # The candidate of `cands` that builds the column `step`. Otherwise the first
 # one with the longest variable that occurs in `step`, or NULL.
 .overview_step_best <- function(cands, step) {
-  for (cd in cands) {
-    if (identical(cd$column, step)) {
-      return(cd)
-    }
+  same <- Filter(function(cd) return(identical(cd$column, step)), cands)
+  if (length(same) > 0L) {
+    return(same[[1L]])
   }
   best <- NULL
   for (cd in cands) {
@@ -668,7 +711,6 @@
 #' @noRd
 .write_overview_attrition <- function(wb, plan) {
   enrollment_period_id <- step_order <- enrollment_id <- NULL
-  label <- step_name <- NULL
   sht <- .SHEETS_OVERVIEW[["attrition"]]
   start <- .overview_head(
     wb,
@@ -689,25 +731,17 @@
   }
   glob <- att[is.na(enrollment_period_id)]
   eids <- unique(glob$enrollment_id)
-  glob[,
-    label := mapply(
-      .overview_step_label,
-      step_name,
-      eid = enrollment_id,
-      MoreArgs = list(spec = plan$spec),
-      USE.NAMES = FALSE
-    )
-  ]
   steps <- character(0)
   for (eid in eids) {
     g <- glob[enrollment_id == eid][order(step_order)]
-    steps <- unique(c(steps, g$label))
+    steps <- unique(c(steps, g$step_name))
   }
+  labels <- .overview_step_labels(steps, glob, plan)
   left <- matrix(NA_real_, length(steps), 2L * length(eids))
   removed <- left
   for (i in seq_along(eids)) {
     g <- glob[enrollment_id == eids[i]][order(step_order)]
-    r <- match(g$label, steps)
+    r <- match(g$step_name, steps)
     left[r, 2L * i - 1L] <- g$n_arm_intervention
     left[r, 2L * i] <- g$n_arm_comparator
     removed[r, 2L * i - 1L] <- c(NA, -diff(g$n_arm_intervention))
@@ -728,7 +762,7 @@
     )
     d <- data.frame(
       Step = seq_along(steps),
-      Criterion = steps,
+      Criterion = labels,
       stringsAsFactors = FALSE
     )
     for (j in seq_along(cols)) {

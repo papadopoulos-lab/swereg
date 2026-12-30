@@ -999,29 +999,6 @@
   return(sprintf("Excluded (fewer than %s at baseline): %s", min_n, label))
 }
 
-#' The stored steps of the cohort flow, with each condition under its reader's
-#' name
-#'
-#' @param plan A TTEPlan.
-#' @param steps Character vector, the stored criteria.
-#' @return `steps`. A step of the rare-condition rule has the label of
-#'   `.tte_sparse_label()`.
-#' @noRd
-.tte_sparse_reader_steps <- function(plan, steps) {
-  d <- plan$sparse_decision
-  if (is.null(d) || nrow(d) == 0L) {
-    return(steps)
-  }
-  at <- match(steps, .tte_sparse_criterion(d$threshold, d$label))
-  hit <- which(!is.na(at))
-  d <- d[at[hit]]
-  steps[hit] <- .tte_sparse_criterion(
-    d$threshold,
-    .tte_sparse_label(plan, d$variable, d$label)
-  )
-  return(steps)
-}
-
 #' The excluded conditions of the frozen decision, in the order of the spec
 #'
 #' @param plan A TTEPlan.
@@ -1039,7 +1016,7 @@
   }
   return(data.table::data.table(
     variable = ex$variable,
-    criterion = .tte_sparse_criterion(ex$threshold, ex$label)
+    criterion = .tte_sparse_step_ids(ex)
   ))
 }
 

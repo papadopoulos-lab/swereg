@@ -762,3 +762,11 @@ test_that("Figure 1 of the follow-up article names death as an end of follow-up"
     fixed = TRUE
   )))
 })
+
+test_that("the Risks article says that the interval of a ratio of risk ratios can be absent", {
+  expect_match(
+    swereg:::.doc_paragraph("article_ratio"),
+    "It has a percentile interval if one can be computed, and no test.",
+    fixed = TRUE
+  )
+})

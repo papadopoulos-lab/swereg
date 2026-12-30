@@ -93,3 +93,20 @@
   w_int <- as.integer(w)
   return(sprintf("%d weeks before baseline", w_int))
 }
+
+
+#' The exclusion rule that builds a criterion column
+#'
+#' @param crit The criterion column name.
+#' @param spec_cores The list of `.criterion_spec_cores()`.
+#' @return The matched core, or `NULL`.
+#' @noRd
+.criterion_match_column <- function(crit, spec_cores) {
+  crit <- .criterion_normalise(crit)
+  for (s in spec_cores) {
+    if (identical(crit, .criterion_normalise(s$column))) {
+      return(s)
+    }
+  }
+  return(NULL)
+}

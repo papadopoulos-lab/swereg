@@ -1,12 +1,13 @@
 # swereg 27.3.53
 
-Do not use the study documents of 27.3.51 and 27.3.52. Their results text gave a computed confounder with its levels reversed. The workbooks and all estimates were right. No estimate changes in this version.
+Do not use the study documents of 27.3.51 and 27.3.52. Their results text gave a computed confounder with its levels reversed. The estimates were right, and none changes in this version. The counts were right, except for steps of the cohort flow that share a name (see below). Some names and labels were wrong in the documents, the forest plot and some sheets of the workbooks.
 
 ## Corrected
 
-- All outputs name a computed confounder by its condition, with Yes for the people who have it. The results text and the forest plot showed TRUE for the people without it. "No prior X" stood beside the counts of the people who have X, and beside the decision of the rare-condition rule. `$get_sparse_decision()` and `$get_attrition()` give the condition name too, also for plans of earlier versions.
+- All outputs name a computed confounder by its condition, with Yes for the people who have it. The results text and the forest plot showed TRUE for the people without it. "No prior X" stood beside the counts of the people who have X, and beside the decision of the rare-condition rule. `$get_sparse_decision()` gives the condition name too, also for plans of earlier versions. In `$get_attrition()`, `step_name` stays the stored identifier, which holds the name in the specification.
 - Two criteria on one variable with different windows keep their own labels in the flow diagram, the flow tables, the SAP and the sheet Attrition by arm.
-- A forest plot with `group_by = "outcome"` accepts exposures with different arm names and names the arms in each row label.
+- Each step of the cohort flow keeps its own counts when two steps share a name. The sheet Attrition by arm showed the counts of the last one only. For two conditions of the rare-condition rule with one name, the flow showed the counts of the first one only. Such steps now also state their window.
+- A forest plot with `group_by = "outcome"` accepts exposures with different arm names. It names the arms in the group heading, or in each row label when a group has several pairs of arms.
 - The forest plot prints "not reported" for a number needed to treat when the interval of the risk difference includes zero.
 - The documents no longer say that a withheld estimate was reported. They state when an interval is absent and why a risk difference for death is absent.
 - The OSF form names both arms and the tolerance of every comparison.

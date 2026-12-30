@@ -202,8 +202,12 @@ spr_write_spec <- function(spec, dir, extra_yaml = NULL) {
 
 # Run the real s1 dispatch on the fixture, and keep the s1 work directory so a
 # test can read the s1a pre files. Returns the plan, the skeleton and the
-# tuples of each enrollment, as s1a wrote them.
-spr_run_s1 <- function(rule = NULL, sk = spr_skeleton()) {
+# tuples of each enrollment, as s1a wrote them. `change` edits the spec.
+spr_run_s1 <- function(
+  rule = NULL,
+  sk = spr_skeleton(),
+  change = identity
+) {
   root <- tempfile("spr_")
   dir_spec <- file.path(root, "spec")
   dir_tteplan <- file.path(root, "tteplan")
@@ -216,7 +220,7 @@ spr_run_s1 <- function(rule = NULL, sk = spr_skeleton()) {
   qs2::qs_save(sk, skel_path)
   spec <- spr_spec_list(rule)
   spec$admin_censoring_isoyearweek <- sk[, max(isoyearweek, na.rm = TRUE)]
-  spr_write_spec(spec, dir_spec)
+  spr_write_spec(change(spec), dir_spec)
 
   plan <- swereg::tteplan_from_spec_and_registrystudy(
     study = list(skeleton_files = skel_path, data_meta_dir = dir_meta),

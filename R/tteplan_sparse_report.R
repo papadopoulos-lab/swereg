@@ -414,8 +414,7 @@
 
 #' The CONSORT label of each step-2 attrition row
 #'
-#' The key is the raw criterion that s1c writes, from
-#' `.tte_sparse_criterion()`. The label names the condition, and its second
+#' The key is the step that s1c writes, from `.tte_sparse_step_ids()`. The label names the condition, and its second
 #' line names the rule.
 #'
 #' @param plan A TTEPlan.
@@ -436,7 +435,7 @@
       .tte_sparse_driving(rpt$decided_by),
       ")"
     ),
-    .tte_sparse_criterion(ex$threshold, ex$label)
+    .tte_sparse_step_ids(.tte_sparse_excluded_rows(plan))
   ))
 }
 
