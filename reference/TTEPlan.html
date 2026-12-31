@@ -23,7 +23,7 @@ follow_up + age_group), design params must match."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.53</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.54</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,6 +61,7 @@ follow_up + age_group), design params must match."><meta property="og:image" con
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
     <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">SAP, OSF form and manuscript methods</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-exhibits.html">Figures and tables of a study</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>add_*</h6></li>
     <li><a class="dropdown-item" href="../articles/builtin-add-functions.html">Built-in add_* functions</a></li>
@@ -679,7 +680,7 @@ to the last stored week. An enrollment without an adherence table gets no
 row. When no enrollment has one, the method omits this sheet.</p>
 <p>The method also writes <code>results.qs2</code> to the directory of the workbook. A
 manuscript reads that file, and needs no plan for these fields. It is a
-named list of 21 fields:</p><dl><dt><code>estimates</code></dt>
+named list of 24 fields:</p><dl><dt><code>estimates</code></dt>
 <dd><p><code>$get_estimates()</code>.</p></dd>
 
 <dt><code>curves</code></dt>
@@ -748,6 +749,19 @@ a spec or without a reported ETT.</p></dd>
 <code>arm_name</code> and <code>reference</code>. <code>arm</code> is a factor with the levels
 <code>comparator</code> and <code>intervention</code>. <code>reference</code> is <code>TRUE</code> for the
 comparator.</p></dd>
+
+<dt><code>variables</code></dt>
+<dd><p>One row per variable and use, from <code>document_sources</code>,
+NULL when the plan has no valid sources.</p></dd>
+
+<dt><code>censoring_settings</code></dt>
+<dd><p>The settings of the censoring models of each
+reported ETT, as a sentence.</p></dd>
+
+<dt><code>subgroup_windows</code></dt>
+<dd><p>The weighted person-years of each subgroup level
+by window and arm, with the computed decision of the minimum-events
+rule: <code>withheld</code> and <code>reportable_weeks</code>.</p></dd>
 
 <dt><code>manifest</code></dt>
 <dd><p>The provenance of the file, which
@@ -862,9 +876,9 @@ becomes <code>c(0, 0.05)</code>. An undeclared window is an error, because appli
 given it can clip the whole curve out of view with no warning.</p>
 <p><code>"forest"</code> uses <code><a href="tteplan_forest_plot.html">tteplan_forest_plot()</a></code> to draw the signed risk difference
 per 10,000 people with its interval.
-It shows the risk ratio and its interval beside the plot.
-The figure includes each stored subgroup level and shows the
-observed events, weighted person-years and stored weighted rates of both arms.
+It shows the observed events of both arms and the risk ratio with its interval as text.
+The figure includes each stored subgroup level.
+<code>tables.xlsx</code> has the person-years, the rates and the number needed to treat.
 If a group holds several pairs of arm names, each row label names its pair.</p>
 <p>The minimum-events rule applies to both figures.
 A <code>"survival"</code> curve stops at the reportable horizon.

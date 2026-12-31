@@ -1,9 +1,8 @@
 # Plot risk differences and risk ratios
 
-The forest plot shows signed risk differences per 10,000 people and risk
-ratios with their confidence intervals. Each arm contributes observed
-events, weighted person-years and the weighted rate per 100,000
-person-years.
+The forest plot draws the risk difference per 10,000 persons with its
+interval, for a landscape page. The observed events of each arm, the
+risk difference and the risk ratio stand beside it as text.
 
 ## Usage
 
@@ -22,21 +21,21 @@ tteplan_forest_plot(
 
 - data:
 
-  A data frame with one row per contrast, in plot order. Use rows of
+  The data of
+  [`tteplan_estimates_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_estimates_data.md),
+  or a data frame with one row per contrast, in plot order. Use rows of
   `TTEPlan$get_estimates()` for one estimand and weighting. Supply
   `enrollment_name`, `outcome_name`, `follow_up` in weeks,
   `intervention_name` and `comparator_name`. Supply
   `events_unweighted_int`, `py_int`, `rate_int` and their `_cmp`
-  counterparts. A dash marks a missing value, including a subgroup rate
-  that the analysis did not store. The estimates are `rd` (a probability
-  difference), `rd_lo`, `rd_hi`, `rr`, `rr_lo` and `rr_hi`. The stored
-  decisions are `interval_status`, `rr_status` and `horizon_status`. The
-  optional columns `nnt`, `nnt_lo`, `nnt_hi` and `nnt_direction` give
-  the number needed to treat. It reads "not reported" if the interval of
-  the risk difference includes zero. The optional column `group_label`
-  sets the group headings. If a group has several pairs of arm names,
-  each row label names its pair. A trial identifier MAY occur in several
-  contrasts.
+  counterparts. A dash marks a missing count. The estimates are `rd` (a
+  probability difference), `rd_lo`, `rd_hi`, `rr`, `rr_lo` and `rr_hi`.
+  The stored decisions are `interval_status`, `rr_status` and
+  `horizon_status`. The optional column `group_label` sets the group
+  headings. If a group has several pairs of arm names, each row label
+  names its pair. A trial identifier MAY occur in several contrasts. The
+  optional column `label` holds the text of each row, so one plot can
+  show several estimands or weightings.
 
 - title:
 
@@ -63,7 +62,25 @@ tteplan_forest_plot(
 
 ## Value
 
-A patchwork plot. The function writes no file.
+A patchwork plot. Its attribute `figure_size` holds the width and the
+height in inches. Save the plot at that size.
+
+## Details
+
+The figure is 10 inches wide, and its smallest text has 8.5 points. The
+function sets the height from the rows, and long labels take several
+lines. About 25 rows of one line fit on a landscape page.
+
+One rule sets the decimals of all risk differences. They have one
+decimal if the largest absolute value in the figure is under 10, and
+none otherwise.
+
+The text below the axis says which arm each side favours. It counts an
+event as a harm, so a lower risk favours an arm. A withheld or not
+estimable row has text and no mark.
+
+[`tteplan_estimates_table()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_estimates_table.md)
+has the person-years, the rates and the number needed to treat.
 
 ## See also
 
@@ -74,6 +91,7 @@ Other tte_plan:
 [`registrystudy_load()`](https://papadopoulos-lab.github.io/swereg/reference/registrystudy_load.md),
 [`tte_s0_flags()`](https://papadopoulos-lab.github.io/swereg/reference/tte_s0_flags.md),
 [`tte_stage()`](https://papadopoulos-lab.github.io/swereg/reference/tte_stage.md),
+[`tteplan_check_documents()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_documents.md),
 [`tteplan_flow_diagram()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_flow_diagram.md),
 [`tteplan_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_load.md),
 [`tteplan_locate_and_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_locate_and_load.md),
@@ -94,4 +112,7 @@ d <- data.frame(
   horizon_status = "all windows pass"
 )
 q <- tteplan_forest_plot(d)
+attr(q, "figure_size")
+#>  width height 
+#> 10.000  1.874 
 ```

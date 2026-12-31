@@ -6,7 +6,7 @@ count is separate because a person can enter several arms or periods.
 ## Usage
 
 ``` r
-tteplan_flow_diagram(data, labels)
+tteplan_flow_diagram(data, labels = NULL)
 ```
 
 ## Arguments
@@ -18,7 +18,9 @@ tteplan_flow_diagram(data, labels)
   optional distinct persons in `persons_A`. Use the same prefixes for
   the other arms. The steps `analysis_dataset_itt` and
   `analysis_dataset` use the plan labels for intention-to-treat and
-  per-protocol analysis.
+  per-protocol analysis. The rows of
+  [`tteplan_flow_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_flow_data.md)
+  also work, and they need no `labels`.
 
 - labels:
 
@@ -39,6 +41,7 @@ Other tte_plan:
 [`registrystudy_load()`](https://papadopoulos-lab.github.io/swereg/reference/registrystudy_load.md),
 [`tte_s0_flags()`](https://papadopoulos-lab.github.io/swereg/reference/tte_s0_flags.md),
 [`tte_stage()`](https://papadopoulos-lab.github.io/swereg/reference/tte_stage.md),
+[`tteplan_check_documents()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_documents.md),
 [`tteplan_forest_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_forest_plot.md),
 [`tteplan_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_load.md),
 [`tteplan_locate_and_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_locate_and_load.md),

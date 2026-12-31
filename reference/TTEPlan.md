@@ -695,7 +695,7 @@ no row. When no enrollment has one, the method omits this sheet.
 
 The method also writes `results.qs2` to the directory of the workbook. A
 manuscript reads that file, and needs no plan for these fields. It is a
-named list of 21 fields:
+named list of 24 fields:
 
 - `estimates`:
 
@@ -781,6 +781,22 @@ named list of 21 fields:
   Two rows per enrollment: `enrollment_id`, `arm`, `arm_name` and
   `reference`. `arm` is a factor with the levels `comparator` and
   `intervention`. `reference` is `TRUE` for the comparator.
+
+- `variables`:
+
+  One row per variable and use, from `document_sources`, NULL when the
+  plan has no valid sources.
+
+- `censoring_settings`:
+
+  The settings of the censoring models of each reported ETT, as a
+  sentence.
+
+- `subgroup_windows`:
+
+  The weighted person-years of each subgroup level by window and arm,
+  with the computed decision of the minimum-events rule: `withheld` and
+  `reportable_weeks`.
 
 - `manifest`:
 
@@ -917,10 +933,11 @@ whole curve out of view with no warning.
 `"forest"` uses
 [`tteplan_forest_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_forest_plot.md)
 to draw the signed risk difference per 10,000 people with its interval.
-It shows the risk ratio and its interval beside the plot. The figure
-includes each stored subgroup level and shows the observed events,
-weighted person-years and stored weighted rates of both arms. If a group
-holds several pairs of arm names, each row label names its pair.
+It shows the observed events of both arms and the risk ratio with its
+interval as text. The figure includes each stored subgroup level.
+`tables.xlsx` has the person-years, the rates and the number needed to
+treat. If a group holds several pairs of arm names, each row label names
+its pair.
 
 The minimum-events rule applies to both figures. A `"survival"` curve
 stops at the reportable horizon. A grey band labelled "Not estimable"

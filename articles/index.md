@@ -48,6 +48,8 @@
 
 - [SAP, OSF form and manuscript
   methods](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.md):
+- [Figures and tables of a
+  study](https://papadopoulos-lab.github.io/swereg/articles/tte-exhibits.md):
 
 ### add\_\* functions
 

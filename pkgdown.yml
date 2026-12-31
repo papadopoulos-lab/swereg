@@ -13,6 +13,7 @@ articles:
   tte-choice: tte-choice.html
   articles/tte-comparison: tte-comparison.html
   tte-eligibility: tte-eligibility.html
+  tte-exhibits: tte-exhibits.html
   tte-follow-up: tte-follow-up.html
   tte-matched-sets: tte-matched-sets.html
   tte-methods-sap: tte-methods-sap.html
@@ -23,7 +24,7 @@ articles:
   articles/tte-validation: tte-validation.html
   tte-weights: tte-weights.html
   tte-workflow: tte-workflow.html
-last_built: 2026-12-30T22:04Z
+last_built: 2026-12-31T01:12Z
 urls:
   reference: https://papadopoulos-lab.github.io/swereg/reference
   article: https://papadopoulos-lab.github.io/swereg/articles

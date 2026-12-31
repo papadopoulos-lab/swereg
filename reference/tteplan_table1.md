@@ -1,32 +1,53 @@
 # Format baseline characteristics by arm
 
-The table copies the stored cells in the supplied order. The variable
-name appears once per block and weighting.
+The table shows the cells in the supplied order. The variable name
+appears once per block and weighting.
 
 ## Usage
 
 ``` r
-tteplan_table1(data, labels)
+tteplan_table1(
+  data,
+  labels = NULL,
+  level_labels = NULL,
+  variable_labels = NULL
+)
 ```
 
 ## Arguments
 
 - data:
 
-  Baseline cells with `variable`, `level`, `overall`, `weighting` and
-  one column per arm identifier. Select one enrollment, imputation and
-  variant before the call. Supply `smd_stored` and `smd_numeric` to show
+  The data of
+  [`tteplan_table1_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_table1_data.md),
+  with any number of arms. The function also accepts baseline cells as
+  text, with `variable`, `level`, `overall`, `weighting` and one column
+  per arm identifier. Select one enrollment, imputation and variant
+  before the call. Supply `smd_stored` and `smd_numeric` to show
   standardized mean differences.
 
 - labels:
 
   A character vector of arm labels named by column, in table order. Arm
-  labels MUST differ from the other table headings.
+  labels MUST differ from the other table headings. The data of
+  [`tteplan_table1_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_table1_data.md)
+  supply the default.
+
+- level_labels:
+
+  A list of named vectors, stored level = label, named by column of the
+  skeleton. A level without a label prints as stored.
+
+- variable_labels:
+
+  A named vector or list, column of the skeleton = label.
 
 ## Value
 
-A data.table with formatted cells. The weighting column appears when the
-panel includes multiple weightings.
+A data.table with formatted cells. The data of
+[`tteplan_table1_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_table1_data.md)
+before and after weighting stand side by side. For other data, a
+weighting column appears when the panel includes multiple weightings.
 
 ## See also
 
@@ -37,6 +58,7 @@ Other tte_plan:
 [`registrystudy_load()`](https://papadopoulos-lab.github.io/swereg/reference/registrystudy_load.md),
 [`tte_s0_flags()`](https://papadopoulos-lab.github.io/swereg/reference/tte_s0_flags.md),
 [`tte_stage()`](https://papadopoulos-lab.github.io/swereg/reference/tte_stage.md),
+[`tteplan_check_documents()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_documents.md),
 [`tteplan_flow_diagram()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_flow_diagram.md),
 [`tteplan_forest_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_forest_plot.md),
 [`tteplan_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_load.md),

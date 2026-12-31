@@ -9,7 +9,7 @@ The overall person count is separate because a person can enter several arms or 
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.53</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.54</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,7 @@ The overall person count is separate because a person can enter several arms or 
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>TTE writing</h6></li>
     <li><a class="dropdown-item" href="../articles/tte-methods-sap.html">SAP, OSF form and manuscript methods</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-exhibits.html">Figures and tables of a study</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>add_*</h6></li>
     <li><a class="dropdown-item" href="../articles/builtin-add-functions.html">Built-in add_* functions</a></li>
@@ -77,7 +78,7 @@ The overall person count is separate because a person can enter several arms or 
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">tteplan_flow_diagram</span><span class="op">(</span><span class="va">data</span>, <span class="va">labels</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">tteplan_flow_diagram</span><span class="op">(</span><span class="va">data</span>, labels <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -88,7 +89,8 @@ The overall person count is separate because a person can enter several arms or 
 <dd><p>One row per step in display order, with <code>step</code>, <code>n_persons</code> and <code>n_person_trials</code>.
 For arm A, supply person-trials in <code>n_A</code> and optional distinct persons in <code>persons_A</code>.
 Use the same prefixes for the other arms.
-The steps <code>analysis_dataset_itt</code> and <code>analysis_dataset</code> use the plan labels for intention-to-treat and per-protocol analysis.</p></dd>
+The steps <code>analysis_dataset_itt</code> and <code>analysis_dataset</code> use the plan labels for intention-to-treat and per-protocol analysis.
+The rows of <code><a href="tteplan_flow_data.html">tteplan_flow_data()</a></code> also work, and they need no <code>labels</code>.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
@@ -107,6 +109,7 @@ The plan supplies a list with <code>arms</code> and its study labels for the det
 <code><a href="registrystudy_load.html">registrystudy_load()</a></code>,
 <code><a href="tte_s0_flags.html">tte_s0_flags()</a></code>,
 <code><a href="tte_stage.html">tte_stage()</a></code>,
+<code><a href="tteplan_check_documents.html">tteplan_check_documents()</a></code>,
 <code><a href="tteplan_forest_plot.html">tteplan_forest_plot()</a></code>,
 <code><a href="tteplan_load.html">tteplan_load()</a></code>,
 <code><a href="tteplan_locate_and_load.html">tteplan_locate_and_load()</a></code>,

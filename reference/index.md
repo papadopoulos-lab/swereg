@@ -82,20 +82,47 @@ methodology
 
   Read the command-line flags of a project's `s0_init.R`
 
+- [`tteplan_adherence_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_adherence_data.md)
+  : Get protocol adherence by week
+
+- [`tteplan_adherence_table()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_adherence_table.md)
+  : Format protocol adherence as a table
+
 - [`tteplan_apply_derived_confounders()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_apply_derived_confounders.md)
   : Compute derived confounder columns from a study spec
 
 - [`tteplan_apply_exclusions()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_apply_exclusions.md)
   : Apply exclusion criteria from a study spec to a skeleton
 
+- [`tteplan_check_documents()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_documents.md)
+  : Check the study documents before a run
+
 - [`tteplan_check_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
   : Check a YAML study specification and list every problem
+
+- [`tteplan_estimates_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_estimates_data.md)
+  : Get stored estimates for a forest plot or a table
+
+- [`tteplan_estimates_table()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_estimates_table.md)
+  : Format estimates as a table
 
 - [`tteplan_excel_spec_summary()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_excel_spec_summary.md)
   : Write the specification workbook from a spec, without a plan
 
+- [`tteplan_feasibility_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_feasibility_data.md)
+  : Get the decisions of the minimum-events rule by year
+
+- [`tteplan_feasibility_table()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_feasibility_table.md)
+  : Format the decisions of the minimum-events rule as a table
+
+- [`tteplan_flow_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_flow_data.md)
+  : Get the flow of persons and person-trials
+
 - [`tteplan_flow_diagram()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_flow_diagram.md)
   : Draw the flow of persons and person-trials
+
+- [`tteplan_flow_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_flow_plot.md)
+  : Draw the flow of persons and person-trials as a grob
 
 - [`tteplan_forest_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_forest_plot.md)
   : Plot risk differences and risk ratios
@@ -109,20 +136,44 @@ methodology
 - [`tteplan_locate_and_load()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_locate_and_load.md)
   : Locate and load a TTEPlan from candidate directories
 
+- [`tteplan_not_estimated_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_not_estimated_data.md)
+  : Get the comparisons that were not estimated
+
 - [`tteplan_osf_text()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_osf_text.md)
   : Write the OSF preregistration text that a spec determines
+
+- [`tteplan_protocol_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_protocol_data.md)
+  : Get the target trial protocol
+
+- [`tteplan_protocol_table()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_protocol_table.md)
+  : Format the target trial protocol as a table
 
 - [`tteplan_read_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_read_spec.md)
   : Read and validate a YAML study specification
 
+- [`tteplan_risk_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_risk_data.md)
+  : Get cumulative risks and the numbers at risk
+
 - [`tteplan_risk_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_risk_plot.md)
   : Plot cumulative risk and the numbers at risk
+
+- [`tteplan_select_ett()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_select_ett.md)
+  : Select one emulated trial
 
 - [`tteplan_table1()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_table1.md)
   : Format baseline characteristics by arm
 
+- [`tteplan_table1_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_table1_data.md)
+  : Get baseline characteristics as numbers
+
 - [`tteplan_validate_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_validate_spec.md)
   : Validate spec variables against skeleton data
+
+- [`tteplan_variables_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_variables_data.md)
+  : Get the study variables
+
+- [`tteplan_variables_table()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_variables_table.md)
+  : Format the study variables as a table
 
 - [`tteenrollment_fill_aggregates()`](https://papadopoulos-lab.github.io/swereg/reference/tteenrollment_fill_aggregates.md)
   : Count the missing follow-up confounder values of a trial panel
