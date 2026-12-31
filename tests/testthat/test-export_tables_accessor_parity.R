@@ -227,6 +227,18 @@ test_that("images match on inventory, dimensions and renderer input", {
   # s3's parent merge: it applies the horizon decisions to the list s3 just
   # stored, and names the withheld estimands on stdout.
   ".s3_apply_horizon_rule" = "producer",
+  # The same steps of s3 for the design clone_censor_weight.
+  ".s3_run_ccw_loop" = "producer",
+  ".s3_apply_ccw_rule" = "producer",
+  ".s3_drop_ccw_part_years" = "producer",
+  ".acc_ccw_estimate_rows" = "accessor module",
+  ".acc_ccw_persons" = "accessor module",
+  ".acc_ccw_leaving" = "accessor module",
+  # It hands the stored lists on to the sequential checks, and reads no number.
+  ".tte_sequential_part" = "plan view",
+  ".tte_assert_ccw_rule_current" = "cache inspector",
+  ".doc_ccw_periods" = "accessor module",
+  ".doc_ccw_records" = "accessor module",
   ".s3_horizon_report" = "producer",
   "TTEPlan$public_methods$recompute_baselines" = "producer",
   ".restore_enrollment_counts" = "persistence loader",
@@ -379,6 +391,44 @@ test_that("images match on inventory, dimensions and renderer input", {
     "results_ett[[eid]] <- res",
     "return(results_ett)"
   ),
+  `.s3_run_ccw_loop` = c(
+    "judged <- self$results_ett"
+  ),
+  `.s3_apply_ccw_rule` = c(
+    "function (results_ett, ett_ids, ett)",
+    "res <- results_ett[[eid]]",
+    "from <- results_ett[[source$ett_id]]$horizon_ccw[[analysis]]",
+    "results_ett[[eid]] <- res",
+    "return(results_ett)"
+  ),
+  `.s3_drop_ccw_part_years` = c(
+    "old <- self$results_ett[[eid]]$horizon_ccw",
+    "from <- self$results_ett[[sources[[eid]]$ett_id]]$horizon_ccw",
+    "self$results_ett[[eid]] <- NULL"
+  ),
+  `.acc_ccw_estimate_rows` = c(
+    "res <- plan$results_ett[[ett_id]]"
+  ),
+  `.acc_ccw_persons` = c(
+    "return(.tte_ccw_persons_of(plan, plan$results_ett))"
+  ),
+  `.acc_ccw_leaving` = c(
+    "x <- plan$results_ett[[ett$ett_id[i]]]$leaving_ccw"
+  ),
+  `.tte_sequential_part` = c(
+    "part$results_ett <- plan$results_ett[!names(plan$results_ett) %in%"
+  ),
+  `.doc_ccw_periods` = c(
+    "plan$results_ett[[e$ett_id]]$persons_ccw"
+  ),
+  `.doc_ccw_records` = c(
+    "plan$results_ett[[ett_id]]$horizon_ccw"
+  ),
+  `.tte_assert_ccw_rule_current` = c(
+    "ids <- intersect(ids, names(plan$results_ett))",
+    "own <- plan$results_ett[[id]]$horizon_ccw",
+    "plan$results_ett[[source$ett_id]]$horizon_ccw"
+  ),
   `.tte_assert_subgroup_records_present` = c(
     "results <- plan$results_ett"
   ),
@@ -408,7 +458,8 @@ test_that("images match on inventory, dimensions and renderer input", {
     "results <- c(plan$results_enrollment, plan$results_ett)"
   ),
   `.plan_computing_versions` = c(
-    "results <- c(plan$results_enrollment, plan$results_ett)"
+    "results <- c(plan$results_enrollment, plan$results_ett)",
+    "no_s2 <- vapply(names(plan$results_enrollment), .tte_is_ccw_enrollment,"
   ),
   `.plan_ipcw_pp_options` = c(
     "return(lapply(plan$results_ett, function(r) r[[\"ipcw_pp_options\"]]))"

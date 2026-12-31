@@ -46,8 +46,12 @@
     enrolled_ids,
     cache_path,
     require_cache = TRUE,
-    drop_ids = drop_ids
+    drop_ids = drop_ids,
+    keep_person_weeks = !is.null(.tte_ccw_arms(spec, eid))
   )
+  if (is.list(enrollment)) {
+    return(enrollment)
+  }
   return(list(panel = enrollment))
 }
 
@@ -66,6 +70,9 @@
 #
 # It stays FALSE by default: dev/verify scripts and direct callers that never
 # ran s1a legitimately want the recompute.
+#
+# `keep_person_weeks = TRUE` returns a list of `panel` and `person_weeks`.
+# Clone-censor-weight needs the weeks that enroll() drops.
 #' @noRd
 .s1d_worker_impl <- function(
   enrollment_spec,
@@ -74,7 +81,8 @@
   enrolled_ids,
   cache_path = NULL,
   require_cache = FALSE,
-  drop_ids = NULL
+  drop_ids = NULL,
+  keep_person_weeks = FALSE
 ) {
   id <- isoyearweek <- NULL
   # Subset to enrolled persons before expensive confounder computation
@@ -139,6 +147,9 @@
     data.table::setattr(skeleton, ".tte_filtered_to_enrolled", TRUE)
     skeleton <- tteplan_apply_derived_confounders(skeleton, spec)
   }
+  person_weeks <- if (keep_person_weeks) {
+    .s1d_ccw_person_weeks(skeleton, enrollment_spec$design, enrolled_ids)
+  }
   # This panel is a part of the enrollment. s1e gives the message about the
   # splits for the whole enrollment.
   enrollment <- withCallingHandlers(
@@ -175,6 +186,9 @@
         value = with_enrollment_id(before_zero[[id_var]])
       )
     }
+  }
+  if (keep_person_weeks) {
+    return(list(panel = enrollment, person_weeks = person_weeks))
   }
   return(enrollment)
 }
@@ -374,7 +388,8 @@
 #' difference, and it rides on the object into every analysis file.
 #'
 #' @param enrollment_spec Enrollment spec list.
-#' @param spec Parsed study spec (not currently used; reserved).
+#' @param spec Parsed study spec. It names the arms of an enrollment with the
+#'   design clone_censor_weight, which gets the weekly panel as a third output.
 #' @param work_dir Per-project s1 work directory.
 #' @param skel_basenames Character vector of skeleton basenames.
 #' @param impute_fn Imputation callback or NULL. It receives the
@@ -469,6 +484,28 @@
   trial$period_balance <- .tte_period_balance(trial)
 
   qs2_write_atomic(trial, .batch_where_to_write_output("imp"), nthreads = 1L)
+  arms <- .tte_ccw_arms(spec, eid)
+  if (!is.null(arms)) {
+    design <- trial$design
+    first <- unique(trial$data, by = design$id_var)
+    rm(trial)
+    gc()
+    panel <- .s1e_ccw_panel(
+      first,
+      design,
+      .s1d_weeks_path(work_dir, eid, skel_basenames),
+      arms$min_weeks[-1L]
+    )
+    panel$made_by <- list(
+      run_id = enrollment_spec$s1_run_id,
+      enrollment_id = as.character(eid),
+      outcome = unique(design$outcome_vars),
+      follow_up = as.integer(design$follow_up_time),
+      min_weeks = panel$min_weeks
+    )
+    panel$persons <- .tte_ccw_count_persons(panel)
+    qs2_write_atomic(panel, .batch_where_to_write_output("ccw"), nthreads = 1L)
+  }
   return(invisible(NULL))
 }
 

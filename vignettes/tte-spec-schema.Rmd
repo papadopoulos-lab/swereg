@@ -313,6 +313,37 @@ enrollments:
 
 Optional `treatment$name` replaces the treatment column name in that enrollment's protocol table.
 
+# The design of an enrollment {#design}
+
+Optional `design` is `sequential` (the default) or `clone_censor_weight`. The second compares treatment for at least a minimum duration with the comparator arm. See [Clone-censor-weight](tte-clone-censor-weight.html). It needs one regime for each minimum:
+
+```yaml
+enrollments:
+  - id: "01"
+    design: clone_censor_weight
+    treatment:
+      regimes:
+        - { id: min52,  name: "At least 52 weeks",  min_weeks: 52 }
+        - { id: min260, name: "At least 260 weeks", min_weeks: 260 }
+```
+
+`min_weeks` counts from the week in which treatment starts. swereg orders the arms by it, and fills in a missing `id` or `name`. The results name each arm by its `id`.
+
+The reader refuses this design when:
+
+- `regimes` is missing, or a `min_weeks` is not one positive whole number.
+- Two regimes have the same `min_weeks`.
+- Two arms have the same `id` or `name`. The comparator arm counts: its id is `never`.
+- A tolerance is above 0. Bridge short gaps in the exposure column.
+- `study$primary_result` asks for `itt` of this enrollment.
+- A confounder variable has one of these names: `r paste0("\x60", swereg:::.TTE_CCW_WEEK_COLS, "\x60", collapse = ", ")`.
+
+It also refuses regimes in a sequential enrollment.
+
+The checker reports these as `clone_censor_weight`, and the primary result as `read_error`. `$reload_spec()` updates the name of an arm. It warns about a new minimum, and stops at a new design. Both need a new plan and a new s1.
+
+One plan can hold both designs, and s1, s2 and s3 run both. `$results_ett` holds the clone-censor-weight results in the slots `ccw` and `horizon_ccw`. The workbooks and study documents describe the design of each comparison.
+
 # The minimum-events exemption
 
 `minimum_events_rule_exempt` defaults to false. Only a single logical is valid. Numbers, strings, null, `NA` and sequences stop the reader. The checker names the id under `enrollment_rule_exempt`.
@@ -435,7 +466,7 @@ The reader checks YAML before deriving `window_weeks`, `source_variable_combined
 
 # Check a specification without stopping
 
-The checker continues past undeclared keys and returns a data.table with one row per problem. See `?tteplan_check_spec` for the fourteen problem kinds.
+The checker continues past undeclared keys and returns a data.table with one row per problem. See `?tteplan_check_spec` for the fifteen problem kinds.
 
 - Missing, invalid or repeated ids also stop the reader. It names duplicates. Reload relies on ids.
 - Only the checker compares `study$implementation$version` with the `spec_vNNN.yaml` filename.

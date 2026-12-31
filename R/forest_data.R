@@ -17,7 +17,7 @@
       est$weights == combo[["weights"]] &
       (est$rd_stored | est$rates_stored)
   )
-  est <- est[.tte_est]
+  est <- .exhibit_drop_same(est[.tte_est])
   sg <- plan$get_subgroups()
   .tte_sg <- which(
     sg$estimand == combo[["estimand"]] &
@@ -90,6 +90,11 @@
     "persons_event_int",
     "persons_event_cmp"
   )
+  if ("analysis" %in% names(main)) {
+    main_cols <- c(main_cols, "analysis", "secondary", "risk_int", "risk_cmp")
+    main_cols <- c(main_cols, "second_left_out")
+    main <- main[order(match(main$analysis, names(.TTE_CCW_ANALYSES)))]
+  }
   main <- data.table::as.data.table(as.list(main)[main_cols])
   sub_cols <- c(
     fields,

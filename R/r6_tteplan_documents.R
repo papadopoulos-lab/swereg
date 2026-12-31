@@ -43,6 +43,11 @@
 #' each only when the directory holds no Word file and no Markdown file of that
 #' name. It never replaces or removes one.
 #'
+#' The documents describe the design of each comparison. In a study with the
+#' sequential design and clone-censor-weight, a paragraph on one design starts with
+#' its name. The results of clone-censor-weight are the risk in each arm and one
+#' row for each contrast.
+#'
 #' The SAP shows a timeline for each distinct schedule.
 #' Its flow diagram shows persons and person-trials through enrollment for the first reported comparison.
 #' Without DiagrammeR, DiagrammeRsvg or rsvg, the SAP omits the flow diagram and gives one message.

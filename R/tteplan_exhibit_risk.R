@@ -16,6 +16,7 @@
 #' @return A data.table with `panel`, the selection, `arm`, `arm_name`, `reference`, `arm_order`, `week`, `risk` and `at_risk`.
 #'   `at_risk` counts distinct persons.
 #'   `horizon_reportable_weeks` and `follow_up` mark the withheld period.
+#'   For clone-censor-weight, the arms with a minimum have the decision of their contrast against the comparator, and `same_until_week` says until when they are the same.
 #'   `every_stop` says that the weeks are all stop times of the analysis.
 #' @family tte_exhibits
 #' @seealso [tteplan_risk_plot()], `vignette("tte-exhibits")`.
@@ -77,6 +78,13 @@ tteplan_risk_data <- function(
       curves$estimand == e$estimand &
       curves$weights == e$weights
   )]
+  weeks <- e$horizon_reportable_weeks
+  if (!is.na(e[["analysis"]] %||% NA)) {
+    all <- which(cv$analysis %in% "all_periods")
+    cv <- cv[all]
+    # Each arm has a last week of its own.
+    weeks <- cv$horizon_reportable_weeks
+  }
   arms <- .exhibit_arms(results, e$enrollment_id)
   i <- match(as.character(cv$arm), arms$arm)
   absent <- setdiff(arms$arm, cv$arm)
@@ -94,7 +102,7 @@ tteplan_risk_data <- function(
   }
   out <- cbind(
     arms[i, -"enrollment_id"],
-    .risk_rows(cv, e$horizon_reportable_weeks, e$follow_up)
+    .risk_rows(cv, weeks, e$follow_up)
   )
   same <- results$arms[["same_until_week"]]
   if (!is.null(same)) {
@@ -110,11 +118,16 @@ tteplan_risk_data <- function(
 #'
 #' @param cv Rows of `$get_curves()`.
 #' @param reportable,follow_up The reportable horizon and the follow-up, in weeks.
+#'   `reportable` MAY have one value for each row, because the arms of
+#'   clone-censor-weight have decisions of their own.
 #' @return A data.table. The risk is `NA` after the reportable horizon.
 #' @noRd
 .risk_rows <- function(cv, reportable, follow_up) {
   risk <- cv$risk
-  reportable <- as.numeric(reportable)[1L]
+  reportable <- as.numeric(reportable)
+  if (length(reportable) != nrow(cv)) {
+    reportable <- reportable[1L]
+  }
   risk[which(cv$follow_up_interval > reportable)] <- NA_real_
   return(data.table::data.table(
     week = cv$follow_up_interval,

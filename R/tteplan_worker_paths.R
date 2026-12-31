@@ -157,6 +157,11 @@
   return(file.path(work_dir, sprintf("s1c_enrolled_ids_enr%s.qs2", eid)))
 }
 #' @noRd
+.s1d_weeks_path <- function(work_dir, eid, skel_basename) {
+  return(file.path(work_dir, paste0("s1d_weeks_", eid, "_", skel_basename)))
+}
+
+#' @noRd
 .s1d_panel_path <- function(work_dir, eid, skel_basename) {
   return(file.path(work_dir, sprintf("s1d_panel_enr%s_%s", eid, skel_basename)))
 }

@@ -168,6 +168,8 @@ tteplan_adherence_table <- function(data) {
 #'
 #' The data hold one row per trial, estimand, follow-up window and arm.
 #' An exempt comparison has the decision that the rule would make.
+#' For clone-censor-weight, `pass` is the decision that `$s3_analyze()` uses for the contrast up to the end of the window.
+#' `reason` says when another follow-up or an arm of the contrast decides.
 #'
 #' @inheritParams tteplan_estimates_data
 #' @param enrollments,outcomes,follow_up,estimand The trials.
@@ -282,6 +284,9 @@ tteplan_feasibility_data <- function(
       )
     )
   )
+  if (any(!is.na(h[["analysis"]]))) {
+    out <- .exhibit_ccw_windows(out, h, results$spec, id)
+  }
   gone <- which(!selection$planned)
   out <- rbind(
     out,
@@ -301,6 +306,7 @@ tteplan_feasibility_data <- function(
   i <- c(i, gone)
   return(out[order(
     i,
+    match(out$label, unique(out$label)),
     match(out$estimand, names(.TTE_ESTIMANDS)),
     out$window_lo,
     out$arm_order
@@ -402,6 +408,9 @@ tteplan_feasibility_table <- function(data) {
     planned <- rep(TRUE, nrow(data))
   }
   cell <- function(x) return(ifelse(planned & !is.na(x), x, "-"))
+  # Only clone-censor-weight has a reason.
+  reason <- data[["reason"]] %||% rep("", nrow(data))
+  reason[is.na(reason)] <- ""
   end <- ifelse(planned, data$window_hi, data[["follow_up"]] %||% NA)
   start <- ifelse(planned, data$window_lo, 0)
   return(data.table::data.table(
@@ -416,7 +425,10 @@ tteplan_feasibility_table <- function(data) {
     `Events needed` = cell(.doc_count(data$threshold)),
     `Rule met` = ifelse(
       planned,
-      ifelse(data$pass, "Yes", "No"),
+      paste0(
+        ifelse(data$pass, "Yes", "No"),
+        ifelse(nzchar(reason), paste0(", ", reason), "")
+      ),
       "Follow-up not planned"
     )
   ))

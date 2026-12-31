@@ -189,6 +189,51 @@
 }
 
 
+#' Add the rows of the contrasts of one clone-censor-weight comparison
+#'
+#' @inheritParams .overview_comparison_rows
+#' @return `state`, with one row for each contrast and analysis.
+#' @noRd
+.overview_contrast_rows <- function(
+  state,
+  plan,
+  records,
+  enr_id,
+  cmp_name,
+  r,
+  pivot
+) {
+  own <- plan$ett$ett_id[plan$ett$enrollment_id == enr_id]
+  contrasts <- lapply(
+    records[intersect(own, names(records))],
+    `[[`,
+    "contrasts"
+  )
+  keys <- unique(unlist(lapply(contrasts, names)))
+  for (k in keys) {
+    of_key <- lapply(records, function(x) return(x[["contrasts"]][[k]]))
+    wide <- .minimum_events_wide(plan, of_key)
+    first <- Filter(Negate(is.null), lapply(contrasts, `[[`, k))[[1L]]
+    # The first row has the id, which marks a comparison with absent columns.
+    state$ids <- c(state$ids, if (k == keys[1L]) enr_id else "")
+    state$nms <- c(
+      state$nms,
+      paste0(
+        cmp_name,
+        " | ",
+        .tte_ccw_contrast_label(plan$spec, enr_id, first, k)
+      )
+    )
+    state$take[[length(state$take) + 1L]] <- list(
+      cut = pivot(wide$cut),
+      yn = pivot(wide$yn),
+      row = r
+    )
+  }
+  return(state)
+}
+
+
 #' Stack the rows of the minimum-events grid into one matrix per outcome
 #'
 #' @param take A list by row: `cut` and `yn`, the pivoted cuts the row reads,

@@ -5,8 +5,10 @@
   .write_provenance(wb, plan)
   .workbook_specification(wb, plan, protocol_ett_id)
   .workbook_flow(wb, plan, ids)
+  .workbook_ccw_flow(wb, plan)
   .workbook_baseline(wb, plan, table1_enrollment)
-  .workbook_results(wb, plan)
+  .workbook_results(wb, .tte_sequential_part(plan))
+  .workbook_ccw_results(wb, plan)
   .workbook_checks(wb, plan, ids)
   .workbook_overview(wb, plan, ids, path, protocol_ett_id, table1_enrollment)
   return(wb)
@@ -56,6 +58,8 @@
     Sensitivity = "PP and ITT estimates with untruncated weights",
     `Data checks` = "Missing data, skipped analyses and baseline diagnostics"
   )
+  # In the order of the workbook, without a sheet that the plan does not need.
+  descriptions <- c(descriptions, .TTE_CCW_SHEETS)[names(wb)]
   toc <- data.frame(
     Sheet = seq_along(descriptions),
     Name = names(descriptions),

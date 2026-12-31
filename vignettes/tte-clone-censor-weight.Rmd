@@ -1,0 +1,273 @@
+---
+title: "Clone-censor-weight"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Clone-censor-weight}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+library(data.table)
+evidence <- readRDS("tte-ccw-evidence.rds")
+cells <- swereg:::.tte_ccw_coverage_cells(evidence)
+stated <- swereg:::.tte_ccw_coverage(evidence)
+stated <- stats::setNames(as.list(stated$value), stated$name)
+scale <- local({
+  d <- as.data.table(readRDS("tte-ccw-evidence-scale.rds"))
+  d[, time := ifelse(weeks == max(weeks), "end", "middle"), by = design]
+  wide <- dcast(d, design + outcomes + women_end ~ time, value.var = "coverage")
+  # The smallest number from which each larger one has 90% at both times.
+  need <- wide[order(-outcomes), {
+    good <- cumprod(pmin(end, middle) >= 0.90) == 1
+    list(need = if (any(good)) min(outcomes[good]) else NA_real_)
+  }, by = design]
+  stopifnot(!anyNA(need$need))
+  names <- c(
+    A = "Side effect that makes people stop",
+    E = "Many people stop, large weights",
+    G = "Six years of follow-up"
+  )
+  percent <- function(x) formatC(100 * x, format = "f", digits = 1)
+  # The minimum-events rule with a limit of 5, in six years of follow-up.
+  six <- d[design == "G"][order(outcomes, weeks)]
+  most <- six[outcomes == max(outcomes)]
+  fewer <- six[outcomes < max(outcomes)]
+  stopifnot(nrow(most) == 2L, fewer$rule_met == 0, most$rule_met > 0)
+  large <- d[design == "E"][order(outcomes, weeks)][1:2]
+  list(
+    large = list(
+      outcomes = round(large$outcomes[1]), coverage = percent(large$coverage),
+      met = percent(large$rule_met[1])
+    ),
+    six = list(
+      none = round(max(fewer$outcomes)), some = round(most$outcomes[1]),
+      met = round(100 * most$rule_met[1]), coverage = percent(most$coverage)
+    ),
+    need = round(max(need$need)),
+    words = c("one", "two", "three")[nrow(need)],
+    table = wide[order(design, outcomes), .(
+      Setting = names[design], Outcomes = round(outcomes),
+      People = round(women_end), Middle = percent(middle), End = percent(end)
+    )]
+  )
+})
+```
+
+Does five years of treatment lower the risk more than one year? Clone-censor-weight compares treatment for *at least* a given time with no treatment. This article shows when to use it, what to write in the specification and how to read the results.
+
+# When to use it
+
+Use clone-censor-weight when the question is about the **duration** of a treatment that people start and stop at different times. Each duration arm has a minimum, for example "at least 52 weeks". After the minimum, treatment follows its usual pattern: some people stop and others continue.
+
+Do not group people by the duration that they reached. If treatment is counted only until the outcome or death, reaching five years requires five years without the outcome. Such a comparison favours long treatment, even if the drug does nothing.
+
+The [sequential design](tte-choice.html) answers two other questions: the effect of assignment, and the effect of a strategy that people follow during the whole follow-up. The [decision chart](tte-choice.html#which-design) shows all three.
+
+# A small example
+
+Four people start the same drug two weeks before time zero, in an [enrollment period](tte-eligibility.html#enrollment-periods) of four weeks. Follow-up has six years, or 312 weeks. The study has two duration arms: at least 52 weeks and at least 260 weeks.
+
+At the start, nobody knows how long a person will continue. So each person **counts in both arms**. A person leaves every arm whose minimum they have not completed.
+
+```{r example}
+minima <- c("At least 52 weeks" = 52L, "At least 260 weeks" = 260L)
+lead <- 2L # weeks on treatment before time zero
+people <- data.frame(
+  person = c("Anna", "Berit", "Cecilie", "Dorte"),
+  course = c(10L, 55L, 104L, 312L) # weeks from the start to the first stop
+)
+leaves <- function(minimum) {
+  week <- people$course - lead
+  return(ifelse(people$course < minimum, paste("leaves in week", week), "stays"))
+}
+example <- cbind(people, sapply(minima, leaves))
+names(example)[1:2] <- c("Person", "First course, weeks")
+knitr::kable(example, caption = "Table 1. Follow-up week in which each person leaves each arm.")
+```
+
+The duration counts from the start of treatment, and follow-up counts from time zero. Anna stops after 10 weeks of treatment, which is follow-up week 8.
+
+```{r timeline, echo = FALSE, fig.width = 6.25, fig.height = 3.9, fig.cap = "Figure 1. The follow-up of the four people in each arm. The thick line is the first course of treatment, the thin line is follow-up after a later stop, and the cross marks the week in which a person leaves the arm. The dashed line is the minimum duration.", fig.alt = "In the arm of at least 52 weeks only Anna leaves. In the arm of at least 260 weeks Anna, Berit and Cecilie leave, and only Dorte stays."}
+d <- do.call(rbind, lapply(names(minima), function(arm) {
+  week <- people$course - lead
+  data.frame(
+    person = people$person,
+    arm = arm,
+    leaves = ifelse(people$course < minima[[arm]], week, NA),
+    on_treatment = week
+  )
+}))
+swereg:::.tte_ccw_courses(d, minima - lead, 312L)
+```
+
+- **Berit** completes 52 weeks. Her later stop does not matter for the first arm, and her follow-up there continues.
+- **Until week 48,** the two arms follow the same strategy. This is the earliest possible completion, because treatment starts at most four weeks before time zero. swereg reports no interval between the two durations up to week 48. The four people in this example would complete 52 weeks in week 50 if they continued.
+- **People who do not start** are in the comparator arm. They leave it in the week in which they start.
+
+An outcome counts if it comes before the week in which the person leaves the arm. A restart does not bring a person back.
+
+# Why weights are needed
+
+People who stop early can differ from those who continue. They may have side effects or a worse prognosis. The people who remain in an arm then no longer represent all who started.
+
+Weights can correct this if the confounders explain both stopping and the outcome, and some comparable people continue. If people with side effects often stop, those with side effects who continue get a larger weight. `r swereg:::.doc_paragraph("ccw_weights")`
+
+`r swereg:::.doc_paragraph("ccw_models", confounders = "confounders of the specification")` The [treatment weights](tte-weights.html#treatment-weights) are those of the sequential design.
+
+`r swereg:::.doc_paragraph("osf_ccw_truncation")` The [percentile interval](tte-risks.html#inference) keeps the weights fixed while it resamples persons.
+
+# What a study writes
+
+Add `design` and one regime for each minimum to the enrollment. The rest of the [specification](tte-spec-schema.html#design) stays the same.
+
+```yaml
+enrollments:
+  - id: "01"
+    name: "Drug X by duration"
+    design: clone_censor_weight
+    intervention_tolerance_weeks: 0
+    comparator_tolerance_weeks: 0
+    treatment:
+      arms:
+        intervention: "Start drug X"
+        comparator: "Never drug X"
+      regimes:
+        - { id: min52,  name: "At least 52 weeks",  min_weeks: 52 }
+        - { id: min260, name: "At least 260 weeks", min_weeks: 260 }
+```
+
+- **Gaps.** One week without treatment ends the first course. Decide in the exposure column which gaps between dispensings count as continuous treatment. A bridged gap uses knowledge of a later dispensing.
+- **Confounders.** Include what makes people start, stop or leave the register, if it also affects the outcome. Values that change over time, such as side effects, matter most.
+- **Follow-up.** Choose a horizon at least as long as the longest minimum. A shorter one does not show the effect of the whole duration.
+
+One plan can hold both designs. The [stages](tte-workflow.html) have the same calls. After s1, `$s3_feasibility()` counts the people who start, reach each minimum and remain each year. Read this sheet, Persons by arm, before you choose the minima.
+
+# How to read the results
+
+`$export_tables()` writes the sheets Flow by arm and Results by arm. The [figures and tables](tte-exhibits.html) use the same calls as the sequential design. The numbers below are invented.
+
+```{r results, echo = FALSE}
+invented <- data.table(
+  group_label = "All entry periods", label = NA_character_,
+  intervention_name = c("At least 52 weeks", "At least 260 weeks", "At least 260 weeks"),
+  comparator_name = c("Never drug X", "Never drug X", "At least 52 weeks"),
+  secondary = c(FALSE, FALSE, TRUE), analysis = "all_periods",
+  risk_int = c(0.0310, 0.0265, 0.0265), risk_cmp = c(0.0405, 0.0405, 0.0310),
+  rd = c(-0.0095, -0.0140, -0.0045), rd_lo = c(-0.0160, -0.0240, -0.0130),
+  rd_hi = c(-0.0030, -0.0035, 0.0045), rr = c(0.77, 0.65, 0.85),
+  rr_lo = c(0.62, 0.45, 0.60), rr_hi = c(0.93, 0.91, 1.16),
+  events_unweighted_int = 1, events_unweighted_cmp = 1, py_int = 1, py_cmp = 1,
+  rate_int = 1, rate_cmp = 1, rate_per = 10000, conf_level = 0.95,
+  interval_status = "ok", rr_status = "ok", horizon_status = "all windows pass",
+  status = "estimated", reason = ""
+)
+invented[, label := paste(
+  intervention_name, "vs", comparator_name, ifelse(secondary, "(secondary)", "")
+)]
+shown <- swereg::tteplan_estimates_table(invented, label_header = "Contrast")
+knitr::kable(shown[, -1], caption = "Table 2. Risks at six years. Invented numbers.")
+```
+
+- **First line.** With at least 52 weeks of treatment, 310 of 10,000 people have the outcome within six years. Without treatment it is 405. The difference is 95 fewer.
+- **Two durations.** `r swereg:::.doc_paragraph("ccw_secondary")` They show what the longer duration adds.
+- **NE.** The [minimum-events rule](tte-reporting.html#minimum-events-rule) withholds the estimate, or the interval cannot be computed. `r swereg:::.doc_paragraph("ccw_rule")`
+- **Do not add the arms.** One person who starts is in every duration arm.
+
+`r swereg:::.doc_paragraph("ccw_estimand")`
+
+**Whom do the late risks describe?** `r swereg:::.doc_paragraph("ccw_late")` `r swereg:::.doc_paragraph("ccw_second")` In tables, the heading is "Entry periods with the full follow-up". A difference between the two analyses can mean that early and late entrants had different risks. A table leaves out the second analysis when it repeats the first.
+
+# What the simulations showed
+
+We simulated studies in which the true risk of each arm is known, and analysed each of them with swereg.
+
+```{r simulation-numbers, include = FALSE}
+engine <- evidence$summary[analysis == "engine" & what %in% c("risk", "RD")]
+gate <- engine[run %in% c("A", "B", "C", "D", "E", "S", "G") & what == "RD"]
+worst <- function(x) formatC(1e4 * max(abs(x)), format = "f", digits = 0)
+runs <- evidence$runs[run %in% gate$run]
+bias <- list(
+  plain = worst(gate[kind == "untruncated"]$bias),
+  main = worst(gate[kind == "truncated"]$bias),
+  strong = worst(engine[run == "F" & what == "RD" & kind == "truncated"]$bias),
+  late = worst(engine[run == "C_late" & what == "risk" & kind == "truncated"]$bias)
+)
+none <- evidence$summary[
+  run == "A" & analysis == "none" & what == "RD" & kind == "untruncated" &
+    arm == "36" & reference == "never" & weeks == 60
+]
+g <- evidence$summary[run == "H" & analysis == "engine" & what == "RD" & kind == "untruncated"]
+stopifnot(nrow(none) == 1L, nrow(g) == 2L)
+```
+
+**Average error.** Seven settings had `r min(runs$replicates)` to `r format(max(runs$replicates), big.mark = ",")` simulated studies each. The mean error of a risk difference was at most `r bias$main` per 10,000 people, with truncated weights. Without truncation it was at most `r bias$plain`. In the main setting, an analysis without weights had an error of `r worst(none$bias)` per 10,000 for the longest arm.
+
+**Another method.** On the same `r g$replicates[1]` data sets, swereg and the g-formula of the R package gfoRmula differed by at most `r worst(g$paired)` per 10,000 on average.
+
+**Coverage.** A 95% interval should hold the true value in about 95% of studies. Table 3 gives the percentage in each setting, for truncated weights.
+
+```{r coverage, echo = FALSE}
+settings <- c(
+  A = "Common outcome, side effect that makes people stop",
+  C = "Unequal entry periods, few comparators, study ends early for some",
+  E = "Rare outcome, few people on the longest treatment",
+  G = "Six years of follow-up, minima of 52 and 260 weeks"
+)
+stopifnot(setequal(cells$cell, names(settings)))
+truncated <- cells[kind == "truncated"]
+truncated[, longer := as.integer(arm) == max(as.integer(arm)), by = cell]
+truncated[, contrast := fcase(
+  !longer, "Shorter vs never", reference == "never", "Longer vs never",
+  default = "Longer vs shorter"
+)]
+truncated[, horizon := ifelse(weeks == max(weeks), "end", "middle"), by = cell]
+truncated[, percent := formatC(100 * coverage, format = "f", digits = 1)]
+table <- dcast(
+  truncated[, .(percent = paste(percent[order(weeks)], collapse = " and ")),
+    by = .(cell, contrast)],
+  cell ~ contrast, value.var = "percent"
+)
+table <- cbind(
+  Setting = unname(settings[table$cell]),
+  table[, c("Shorter vs never", "Longer vs never", "Longer vs shorter")]
+)
+knitr::kable(table, caption = "Table 3. Percentage of simulated studies whose 95% interval held the true risk difference, in the middle and at the end of follow-up. A missing interval counts as a miss. Shorter and longer are the two minimum durations.")
+low <- cells[cell == "C" & kind == "untruncated" & coverage < 0.92]
+stopifnot(nrow(low) == 1L, low$reference == "never")
+rare <- cells[cell == "E" & arm == "36"]
+ratio <- function(x) x$boot_se / x$sd
+short <- cells[cell != "E" & ratio(cells) < 0.90]
+stopifnot(all(ratio(rare) < 0.90), nrow(short) == 1L, short$cell == "C")
+stopifnot(short$kind == "untruncated", ratio(short) > 0.89, low$coverage > 0.91)
+stopifnot(all(rare$coverage < 0.90), all(cells[cell %in% c("A", "G")]$coverage >= 0.92))
+stopifnot(all(cells[cell != "E" & kind == "truncated"]$coverage >= 0.90))
+```
+
+- In `r stated$coverage_sets` sets of studies, the intervals held the true risk difference in `r stated$coverage_low`% to `r stated$coverage_high`% of the studies, except for the longest arm with a rare outcome.
+- Before the simulations we set a lower limit for the coverage: 92% without truncation and 90% with truncation. The bootstrap standard error (SE) had to be at least 90% of the spread of the estimates. The setting with a rare outcome missed all three limits for the longest arm. Its bootstrap SE was `r formatC(100 * min(ratio(rare)), format = "f", digits = 0)`% to `r formatC(100 * max(ratio(rare)), format = "f", digits = 0)`% of that spread.
+- The setting with unequal entry periods missed two limits without truncation, each once and by less than one percentage point.
+
+## How many outcomes the longest arm needs
+
+We repeated `r scale$words` of these settings with other risks of the outcome, after the main simulations. These runs are not part of the limits above. Table 4 is for the longest arm against never, with truncated weights.
+
+```{r scale, echo = FALSE}
+knitr::kable(scale$table, caption = "Table 4. Percentage of simulated studies whose 95% interval held the true risk difference, by the mean number of outcomes in the longest arm. People are those still followed in that arm at the end.")
+```
+
+The intervals held the true value in at least 90% of the studies, at both times, from `r scale$need` outcomes in the longest arm and at each larger number that we ran. With fewer outcomes, a few people with large weights carry the rare outcomes, and many studies have few or none of these people.
+
+The [minimum-events rule](tte-reporting.html#minimum-events-rule) does not guarantee this coverage. We applied it with a limit of 5 expected outcomes in each arm and year. With large weights and `r scale$large$outcomes` outcomes, `r scale$large$met`% of the studies passed, and the coverage was `r scale$large$coverage[1]`% and `r scale$large$coverage[2]`%. In the setting with six years of follow-up the rule was stricter. No study passed with a mean of `r scale$six$none` outcomes or fewer. With `r scale$six$some` outcomes, `r scale$six$met`% passed, and the intervals held the true value in `r scale$six$coverage[1]`% and `r scale$six$coverage[2]`% of all studies.
+
+# Limitations
+
+- **Few people in the longest arm.** With a rare outcome, the coverage and the bootstrap SE were then below their limits. Read the effective numbers in Persons by arm. An effective number far below the count means that a few people carry most of the weight.
+- **Strong confounding.** In a setting with very large weights, truncated weights gave a mean error of up to `r bias$strong` per 10,000 in a risk difference. Compare the results with and without truncation.
+- **Changing risks over calendar time.** When people from later entry periods had other late risks, a risk had a mean error of up to `r bias$late` per 10,000. No analysis can see the late risks of people who entered late.
+- **Unmeasured causes.** `r swereg:::.doc_paragraph("ccw_identification", confounders = "measured confounders")`
+- **Time zero.** People who had the outcome, died or were lost before time zero are not in the study. If treatment changes who reaches time zero, the comparison is not causal.
+- **What this design leaves out.** It has no intention-to-treat analysis, no rates, no number needed to treat and no subgroup analysis.
+
+See [Hernán (2018)](https://doi.org/10.1136/bmj.k182) for the method, and [Risks](tte-risks.html) for the assumptions that both designs share.

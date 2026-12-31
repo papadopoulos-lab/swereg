@@ -549,6 +549,10 @@
   ec = .plan_cohort_counts(plan, eid),
   baselines = plan$get_baselines()
 ) {
+  if (.tte_is_ccw_enrollment(plan$spec, eid)) {
+    # All enrolled person-trials are analysed. `.tte_ccw_flow_rows()` has the rest.
+    return(.build_cohort_flow(ec))
+  }
   analysis_n <- .baseline_count(baselines, eid, "n_baseline")
   itt <- .itt_analysis_counts(plan, eid)
   return(.build_cohort_flow(
@@ -615,6 +619,7 @@
 #' @param arms The label of each arm, named by arm. Each arm has the columns
 #'   `n_<arm>` and `change_<arm>` in `flow`.
 #' @param label_width The characters in a line of the red side box.
+#' @param arm_rows The rows of `.tte_ccw_flow_rows()`, or `NULL`.
 #' @noRd
 .build_consort_dot <- function(
   flow,
@@ -630,7 +635,8 @@
     intervention = intervention_label %||% "intervention",
     comparator = comparator_label %||% "comparator"
   ),
-  label_width = .CONSORT_LABEL_WIDTH
+  label_width = .CONSORT_LABEL_WIDTH,
+  arm_rows = NULL
 ) {
   kind <- NULL # nolint
   if (is.null(flow) || nrow(flow) == 0L) {
@@ -694,6 +700,10 @@
       lines,
       .consort_dot_analysis(ana[1L], arms, box_width, prev_node)
     )
+  }
+
+  if (NROW(arm_rows) > 0L) {
+    lines <- c(lines, .consort_dot_arm_table(arm_rows, prev_node))
   }
 
   lines <- c(lines, "}")
@@ -1534,7 +1544,8 @@
     arm_labels = arm_labels,
     criterion_labels = criterion_labels,
     inclusion_steps = .tte_inclusion_step_names(plan$spec, enr),
-    period_width = plan$period_width
+    period_width = plan$period_width,
+    arm_rows = .tte_ccw_flow_rows(.acc_ccw_leaving(plan), plan$spec, eid)
   )
   if (is.null(dot)) {
     return(NULL)
@@ -1594,7 +1605,8 @@
   arm_labels,
   criterion_labels,
   inclusion_steps,
-  period_width
+  period_width,
+  arm_rows = NULL
 ) {
   return(tryCatch(
     tteplan_flow_diagram(
@@ -1605,7 +1617,8 @@
         arms = unlist(arm_labels),
         criteria = criterion_labels,
         inclusion_steps = inclusion_steps,
-        period_width = period_width
+        period_width = period_width,
+        arm_rows = arm_rows
       )
     ),
     error = function(e) {

@@ -12,6 +12,9 @@
 #'   `n_persons` and `n_person_trials` count what remains after the step, and `change_persons` and `change_person_trials` what it removed.
 #'   `arm`, `arm_name`, `reference` and `arm_order` describe the arm.
 #'   `n_arm` and `change_arm` count its person-trials.
+#'   For clone-censor-weight, the rows up to enrollment have the persons who start and the comparators.
+#'   The rows after it have the arms, with the kind `arm` for the first and last counts and `leaving` for each reason to leave.
+#'   A person who starts has a clone in each arm with a minimum, so those arms MUST NOT be added.
 #' @family tte_exhibits
 #' @seealso [tteplan_flow_plot()], `vignette("tte-exhibits")`.
 #' @examples
@@ -24,7 +27,7 @@ tteplan_flow_data <- function(results, enrollment = NULL) {
   results <- .exhibit_results(results)
   eid <- as.character(.exhibit_primary(results, "enrollment", enrollment))
   name <- .exhibit_comparison_labels(results, eid)
-  arms <- .exhibit_arms(results, eid)
+  arms <- .exhibit_groups(results, eid)
   plan <- .exhibit_plan(results)
   flow <- if (setequal(arms$arm, c("intervention", "comparator"))) {
     .plan_cohort_flow(plan, eid)
@@ -77,6 +80,10 @@ tteplan_flow_data <- function(results, enrollment = NULL) {
   }
   data.table::set(long, j = "n_arm", value = cell("n_"))
   data.table::set(long, j = "change_arm", value = cell("change_"))
+  after <- .tte_ccw_flow_rows(results$leaving, results$spec, eid)
+  if (!is.null(after)) {
+    long <- rbind(long, after, fill = TRUE)
+  }
   return(long[])
 }
 
@@ -227,6 +234,9 @@ tteplan_flow_plot <- function(data, label_width = 76, pixels = 3000) {
 #' @noRd
 .flow_long_dot <- function(data, label_width = .CONSORT_LABEL_WIDTH) {
   d <- data.table::as.data.table(data)
+  own <- .flow_is_arm_table(d)
+  arm_rows <- d[which(own)]
+  d <- d[which(!own)]
   arms <- .exhibit_arm_labels(d)
   d <- d[order(d$step_order)]
   key <- paste(d$step_order, d$step)
@@ -253,7 +263,8 @@ tteplan_flow_plot <- function(data, label_width = 76, pixels = 3000) {
     ),
     inclusion_steps = steps$step[steps$inclusion],
     period_width = steps[["period_width"]][1L],
-    label_width = label_width
+    label_width = label_width,
+    arm_rows = arm_rows
   ))
 }
 

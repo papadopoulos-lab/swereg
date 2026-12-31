@@ -103,6 +103,7 @@
       "additional_exclusion",
       "additional_inclusion",
       "comparator_tolerance_weeks",
+      "design",
       "family",
       "id",
       "intervention_tolerance_weeks",
@@ -147,7 +148,11 @@
   # `name` is the display name of the treatment variable. The protocol table
   # of that enrollment prints it in place of the column name.
   "$/enrollments[]/treatment" = list(
-    consumed = c("arms", "description", "implementation", "name")
+    consumed = c("arms", "description", "implementation", "name", "regimes")
+  ),
+  # The arms of the design clone_censor_weight.
+  "$/enrollments[]/treatment/regimes[]" = list(
+    consumed = c("id", "min_weeks", "name")
   ),
   "$/enrollments[]/treatment/arms" = list(
     consumed = c("comparator", "intervention")

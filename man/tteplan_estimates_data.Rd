@@ -56,6 +56,10 @@ With \code{rows}, the default is \code{"none"}, and the column \code{group} repl
 \value{
 A data.table with the labels, the selection, \code{arm}, \code{reference_arm}, the events, person-years and rates, and the estimates.
 \code{status} is \code{"estimated"}, \code{"withheld"} or \code{"not estimable"}, and \code{reason} explains the last two.
+With clone-censor-weight, a trial has one row for each arm against the comparator and, with \code{secondary = TRUE}, for each pair of minima.
+\code{analysis} is \code{"all_periods"}, or \code{"full_follow_up"} for the entry periods that allow the whole follow-up.
+If all entry periods allow it and the reporting decisions of both analyses are the same, the second analysis is left out.
+The table and the forest plot then say so in a note.
 A withheld estimate is missing.
 The function stops if a selected row has no stored estimate, and names it.
 }

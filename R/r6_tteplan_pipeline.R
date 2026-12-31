@@ -180,7 +180,10 @@
       # The panel chunk the worker's return value commits to. `work_dir` is
       # absolute (.s1_work_dir()), which batchit's atomic commit requires.
       outputs[[id]] <- c(
-        panel = .s1d_panel_path(work_dir, eid, skel_basenames[j])
+        panel = .s1d_panel_path(work_dir, eid, skel_basenames[j]),
+        if (!is.null(.tte_ccw_arms(spec, eid))) {
+          c(person_weeks = .s1d_weeks_path(work_dir, eid, skel_basenames[j]))
+        }
       )
     }
   }
@@ -283,7 +286,10 @@
     # copies the binding, not the data.table.
     s1e_outputs <- list(c(
       raw = file.path(out_abs, ett_loop1$file_raw[i]),
-      imp = file.path(out_abs, ett_loop1$file_imp[i])
+      imp = file.path(out_abs, ett_loop1$file_imp[i]),
+      if (!is.null(.tte_ccw_arms(spec, eid))) {
+        c(ccw = file.path(out_abs, .tte_ccw_panel_file(ett_loop1$file_imp[i])))
+      }
     ))
     names(s1e_outputs) <- id
     .batch_run_and_write(
@@ -321,6 +327,10 @@
 #'     treatment), then enrolls using the pre-drawn IDs (skipping the
 #'     per-batch draw). Produces panel-expanded TTEEnrollment objects.
 #' }
+#'
+#' For an enrollment with the design `clone_censor_weight`, s1 also writes the
+#' weekly panel, one row for each woman-trial and week, to
+#' `ccw_panel_<imputed file>`.
 #'
 #' @param output_dir Optional directory override for output files. If
 #'   `NULL` (default), uses `self$dir_tteplan`.
@@ -677,8 +687,11 @@ TTEPlan$set(
       n_enr
     ))
     p_s1e <- progressr::progressor(steps = n_enr)
+    # s1e writes this id into the panels of clone-censor-weight. The plan gets
+    # it as the last statement.
+    run_id <- .tte_s1_run_new_id(self)
     .s1e_dispatch(
-      all_es,
+      lapply(all_es, function(es) c(es, list(s1_run_id = run_id))),
       enrollment_ids,
       spec,
       work_dir,
@@ -701,7 +714,7 @@ TTEPlan$set(
       label = "Removed s1 work directory",
       fatal = FALSE
     )
-    self$s1_run_id <- .tte_s1_run_new_id(self)
+    self$s1_run_id <- run_id
     return(invisible(self))
   }
 )
@@ -719,6 +732,59 @@ TTEPlan$set(
 #' @noRd
 .TTE_ESTIMANDS <- c(pp = "per-protocol", itt = "intention-to-treat")
 
+#' Print a line of a stage that starts with a count, when the count is above 0
+#' @noRd
+.stage_count_line <- function(n, format, ...) {
+  if (n > 0L) {
+    cat(sprintf(format, n, ...))
+  }
+  return(invisible(NULL))
+}
+
+#' Dispatch the items of one s2 worker, when there are items
+#'
+#' A plan can hold one design only, and the other then has no items.
+#'
+#' @param symbol Character(1), the worker function.
+#' @param items,outputs The work items and their declared outputs.
+#' @param n_workers,dev_path,p The settings of the dispatcher.
+#' @return The return of the dispatcher, or an empty list.
+#' @noRd
+.s2_dispatch_nonempty <- function(
+  symbol,
+  items,
+  outputs,
+  n_workers,
+  dev_path,
+  p
+) {
+  if (length(items) == 0L) {
+    return(list())
+  }
+  return(.batch_run_and_write(
+    target = .batch_target("swereg", symbol),
+    items = items,
+    outputs = outputs,
+    style = "return",
+    n_workers = n_workers,
+    dev_path = dev_path,
+    p = p
+  ))
+}
+
+#' The files that hold the baseline tables of the ETTs of one enrollment
+#'
+#' The weight file of clone-censor-weight has no confounder, so its ETTs read
+#' the imputed file of s1.
+#' @noRd
+.tte_baseline_files <- function(enr_rows, spec, output_dir) {
+  ccw <- .tte_ett_is_ccw(enr_rows, spec)
+  return(file.path(
+    output_dir,
+    ifelse(ccw, enr_rows$file_imp, enr_rows$file_analysis)
+  ))
+}
+
 #' @description Loop 2: Per-ETT IPCW-PP calculation and analysis file generation.
 #' For each ETT, loads the imputed enrollment file, calls
 #' `$s4_prepare_for_analysis()` (outcome + IPCW-PP + weight combination +
@@ -729,6 +795,13 @@ TTEPlan$set(
 #' `s2_run_id` column of `$ett`. s3 copies that id into each result it
 #' stores. `$export()`, `$export_tables()` and `$print_target_checklist()`
 #' refuse a stored result whose s2 run id is not the current one of its ETT.
+#'
+#' For an enrollment with the design `clone_censor_weight`, s2 reads the weekly
+#' panel of s1 and fits the weights. It stores one weight for each woman, week
+#' and arm. There is one fit for each outcome, on the longest follow-up, and
+#' every shorter horizon reads its weights. A horizon-only ETT that is longer
+#' than each reported ETT gets a fit of its own. Each worker limits R to 12 GB
+#' for vectors. The arguments on censoring models do not apply to this design.
 #' @param output_dir Optional directory override containing imp files and
 #'   where analysis files are saved. If `NULL` (default), uses
 #'   `self$dir_tteplan`.
@@ -820,7 +893,9 @@ TTEPlan$set(
     )
     items <- list()
     outputs <- list()
-    for (i in seq_len(nrow(ett))) {
+    is_ccw <- .tte_ett_is_ccw(ett, self$spec)
+    n_ccw <- length(.tte_ccw_fits(ett, self$spec)$fits)
+    for (i in which(!is_ccw)) {
       base <- list(
         outcome = ett$outcome_var[i],
         follow_up = ett$follow_up[i],
@@ -841,19 +916,20 @@ TTEPlan$set(
     # construction (PP and ITT commit different files).
     ids <- paste0(
       "s2_",
-      vapply(outputs, function(o) basename(o[["analysis"]]), character(1))
+      vapply(outputs, function(o) basename(o[["analysis"]]), character(1)),
+      recycle0 = TRUE
     )
     names(items) <- ids
     names(outputs) <- ids
 
-    cat(sprintf(
-      "Loop 2: Building per-ETT analysis files - PP (IPCW) + ITT (%d file(s), %d worker(s), %d threads each)\n",
+    .stage_count_line(
       length(items),
+      "Loop 2: Building per-ETT analysis files - PP (IPCW) + ITT (%d file(s), %d worker(s), %d threads each)\n",
       n_workers,
       n_threads
-    ))
+    )
 
-    p <- progressr::progressor(steps = length(items))
+    p <- progressr::progressor(steps = length(items) + n_ccw)
     # The s2 stamp of each ETT names the s1 run whose files s2 read, and this
     # s2 run. s2 clears it before the first file and sets it after the last.
     # So s3 refuses the files of an s2 that failed or that ran before the
@@ -865,19 +941,30 @@ TTEPlan$set(
     self$results_ett <- NULL
     self$feasibility <- NULL
     .tte_s2_stamp(self, NA_character_, NA_character_)
-    out <- .batch_run_and_write(
-      target = .batch_target("swereg", ".s2_worker"),
-      items = items,
-      outputs = outputs,
-      style = "return",
-      n_workers = n_workers,
-      dev_path = swereg_dev_path,
-      p = p
+    out <- .s2_dispatch_nonempty(
+      ".s2_worker",
+      items,
+      outputs,
+      n_workers,
+      swereg_dev_path,
+      p
+    )
+    s2_run_id <- .tte_s2_run_new_id(self)
+    .s2_ccw_run(
+      ett,
+      self$spec,
+      output_dir,
+      out_abs,
+      c(s1 = self$s1_run_id, s2 = s2_run_id),
+      n_threads,
+      n_workers,
+      swereg_dev_path,
+      p
     )
     .tte_s2_stamp(
       self,
       self$s1_run_id,
-      .tte_s2_run_new_id(self),
+      s2_run_id,
       list(
         estimate_ipcw_pp_separately_by_treatment = sep_by_tx,
         estimate_ipcw_pp_with_gam = with_gam
@@ -985,6 +1072,18 @@ TTEPlan$set(
 #' }
 #' The method stops when the spec file of the plan is not there.
 #'
+#' An ETT with the design `clone_censor_weight` has other slots. `ccw` holds the
+#' risk of each arm in each week (`risks`), and each minimum duration against
+#' the comparator (`contrasts`). Contrasts between two minima have
+#' `secondary = TRUE`. `kind` is `weight_trunc` for the primary weights and
+#' `weight` for the untruncated weights. `analysis` is `all_periods`, or
+#' `full_follow_up` for the entry periods that allow the whole follow-up. The
+#' weights stay fixed in the bootstrap. `horizon_ccw` holds the minimum-events
+#' record of each contrast, by `analysis`. The rule judges each contrast on its
+#' own two arms and its own persons. A contrast of two minima is also withheld
+#' when one of its arms is withheld against the comparator, because the other RDs
+#' would give it back. This design has no subgroup or intention-to-treat analysis.
+#'
 #' Results are stored in `self$results_enrollment` and `self$results_ett`.
 #' Every targeted result is recomputed on each call (no skip cache). Use
 #' `plan$save()` to persist.
@@ -1062,7 +1161,17 @@ TTEPlan$set(
     if (!is.null(ett_ids)) {
       ett_todo <- ett_todo[ett_todo$ett_id %in% ett_ids]
     }
-    n_ett <- nrow(ett_todo)
+    # The clone-censor-weight ETTs have a worker of their own.
+    ccw_todo <- ett_todo[.tte_ett_is_ccw(ett_todo, self$spec)]
+    ccw_items <- .s3_ccw_items(
+      match(ccw_todo$ett_id, ett$ett_id),
+      ett,
+      self$spec,
+      output_dir,
+      horizon_rule,
+      n_threads
+    )
+    ett_todo <- ett_todo[!.tte_ett_is_ccw(ett_todo, self$spec)]
     built <- .s3_ett_items(
       ett_todo,
       output_dir,
@@ -1073,7 +1182,7 @@ TTEPlan$set(
     all_items <- built$items
 
     # Total steps across both loops
-    total_steps <- length(enr_items) + length(all_items)
+    total_steps <- length(enr_items) + length(all_items) + length(ccw_items)
     message("Output dir: ", output_dir)
     n_files <- length(list.files(output_dir, pattern = "\\.qs2$"))
     message(sprintf("  %d .qs2 files found", n_files))
@@ -1081,12 +1190,18 @@ TTEPlan$set(
     # while the builder emitted five items per ETT. A grid with a subgroup
     # variable takes six more items per variable, so the literal was
     # already wrong there.
-    cat(sprintf(
+    n_ccw_enr <- data.table::uniqueN(ccw_todo$enrollment_id)
+    .stage_count_line(
+      length(enr_items) - n_ccw_enr,
       "Analyzing: %d enrollment(s) + %d ETTs (%d analysis calls, PP + ITT)\n",
-      length(enr_items),
-      n_ett,
+      nrow(ett_todo),
       length(all_items)
-    ))
+    )
+    .stage_count_line(
+      n_ccw_enr,
+      "Analyzing: %d enrollment(s) + %d clone-censor-weight ETT(s)\n",
+      nrow(ccw_todo)
+    )
 
     p <- progressr::progressor(steps = total_steps)
 
@@ -1115,8 +1230,21 @@ TTEPlan$set(
       swereg_dev_path,
       p
     )
-    .s3_warn_stale_s2(c(s2_versions, health$s2_versions), s3_version)
-    .s3_report_rd_health(health$rd)
+    ccw_health <- .s3_run_ccw_loop(
+      self,
+      ccw_todo,
+      ccw_items,
+      s3_version,
+      spec_stamps,
+      n_workers,
+      swereg_dev_path,
+      p
+    )
+    .s3_warn_stale_s2(
+      c(s2_versions, health$s2_versions, ccw_health$s2_versions),
+      s3_version
+    )
+    .s3_report_rd_health(c(health$rd, ccw_health$rd))
     .s3_horizon_report(self$results_ett, ett_todo$ett_id)
 
     return(invisible(self))
@@ -1166,7 +1294,7 @@ TTEPlan$set(
 .tte_s3_enrollment_item <- function(plan, eid, output_dir, n_threads) {
   ett <- .plan_ett_reported(plan)
   enr_rows <- ett[ett$enrollment_id == eid]
-  analysis_files <- file.path(output_dir, enr_rows$file_analysis)
+  analysis_files <- .tte_baseline_files(enr_rows, plan$spec, output_dir)
   sizes <- file.size(analysis_files)
   smallest <- which.min(sizes)
   return(list(

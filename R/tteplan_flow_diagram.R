@@ -61,7 +61,8 @@ tteplan_flow_diagram <- function(data, labels = NULL) {
       comparator_label = arms[["comparator"]],
       criterion_labels = labels$criteria,
       inclusion_steps = labels$inclusion_steps,
-      period_width = labels$period_width
+      period_width = labels$period_width,
+      arm_rows = labels$arm_rows
     )
   } else {
     fields <- setdiff(

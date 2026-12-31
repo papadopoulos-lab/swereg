@@ -5,6 +5,7 @@ tte_articles <- c(
   "tte-follow-up" = "Follow-up",
   "tte-matched-sets" = "Matched sets",
   "tte-choice" = "Which method to use",
+  "tte-clone-censor-weight" = "Clone-censor-weight",
   "tte-weights" = "Weights",
   "tte-risks" = "Risks, RD and RR",
   "tte-reporting" = "What is reported",
@@ -103,7 +104,16 @@ test_that("linked design and method headings name the intended sections", {
       "# Analyse the skeleton",
       "# Survival analysis with changing income"
     ),
+    "tte-clone-censor-weight" = c(
+      "# When to use it",
+      "# Why weights are needed",
+      "# What a study writes",
+      "# How to read the results",
+      "# What the simulations showed",
+      "# Limitations"
+    ),
     "tte-choice" = c(
+      "# Which design",
       "# Sequential trials",
       "# Analysis options",
       "## As-treated analysis"
@@ -176,7 +186,20 @@ test_that("linked design and method headings name the intended sections", {
 
 test_that("readers reach the design and method rules from the referring articles", {
   links <- list(
+    "tte-clone-censor-weight" = c(
+      "tte-choice.html#which-design",
+      "tte-eligibility.html#enrollment-periods",
+      "tte-exhibits.html",
+      "tte-reporting.html#minimum-events-rule",
+      "tte-risks.html",
+      "tte-risks.html#inference",
+      "tte-spec-schema.html#design",
+      "tte-weights.html#treatment-weights",
+      "tte-workflow.html"
+    ),
+    "tte-exhibits" = "tte-clone-censor-weight.html#how-to-read-the-results",
     "tte-choice" = c(
+      "tte-clone-censor-weight.html",
       "tte-follow-up.html#protocol-deviation",
       "tte-follow-up.html#stops-and-ties",
       "tte-eligibility.html#qualification-at-time-zero",
@@ -186,6 +209,7 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-risks.html"
     ),
     "tte-risks" = c(
+      "tte-clone-censor-weight.html#how-to-read-the-results",
       "tte-choice.html",
       "tte-choice.html#as-treated-analysis",
       "tte-weights.html#truncation",
@@ -202,6 +226,7 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-spec-schema.html#the-minimum-events-exemption"
     ),
     "tte-weights" = c(
+      "tte-clone-censor-weight.html#why-weights-are-needed",
       "tte-choice.html",
       "tte-eligibility.html#assignment-procedures",
       "tte-follow-up.html#protocol-deviation",
@@ -277,6 +302,7 @@ test_that("readers reach the design and method rules from the referring articles
       "tte-weights.html#censoring-weights"
     ),
     "tte-spec-schema" = c(
+      "tte-clone-censor-weight.html",
       "tte-eligibility.html#observation",
       "tte-follow-up.html#stops-and-ties",
       "tte-reporting.html#part-year-horizons",
@@ -292,6 +318,7 @@ test_that("readers reach the design and method rules from the referring articles
       "https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html"
     ),
     "tte-workflow" = c(
+      "tte-clone-censor-weight.html#what-a-study-writes",
       "https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html",
       "https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html",
       "https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#the-papers",

@@ -535,12 +535,16 @@ TTEPlan$set(
 #' of the primary result warns and gives the old and the new value.
 #'
 #' Structural fields (confounders, exclusion criteria, follow-up windows,
-#' comparator-draw parameters, etc.) are *not* applied - they would invalidate
+#' comparator-draw parameters, the design of an enrollment, the minimum
+#' duration of an arm, etc.) are *not* applied - they would invalidate
 #' the cached results. The differences are surfaced via a loud warning
 #' and recorded in `self$spec_reload_skipped_diffs`. The two design keys,
 #' `period_width` and `admin_censoring_isoyearweek`, are structural fields.
 #' [tteplan_load()] refuses a plan built before swereg 27.3.10, whose stored
 #' spec lacks them.
+#'
+#' The reload stops when an enrollment has another `design` than in the plan.
+#' Build a new plan then. s1 would otherwise run the design of the old spec.
 #'
 #' @param spec_path Optional path to a `.yaml` study spec file. If `NULL`
 #'   (default), uses `self$spec_path` (resolved from `dir_spec_cp` +
@@ -556,6 +560,7 @@ TTEPlan$set("public", "reload_spec", function(spec_path = NULL, quiet = FALSE) {
   }
   old_spec <- self$spec
   new_spec <- tteplan_read_spec(spec_path)
+  .ds_assert_same_design(old_spec, new_spec)
   diffs <- .diff_specs(old_spec, new_spec)
   if (length(diffs$structural) > 0L) {
     warning(

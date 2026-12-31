@@ -188,7 +188,8 @@
     pd <- pd[.tte_rows]
     # The label sits in the middle of the visible y range. A horizon of 0
     # leaves only the origin, so the panel then shows the whole scale.
-    y_rng <- range(pd$plot_y)
+    # An arm can end before the band, and its later risks are missing.
+    y_rng <- range(pd$plot_y, na.rm = TRUE)
     if (diff(y_rng) == 0) {
       y_rng <- c(0, 1)
     }
@@ -196,7 +197,12 @@
   }
 
   y_lab <- if (cumulative) {
-    "Weighted cumulative incidence of the outcome"
+    # More arms make the table below higher and this axis shorter.
+    paste(
+      "Weighted cumulative incidence",
+      "of the outcome",
+      sep = if (length(arm_labels) > 2L) "\n" else " "
+    )
   } else {
     "Weighted share without the outcome (1 minus the risk)"
   }
@@ -242,7 +248,8 @@
       ggplot2::expand_limits(y = y_rng)
   }
   p_curve <- p_curve +
-    ggplot2::geom_step(linewidth = 1) +
+    # A risk that is missing after a reportable week ends the line.
+    ggplot2::geom_step(linewidth = 1, na.rm = TRUE) +
     ggplot2::scale_color_manual(
       values = .arm_values(.ARM_COLOURS, arm_labels),
       breaks = arm_labels

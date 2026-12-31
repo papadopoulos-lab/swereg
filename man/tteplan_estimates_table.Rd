@@ -18,6 +18,7 @@ A data.table for display. The column \code{Reason} appears if a row has no estim
 }
 \description{
 The cells have the text of \code{\link[=tteplan_forest_plot]{tteplan_forest_plot()}}.
+For clone-censor-weight, the table shows the risk in each arm in place of the events, person-years and rates.
 }
 \examples{
 d <- data.frame(

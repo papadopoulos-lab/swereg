@@ -16,6 +16,9 @@ A data.table. \code{step}, \code{kind}, \code{label} and \code{detail} describe 
 \code{n_persons} and \code{n_person_trials} count what remains after the step, and \code{change_persons} and \code{change_person_trials} what it removed.
 \code{arm}, \code{arm_name}, \code{reference} and \code{arm_order} describe the arm.
 \code{n_arm} and \code{change_arm} count its person-trials.
+For clone-censor-weight, the rows up to enrollment have the persons who start and the comparators.
+The rows after it have the arms, with the kind \code{arm} for the first and last counts and \code{leaving} for each reason to leave.
+A person who starts has a clone in each arm with a minimum, so those arms MUST NOT be added.
 }
 \description{
 The data hold one row per step and arm, from the first count to the analysis dataset.

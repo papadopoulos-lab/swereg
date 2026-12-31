@@ -464,8 +464,13 @@ tteplan_check_documents <- function(plan) {
   )
   enr <- ctx$spec$enrollments[[match(id, ids)]]
   arms <- .osf_arms(enr)
+  own <- .tte_ccw_arms(ctx$spec, id)
   return(paste0(
-    arms[["intervention"]],
+    if (is.null(own)) {
+      arms[["intervention"]]
+    } else {
+      .doc_ccw_arm_text(own, comparator = FALSE)
+    },
     .doc_words[["with"]],
     arms[["comparator"]],
     if (length(ids) > 1L) {

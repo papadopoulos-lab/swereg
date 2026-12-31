@@ -118,7 +118,9 @@
     tolerance = c(
       e$intervention_tolerance_weeks %||% 0,
       e$comparator_tolerance_weeks %||% 0
-    )
+    ),
+    # `NULL` for the sequential design.
+    arms = .tte_ccw_arms(spec, e$id)
   ))
 }
 
@@ -141,6 +143,23 @@
       character(1)
     ),
     collapse = "   /   "
+  ))
+}
+
+# What the timeline of clone-censor-weight says on its arms.
+.timeline_ccw_notes <- function(arms) {
+  own <- arms[!arms$reference]
+  names <- mapply(.doc_ccw_arm_name, own$arm_name, own$min_weeks)
+  return(c(
+    Arms = paste0(
+      "A person who starts counts in each of: ",
+      .osf_and(unname(names)),
+      "."
+    ),
+    `Leaves an arm` = paste(
+      "The first week off treatment, before the minimum duration of the arm.",
+      "A comparator: the first week off the comparator strategy."
+    )
   ))
 }
 
@@ -201,6 +220,12 @@
     "Tolerance",
     "Per protocol"
   )
+  if (!is.null(d$arms)) {
+    # The last two rows are on the tolerance and the per-protocol stop.
+    own <- .timeline_ccw_notes(d$arms)
+    keys <- c(keys[1:6], names(own))
+    note <- c(note[1:6], unname(own))
+  }
   if (!length(prior)) {
     keys <- keys[-1L]
     note <- note[-1L]
@@ -438,5 +463,115 @@
     .diagram_label(10, y + 2.4, title, TRUE, navy) +
     .diagram_label(10, y - 2.4, input, colour = "#384F61") +
     .diagram_label(54, y, output, colour = teal)
+  return(q)
+}
+
+#' Which design answers which question
+#'
+#' @return A ggplot, with the question on the left and the design on the right.
+#' @noRd
+.tte_design_choice <- function() {
+  ink <- "#153954"
+  teal <- "#006D68"
+  question <- c(
+    "What happens after people are assigned\nto a strategy, whatever they do later?",
+    "What happens if people stay on their\nstrategy during the whole follow-up?",
+    "What happens if people take the treatment\nfor at least a given time, and then as usual?"
+  )
+  design <- c(
+    "Sequential design,\nintention-to-treat",
+    "Sequential design,\nper-protocol",
+    "Clone-censor-weight"
+  )
+  y <- c(74, 45, 16)
+  box <- function(from, to, fill) {
+    return(ggplot2::annotate(
+      "rect",
+      xmin = from,
+      xmax = to,
+      ymin = y - 11,
+      ymax = y + 11,
+      fill = fill,
+      colour = "#738894",
+      linewidth = 0.35
+    ))
+  }
+  q <- .diagram() +
+    .diagram_label(1, 94, "Your question", TRUE, ink, 4.2) +
+    .diagram_label(67, 94, "Design", TRUE, teal, 4.2) +
+    box(1, 58, "#E5EFF6") +
+    box(67, 99, "#DBEFEA") +
+    .diagram_line(
+      58.5,
+      y,
+      66.5,
+      colour = ink,
+      width = 0.8,
+      arrow = grid::arrow(length = grid::unit(2.5, "mm"), type = "closed")
+    ) +
+    .diagram_label(3, y, question) +
+    .diagram_label(69, y, design, TRUE, ink)
+  return(q)
+}
+
+#' How long each starter counts in each duration arm
+#'
+#' @param d A data.frame with one row for each person and arm: `person`, `arm`,
+#'   `leaves`, the follow-up week in which the person leaves the arm, or `NA`, and
+#'   `on_treatment`, the follow-up week in which the first course ends.
+#' @param minima Named integer vector, the follow-up week in which each arm reaches
+#'   its minimum duration, by arm.
+#' @param follow_up The follow-up in weeks.
+#' @return A ggplot, with one panel for each arm.
+#' @noRd
+.tte_ccw_courses <- function(d, minima, follow_up) {
+  d$person <- factor(d$person, rev(unique(d$person)))
+  d$arm <- factor(d$arm, names(minima))
+  .data <- NULL
+  d$end <- ifelse(is.na(d$leaves), follow_up, d$leaves)
+  d$treated <- pmin(d$on_treatment, d$end)
+  d$left <- !is.na(d$leaves)
+  marks <- data.frame(
+    arm = factor(names(minima), names(minima)),
+    week = unname(minima)
+  )
+  q <- ggplot2::ggplot(d, ggplot2::aes(y = .data$person)) +
+    ggplot2::geom_segment(
+      ggplot2::aes(x = 0, xend = .data$end, yend = .data$person),
+      colour = "#B8C6CB",
+      linewidth = 1.2
+    ) +
+    ggplot2::geom_segment(
+      ggplot2::aes(x = 0, xend = .data$treated, yend = .data$person),
+      colour = "#006D68",
+      linewidth = 3
+    ) +
+    ggplot2::geom_vline(
+      data = marks,
+      ggplot2::aes(xintercept = .data$week),
+      linetype = "dashed",
+      colour = "#153954"
+    ) +
+    ggplot2::geom_point(
+      data = d[d$left, ],
+      ggplot2::aes(x = .data$end),
+      shape = 4,
+      size = 3,
+      stroke = 1.2,
+      colour = "#A33B20"
+    ) +
+    ggplot2::facet_wrap(ggplot2::vars(.data$arm), ncol = 1L) +
+    ggplot2::scale_x_continuous(
+      breaks = seq(0, follow_up, by = 52),
+      limits = c(0, follow_up)
+    ) +
+    ggplot2::labs(x = "Weeks since time zero", y = NULL) +
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(
+      panel.grid.minor = ggplot2::element_blank(),
+      panel.grid.major.y = ggplot2::element_blank(),
+      axis.title.x = ggplot2::element_text(margin = ggplot2::margin(t = 6)),
+      strip.text = ggplot2::element_text(face = "bold", hjust = 0)
+    )
   return(q)
 }

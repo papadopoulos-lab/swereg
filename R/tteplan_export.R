@@ -292,6 +292,13 @@
 #' @noRd
 .plan_computing_versions <- function(plan, date = FALSE, skipped = FALSE) {
   results <- c(plan$results_enrollment, plan$results_ett)
+  # The baseline of clone-censor-weight reads a file of s1, without an s2 stamp.
+  no_s2 <- vapply(
+    names(plan$results_enrollment),
+    .tte_is_ccw_enrollment,
+    NA,
+    spec = plan$spec
+  )
   # A feasibility-horizon ETT reports nothing, so its stamps are not shown.
   feasibility_ids <- .plan_ett_feasibility_ids(plan)
   if (length(feasibility_ids) > 0L) {
@@ -320,7 +327,9 @@
     }
     return(known)
   }
-  return(list(s2 = pick("swereg_version_s2"), s3 = pick("swereg_version_s3")))
+  s3 <- pick("swereg_version_s3")
+  results <- results[!names(results) %in% names(no_s2)[no_s2]]
+  return(list(s2 = pick("swereg_version_s2"), s3 = s3))
 }
 
 #' The reasons of the skip envelopes of one stored result
@@ -337,6 +346,11 @@
     function(v) return(is.list(v) && isTRUE(v[["skipped"]])),
     res
   )
+  # Clone-censor-weight stores the reason of each analysis that failed.
+  own <- unlist(res$ccw$skipped)
+  if (length(own) > 0L) {
+    return(own)
+  }
   return(vapply(
     skips,
     function(v) return(as.character(v[["reason"]] %||% NA)[1L]),

@@ -156,6 +156,9 @@
 }
 
 .workbook_results <- function(wb, plan) {
+  if (NROW(plan$ett) == 0L) {
+    return(invisible(NULL))
+  }
   est <- plan$get_estimates()
   .forest_rd_conf_level(est, .s3_conf_level(plan$spec))
   d <- .workbook_estimates(plan, est)

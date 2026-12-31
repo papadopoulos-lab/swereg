@@ -413,6 +413,7 @@ rsi_full_spec <- function(variant = "sentinel") {
       id = "01",
       name = "Enrollment 01",
       family = "Main",
+      design = "clone_censor_weight",
       minimum_events_rule_exempt = FALSE,
       observed_var = obs,
       intervention_tolerance_weeks = 0L,
@@ -456,6 +457,10 @@ rsi_full_spec <- function(variant = "sentinel") {
         description = "Treatment",
         name = "Exposure",
         arms = list(intervention = "Initiators", comparator = "Comparators"),
+        regimes = list(
+          list(id = "min52", name = "At least 52 weeks", min_weeks = 52L),
+          list(id = "min260", name = "At least 260 weeks", min_weeks = 260L)
+        ),
         implementation = list(
           comparator_to_intervention_ratio = 2L,
           comparator_value = "control",
@@ -640,6 +645,7 @@ RSI_LEAF_SIDE <- c(
   "$/enrollments[]/additional_inclusion[]/rationale" = "structural",
   "$/enrollments[]/additional_inclusion[]/type" = "structural",
   "$/enrollments[]/comparator_tolerance_weeks" = "structural",
+  "$/enrollments[]/design" = "structural",
   "$/enrollments[]/id" = "structural",
   "$/enrollments[]/intervention_tolerance_weeks" = "structural",
   "$/enrollments[]/observed_var/column" = "structural",
@@ -649,6 +655,10 @@ RSI_LEAF_SIDE <- c(
   "$/enrollments[]/treatment/implementation/intervention_value" = "structural",
   "$/enrollments[]/treatment/implementation/seed" = "structural",
   "$/enrollments[]/treatment/implementation/variable" = "structural",
+  # The arms of clone-censor-weight. s1 builds the panel for the minima.
+  "$/enrollments[]/treatment/regimes[]/id" = "structural",
+  "$/enrollments[]/treatment/regimes[]/min_weeks" = "structural",
+  "$/enrollments[]/treatment/regimes[]/name" = "cosmetic",
 
   # Exclusion criteria. The whole container decides who leaves the study, and
   # the cached attrition table counts what the old container removed.

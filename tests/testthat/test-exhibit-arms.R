@@ -111,7 +111,7 @@ test_that("the risk plot states until which week the strategies agree", {
   q <- swereg::tteplan_risk_plot(swereg::tteplan_risk_data(r))
   expect_identical(
     ggplot2::get_labs(q)$subtitle,
-    "Same strategy until week 13."
+    "All arms except No drug: same strategy until week 13."
   )
   expect_identical(length(unique(ggplot2::layer_data(q)$colour)), 3L)
   r$arms$same_until_week <- NULL

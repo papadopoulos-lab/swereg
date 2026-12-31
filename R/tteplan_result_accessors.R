@@ -580,6 +580,9 @@
 #' @noRd
 .acc_estimate_rows <- function(plan, ett_id) {
   res <- plan$results_ett[[ett_id]]
+  if (!is.null(res$horizon_ccw)) {
+    return(.acc_ccw_estimate_rows(plan, ett_id))
+  }
   labels <- .acc_ett_labels(plan, ett_id)
   n_events <- .acc_num1(res$summary, "n_events")
   # The per-protocol file alone holds the time-zero record, so an ITT row
@@ -1006,6 +1009,10 @@
 #' @noRd
 .acc_adherence <- function(plan) {
   rows <- lapply(names(plan$results_enrollment), function(eid) {
+    # Clone-censor-weight counts who remains in each arm, `.acc_ccw_persons()`.
+    if (.tte_is_ccw_enrollment(plan$spec, eid)) {
+      return(NULL)
+    }
     adh <- .acc_slot(plan$results_enrollment[[eid]], "adherence")
     if (!data.table::is.data.table(adh) || nrow(adh) == 0L) {
       return(NULL)
@@ -1156,7 +1163,8 @@
   feasibility_ids <- .plan_ett_feasibility_ids(plan)
   results <- plan$results_ett
   absent <- character(0)
-  for (i in seq_len(nrow(ett))) {
+  # Clone-censor-weight has no subgroup analysis.
+  for (i in which(!.tte_ett_is_ccw(ett, plan$spec))) {
     eid <- as.character(ett$ett_id[i])
     res <- results[[eid]]
     if (is.null(res) || eid %in% feasibility_ids) {
@@ -1259,6 +1267,7 @@
   rows <- list()
   feasibility_ids <- .plan_ett_feasibility_ids(plan)
   for (id in setdiff(names(plan$results_ett), feasibility_ids)) {
+    rows <- c(rows, .acc_ccw_window_rows(id, plan$results_ett[[id]]))
     for (est in names(.TTE_ESTIMANDS)) {
       rec <- .acc_slot(plan$results_ett[[id]], paste0("horizon_", est))
       win <- rec$windows
@@ -1357,6 +1366,9 @@
 .acc_horizon_records <- function(plan, estimand, subgroups = FALSE) {
   slot <- paste0("horizon_", estimand)
   return(lapply(plan$results_ett, function(res) {
+    if (estimand == "pp" && !is.null(res$horizon_ccw)) {
+      return(.tte_ccw_sheet_record(res$horizon_ccw))
+    }
     rec <- .acc_slot(res, slot)
     sv <- .tte_horizon_subgroup_vars(res)
     if (isTRUE(subgroups) && is.list(rec) && length(sv) > 0L) {

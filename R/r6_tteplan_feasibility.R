@@ -143,6 +143,13 @@
 #'     enrollment has an adherence table.}
 #' }
 #'
+#' An ETT with the design `clone_censor_weight` has one decision for each
+#' contrast and analysis, and those rows replace the row of its comparison. The
+#' sheet `Persons by arm` counts the persons who start treatment, who reach each
+#' minimum and who remain in each arm at the end of each year, with the effective
+#' number of persons. These counts need no outcome. Between s1 and s2, the method
+#' writes this sheet only, and leaves `self$feasibility` as it is.
+#'
 #' The method stops when the spec has no
 #' `min_expected_events_per_arm_per_year`. It also stops unless s1 completed
 #' and s2 wrote every analysis file after that s1 run.
@@ -170,7 +177,10 @@
 #'       `decided_by = "pp"`. When the ETT has subgroup variables, the `pp`
 #'       record holds `subgroups`: a list by subgroup variable, then by
 #'       level, of the record of that level. Rows with no subgroup value
-#'       belong to no level.}
+#'       belong to no level. A clone-censor-weight ETT has `ccw` in place of
+#'       `pp` and `itt`: the record of each contrast, by analysis.}
+#'     \item{persons}{The counts of the sheet `Persons by arm`, for a plan with
+#'       clone-censor-weight.}
 #'     \item{s1_run_id}{The s1 run of the analysis files.}
 #'     \item{swereg_version}{The swereg version that ran the method.}
 #'     \item{computed_at}{When the method ran.}
@@ -189,13 +199,24 @@ TTEPlan$set(
     .tte_assert_sparse_decision_current(self, where)
     .tte_assert_s1_completed(self, where)
     output_dir <- .tte_s3_output_dir(self, output_dir)
+    if (.s3f_before_s2(self)) {
+      return(.s3f_persons_only(self, output_dir, n_workers, swereg_dev_path))
+    }
     ett <- self$ett
     .tte_assert_s2_current(self, where, ett$ett_id)
     n_threads <- .threads_per_worker(n_workers)
 
     # One item per ETT and estimand. The file, the weight, the follow-up and
     # the rule come from the resolver that `$s3_analyze()` calls.
-    built <- .s3f_items(ett, output_dir, horizon_rule, self$spec, n_threads)
+    is_ccw <- .tte_ett_is_ccw(ett, self$spec)
+    sequential <- if (any(is_ccw)) ett[!is_ccw] else ett
+    built <- .s3f_items(
+      sequential,
+      output_dir,
+      horizon_rule,
+      self$spec,
+      n_threads
+    )
     items <- built$items
     item_map <- built$item_map
 
@@ -206,7 +227,9 @@ TTEPlan$set(
     })
     names(enr_items) <- enr_ids
 
-    p <- progressr::progressor(steps = length(items) + length(enr_items))
+    p <- progressr::progressor(
+      steps = length(items) + length(enr_items) + sum(is_ccw)
+    )
     recs <- list()
     if (length(items) > 0L) {
       recs <- .batch_run(
@@ -233,21 +256,42 @@ TTEPlan$set(
     # A part-year ETT takes the per-protocol decision of its source ETT, as
     # in `$s3_analyze()`.
     records <- .s3f_apply_sources(records, ett, where)
+    ccw <- .s3f_ccw(
+      self,
+      output_dir,
+      horizon_rule,
+      n_threads,
+      n_workers,
+      swereg_dev_path,
+      p
+    )
 
     self$feasibility <- list(
-      records = records,
+      records = c(
+        records,
+        lapply(ccw, function(x) return(list(ccw = x$horizon_ccw)))
+      ),
       s1_run_id = self$s1_run_id,
       swereg_version = as.character(utils::packageVersion("swereg")),
       computed_at = Sys.time()
     )
+    if (length(ccw) > 0L) {
+      self$feasibility$persons <- .tte_ccw_persons_of(self, ccw)
+    }
 
     path <- file.path(self$dir_results, .FILENAME_FEASIBILITY_XLSX)
     dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
     # The worker results hold the adherence table of each enrollment.
     adherence <- lapply(baselines, function(b) b[["adherence"]])
+    adherence <- adherence[
+      names(adherence) %in% as.character(sequential$enrollment_id)
+    ]
     .write_feasibility_xlsx(self, baselines, path, adherence)
     cat("feasibility: wrote ", path, "\n", sep = "")
-    .feasibility_report(records)
+    if (length(records) > 0L) {
+      .feasibility_report(records)
+    }
+    .s3f_ccw_report(ccw)
     .arm_sizes_report(.tte_arm_sizes(self))
     return(invisible(self))
   }
@@ -525,7 +569,8 @@ TTEPlan$set(
       baselines,
       slot = "subgroup_counts"
     ),
-    rerun = "$s3_analyze()"
+    rerun = "$s3_analyze()",
+    persons = .acc_ccw_persons(plan)
   )
   return(invisible(path))
 }
@@ -576,6 +621,7 @@ TTEPlan$set(
 #'   of each subgroup level, from `.tte_subgroup_baseline_counts()`.
 #' @param rerun Character(1), the method that stores the counts, for the
 #'   message of `.tte_assert_subgroup_counts()`.
+#' @param persons The list of `.tte_ccw_persons_of()`, or `NULL`.
 #' @return A named character vector: the description of each sheet written,
 #'   named by the sheet, in order.
 #' @noRd
@@ -587,7 +633,8 @@ TTEPlan$set(
   records,
   coverage,
   subgroup_counts = list(),
-  rerun = "$s3_analyze()"
+  rerun = "$s3_analyze()",
+  persons = NULL
 ) {
   .tte_assert_subgroup_counts(plan, subgroup_counts, rerun)
   header <- openxlsx::createStyle(
@@ -597,6 +644,7 @@ TTEPlan$set(
   )
   .write_spec_summary(wb, plan)
   .write_arm_sizes_sheet(wb, plan, header, subgroup_counts)
+  .write_ccw_persons_sheet(wb, plan, persons)
   .write_coverage_sheets(wb, plan, coverage, records, header)
   .write_overview_attrition(wb, plan)
   .write_overview_rare(wb, plan)
@@ -606,6 +654,7 @@ TTEPlan$set(
   desc <- c(
     "Study Specification" = "Study design, variables, ICD-10/ATC codes",
     "Arm sizes" = "Eligible and enrolled person-trials per arm; a comparator rarer than its intervention is flagged",
+    "Persons by arm" = "Persons who start, reach each minimum and remain in each arm of clone-censor-weight",
     "Coverage (whole dataset)" = "Persons with each column the spec reads, in the whole skeleton",
     "Coverage (ETT)" = "Per enrollment and ETT: what each criterion removes, confounder levels per arm, outcome cuts",
     "Attrition by arm" = "Each eligibility step, left and removed, per arm and comparison",
@@ -638,6 +687,7 @@ TTEPlan$set(
 #'   of each subgroup level.
 #' @param rerun Character(1), the method that stores the counts. The default
 #'   names the feasibility step.
+#' @param persons The list of `.tte_ccw_persons_of()`, or `NULL`.
 #' @return `path`, invisibly.
 #' @noRd
 .write_feasibility_xlsx <- function(
@@ -645,14 +695,17 @@ TTEPlan$set(
   baselines,
   path,
   adherence,
-  records = lapply(plan$feasibility$records, function(r) r$pp),
+  records = lapply(plan$feasibility$records, function(r) {
+    return(r$pp %||% .tte_ccw_sheet_record(r$ccw))
+  }),
   coverage = .tte_coverage_by_enrollment(plan, baselines),
   subgroup_counts = .tte_coverage_by_enrollment(
     plan,
     baselines,
     slot = "subgroup_counts"
   ),
-  rerun = "$s3_feasibility()"
+  rerun = "$s3_feasibility()",
+  persons = plan$feasibility$persons
 ) {
   wb <- openxlsx::createWorkbook()
   .write_feasibility_sheets(
@@ -663,7 +716,8 @@ TTEPlan$set(
     records,
     coverage,
     subgroup_counts,
-    rerun
+    rerun,
+    persons
   )
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
   return(invisible(path))

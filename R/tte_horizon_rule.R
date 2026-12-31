@@ -1319,11 +1319,15 @@
 #' of an ETT with subgroup variables holds no per-level decision, through
 #' `.tte_assert_subgroup_records_present()`.
 #'
+#' `.tte_assert_ccw_rule_current()` checks the clone-censor-weight results.
+#'
 #' @param plan A `TTEPlan`.
 #' @param where Character(1), the method name for the message.
 #' @return `invisible(TRUE)`.
 #' @noRd
 .tte_assert_horizon_rule_current <- function(plan, where) {
+  .tte_assert_ccw_rule_current(plan, where)
+  plan <- .tte_sequential_part(plan)
   want <- plan$spec[["min_expected_events_per_arm_per_year"]]
   want <- if (is.numeric(want) && length(want) == 1L) as.numeric(want) else NULL
   absent <- character(0)

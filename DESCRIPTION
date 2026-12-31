@@ -1,6 +1,6 @@
 Package: swereg
 Title: Manipulating Swedish Registry Data
-Version: 27.4.2
+Version: 27.4.3
 Author: Richard Aubrey White [aut, cre] (<https://orcid.org/0000-0002-6747-1726>)
 Maintainer: Richard Aubrey White <hello@rwhite.no>
 Authors@R: c(
@@ -161,6 +161,9 @@ Collate:
     'study_format.R'
     'table1.R'
     'tte_boundaries.R'
+    'tte_ccw_panel.R'
+    'tte_ccw_risks.R'
+    'tte_ccw_weights.R'
     'tte_design_figures.R'
     'tte_enrollment_periods.R'
     'tte_entry_snapshot.R'
@@ -191,6 +194,16 @@ Collate:
     'tteplan_apply_exclusions.R'
     'tteplan_attrition_sheet.R'
     'tteplan_baseline_panel.R'
+    'tteplan_ccw_accessors.R'
+    'tteplan_ccw_counts.R'
+    'tteplan_ccw_documents.R'
+    'tteplan_ccw_documents_results.R'
+    'tteplan_ccw_exhibits.R'
+    'tteplan_ccw_feasibility.R'
+    'tteplan_ccw_osf.R'
+    'tteplan_ccw_reporting.R'
+    'tteplan_ccw_sheets.R'
+    'tteplan_ccw_stages.R'
     'tteplan_check_spec.R'
     'tteplan_cohort_counts.R'
     'tteplan_combined_baseline_sheet.R'
@@ -244,6 +257,7 @@ Collate:
     'tteplan_s2_s3_workers.R'
     'tteplan_sensitivity_sheet.R'
     'tteplan_sparse_report.R'
+    'tteplan_spec_ccw.R'
     'tteplan_spec_forms.R'
     'tteplan_spec_schema.R'
     'tteplan_spec_summary_sheet.R'

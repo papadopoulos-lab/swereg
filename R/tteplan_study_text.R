@@ -265,6 +265,7 @@
   if (!.tte_study_choice(estimand, c("pp", "itt"))) {
     stop("study.primary_result.estimand MUST be pp or itt.", call. = FALSE)
   }
+  .tte_ccw_check_primary(spec, id, estimand)
   .tte_study_horizon(spec, id, primary[["weeks"]])
   return(invisible(TRUE))
 }

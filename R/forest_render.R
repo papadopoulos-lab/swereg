@@ -58,7 +58,9 @@
     header = desc_header %||% "",
     horizon = .forest_horizon(df),
     level = level,
-    title = title
+    title = title,
+    counts = if (.exhibit_all_ccw(df)) "risk per 10,000" else "events",
+    note = .exhibit_same_note(df)
   )
   return(c(drawn, list(text = lines)))
 }
@@ -139,6 +141,10 @@
     labels[done] <- df$group_label[done]
     data.table::set(df, j = "group_label", value = labels)
   }
+  if (.exhibit_all_ccw(df) && length(unique(pairs$comparator)) > 1L) {
+    # The label names the pair, so the columns follow its order.
+    return(c(intervention = "First arm", comparator = "Second arm"))
+  }
   # Contrasts that share one reference name it in the heading.
   one <- function(x, generic) {
     return(if (length(unique(x)) == 1L) x[1L] else generic)
@@ -184,6 +190,7 @@
           .tte_level_text(df$subgroup_level[.tte_i])
         )
       }
+      label <- paste0(label, .forest_ccw_suffix(df[.tte_i]))
       pair <- df$arm_pair[.tte_i]
       # A label that already names both arms does not repeat them.
       if (
@@ -216,6 +223,14 @@
     lo = NA_real_,
     hi = NA_real_
   )
+  same <- startsWith(df$interval_status, "same strategy") %in% TRUE
+  rd[same] <- sub("^same", "Same", df$interval_status[same])
+  rr[same] <- "-"
+  if (!is.null(df[["analysis"]])) {
+    absent <- which(!is.na(df$analysis) & is.na(df$rd) & !withheld)
+    rd[absent] <- "Not computed"
+    rr[absent] <- "-"
+  }
   rd[withheld] <- "Withheld (minimum-events rule)"
   rr[withheld | .tte_horizon_withheld(df$rr_status)] <- "NE"
   nnt[withheld] <- "NE"

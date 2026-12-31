@@ -16,13 +16,13 @@
 #'       `$/study/implementation/version`. A problem with the whole file has
 #'       the path `$`.}
 #'     \item{`kind`}{The problem kind. The Details section lists the
-#'       fourteen kinds.}
+#'       fifteen kinds.}
 #'     \item{`message`}{What is wrong, and the repair where swereg knows it.}
 #'   }
 #'   The table has zero rows when the checker finds no problem.
 #'
 #' @details
-#' The checker reports fourteen kinds of problem:
+#' The checker reports fifteen kinds of problem:
 #' \describe{
 #'   \item{`unreadable`}{The file is missing, is not valid UTF-8, or is not
 #'     valid YAML. This row is the only row, because the checker has no
@@ -70,6 +70,12 @@
 #'     list of enrollment ids. A single id is a list of one. The list MUST
 #'     NOT repeat an id, and each string MUST be the `id` of an enrollment.
 #'     The checker writes one row for each bad entry. The message names the follow-up label and the bad value.}
+#'   \item{`clone_censor_weight`}{An enrollment has a `design` that swereg
+#'     does not know. Or an enrollment with the design `clone_censor_weight`
+#'     has missing, invalid or repeated minima, a repeated arm id or name, or
+#'     a tolerance above 0. Or a sequential enrollment has regimes. Or a
+#'     confounder has a name that this design uses itself. The checker writes
+#'     one row for each problem.}
 #'   \item{`open_questions`}{`open_questions` is not a list of integers from
 #'     1 to 2147483647. A single value such as `open_questions: 12` and the
 #'     retired block form are refused. The checker writes one row on the path
@@ -200,6 +206,13 @@ tteplan_check_spec <- function(spec_path) {
   }
   only_found <- .tte_follow_up_only_enrollments_problems(spec)
   rows <- c(rows, .tte_check_spec_only_enrollments(only_found))
+  ccw_found <- .tte_ccw_problems(spec)
+  rows <- c(
+    rows,
+    lapply(ccw_found, function(f) {
+      return(.tte_check_spec_row(f$path, "clone_censor_weight", f$message))
+    })
+  )
   # The design keys get their row also when the key gate fails.
   design_problems <- .tte_design_key_problems(
     spec,
@@ -224,6 +237,7 @@ tteplan_check_spec <- function(spec_path) {
     exempt_found = exempt_found,
     feasibility_found = feasibility_found,
     only_found = only_found,
+    ccw_found = ccw_found,
     design_message = design_message,
     death_message = death_message
   ))
@@ -290,7 +304,7 @@ tteplan_check_spec <- function(spec_path) {
   # reads the enrollments. It stops on the outcome-selecting exclusions,
   # then on the enrollment families, then on the bad exemption values, then
   # on a bad feasibility_follow_up_weeks, then on a bad only_enrollments,
-  # then on the repeated enrollment ids, before it checks the study text. The rows of
+  # then on the problems of clone-censor-weight, then on the repeated enrollment ids, before it checks the study text. The rows of
   # `found` already report each finding.
   known <- .tte_check_spec_known_messages(spec, found)
   # `tteplan_read_spec()` stops on the first washout on the window
@@ -345,6 +359,7 @@ tteplan_check_spec <- function(spec_path) {
       length(found$only_found),
       .tte_only_enrollments_message(found$only_found)
     ),
+    only_if(length(found$ccw_found), .tte_ccw_message(found$ccw_found)),
     only_if(
       length(found$id_rows),
       .tte_enrollment_id_message(found$id_rows)

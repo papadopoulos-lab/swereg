@@ -124,6 +124,9 @@
 #' follows the other levels. The rule drops the rows with no subgroup value,
 #' so that level has no record, and each of its cells reads `n/a`.
 #'
+#' A clone-censor-weight comparison has one row for each contrast in place of
+#' the row of the comparison.
+#'
 #' @param plan A TTEPlan.
 #' @param records A list keyed by ETT id: the per-protocol horizon records.
 #' @param subgroup_counts A named list by enrollment id of the tables of
@@ -167,6 +170,18 @@
     return(matrix("n/a", 1L, length(years)))
   })
   for (r in seq_along(enr_ids)) {
+    if (.tte_is_ccw_enrollment(plan$spec, enr_ids[r])) {
+      state <- .overview_contrast_rows(
+        state,
+        plan,
+        records,
+        enr_ids[r],
+        cmp_names[[r]],
+        r,
+        pivot
+      )
+      next
+    }
     state$ids <- c(state$ids, enr_ids[r])
     state$nms <- c(state$nms, cmp_names[[r]])
     state$take[[length(state$take) + 1L]] <- list(cut = cut, yn = yn, row = r)

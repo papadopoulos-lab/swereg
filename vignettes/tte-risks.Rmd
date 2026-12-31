@@ -12,6 +12,8 @@ How do the two strategies change the risk of an outcome by week $t$? swereg repo
 
 # Causal contrasts
 
+These are the contrasts of the sequential design. [Clone-censor-weight](tte-clone-censor-weight.html#how-to-read-the-results) compares minimum durations of treatment, with the same estimator of the risk.
+
 The intention-to-treat (ITT) analogue compares assignment to intervention versus comparator, regardless of subsequent changes in treatment. The per-protocol (PP) estimand compares sustained strategies under the specified [tolerance for deviation](tte-follow-up.html#tolerance-by-arm). Both are marginal. The [weights](tte-weights.html) standardise over the distribution of baseline confounders among enrolled person-trials.
 
 Both condition on survival under observation to time zero without an enrollment outcome during the enrollment period ([Dafni 2011](https://doi.org/10.1161/CIRCOUTCOMES.110.957951)). An [earlier outcome](tte-eligibility.html#outcomes-before-entry) matters only if an eligibility criterion excludes it. These contrasts correspond to TARGET items 6f and 7f.

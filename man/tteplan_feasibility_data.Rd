@@ -29,6 +29,8 @@ The function stops if no comparison has the follow-up.
 \description{
 The data hold one row per trial, estimand, follow-up window and arm.
 An exempt comparison has the decision that the rule would make.
+For clone-censor-weight, \code{pass} is the decision that \verb{$s3_analyze()} uses for the contrast up to the end of the window.
+\code{reason} says when another follow-up or an arm of the contrast decides.
 }
 \examples{
 \dontrun{

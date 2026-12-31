@@ -449,10 +449,13 @@
     for (k in names(spec_stamps)) {
       self$results_enrollment[[enr_todo[i]]][[k]] <- spec_stamps[[k]]
     }
-    s2_versions <- c(
-      s2_versions,
-      enr_results[[i]][["swereg_version_s2"]] %||% NA_character_
-    )
+    # The baseline tables of clone-censor-weight read a file of s1.
+    if (is.null(.tte_ccw_arms(self$spec, enr_todo[i]))) {
+      s2_versions <- c(
+        s2_versions,
+        enr_results[[i]][["swereg_version_s2"]] %||% NA_character_
+      )
+    }
   }
   return(s2_versions)
 }

@@ -134,6 +134,7 @@ articles:
   - skeleton-pipeline
   - caching-and-resume
   - tte-choice
+  - tte-clone-censor-weight
   - tte-workflow
   - tte-spec-schema
 

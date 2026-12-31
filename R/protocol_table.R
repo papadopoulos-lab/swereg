@@ -386,6 +386,8 @@
       .doc_ipcw_settings(plan, row$ett_id),
     enrollment_id = eid,
     enrollment = enrollment,
+    # `NULL` for the sequential design.
+    ccw_arms = .tte_ccw_arms(spec, eid),
     enrollment_label = .enrollment_label(plan, eid),
     outcome = outcome,
     outcome_var = outcome_var,
@@ -495,7 +497,8 @@
         },
         if (!is.null(arms)) {
           paste0("Comparator arm: ", .protocol_value(arms[["comparator"]]))
-        }
+        },
+        .protocol_ccw_arms(ctx)
       )
     },
     assignment_procedure = {
@@ -787,7 +790,8 @@
     treatment_strategies = c(
       paste0("Treatment variable: ", tx_label),
       paste0("Intervention value: ", intervention),
-      paste0("Comparator value: ", comparator)
+      paste0("Comparator value: ", comparator),
+      .protocol_ccw_only(ctx, "ccw_target_strategies")
     ),
     assignment_procedure = c(
       .doc_paragraph("protocol_draw"),
@@ -808,7 +812,8 @@
       .doc_paragraph("protocol_pairing"),
       .doc_paragraph("protocol_adjustment"),
       paste0("Treatment variable: ", tx_label),
-      paste0("Arm values: ", intervention, " versus ", comparator)
+      paste0("Arm values: ", intervention, " versus ", comparator),
+      .protocol_ccw_only(ctx, "ccw_clones")
     ),
     # `outcome_var` is the ETT's outcome column, and `.protocol_context()`
     # matched the outcome entry on it. One line names both, and it keeps the
@@ -833,7 +838,7 @@
       }
       c(
         .doc_paragraph("landmark"),
-        .doc_paragraph("protocol_follow_up"),
+        .protocol_end(ctx),
         # "Horizon: N weeks" is the causal contrast line below. The two cells
         # sit in one table, so this line names follow-up to stay distinct.
         paste0("Follow-up horizon: ", ctx$follow_up_weeks, " weeks"),
@@ -849,9 +854,7 @@
       )
     },
     causal_contrast = c(
-      # `.TTE_ESTIMANDS` is the set s2 and s3 build, so the cell cannot name
-      # an estimand the pipeline does not estimate.
-      paste0("Estimands: ", paste(.TTE_ESTIMANDS, collapse = ", ")),
+      .protocol_estimands(ctx),
       paste0("ETT: ", ctx$ett_id),
       paste0("Treatment variable: ", tx_label),
       paste0("Intervention value: ", intervention),
@@ -884,16 +887,14 @@
       }
       c(
         .doc_paragraph("protocol_treatment"),
-        .doc_paragraph(
-          "protocol_censoring",
-          censoring_settings = ctx$censoring_settings
-        ),
+        .protocol_censoring(ctx),
         adjust,
         ctx$sparse_analysis,
-        .doc_paragraph("protocol_truncation"),
+        .protocol_truncation(ctx),
         .doc_paragraph("protocol_ratio"),
         .doc_paragraph("protocol_effect", n_boot = .S3_RD_N_BOOT),
-        .protocol_horizon_rule_line(spec)
+        .protocol_horizon_rule_line(spec, !is.null(ctx$ccw_arms)),
+        .protocol_ccw_rule(spec, ctx)
       )
     },
     character()
@@ -902,10 +903,47 @@
 }
 
 
+# The lines of the emulation cell that differ between the two designs.
+
+.protocol_end <- function(ctx) {
+  if (!is.null(ctx$ccw_arms)) {
+    return(.protocol_ccw_follow_up(ctx))
+  }
+  return(.doc_paragraph("protocol_follow_up"))
+}
+
+# `.TTE_ESTIMANDS` is the set s2 and s3 build, so the cell cannot name an
+# estimand the pipeline does not estimate.
+.protocol_estimands <- function(ctx) {
+  if (!is.null(ctx$ccw_arms)) {
+    return(.protocol_ccw_contrasts(ctx))
+  }
+  return(paste0("Estimands: ", paste(.TTE_ESTIMANDS, collapse = ", ")))
+}
+
+.protocol_censoring <- function(ctx) {
+  if (!is.null(ctx$ccw_arms)) {
+    return(.protocol_ccw_weights())
+  }
+  return(.doc_paragraph(
+    "protocol_censoring",
+    censoring_settings = ctx$censoring_settings
+  ))
+}
+
+.protocol_truncation <- function(ctx) {
+  if (!is.null(ctx$ccw_arms)) {
+    return(paste("Truncation:", .doc_paragraph("osf_ccw_truncation")))
+  }
+  return(.doc_paragraph("protocol_truncation"))
+}
+
+
 #' The minimum-events rule, as one line of the Analysis plan cell
 #'
 #' @param spec Parsed spec list. It MUST carry
 #'   `min_expected_events_per_arm_per_year`.
+#' @param ccw Logical(1). `TRUE` for clone-censor-weight, which has no subgroups.
 #' @return A character(1). With `min_expected_events_per_arm_per_year` 0, the
 #'   line says that the rule withholds no estimate, and then how the expected
 #'   events are computed. When the spec exempts an
@@ -919,7 +957,7 @@
 #'   them carries ", except in an exempt comparison" when the spec exempts an
 #'   enrollment. Without `subgroups:`, the line is the line of swereg 27.3.21.
 #' @noRd
-.protocol_horizon_rule_line <- function(spec) {
+.protocol_horizon_rule_line <- function(spec, ccw = FALSE) {
   .tte_assert_horizon_rule_present(spec, "the target trial protocol")
   value <- as.numeric(spec[["min_expected_events_per_arm_per_year"]])
   k <- format(value, trim = TRUE, scientific = FALSE)
@@ -935,16 +973,19 @@
   # The subgroup withholding that swereg 27.3.21 added. An exempt enrollment
   # withholds nothing, so each of the three sentences carries the clause.
   subgroup <- NULL
-  if (length(spec$subgroups %||% list()) > 0L) {
+  if (length(spec$subgroups %||% list()) > 0L && !ccw) {
     ex <- if (!is.null(exempt)) ", except in an exempt comparison"
     subgroup <- .doc_paragraph("protocol_subgroup_rule", exception = ex)
   }
   return(paste0(
     first,
-    .doc_paragraph(
-      "protocol_withheld",
-      weeks = .HORIZON_WINDOW_WEEKS,
-      exception = if (!is.null(exempt)) "except in an exempt comparison, "
+    .doc_withheld_names(
+      .doc_paragraph(
+        "protocol_withheld",
+        weeks = .HORIZON_WINDOW_WEEKS,
+        exception = if (!is.null(exempt)) "except in an exempt comparison, "
+      ),
+      ccw
     ),
     subgroup,
     if (!is.null(exempt)) paste0(". ", exempt)

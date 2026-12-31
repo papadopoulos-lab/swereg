@@ -107,7 +107,14 @@
   )
 
   # 6b: Treatment strategies
-  treat_text <- .target_6b_text(spec)
+  treat_text <- .target_with_ccw(
+    plan,
+    .target_6b_text(spec),
+    c(
+      .target_ccw_arms(plan),
+      .doc_paragraph("ccw_target_strategies")
+    )
+  )
   .target_item(
     "6",
     "b",
@@ -124,6 +131,7 @@
     intervention_line = paste0(.doc_paragraph("target_enrolled"), " "),
     ipw_line = .doc_paragraph("target_adjustment")
   )
+  assign_text <- .target_with_ccw(plan, assign_text, .target_ccw("ccw_clones"))
   .target_item(
     "6",
     "c",
@@ -135,7 +143,7 @@
   # 6d: Follow-up. The start and the stop events are the ones
   # `s5_prepare_outcome()` applies. Protocol deviation stops per-protocol
   # follow-up only.
-  fu_text <- .target_6d_text(spec)
+  fu_text <- .target_6d_text(plan, spec)
   .target_item(
     "6",
     "d",
@@ -162,12 +170,16 @@
     "f",
     "Describe the causal contrasts (estimands).",
     "Specify the causal estimand (e.g., intention-to-treat, per-protocol).",
-    paste0(
-      "Supported: ",
-      paste(est$render[est$planned], collapse = ", "),
-      ". Not supported: ",
-      paste(est$render[!est$planned], collapse = ", "),
-      "."
+    .target_by_design(
+      plan,
+      paste0(
+        "Supported: ",
+        paste(est$render[est$planned], collapse = ", "),
+        ". Not supported: ",
+        paste(est$render[!est$planned], collapse = ", "),
+        "."
+      ),
+      .target_ccw_contrasts(plan)
     )
   )
 
@@ -182,13 +194,16 @@
   )
 
   # 6h: Analysis plan
-  ipcw_settings <- .target_6h_settings(plan)
   .target_item(
     "6",
     "h",
     "Describe the data analysis plan.",
     "Describe the statistical methods, including how weights were estimated, models fitted, and sensitivity analyses planned.",
-    .target_6h_text(spec, ipcw_settings)
+    .target_by_design(
+      plan,
+      .target_6h_text(spec, .target_6h_settings(plan)),
+      .target_ccw_analysis(plan)
+    )
   )
 
   incl_7a_text <- .target_7a_inclusion_text(spec)
@@ -225,7 +240,11 @@
     NULL,
     "Baseline data.",
     "Report baseline characteristics for each treatment group.",
-    "Available via TTEEnrollment$table1(ipw_col)."
+    .target_by_design(
+      plan,
+      "Available via TTEEnrollment$table1(ipw_col).",
+      "Available via tteplan_table1_data()."
+    )
   )
 
   .target_item(
@@ -233,7 +252,11 @@
     NULL,
     "Follow-up summary.",
     "Report summary measures of follow-up time.",
-    "Available via TTEEnrollment$summary(pretty = TRUE)."
+    .target_by_design(
+      plan,
+      "Available via TTEEnrollment$summary(pretty = TRUE).",
+      "Available in feasibility.xlsx, sheet Persons by arm."
+    )
   )
 
   .target_item(
@@ -249,7 +272,11 @@
     NULL,
     "Outcome frequencies.",
     "Report outcome event counts and rates.",
-    "Available via TTEEnrollment$rates(weight_col)."
+    .target_by_design(
+      plan,
+      "Available via TTEEnrollment$rates(weight_col).",
+      "Available in tables.xlsx, sheet Results by arm."
+    )
   )
 
   .target_item(
@@ -257,7 +284,11 @@
     NULL,
     "Effect estimates.",
     "Report estimated effects with confidence intervals.",
-    "TTEEnrollment$risk_difference(weight_col) gives the risk difference, risk ratio and number needed to treat."
+    .target_by_design(
+      plan,
+      "TTEEnrollment$risk_difference(weight_col) gives the risk difference, risk ratio and number needed to treat.",
+      "tteplan_estimates_data() gives the risk in each arm, the risk differences and the risk ratios."
+    )
   )
 
   .target_item(
@@ -654,10 +685,11 @@
 #' The text of item 6d: the start and the end of follow-up, and each
 #' horizon.
 #'
+#' @param plan A `TTEPlan`.
 #' @param spec The spec list.
 #' @return Character(1), or NULL.
 #' @noRd
-.target_6d_text <- function(spec) {
+.target_6d_text <- function(plan, spec) {
   fu_text <- NULL
   if (!is.null(spec$follow_up)) {
     parts <- vapply(
@@ -675,7 +707,11 @@
     )
     fu_text <- paste(
       c(
-        .doc_paragraph("target_follow_up", "past"),
+        .target_by_design(
+          plan,
+          .doc_paragraph("target_follow_up", "past"),
+          .target_ccw_follow_up(plan)
+        ),
         paste0("Horizon: ", parts)
       ),
       collapse = "\n"
@@ -800,7 +836,15 @@
     )
     # The last line says which models the listed set enters.
     conf_text <- paste(
-      c(parts, .tte_sparse_6g_lines(plan), .doc_paragraph("adjustment_models")),
+      c(
+        parts,
+        .tte_sparse_6g_lines(plan),
+        .target_by_design(
+          plan,
+          .doc_paragraph("adjustment_models"),
+          .target_ccw("ccw_target_adjustment")
+        )
+      ),
       collapse = "\n"
     )
   }
@@ -925,6 +969,18 @@
 #' @return Character(1).
 #' @noRd
 .target_7_text <- function(plan, ctx, est, incl_7a_text) {
+  # A sentence of the sequential design, and what replaces or follows it for
+  # clone-censor-weight. With both designs, each stands on a line of its own.
+  by_design <- function(sequential, ccw) {
+    text <- .target_by_design(plan, sequential, ccw)
+    if (length(.target_ccw_ids(plan)) == 0L) {
+      return(text)
+    }
+    return(paste0("\n", text, "\n"))
+  }
+  also <- function(ccw) {
+    return(if (length(.target_ccw_ids(plan))) by_design(NULL, ccw))
+  }
   return(paste0(
     "Each element of the target trial specification (items 6a\u2013h) was emulated using the observational registry data as follows. ",
     # 7a: Eligibility
@@ -944,7 +1000,10 @@
     "The treatment variable and its values came from the study configuration. ",
     paste0(.doc_paragraph("target_assignment"), " "),
     paste0(.doc_paragraph("target_width", width = ctx$pw_weeks), " "),
-    paste0(.doc_paragraph("target_deviation"), " "),
+    by_design(
+      paste0(.doc_paragraph("target_deviation"), " "),
+      .target_ccw("ccw_deviation")
+    ),
     # 7c: Assignment
     .target_assign_paragraph(
       ctx,
@@ -954,24 +1013,43 @@
       ipw_line = paste0(.doc_paragraph("target_weighting"), " ")
     ),
     # 7d: Follow-up
-    paste0(.doc_paragraph("target_stops", "past"), " "),
+    also(.target_ccw("ccw_clones")),
+    by_design(
+      paste0(.doc_paragraph("target_stops", "past"), " "),
+      paste(
+        c(
+          "Follow-up (6d):",
+          .target_ccw("ccw_target_follow_up"),
+          .target_ccw_follow_up(plan)[-1L]
+        ),
+        collapse = " "
+      )
+    ),
     # 7e: Outcomes
     "Outcomes (6e): Outcome events were identified from registry data using the variables specified in the study configuration. ",
     "An event was recorded at the first time period in which the outcome indicator was observed. ",
     # 7f: Causal contrasts. Design register: this prints before s2 and s3
     # run, so it says what the design plans, not what was estimated.
-    "Causal contrasts (6f): The design specifies ",
-    .target_est_join(est$e6f[est$planned]),
-    " estimands; ",
-    .target_est_join(est$e6f[!est$planned]),
-    " analyses are not planned. ",
-    paste(est$how[est$planned], collapse = ""),
+    by_design(
+      paste0(
+        "Causal contrasts (6f): The design specifies ",
+        .target_est_join(est$e6f[est$planned]),
+        " estimands; ",
+        .target_est_join(est$e6f[!est$planned]),
+        " analyses are not planned. ",
+        paste(est$how[est$planned], collapse = "")
+      ),
+      paste("Causal contrasts (6f):", .target_ccw_contrasts(plan))
+    ),
     # 7g: Confounders
     "Confounders (6g): Baseline confounders were read at the recruiting week, the earliest week of the enrollment period in which the person was eligible and on one of the two protocol arms. ",
     "For computed confounders (e.g., rolling-window indicators), values were derived from the specified source variable over the lookback window preceding trial entry. ",
     paste0(.doc_paragraph("target_imputation"), " "),
     # 7h: Analysis
-    .doc_paragraph("target_analysis")
+    by_design(
+      .doc_paragraph("target_analysis"),
+      "Analysis (6h): The analysis followed item 6h."
+    )
   ))
 }
 
@@ -1014,6 +1092,7 @@
     item8_parts <- c(item8_parts, enr_parts)
   }
   if (flow_complete && length(item8_parts) > 0) {
+    item8_parts <- c(item8_parts, .target_ccw_flow(plan))
     item8_text <- paste(item8_parts, collapse = "\n")
   }
   if (is.null(item8_text)) {

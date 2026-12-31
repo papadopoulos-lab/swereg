@@ -99,7 +99,7 @@ An [exempt comparison](tte-reporting.html#exemption) keeps its estimates. `judge
 
 # Arms
 
-The data have one row per arm, with `arm`, `arm_name`, `reference` and `arm_order`. Estimates have one row per contrast, with `arm` and `reference_arm`. The functions accept more than two arms with one reference. The estimates of subgroup levels need a comparison of two arms.
+The data have one row per arm, with `arm`, `arm_name`, `reference` and `arm_order`. Estimates have one row per contrast, with `arm` and `reference_arm`. The functions accept more than two arms with one reference, as [clone-censor-weight](tte-clone-censor-weight.html#how-to-read-the-results) has. For that design, `tteplan_adherence_data()` has no rows, and the flow gives the reasons to leave each arm. The estimates of subgroup levels need a comparison of two arms.
 
 # Before a run
 

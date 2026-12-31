@@ -746,14 +746,24 @@
     function(rw) .spec_sheet_add_row(acc, rw$a, rw$b, rw$sa, rw$sb)
   ))
   # The three censoring models of `s6_ipcw_pp()`, in the order it fits them.
-  .spec_sheet_add_kv(
-    acc,
-    "Per-protocol censoring weights:",
-    .doc_paragraph(
-      "spec_censoring",
-      censoring_settings = .doc_ipcw_settings(plan)
+  ccw <- length(.tte_ccw_enrollments(spec))
+  if (ccw < length(spec$enrollments) || ccw == 0L) {
+    .spec_sheet_add_kv(
+      acc,
+      "Per-protocol censoring weights:",
+      .doc_paragraph(
+        "spec_censoring",
+        censoring_settings = .doc_ipcw_settings(plan)
+      )
     )
-  )
+  }
+  if (ccw > 0L) {
+    .spec_sheet_add_kv(
+      acc,
+      "Clone-censor-weight weights:",
+      paste(.protocol_ccw_weights(), collapse = " ")
+    )
+  }
   .spec_sheet_add_blank(acc)
   return(invisible(NULL))
 }
@@ -940,6 +950,10 @@
       paste0(tx$arms$comparator, " <- ", tx$implementation$comparator_value),
       sub = TRUE
     )
+    arms <- .tte_ccw_arms(spec, enr$id)
+    if (!is.null(arms)) {
+      .spec_sheet_add_kv(acc, "Arms:", .doc_ccw_arm_text(arms), sub = TRUE)
+    }
     .spec_sheet_add_kv(
       acc,
       "Comparator-to-intervention ratio:",

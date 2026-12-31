@@ -36,7 +36,7 @@
   citations <- paste0("- ", refs$citation, " ", refs$url, recycle0 = TRUE)
   cited <- .doc_number_citations(
     text,
-    c(.doc_template("methods")$references, citations)
+    c(.doc_references(.doc_template("methods")), citations)
   )
   body <- c(
     strsplit(cited$text, "\n{2,}", perl = TRUE)[[1L]],
@@ -239,8 +239,8 @@
     landmark_observed = "Under observation at time zero",
     landmark_event_free = "No study outcome during the enrollment period",
     eligible_isoyears = paste0(
-      "Inclusion: Trial entry in ISO years ",
-      paste(unlist(spec$inclusion_criteria$isoyears), collapse = " to ")
+      "Inclusion: Trial entry ",
+      .osf_isoyears(spec$inclusion_criteria$isoyears)
     ),
     eligible_age = paste0(
       "Inclusion: Age ",

@@ -34,13 +34,29 @@
 
 <!-- use trial_design -->
 
+<!-- document mixed:
+<!-- use design_names -->
+-->
+
 <!-- document several_comparisons:
 <!-- use comparisons -->
 
 `[comparison_list]`
 -->
 
+<!-- document ccw:
+<!-- use ccw_design -->
+
+`[ccw_arm_list]`
+-->
+
+<!-- begin sequential -->
 <!-- use protocol -->
+<!-- end sequential -->
+
+<!-- document ccw:
+<!-- use ccw_protocol -->
+-->
 
 ## Eligibility criteria and treatment strategies
 
@@ -74,6 +90,10 @@
 
 <!-- use assignment -->
 
+<!-- document ccw:
+<!-- use ccw_clones -->
+-->
+
 <!-- use comparator_draw --> <!-- use no_matches -->.
 
 ## Flow of persons and person-trials
@@ -92,13 +112,21 @@ Each step counts persons once. In the first step, the comparator column also cou
 
 <!-- use follow_up --> <!-- use loss_week -->
 
-<!-- use deviation -->
+<!-- begin sequential --><!-- use deviation --><!-- end sequential -->
+
+<!-- document ccw:
+<!-- use ccw_deviation -->
+-->
+
+<!-- document ccw_same:
+<!-- use ccw_same_strategy -->
+-->
 
 <!-- document settings:
 `[settings]`
 -->
 
-<!-- use follow_up_intervals -->
+<!-- begin sequential --><!-- use follow_up_intervals --><!-- end sequential -->
 
 ## Outcomes
 
@@ -116,19 +144,51 @@ The primary outcome is `[primary_outcome]`.
 
 ## Causal contrasts and identifying assumptions
 
-<!-- use effects -->
+<!-- begin sequential --><!-- use effects --><!-- end sequential -->
 
-<!-- use identification --> <!-- use independent_loss --> <!-- use identification_pp --> <!-- use continued_adherence -->
+<!-- document ccw:
+<!-- use ccw_estimand --> <!-- use ccw_effects -->
+-->
 
-<!-- use adherence -->
+<!-- document ccw_durations:
+<!-- use ccw_secondary -->
+-->
+
+<!-- begin sequential --><!-- use identification --> <!-- use independent_loss --> <!-- use identification_pp --> <!-- use continued_adherence --><!-- end sequential -->
+
+<!-- document ccw:
+<!-- use ccw_identification -->
+-->
+
+<!-- document ccw_late:
+<!-- use ccw_late --> <!-- use ccw_second -->
+-->
+
+<!-- document ccw_second_same:
+<!-- use ccw_second_same -->
+-->
+
+<!-- begin sequential --><!-- use adherence --><!-- end sequential -->
 
 ## Weights
 
 <!-- use treatment_weights --><!-- use treatment_fit --> <!-- use standardisation -->
 
-<!-- use censoring_weights --> <!-- use censoring_sets --> <!-- use confounder_change --> <!-- use discrete_time --> <!-- use time_zero_model -->
+<!-- begin sequential --><!-- use censoring_weights --> <!-- use censoring_sets --> <!-- use confounder_change --> <!-- use discrete_time --> <!-- use time_zero_model --><!-- end sequential -->
 
-<!-- use truncation -->
+<!-- document ccw:
+<!-- use ccw_weights -->
+-->
+
+<!-- document ccw:
+<!-- use ccw_models --> <!-- use ccw_model_details -->
+-->
+
+<!-- begin sequential --><!-- use truncation --><!-- end sequential -->
+
+<!-- document ccw:
+<!-- use ccw_truncation -->
+-->
 
 <!-- use balance -->
 
@@ -136,13 +196,26 @@ The primary outcome is `[primary_outcome]`.
 
 <!-- use time_terms -->
 
+<!-- document ccw:
+<!-- use ccw_time_terms -->
+-->
+
 <!-- use risk -->
+
+<!-- document ccw:
+<!-- use ccw_bootstrap -->
+-->
 
 <!-- use nnt -->
 
 ## Minimum-events rule
 
 <!-- use minimum_events --> <!-- use rule_estimands --> <!-- use observed_events --><!-- document part_year: <!-- use part_year -->--><!-- end rule -->
+
+<!-- document ccw_rule:
+<!-- use ccw_rule -->
+-->
+
 
 <!-- document rule_off:
 <!-- use rule_off -->
@@ -188,6 +261,10 @@ The primary outcome is `[primary_outcome]`.
 <!-- use no_subgroups -->
 -->
 
+<!-- document ccw_no_subgroups:
+<!-- use ccw_no_subgroups -->
+-->
+
 ## Sensitivity analyses
 
 <!-- use sensitivity -->
@@ -199,3 +276,7 @@ The primary outcome is `[primary_outcome]`.
 ## Software
 
 <!-- use software --> <!-- use methods_articles -->
+
+<!-- document ccw:
+<!-- use ccw_coverage -->
+-->

@@ -203,6 +203,10 @@
     data.table::set(est, j = "arm", value = "intervention")
     data.table::set(est, j = "reference_arm", value = "comparator")
   }
+  # A plan with both designs has no arm in its sequential rows.
+  two <- which(is.na(est$arm))
+  data.table::set(est, two, "arm", "intervention")
+  data.table::set(est, two, "reference_arm", "comparator")
   keys <- c("enrollment_id", "outcome_var", "follow_up", "estimand", "weights")
   added <- c("label", "group_label", "own_label", "group_by")
   problem <- character(0)
@@ -217,7 +221,9 @@
     own <- est[which(hit)]
     arms <- .exhibit_arms(results, d$enrollment_id[i])
     wanted <- arms$arm[!arms$reference]
-    count <- table(factor(own$arm, levels = wanted))
+    # The main contrasts of clone-censor-weight. The others follow them.
+    main <- .exhibit_is_main(own)
+    count <- table(factor(own$arm[main], levels = wanted))
     bad <- wanted[count > 1L | (count == 0L & stop_without)]
     if (length(bad)) {
       problem <<- c(
@@ -237,7 +243,7 @@
     })
     own <- own[which(own$arm %in% wanted)]
     own <- data.table::rbindlist(c(list(own), absent), fill = TRUE)
-    own <- own[order(match(own$arm, wanted))]
+    own <- own[.exhibit_contrast_order(own, wanted)]
     own <- cbind(own, d[rep(i, nrow(own)), added, with = FALSE])
     own$selected <- i
     return(own)
@@ -385,7 +391,14 @@
     if (!.tte_enrollment_rule_exempt(results$spec, d$enrollment_id[i])) {
       next
     }
-    own <- h[which(h$ett_id == d$ett_id[i] & h$estimand == d$estimand[i])]
+    hit <- h$ett_id == d$ett_id[i] & h$estimand == d$estimand[i]
+    if (!is.na(d[["analysis"]][i] %||% NA)) {
+      hit <- hit &
+        h$analysis == d$analysis[i] &
+        h$contrast_arm == d$arm[i] &
+        h$reference_arm == d$reference_arm[i]
+    }
+    own <- h[which(hit)]
     if (!nrow(own)) {
       stop(
         "No stored decision of the minimum-events rule for ",
@@ -415,12 +428,15 @@
   stop_without = TRUE
 ) {
   d <- .exhibit_match(results, selection, stop_without)
+  d <- .exhibit_ccw_labels(d)
   if (judge_exempt) {
     d <- .exhibit_judge_exempt(results, d)
   }
+  d <- .exhibit_drop_same(d)
   d <- .exhibit_status(d)
   data.table::set(d, j = "is_level", value = FALSE)
-  absent <- d$status == "not computed"
+  # The second analysis has no result when no entry period allows the follow-up.
+  absent <- d$status == "not computed" & .exhibit_is_main(d)
   if (stop_without && any(absent)) {
     stop(
       "s3 computed no risk difference. ",
@@ -459,7 +475,14 @@
   for (j in setdiff(.EXHIBIT_COLUMNS, names(d))) {
     data.table::set(d, j = j, value = NA)
   }
-  return(d[, .EXHIBIT_COLUMNS, with = FALSE])
+  columns <- c(
+    .EXHIBIT_COLUMNS,
+    # The sequential design has no such column.
+    if (any(!is.na(d[["analysis"]]))) {
+      c("analysis", "secondary", "second_left_out")
+    }
+  )
+  return(d[, columns, with = FALSE])
 }
 
 .EXHIBIT_COLUMNS <- c(
@@ -641,6 +664,10 @@
 #' @param rate_per The person-years in the base of the rates.
 #' @return A data.table with the labels, the selection, `arm`, `reference_arm`, the events, person-years and rates, and the estimates.
 #'   `status` is `"estimated"`, `"withheld"` or `"not estimable"`, and `reason` explains the last two.
+#'   With clone-censor-weight, a trial has one row for each arm against the comparator and, with `secondary = TRUE`, for each pair of minima.
+#'   `analysis` is `"all_periods"`, or `"full_follow_up"` for the entry periods that allow the whole follow-up.
+#'   If all entry periods allow it and the reporting decisions of both analyses are the same, the second analysis is left out.
+#'   The table and the forest plot then say so in a note.
 #'   A withheld estimate is missing.
 #'   The function stops if a selected row has no stored estimate, and names it.
 #' @family tte_exhibits
@@ -780,6 +807,10 @@ tteplan_not_estimated_data <- function(
       if (is.null(ett[["age_group"]])) 1L else i
     ]
   )
+  # Clone-censor-weight has no intention-to-treat analysis.
+  absent <- selection$estimand == "itt" &
+    .tte_ett_is_ccw(selection, results$spec)
+  selection <- selection[!absent]
   selection <- .exhibit_label_rows(results, selection, labels, "none")
   d <- .exhibit_estimates(
     results,
@@ -794,6 +825,7 @@ tteplan_not_estimated_data <- function(
 #' Format estimates as a table
 #'
 #' The cells have the text of [tteplan_forest_plot()].
+#' For clone-censor-weight, the table shows the risk in each arm in place of the events, person-years and rates.
 #'
 #' @param data The data of [tteplan_estimates_data()] or [tteplan_not_estimated_data()].
 #' @param label_header The heading of the column with the labels.
@@ -840,6 +872,12 @@ tteplan_estimates_table <- function(
     cells <- c("txt_desc", "txt_int", "txt_cmp", "txt_rd", "txt_rr", "txt_nnt")
     data.table::set(df, j = cells, value = character(0))
   }
+  if (.exhibit_all_ccw(df)) {
+    return(.exhibit_note_row(
+      .exhibit_ccw_table(df, label_header, ci),
+      .exhibit_same_note(df)
+    ))
+  }
   absent <- which(df[["status"]] == "not computed")
   data.table::set(df, absent, c("txt_rd", "txt_rr"), "not computed")
   base <- .doc_count(c(df$rate_per, rate_per, 10000)[1L])
@@ -869,5 +907,5 @@ tteplan_estimates_table <- function(
   if (any(nzchar(reason))) {
     out$Reason <- reason
   }
-  return(out[])
+  return(.exhibit_note_row(out, .exhibit_same_note(df))[])
 }

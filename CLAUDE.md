@@ -100,6 +100,13 @@ The workflow `.github/workflows/validation.yml` sets both variables. It runs wee
 - `test-validation-packages.R` checks the package comparisons against the stored evidence.
 - `test-vignette-claims.R` recalculates the values in `vignettes/validation-claims.R` at each horizon, including under `R CMD check`. In a checkout it also checks the executable claims in both website articles. A contradiction stops the article build.
 
+### Evidence for clone-censor-weight
+
+The article `tte-clone-censor-weight` reads `vignettes/tte-ccw-evidence.rds` and `vignettes/tte-ccw-evidence-scale.rds`. `dev/ccw_evidence.md` states the criteria, and `dev/ccw_evidence_scale_plan.md` the runs by number of outcomes.
+
+- `Rscript dev/check_ccw_evidence.R` is the gate. It passes only when the misses are exactly the 18 of `CCW_ACCEPTED`. Do not change a criterion or that list without a decision of the maintainer.
+- The gate and `test-ccw-evidence.R` fail when the parsed code of `R/tte_ccw_*.R`, of a file in `.VAL_ESTIMATOR_FILES` or of the simulation helper changes. Run `dev/generate_ccw_evidence.R` again then. The plan estimates 6.7 hours on 10 cores.
+
 ## Architecture and data flow
 
 ### Two-step workflow pattern
@@ -426,6 +433,7 @@ Key spec structure:
 - **admin_censoring_isoyearweek**: the administrative censoring week, one string `"YYYY-WW"` with a week from 01 to 53. Follow-up includes that week. It sets `plan$global_max_isoyearweek`
 - **death_var**: the skeleton column that is `TRUE` in the week of death from any cause, one column name. A death without the outcome is a competing event, so each risk is a cumulative incidence. The risk difference is then a total effect, which includes an effect through death (`R/tte_risk_curve.R`)
 - **enrollments**: each MAY set `family`, a display label for the Summary sheet. When one enrollment sets it, every enrollment MUST set it. Each has `id`, `observed_var`, `intervention_tolerance_weeks`, `comparator_tolerance_weeks`, `treatment`, `additional_inclusion` (e.g. age range) and `additional_exclusion`. `treatment.implementation` holds `variable`, `intervention_value`, `comparator_value`, `comparator_to_intervention_ratio` and `seed`
+- **enrollments, `design`**: `sequential` (the default) or `clone_censor_weight`. The second MUST have `treatment.regimes`, one entry for each duration arm, with `min_weeks` and an optional `id` and `name`. `min_weeks` counts from the week in which treatment starts. Both tolerances MUST be 0. A sequential enrollment MUST NOT have `regimes` (`R/tteplan_spec_ccw.R`)
 
 ### What a spec rule computes: `.TTE_SPEC_RULE_FORMS`
 
@@ -640,6 +648,7 @@ The package vignettes follow a progressive learning structure:
 - `vignette("tte-matched-sets")` covers repeated copies and clustering.
 - `vignette("tte-nomenclature")`: nomenclature
 - `vignette("tte-choice")` covers method choice.
+- `vignette("tte-clone-censor-weight")` covers the design for treatment duration, and its simulations.
 - `vignette("tte-weights")` covers treatment and censoring weights, time terms and missing data.
 - `vignette("tte-risks")` covers estimands, assumptions, risk estimation and inference.
 - `vignette("tte-reporting")` covers the minimum-events rule and adherence counts.

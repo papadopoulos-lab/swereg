@@ -20,11 +20,15 @@ The tables give the persons and person-trials of each comparison and arm.
 
 ## Risk differences and risk ratios
 
+<!-- document mixed:
+<!-- use design_names -->
+-->
+
 `[primary]`
 
-Event counts were unweighted. Each person-trial contributed at most one observed event. Rates divided weighted events by weighted person-years, with truncated inverse probability weights. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --> <!-- use competing_death --> All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
+<!-- begin sequential -->Event counts were unweighted. Each person-trial contributed at most one observed event. Rates divided weighted events by weighted person-years, with truncated inverse probability weights. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --><!-- end sequential --><!-- document ccw: <!-- use ccw_results_note -->--> <!-- use competing_death --> All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
 
-The table gives the risk contrasts of both analyses, and the risk difference for death without the outcome. A number needed to treat (NNT) was reported only if the CI of the risk difference excluded zero. NNTB denotes a positive NNT and NNTH a negative NNT.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
+<!-- begin sequential -->The table gives the risk contrasts of both analyses, and the risk difference for death without the outcome. A number needed to treat (NNT) was reported only if the CI of the risk difference excluded zero. NNTB denotes a positive NNT and NNTH a negative NNT.<!-- end sequential --><!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
 
 `[estimates]`
 
@@ -55,9 +59,13 @@ The table gives risk differences per `[denominator]` persons and risk ratios wit
 -->
 
 <!-- document withheld:
-The estimates below did not meet the minimum-events rule and were withheld. For each of them, this applies to all risk contrasts and the NNT, with truncated and with untruncated weights. <!-- use longest_horizon -->
+The estimates below did not meet the minimum-events rule and were withheld. For each of them, this applies to all risk contrasts<!-- begin nnt --> and the NNT<!-- end nnt -->, with truncated and with untruncated weights. <!-- use longest_horizon -->
 
 `[withheld_list]`
+-->
+
+<!-- document ccw_withheld:
+<!-- use ccw_rule -->
 -->
 
 <!-- document subgroups_follow:

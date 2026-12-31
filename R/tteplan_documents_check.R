@@ -71,6 +71,10 @@
         as.character(out$ett$enrollment_id[i])
       )
     )
+    arms <- .tte_ccw_arms(plan$spec, out$ett$enrollment_id[i])
+    if (!is.null(arms)) {
+      return(list(ccw = .doc_stand_in_ccw(rec, arms)))
+    }
     return(list(pp = rec, itt = rec))
   })
   names(records) <- out$ett$ett_id
@@ -80,6 +84,21 @@
     computed_at = Sys.time()
   )
   return(out)
+}
+
+
+# The record `rec` for each analysis and contrast of clone-censor-weight.
+.doc_stand_in_ccw <- function(rec, arms) {
+  pairs <- utils::combn(arms$arm, 2L)
+  records <- apply(pairs, 2L, function(k) {
+    return(c(list(arm = k[2L], reference = k[1L]), rec))
+  })
+  names(records) <- ifelse(
+    pairs[1L, ] == "never",
+    pairs[2L, ],
+    paste(pairs[2L, ], "vs", pairs[1L, ])
+  )
+  return(lapply(.TTE_CCW_ANALYSES, function(a) return(records)))
 }
 
 

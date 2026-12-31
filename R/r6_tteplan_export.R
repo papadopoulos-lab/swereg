@@ -25,6 +25,9 @@
 #'     The whole comparison shows the joint test of equal RDs.
 #'     Each level shows the difference in RDs and the ratio of RRs relative to the reference level.}
 #'   \item{Sensitivity}{PP and ITT estimates with untruncated weights.}
+#'   \item{Flow by arm, Results by arm}{Only for a plan with the design `clone_censor_weight`.
+#'     The reasons why person-trials leave each arm, and the risk in each arm with the contrasts.
+#'     The other result sheets hold the sequential enrollments.}
 #'   \item{Data checks}{Missing data, skipped analyses and baseline diagnostics for each comparison.}
 #' }
 #' Results and Sensitivity identify each row by trial, outcome, follow-up, estimand and arm pair.
@@ -125,6 +128,13 @@
 #'   \item{`manifest`}{The provenance of the file, which
 #'     [writeit::write_results()] writes.}
 #' }
+#' A plan with the design `clone_censor_weight` adds two fields. `leaving` counts
+#' the person-trials that leave each arm, by reason, and `persons` holds the counts
+#' of the sheet `Persons by arm`. `arms` then has one row for each arm, with `order`
+#' and `same_until_week`. The rows of this design have `analysis` in `estimates`,
+#' `curves` and `horizons`, and `arm`, `reference_arm` and `secondary` in
+#' `estimates`.
+#'
 #' The file holds no estimate that the minimum-events rule withholds. The
 #' risks, the contrasts and the risk difference for death are then missing in
 #' `estimates`, beside the status. The risks in `curves` are

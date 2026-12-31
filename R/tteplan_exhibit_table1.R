@@ -139,6 +139,7 @@
 #'   `smd` compares the arm with the reference arm.
 #'   A computed confounder has one row, `"Yes"`, for the persons with the condition.
 #'   The last row names the conditions that the rare-condition rule excluded.
+#'   For clone-censor-weight, the table compares the persons who start treatment with the comparators, and the last row says why.
 #' @family tte_exhibits
 #' @seealso [tteplan_table1()], `vignette("tte-exhibits")`.
 #' @examples
@@ -157,13 +158,18 @@ tteplan_table1_data <- function(
   eid <- as.character(.exhibit_primary(results, "enrollment", enrollment))
   .exhibit_comparison_labels(results, eid)
   plan <- .exhibit_plan(results)
-  arms <- .exhibit_arms(results, eid)
+  arms <- .exhibit_groups(results, eid)
   panels <- lapply(weighting, function(w) {
     rows <- .exhibit_panel(plan, eid, w, length(weighting) > 1L)
     return(cbind(weighting = w, .table1_long(rows, arms, results$spec)))
   })
   out <- .table1_drop_empty(data.table::rbindlist(panels))
-  out <- rbind(out, .table1_note_rows(out, .table1_note(plan)))
+  note <- c(
+    .table1_note(plan),
+    .tte_ccw_table1_note(results$spec, eid)
+  )
+  note <- if (length(note) > 0L) paste(note, collapse = " ")
+  out <- rbind(out, .table1_note_rows(out, note))
   data.table::set(out, j = "enrollment_id", value = eid)
   data.table::setcolorder(out, "enrollment_id")
   return(out[])

@@ -18,10 +18,20 @@
 
 <!-- use trial_design --> <!-- begin article --><!-- end article -->
 
+<!-- document mixed:
+<!-- use design_names -->
+-->
+
 <!-- document several_comparisons:
 <!-- use comparisons -->
 
 `[comparison_list]`
+-->
+
+<!-- document ccw:
+<!-- use ccw_design -->
+
+`[ccw_arm_list]`
 -->
 
 ## Design
@@ -39,6 +49,10 @@
 -->
 
 <!-- use assignment -->
+
+<!-- document ccw:
+<!-- use ccw_clones -->
+-->
 
 <!-- document always:
 | Comparison | Persons, before criteria | Person-trials, before criteria | Persons, after criteria | Person-trials, after criteria |
@@ -68,7 +82,15 @@
 
 <!-- use follow_up --> <!-- use competing_death -->
 
-<!-- use deviation -->
+<!-- begin sequential --><!-- use deviation --><!-- end sequential -->
+
+<!-- document ccw:
+<!-- use ccw_deviation --> <!-- use ccw_weekly -->
+-->
+
+<!-- document ccw_same:
+<!-- use ccw_same_strategy -->
+-->
 
 <!-- document settings:
 `[settings]`
@@ -76,11 +98,31 @@
 
 ## Assumptions
 
-<!-- use estimands -->
+<!-- begin sequential --><!-- use estimands --><!-- end sequential -->
 
-<!-- use effects -->
+<!-- begin sequential --><!-- use effects --><!-- end sequential -->
 
-<!-- use identification --> <!-- use independent_loss --> <!-- use identification_pp --> <!-- use continued_adherence -->
+<!-- document ccw:
+<!-- use ccw_estimand --> <!-- use ccw_effects -->
+-->
+
+<!-- document ccw_durations:
+<!-- use ccw_secondary -->
+-->
+
+<!-- begin sequential --><!-- use identification --> <!-- use independent_loss --> <!-- use identification_pp --> <!-- use continued_adherence --><!-- end sequential -->
+
+<!-- document ccw:
+<!-- use ccw_identification -->
+-->
+
+<!-- document ccw_late:
+<!-- use ccw_late --> <!-- use ccw_second -->
+-->
+
+<!-- document ccw_second_same:
+<!-- use ccw_second_same -->
+-->
 
 ## Analysis
 
@@ -102,15 +144,23 @@
 
 <!-- use treatment_weights --><!-- use treatment_fit --> <!-- use standardisation -->
 
-<!-- use censoring_weights --> <!-- use discrete_time --> <!-- use time_zero_model -->
+<!-- begin sequential --><!-- use censoring_weights --> <!-- use discrete_time --> <!-- use time_zero_model --><!-- end sequential -->
 
-<!-- use truncation --> <!-- use balance --> <!-- use methods_articles -->
+<!-- document ccw:
+<!-- use ccw_weights --> <!-- use ccw_models --> <!-- use ccw_values_before -->
+-->
+
+<!-- begin sequential --><!-- use truncation --><!-- end sequential --><!-- document ccw:<!-- use ccw_truncation -->--> <!-- use balance --> <!-- use methods_articles -->
 
 <!-- use risk --> <!-- use multiplicity -->
 
 <!-- use nnt -->
 
 <!-- use minimum_events --><!-- begin part_year --> <!-- use part_year --><!-- end part_year --> <!-- use rule_estimands --><!-- end rule --><!-- document rule_off:<!-- use rule_off -->-->
+
+<!-- document ccw_rule:
+<!-- use ccw_rule -->
+-->
 
 <!-- document exempt:
 `[exempt_list]`
@@ -138,6 +188,10 @@
 
 <!-- use subgroup_risk -->. <!-- use joint_test --> <!-- use subgroup_ratio --><!-- end subgroups -->
 
+<!-- document ccw_no_subgroups:
+<!-- use ccw_no_subgroups -->
+-->
+
 ## Sensitivity analyses
 
 <!-- use sensitivity -->
@@ -151,6 +205,10 @@
 ## Software
 
 <!-- use software -->
+
+<!-- document ccw:
+<!-- use ccw_coverage --> <!-- use ccw_article -->
+-->
 
 <!-- references -->
 

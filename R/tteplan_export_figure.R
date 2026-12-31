@@ -90,11 +90,12 @@
   # The minimum-events rule: both curves stop at the reportable horizon, and a
   # grey band covers the rest of the follow-up.
   est_all <- plan$get_estimates()
-  arms <- .tte_arm_labels_resolved(
-    .lookup_arm_labels(plan$spec, spec$enrollment)
-  )
+  arms <- if (!.tte_is_ccw_enrollment(plan$spec, spec$enrollment)) {
+    .tte_arm_labels_resolved(.lookup_arm_labels(plan$spec, spec$enrollment))
+  }
   for (est in estimands) {
     out <- .plan_export_survival_image(
+      plan = plan,
       spec = spec,
       dir = dir,
       base = base,
@@ -235,6 +236,7 @@
 
 #' Draw and save the survival image of one estimand
 #'
+#' @param plan A `TTEPlan`.
 #' @param spec One exhibit spec from the manifest, of type `"survival"`.
 #' @param dir Character(1), the output directory.
 #' @param base Character(1), the image file stem.
@@ -243,11 +245,12 @@
 #' @param id_ett Character(1), the ETT id of `ett_row`.
 #' @param curves The stored curves, from `$get_curves()`.
 #' @param est_all The stored estimates, from `$get_estimates()`.
-#' @param arms The resolved arm labels.
+#' @param arms The resolved arm labels, or `NULL` for clone-censor-weight.
 #' @param ylim_plot `NULL`, or the window on the risk scale.
 #' @return Character(1), the written image path.
 #' @noRd
 .plan_export_survival_image <- function(
+  plan,
   spec,
   dir,
   base,
@@ -306,7 +309,7 @@
   }
   # A curve stored before s3 counted death as a competing event holds another
   # quantity in `surv`, and the axis label would be wrong for it.
-  if (anyNA(cv$risk)) {
+  if (!is.null(arms) && anyNA(cv$risk)) {
     stop(
       "the stored '",
       slot,
@@ -322,10 +325,27 @@
       est_all$estimand == combo[["estimand"]] &
       est_all$weights == combo[["weights"]]
   )
-  d <- cbind(
-    arm = cv$arm,
-    .risk_rows(cv, est_all$horizon_reportable_weeks[hit][1L], ett_row$follow_up)
-  )
+  if (is.null(arms)) {
+    # The arms of clone-censor-weight, from the exhibit function.
+    d <- tteplan_risk_data(
+      plan,
+      enrollments = spec$enrollment,
+      outcomes = spec$outcome,
+      follow_up = spec$follow_up,
+      estimand = est,
+      age_group = if (!is.na(spec$age_group)) spec$age_group
+    )
+    d$panel <- NULL
+  } else {
+    d <- cbind(
+      arm = cv$arm,
+      .risk_rows(
+        cv,
+        est_all$horizon_reportable_weeks[hit][1L],
+        ett_row$follow_up
+      )
+    )
+  }
   q <- tteplan_risk_plot(
     d,
     unlist(arms),
@@ -697,6 +717,10 @@
       stop("no Table 1 available for enrollment '", eid, "'", call. = FALSE)
     }
     tbl <- tteplan_table1(panel[selected], arms)
+    note <- .tte_ccw_table1_note(plan$spec, eid)
+    if (!is.null(note)) {
+      tbl <- rbind(tbl, data.table::data.table(Variable = note), fill = TRUE)
+    }
     out <- file.path(dir, paste0(base, "_", .tte_file_id(eid), ".csv"))
     data.table::fwrite(tbl, out)
     return(out)

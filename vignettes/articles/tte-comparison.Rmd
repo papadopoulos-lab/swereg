@@ -66,7 +66,7 @@ Caniglia EC, Zash R, Fennell C, et al. [Emulating Target Trials to Avoid Immorta
 | Method | Paper | swereg implementation |
 |:-------|:------|:---------------------|
 | Sequence of nested trials | Hernan 2008, Danaei 2013 | `TTEEnrollment$new(..., ratio = 2)` uses [weekly eligibility](tte-eligibility.html#eligibility-criteria), [arm assignment](tte-eligibility.html#assignment-procedures) and [landmark qualification](tte-eligibility.html#qualification-at-time-zero). |
-| Cloning and censoring | [Hernan et al. 2016](https://doi.org/10.1016/j.jclinepi.2016.04.014) | swereg uses a [comparator draw](tte-eligibility.html#comparator-draw) to reduce computation on large registries. It does not assign clones to different strategies. |
+| Cloning and censoring | [Hernan et al. 2016](https://doi.org/10.1016/j.jclinepi.2016.04.014) | The sequential design assigns no clones. It uses a [comparator draw](tte-eligibility.html#comparator-draw) to reduce computation on large registries. [Clone-censor-weight](tte-clone-censor-weight.html) puts each starter in every duration arm. |
 | Grace period | Hernan et al. 2016, section 4.4 | See [What the landmark changes](tte-eligibility.html#what-the-landmark-changes) and [Protocol deviation](tte-follow-up.html#protocol-deviation). |
 
 See [treatment strategies](tte-eligibility.html#treatment-strategies), [follow-up intervals](tte-follow-up.html#follow-up-intervals) and [outcomes](tte-follow-up.html#outcomes). The [matched sets](tte-matched-sets.html) article explains repeated copies.

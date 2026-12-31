@@ -146,6 +146,11 @@ paragraph_destinations <- list(
     weights = "article_imputation article_fill",
     article = "registration_missing"
   ),
+  clone_censor_weight = c(
+    sap = "ccw_design ccw_protocol ccw_clones ccw_deviation ccw_same_strategy ccw_late ccw_second ccw_secondary ccw_weights ccw_models ccw_truncation ccw_bootstrap ccw_rule ccw_coverage",
+    methods = "ccw_design ccw_clones ccw_deviation ccw_same_strategy ccw_late ccw_second ccw_secondary ccw_weights ccw_models ccw_truncation ccw_rule ccw_coverage",
+    duration = "ccw_weights ccw_models osf_ccw_truncation ccw_rule ccw_late ccw_second"
+  ),
   rare = c(
     sap = "rare_criterion rare_excluded rare_kept",
     methods = "rare_criterion rare_excluded rare_kept",
@@ -193,7 +198,8 @@ paragraph_sources <- c(
   nomenclature = "vignettes/tte-nomenclature.Rmd",
   workflow = "vignettes/tte-workflow.Rmd",
   matched = "vignettes/tte-matched-sets.Rmd",
-  article = "vignettes/tte-methods-sap.Rmd"
+  article = "vignettes/tte-methods-sap.Rmd",
+  duration = "vignettes/tte-clone-censor-weight.Rmd"
 )
 
 if (paragraph_checkout) {
@@ -304,8 +310,9 @@ test_that("the truncation percentiles reach each report and article together", {
   expect_identical(
     actual,
     c(
-      sap = 1L,
-      methods = 1L,
+      # Once for each design.
+      sap = 2L,
+      methods = 2L,
       osf = 1L,
       target = 1L,
       protocol = 1L,
@@ -387,15 +394,23 @@ test_that("each shared rule has one source across its reports", {
     death_event = c(
       "competing_death",
       "osf_follow_up",
-      "target_effects",
+      "target_risk",
       "article_death"
     ),
-    replicates = c("risk", "boot_person", "target_bootstrap"),
+    replicates = c("risk", "boot_person", "target_interval"),
     null_rate = c("minimum_events", "osf_null", "target_null"),
     subgroup_estimates = c("subgroup_risk", "osf_subgroup_risk"),
     last_observed = c("imputation", "osf_imputation"),
     rare_basis = c("rare_design", "osf_rare_covariates", "osf_rare_conditions"),
-    rare_minimum = "rare_criterion"
+    rare_minimum = "rare_criterion",
+    # Both designs share these sentences.
+    assumptions = c("identification", "ccw_identification"),
+    missing_status = c("deviation", "ccw_deviation"),
+    protocol_eligibility = c("protocol", "ccw_protocol"),
+    protocol_outcomes = c("protocol", "ccw_protocol"),
+    ccw_values_before = "ccw_model_details",
+    target_risk = "target_effects",
+    target_interval = "target_bootstrap"
   )
   p <- swereg:::.doc_paragraphs()
   for (key in names(shared)) {

@@ -102,6 +102,11 @@
     threshold = spec[["min_expected_events_per_arm_per_year"]],
     exempt = ids[exempt],
     withheld = .doc_withheld(plan, run$stage),
+    ccw_same_periods = .doc_ccw_same_periods(plan, ett, run$stage),
+    ccw_periods = lapply(
+      stats::setNames(seq_len(nrow(ett)), ett$ett_id),
+      function(i) return(.doc_ccw_periods(plan, ett[i, ], run$stage))
+    ),
     # Stops when a stored interval has another level than the spec.
     pct = .rd_sheet_conf_pct(c(est$conf_level, .s3_conf_level(spec)))
   )
@@ -566,10 +571,19 @@
 }
 
 
+# Is the comparison of these trials clone-censor-weight?
+.results_is_ccw <- function(x, etts) {
+  return(.tte_is_ccw_enrollment(x$spec, etts$enrollment_id[1L]))
+}
+
+
 #' The paragraphs and the table of each comparison
 #' @noRd
 .results_estimates <- function(x) {
   return(.results_by_comparison(x, function(etts) {
+    if (.results_is_ccw(x, etts)) {
+      return(.results_ccw_estimates(x, etts))
+    }
     by_outcome <- split(
       etts,
       factor(etts$outcome_name, unique(etts$outcome_name))
@@ -603,6 +617,8 @@
     x$ett$subgroup_vars %||% vector("list", nrow(x$ett)),
     function(v) return(as.character(unlist(v)))
   )
+  # Clone-censor-weight has no subgroup analysis.
+  vars[.tte_ett_is_ccw(x$ett, x$spec)] <- list(character(0))
   if (sum(lengths(vars)) == 0L) {
     return(list())
   }
@@ -851,6 +867,9 @@
 #'   what is missing.
 #' @noRd
 .results_missing <- function(x, e) {
+  if (.results_is_ccw(x, e)) {
+    return(.results_ccw_missing(x, e))
+  }
   skips <- x$skips[[e$ett_id]] %||% character(0)
   out <- character(0)
   for (combo in .ACC_ESTIMATE_SLOTS) {
@@ -938,19 +957,22 @@
   on <- x$threshold > 0
   levels <- length(.results_level_items(x)) > 0L
   withheld <- !is.null(x$withheld)
-  return(list(
-    omissions = length(x$spec$document_omissions) > 0L,
-    controls = length(.doc_controls(x)) > 0L,
-    sensitivity_comparisons = length(.doc_sensitivities(x)) > 0L,
-    subgroups = length(x$subgroups) > 0L,
-    exempt = length(x$exempt) > 0L,
-    withheld = withheld,
-    marked = withheld || levels,
-    subgroups_follow = withheld && length(x$subgroups) > 0L,
-    levels_withheld = levels,
-    none_withheld = on && !withheld && !levels,
-    rule_off = !on,
-    not_computed = length(.results_missing_items(x)) > 0L
+  return(c(
+    .doc_ccw_parts(x),
+    list(
+      omissions = length(x$spec$document_omissions) > 0L,
+      controls = length(.doc_controls(x)) > 0L,
+      sensitivity_comparisons = length(.doc_sensitivities(x)) > 0L,
+      subgroups = length(x$subgroups) > 0L,
+      exempt = length(x$exempt) > 0L,
+      withheld = withheld,
+      marked = withheld || levels,
+      subgroups_follow = withheld && length(x$subgroups) > 0L,
+      levels_withheld = levels,
+      none_withheld = on && !withheld && !levels,
+      rule_off = !on,
+      not_computed = length(.results_missing_items(x)) > 0L
+    )
   ))
 }
 
@@ -984,6 +1006,9 @@
     conf_level = x$pct,
     estimates = .results_estimates(x),
     sensitivity = .results_by_comparison(x, function(etts) {
+      if (.results_is_ccw(x, etts)) {
+        return(.results_ccw_tables(x, etts, "untruncated"))
+      }
       return(.results_estimate_table(x, etts, "untruncated"))
     }),
     subgroup_names = .results_subgroup_names(x),
@@ -995,7 +1020,8 @@
     exempt_list = .methods_values_rule(x)[["exempt_list"]],
     withheld_list = .methods_values_rule(x)[["withheld_list"]],
     level_list = paste(.results_level_items(x), collapse = "\n"),
-    not_computed_list = .osf_bullets(.results_missing_items(x))
+    not_computed_list = .osf_bullets(.results_missing_items(x)),
+    .doc_ccw_values(x$ctx)
   ))
 }
 
@@ -1009,6 +1035,9 @@
   ]
   if (nrow(e) != 1L) {
     stop("Expected exactly one trial for study.primary_result.", call. = FALSE)
+  }
+  if (.results_is_ccw(x, e)) {
+    return(paste(.doc_primary(x$ctx, past = TRUE), .results_ccw_primary(x, e)))
   }
   row <- .results_row(x, e$ett_id, p$estimand, .DOC_PRIMARY_WEIGHTS)
   held <- .results_withheld(x, e, p$estimand)
@@ -1109,6 +1138,7 @@
     .results_words[["described"]],
     .doc_lower(.osf_doc_comparison(ctx, id)),
     .results_words[["at_baseline"]],
+    paste0(" ", .tte_ccw_table1_note(ctx$spec, id), recycle0 = TRUE),
     "\n\n",
     table
   ))

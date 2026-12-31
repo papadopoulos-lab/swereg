@@ -937,7 +937,7 @@
     rows,
     .coverage_ett_confounders(coverage, conf, dec),
     .coverage_ett_rare(plan$sparse_counts, conf$name, dec),
-    .coverage_ett_outcomes(plan$ett, records)
+    .coverage_ett_outcomes(plan$ett, records, plan$spec)
   )
   if (length(rows) == 0L) {
     return(NULL)
@@ -1211,9 +1211,10 @@
 #'
 #' @param ett The ETT table `plan$ett`.
 #' @param records A list keyed by ETT id: the per-protocol horizon records.
+#' @param spec The specification, for the names of the arms.
 #' @return A list of one-row data.tables.
 #' @noRd
-.coverage_ett_outcomes <- function(ett, records) {
+.coverage_ett_outcomes <- function(ett, records, spec = NULL) {
   rows <- list()
   for (eid_ett in names(records)) {
     rec <- records[[eid_ett]]
@@ -1221,31 +1222,50 @@
     if (is.na(j) || !is.list(rec)) {
       next
     }
-    cut <- rec$max_passing_cut
-    no_cut <- length(cut) == 1L && is.na(cut)
-    rows <- c(
-      rows,
-      .coverage_ett_row(
-        enrollment_id = as.character(ett$enrollment_id[j]),
-        ett_id = eid_ett,
-        section = "Outcome",
-        name = as.character(ett$outcome_name[j] %||% ett$outcome_var[j]),
-        variable = as.character(ett$outcome_var[j]),
-        level = paste0(ett$follow_up[j], " weeks"),
-        intervention = "",
-        comparator = "",
-        persons = "",
-        flag = if (no_cut) .COVERAGE_FLAGS[["no_cut"]] else "",
-        note = paste0(
-          "Largest passing cut: ",
-          if (length(cut) == 1L && !is.na(cut)) format(cut) else "none",
-          "; ",
-          rec$status %||% ""
-        )
-      )
+    # Clone-censor-weight has a record for each contrast.
+    parts <- rec[["contrasts"]] %||% list(rec)
+    labels <- vapply(
+      names(rec[["contrasts"]]),
+      function(k) {
+        return(paste0(
+          .tte_ccw_contrast_label(spec, ett$enrollment_id[j], parts[[k]], k),
+          ". "
+        ))
+      },
+      ""
     )
+    for (k in seq_along(parts)) {
+      note <- if (length(labels) > 0L) labels[[k]]
+      rows <- c(rows, .coverage_ett_outcome_row(ett[j], parts[[k]], note))
+    }
   }
   return(rows)
+}
+
+# The Outcome row of one record. `ett` is the row of its ETT, and `contrast` the
+# start of the note.
+.coverage_ett_outcome_row <- function(ett, rec, contrast) {
+  cut <- rec$max_passing_cut
+  no_cut <- length(cut) == 1L && is.na(cut)
+  return(.coverage_ett_row(
+    enrollment_id = as.character(ett$enrollment_id),
+    ett_id = as.character(ett$ett_id),
+    section = "Outcome",
+    name = as.character(ett$outcome_name %||% ett$outcome_var),
+    variable = as.character(ett$outcome_var),
+    level = paste0(ett$follow_up, " weeks"),
+    intervention = "",
+    comparator = "",
+    persons = "",
+    flag = if (no_cut) .COVERAGE_FLAGS[["no_cut"]] else "",
+    note = paste0(
+      contrast,
+      "Largest passing cut: ",
+      if (length(cut) == 1L && !is.na(cut)) format(cut) else "none",
+      "; ",
+      rec$status %||% ""
+    )
+  ))
 }
 
 

@@ -19,7 +19,7 @@
     swereg_version = run$swereg_version,
     rule_intro = "The minimum-events rule",
     censoring_settings = .doc_present(
-      .doc_ipcw_settings(plan, .doc_ett(plan)$ett_id)
+      .doc_sequential_settings(plan, .doc_ett(plan))
     )
   )
   fields[] <- .doc_escape(fields)
@@ -233,7 +233,11 @@
       100 * .s3_conf_level(plan$spec),
       "% confidence interval, if one can be computed. ",
       .doc_paragraph("multiplicity"),
-      " Rates are given per 10,000 person-years and risk differences per 10,000 persons."
+      if (.osf_has_sequential(.osf_doc_ctx(plan))) {
+        " Rates are given per 10,000 person-years and risk differences per 10,000 persons."
+      } else {
+        " Risks and risk differences are given per 10,000 persons."
+      }
     ),
     fields[["Inference criteria"]],
     .osf_doc_withheld(plan, run),
@@ -306,7 +310,7 @@
         .osf_doc_withheld_lines(ctx, x)
       )
     },
-    if (length(plan$spec$subgroups) > 0L) {
+    if (.osf_has_subgroups(ctx)) {
       paste(.doc_paragraph("overall"), .doc_paragraph("rule_levels"))
     }
   ))

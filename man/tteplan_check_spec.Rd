@@ -17,7 +17,7 @@ character columns:
 \verb{$/study/implementation/version}. A problem with the whole file has
 the path \code{$}.}
 \item{\code{kind}}{The problem kind. The Details section lists the
-fourteen kinds.}
+fifteen kinds.}
 \item{\code{message}}{What is wrong, and the repair where swereg knows it.}
 }
 The table has zero rows when the checker finds no problem.
@@ -28,7 +28,7 @@ It never stops on a bad specification, so a caller can check many files in
 one pass.
 }
 \details{
-The checker reports fourteen kinds of problem:
+The checker reports fifteen kinds of problem:
 \describe{
 \item{\code{unreadable}}{The file is missing, is not valid UTF-8, or is not
 valid YAML. This row is the only row, because the checker has no
@@ -76,6 +76,12 @@ line to add.}
 list of enrollment ids. A single id is a list of one. The list MUST
 NOT repeat an id, and each string MUST be the \code{id} of an enrollment.
 The checker writes one row for each bad entry. The message names the follow-up label and the bad value.}
+\item{\code{clone_censor_weight}}{An enrollment has a \code{design} that swereg
+does not know. Or an enrollment with the design \code{clone_censor_weight}
+has missing, invalid or repeated minima, a repeated arm id or name, or
+a tolerance above 0. Or a sequential enrollment has regimes. Or a
+confounder has a name that this design uses itself. The checker writes
+one row for each problem.}
 \item{\code{open_questions}}{\code{open_questions} is not a list of integers from
 1 to 2147483647. A single value such as \code{open_questions: 12} and the
 retired block form are refused. The checker writes one row on the path

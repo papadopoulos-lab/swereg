@@ -106,6 +106,10 @@
   if (is.null(before)) {
     before <- weighted[0L]
   }
+  note <- .tte_ccw_table1_note(plan$spec, eid)
+  if (!is.null(note)) {
+    openxlsx::writeData(wb, sheet, note, startRow = 2L)
+  }
   start <- .workbook_section(
     wb,
     sheet,

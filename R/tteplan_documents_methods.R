@@ -67,7 +67,7 @@
   body <- c(
     strsplit(text, "\n{2,}", perl = TRUE)[[1L]],
     "## References",
-    paste(.doc_cited(template$references, text), collapse = "\n")
+    paste(.doc_cited(.doc_references(template), text), collapse = "\n")
   )
   out <- c(.doc_title("methods", plan$spec$study$title), body)
   return(utils::head(as.vector(rbind(out, "")), -1L))
@@ -94,7 +94,7 @@
   )
   return(list(
     run = run,
-    censoring_settings = .doc_ipcw_settings(plan, ett$ett_id),
+    censoring_settings = .doc_sequential_settings(plan, ett),
     sources = plan$document_sources,
     spec = spec,
     ctx = ctx,
@@ -116,7 +116,8 @@
     rare = .methods_rare(plan),
     threshold = threshold,
     exempt = names(exempt)[exempt],
-    withheld = .doc_withheld(plan, run$stage)
+    withheld = .doc_withheld(plan, run$stage),
+    ccw_same_periods = .doc_ccw_same_periods(plan, ett, run$stage)
   ))
 }
 
@@ -464,6 +465,9 @@
 #' @noRd
 .methods_parts <- function(x) {
   several <- length(x$comparisons) > 1L
+  design <- .doc_ccw_parts(x)
+  # Clone-censor-weight has no subgroup analysis.
+  subgroups <- if (length(x$spec$subgroups) > 0L) design$sequential else FALSE
   return(c(
     list(
       article = FALSE,
@@ -482,7 +486,7 @@
       rare_rule = length(x$rare$excluded) + length(x$rare$kept) > 0L,
       rare_excluded = length(x$rare$excluded) > 0L,
       rare_none = !length(x$rare$excluded) && length(x$rare$kept) > 0L,
-      subgroups = length(x$spec$subgroups) > 0L,
+      subgroups = subgroups,
       outcome_codes = length(.methods_codes(x$spec)) > 0L,
       outcome_codes_minus = any(grepl(
         "!",
@@ -490,8 +494,9 @@
         fixed = TRUE
       ))
     ),
+    design,
     .methods_parts_settings(x),
-    .methods_parts_rule(x)
+    .methods_parts_rule(x, subgroups)
   ))
 }
 
@@ -503,7 +508,7 @@
   found <- look_back[!is.na(look_back)]
   one_look_back <- .methods_same(found)
   ratio_same <- .methods_same(.methods_setting(x, "ratio"))
-  tolerance <- .methods_setting(x, "tolerance")
+  tolerance <- .methods_tolerance(x)
   no_tolerance <- all(unlist(tolerance) == 0)
   return(list(
     washout = length(found) > 0L,
@@ -529,9 +534,17 @@
 }
 
 
+# The tolerance of each sequential comparison. Clone-censor-weight has none.
+.methods_tolerance <- function(x) {
+  own <- !names(x$ctx$comparison) %in% .doc_ccw_ids(x$ctx)
+  tolerance <- .methods_setting(x, "tolerance")
+  return(if (any(own)) tolerance[own] else tolerance)
+}
+
+
 #' The parts on the minimum-events rule
 #' @noRd
-.methods_parts_rule <- function(x) {
+.methods_parts_rule <- function(x, subgroups) {
   on <- x$threshold > 0
   return(list(
     rule = on,
@@ -541,7 +554,7 @@
     withheld = !is.null(.methods_withheld_reported(x)),
     not_reported = length(.methods_not_reported(x)) > 0L,
     none_withheld = on && is.null(x$withheld),
-    subgroups_withheld = on && length(x$spec$subgroups) > 0L
+    subgroups_withheld = if (on) subgroups else FALSE
   ))
 }
 
@@ -620,7 +633,8 @@
     ),
     .methods_values_settings(x),
     .methods_values_counts(x),
-    .methods_values_rule(x)
+    .methods_values_rule(x),
+    .doc_ccw_values(x$ctx)
   ))
 }
 
@@ -830,11 +844,12 @@
         primary,
         function(p) {
           weeks <- unique(r$follow_up[r$enrollment_id == eid & r$outcome == p])
+          main <- .doc_main_estimates(x$spec, eid)
           need <- paste(
             eid,
             p,
-            rep(weeks, each = length(.TTE_ESTIMANDS)),
-            .TTE_ESTIMANDS,
+            rep(weeks, each = length(main)),
+            main,
             sep = "\r"
           )
           return(length(weeks) > 0L && all(need %in% held))
@@ -875,7 +890,7 @@
   look_back <- unlist(.methods_setting(x, "look_back"))
   finite <- unique(look_back[is.finite(look_back)])
   ratio <- unlist(.methods_setting(x, "ratio"))
-  tolerance <- .methods_setting(x, "tolerance")
+  tolerance <- .methods_tolerance(x)
   return(c(
     intervention = if (several) {
       .methods_words[["intervention"]]

@@ -49,6 +49,27 @@ tteplan_risk_plot <- function(data, labels = NULL, title = NULL, ylim = NULL) {
   return(out + patchwork::plot_annotation(title = title))
 }
 
+# The sentences on the arms whose curves end before the longest one.
+.risk_short_arms <- function(data, arms) {
+  ends <- tapply(
+    data[["horizon_reportable_weeks"]],
+    as.character(data$arm),
+    max
+  )
+  ends <- ends[names(arms)]
+  short <- which(ends < max(ends))
+  return(paste0(
+    arms[short],
+    ": ",
+    ifelse(
+      ends[short] > 0,
+      paste("shown to week", .doc_count(ends[short])),
+      "not shown"
+    ),
+    " (minimum-events rule)."
+  ))
+}
+
 .risk_panel <- function(data, labels, title, ylim) {
   arms <- .exhibit_labels(
     labels %||% .exhibit_arm_labels(data),
@@ -56,7 +77,26 @@ tteplan_risk_plot <- function(data, labels = NULL, title = NULL, ylim = NULL) {
   )
   same <- unique(stats::na.omit(data[["same_until_week"]]))
   subtitle <- if (length(same)) {
-    paste0("Same strategy until week ", .doc_count(same), ".")
+    reference <- unique(as.character(data$arm)[data[["reference"]] %in% TRUE])
+    paste0(
+      if (length(reference) == 1L) {
+        paste0("All arms except ", arms[[reference]], ": same")
+      } else {
+        "Same"
+      },
+      " strategy until week ",
+      .doc_count(same),
+      "."
+    )
+  }
+  # An arm of clone-censor-weight can end at a week of its own.
+  horizon <- unique(data[["horizon_reportable_weeks"]])
+  if (length(horizon) > 1L) {
+    horizon <- max(horizon)
+    subtitle <- paste(
+      c(subtitle, .risk_short_arms(data, arms)),
+      collapse = "\n"
+    )
   }
   curve <- data.table::data.table(
     follow_up_interval = as.numeric(data$week),
@@ -74,7 +114,7 @@ tteplan_risk_plot <- function(data, labels = NULL, title = NULL, ylim = NULL) {
     subtitle = subtitle,
     ylim = ylim,
     arm_labels = unname(arms),
-    horizon_weeks = unique(data[["horizon_reportable_weeks"]]),
+    horizon_weeks = horizon,
     follow_up = unique(data[["follow_up"]]),
     every_stop = isTRUE(all(data[["every_stop"]] %||% FALSE))
   ))

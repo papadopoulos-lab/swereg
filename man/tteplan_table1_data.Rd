@@ -20,6 +20,7 @@ A data.table. \code{column} is the column of the skeleton and \code{variable} th
 \code{smd} compares the arm with the reference arm.
 A computed confounder has one row, \code{"Yes"}, for the persons with the condition.
 The last row names the conditions that the rare-condition rule excluded.
+For clone-censor-weight, the table compares the persons who start treatment with the comparators, and the last row says why.
 }
 \description{
 The data hold one row per characteristic, level, weighting and arm.

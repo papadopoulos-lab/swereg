@@ -5,6 +5,9 @@
 # 10 inches wide, and its height follows from the rows.
 
 .FOREST_WIDTH <- 10
+# With the risk of each arm, the figure is narrower. Its text then has 7 points
+# or more when a portrait page makes the figure 7 inches wide.
+.FOREST_WIDTH_RISK <- 8.4
 .FOREST_MARGIN <- 0.1
 # Points at the size of the figure. No text of the figure is smaller than 8.
 .FOREST_PT <- 8.5
@@ -30,6 +33,12 @@
   }
   data.table::set(df, j = "shown_int", value = events(df$events_unweighted_int))
   data.table::set(df, j = "shown_cmp", value = events(df$events_unweighted_cmp))
+  if (.exhibit_all_ccw(df)) {
+    for (side in c("int", "cmp")) {
+      risk <- .exhibit_risk_cells(df, side)
+      data.table::set(df, j = paste0("shown_", side), value = risk)
+    }
+  }
   at <- which(df$plottable)
   values <- 10000 * c(df$rd[at], df$rd_lo[at], df$rd_hi[at])
   digits <- if (length(values) && max(abs(values)) < 10) 1L else 0L
@@ -137,16 +146,27 @@
 #' @param horizon The follow-up that all rows share, in weeks, or `NULL`.
 #' @param level The confidence level.
 #' @param title The title, or `NULL`.
+#' @param counts What the two columns beside the labels hold.
+#' @param note A sentence below the figure, or `NULL`.
 #' @return A list with `plot`, `width` and `height`, in inches.
 #' @noRd
-.forest_draw <- function(lines, arms, header, horizon, level, title) {
+.forest_draw <- function(
+  lines,
+  arms,
+  header,
+  horizon,
+  level,
+  title,
+  counts = "events",
+  note = NULL
+) {
   has_rd <- any(nzchar(lines$shown_rd))
   at <- if (!is.null(horizon)) paste("at", .ff_horizon(horizon), "weeks")
   ci <- paste0("(", .ff_conf_pct(level), "% CI)")
   heads <- c(
     label = header,
-    int = paste0(arms[["intervention"]], "\nevents"),
-    cmp = paste0(arms[["comparator"]], "\nevents"),
+    int = paste0(arms[["intervention"]], "\n", counts),
+    cmp = paste0(arms[["comparator"]], "\n", counts),
     rd = paste(c("Risk difference", "per 10,000", at, ci), collapse = "\n"),
     rr = paste(c("Risk ratio", at, ci), collapse = "\n")
   )
@@ -157,7 +177,8 @@
     rd = lines$shown_rd,
     rr = lines$txt_rr
   )
-  widths <- .forest_widths(lines, heads, body, has_rd)
+  full <- if (counts == "events") .FOREST_WIDTH else .FOREST_WIDTH_RISK
+  widths <- .forest_widths(lines, heads, body, has_rd, full)
   heads <- vapply(
     names(heads),
     function(k) {
@@ -224,6 +245,9 @@
     )
   })
   plot <- patchwork::wrap_plots(panels, widths = widths[columns], nrow = 1L)
+  if (!is.null(note)) {
+    note <- .forest_wrap(note, full - 2 * .FOREST_MARGIN)
+  }
   edge <- ggplot2::margin(
     .FOREST_MARGIN,
     .FOREST_MARGIN,
@@ -234,25 +258,35 @@
   plot <- plot +
     patchwork::plot_annotation(
       title = title,
+      caption = note,
       theme = ggplot2::theme(
         plot.margin = edge,
+        plot.caption = ggplot2::element_text(hjust = 0, size = .FOREST_PT),
         plot.title = ggplot2::element_text(face = "bold", size = 11)
       )
     )
-  return(list(
-    plot = plot,
-    width = .FOREST_WIDTH,
-    height = total + 2 * .FOREST_MARGIN + if (is.null(title)) 0 else 0.3
-  ))
+  height <- total + 2 * .FOREST_MARGIN + if (is.null(title)) 0 else 0.3
+  if (!is.null(note)) {
+    height <- height + .forest_lines(note) * .FOREST_LINE + 0.1
+  }
+  return(list(plot = plot, width = full, height = height))
 }
 
 
 #' The width of each column, which add up to the figure
 #'
 #' The columns with numbers take what their text needs. The labels take what
-#' they need while the drawn intervals keep 2.4 inches.
+#' they need while the drawn intervals keep 2.4 inches, or 1.5 inches in a
+#' figure narrower than `.FOREST_WIDTH`.
 #' @noRd
-.forest_widths <- function(lines, heads, body, has_rd) {
+.forest_widths <- function(
+  lines,
+  heads,
+  body,
+  has_rd,
+  full = .FOREST_WIDTH
+) {
+  narrow <- full < .FOREST_WIDTH
   need <- function(k, low, high) {
     x <- body[[k]][!grepl(.FOREST_WORDS, body[[k]])]
     head <- strsplit(heads[[k]], "\n", fixed = TRUE)[[1L]]
@@ -267,13 +301,13 @@
   }
   out <- c(
     label = 0,
-    int = need("int", 0.75, 1.4),
-    cmp = need("cmp", 0.75, 1.4),
+    int = need("int", 0.75, if (narrow) 0.8 else 1.4),
+    cmp = need("cmp", 0.75, if (narrow) 0.8 else 1.4),
     plot = 0,
     rd = if (has_rd) need("rd", 1.15, 2.1) else 0,
     rr = need("rr", 1, 1.6)
   )
-  rest <- .FOREST_WIDTH - 2 * .FOREST_MARGIN - sum(out)
+  rest <- full - 2 * .FOREST_MARGIN - sum(out)
   if (!has_rd) {
     out[["label"]] <- rest
     return(out)
@@ -281,7 +315,7 @@
   data <- lines$row_type == "data"
   labels <- .forest_text_width(body$label[data]) + lines$indent[data]
   wanted <- max(1.5, labels + .FOREST_GAP)
-  out[["label"]] <- min(wanted, rest - 2.4)
+  out[["label"]] <- min(wanted, rest - if (narrow) 1.5 else 2.4)
   out[["plot"]] <- rest - out[["label"]]
   return(out)
 }

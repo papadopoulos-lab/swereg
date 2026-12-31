@@ -692,27 +692,21 @@
 #' @return A data.frame with one row per ETT and estimand that the rule
 #'   withholds, in the order of the enrollments of the spec:
 #'   `enrollment_id`, `outcome`, `follow_up`, `estimand` and
-#'   `reportable_weeks`.
+#'   `reportable_weeks`. Clone-censor-weight has one row per contrast, and its
+#'   name in `estimand`.
 #' @noRd
 .doc_withheld <- function(plan, stage) {
-  records <- if (stage == "feasibility") {
-    lapply(
-      stats::setNames(nm = names(.TTE_ESTIMANDS)),
-      function(est) {
-        return(lapply(plan$feasibility$records, function(r) return(r[[est]])))
-      }
-    )
-  } else {
-    lapply(
-      stats::setNames(nm = names(.TTE_ESTIMANDS)),
-      function(est) return(.acc_horizon_records(plan, est))
-    )
-  }
+  records <- .doc_records(plan, stage)
   ett <- as.data.frame(.doc_ett(plan))
   ids <- names(.osf_comparison_numbers(plan$spec))
   ett <- ett[order(match(as.character(ett$enrollment_id), ids)), ]
   rows <- list()
+  ccw <- .tte_ett_is_ccw(ett, plan$spec)
   for (i in seq_len(nrow(ett))) {
+    if (ccw[i]) {
+      rows[[length(rows) + 1L]] <- .doc_ccw_withheld(plan, ett[i, ], stage)
+      next
+    }
     for (est in names(.TTE_ESTIMANDS)) {
       rec <- records[[est]][[ett$ett_id[i]]]
       .doc_check_record(
@@ -734,6 +728,20 @@
     }
   }
   return(do.call(rbind, rows))
+}
+
+
+# The stored decisions, by estimand and ETT.
+.doc_records <- function(plan, stage) {
+  return(lapply(
+    stats::setNames(nm = names(.TTE_ESTIMANDS)),
+    function(est) {
+      if (stage == "feasibility") {
+        return(lapply(plan$feasibility$records, function(r) return(r[[est]])))
+      }
+      return(.acc_horizon_records(plan, est))
+    }
+  ))
 }
 
 
@@ -830,21 +838,22 @@
 #'   - `<!-- begin x -->...<!-- end x -->`, a part that an article shows and
 #'     a document shows when `parts$x` is `TRUE`;
 #'   - `<!-- document x:...-->`, a part that an article hides and a document
-#'     shows when `parts$x` is `TRUE`.
+#'     shows when `parts$x` is `TRUE`. It can hold another such part.
 #' An article that drops the comments shows the generic text.
 #'
 #' Stops on a part without an entry in `parts` and on a placeholder without a
 #' value, so no mark can stay in a document.
 #'
 #' @param text Character(1), the template.
-#' @param parts Named list of `TRUE` or `FALSE`.
+#' @param parts Named list of `TRUE` or `FALSE`. A label shows the part in a
+#'   paragraph of its own, after the label.
 #' @param values Named character vector.
 #' @return Character(1) of Markdown.
 #' @noRd
 .doc_fill <- function(text, parts, values) {
   marks <- c(
     "(?s)<!-- begin ([a-z_]+) -->(.*?)<!-- end \\1 -->",
-    "(?s)<!-- document ([a-z_]+):\\n?(.*?)\\n?-->"
+    "(?s)<!-- document ([a-z_]+):\\n?((?:(?!<!--).)*?)\\n?-->"
   )
   for (mark in marks) {
     repeat {
@@ -856,9 +865,10 @@
       if (is.null(show)) {
         stop("the template part ", hit[2L], " has no rule.", call. = FALSE)
       }
-      text <- sub(hit[1L], if (show) hit[3L] else "", text, fixed = TRUE)
+      text <- sub(hit[1L], .doc_shown(hit[3L], show), text, fixed = TRUE)
     }
   }
+  text <- .doc_tidy(text, parts$sequential)
   # The check comes before the fill, so a text of the spec cannot fail it.
   known <- paste0("`\\[(", paste(names(values), collapse = "|"), ")\\]`")
   rest <- gsub(known, "", text)
@@ -881,6 +891,28 @@
     perl = TRUE
   )
   return(trimws(gsub("\n{3,}", "\n\n", text)))
+}
+
+
+# A part of a template, given `TRUE`, `FALSE` or the label of its design.
+.doc_shown <- function(text, show) {
+  if (is.character(show)) {
+    return(.doc_labelled(text, show))
+  }
+  return(if (show) text else "")
+}
+
+
+# Remove the spaces that a left-out or labelled part leaves around a sentence.
+# `sequential` is that part of the template. A study with only the sequential
+# design has `TRUE`, and keeps its text.
+.doc_tidy <- function(text, sequential) {
+  if (is.null(sequential) || isTRUE(sequential)) {
+    return(text)
+  }
+  text <- gsub("(?<=[^ ]) +(\n|$)", "\\1", text, perl = TRUE)
+  text <- gsub("\n\n (?=[^ ])", "\n\n", text, perl = TRUE)
+  return(gsub("(?<=[.]) {2,}(?=[^ ])", " ", text, perl = TRUE))
 }
 
 

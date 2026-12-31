@@ -156,6 +156,7 @@ enrollments:
 - The [washout](tte-eligibility.html#washout) checks `rd_statin_status` for any earlier `initiated` value. The first initiation can qualify. A later one cannot, even if `rx_c10aa` shows no use. The separate `rx_c10aa` exclusion covers earlier use without recorded initiation. Neither rule counts the current week.
 - For exclusions, clinicians review `name` and `rationale`. The implementation names the source column and [window](tte-spec-schema.html#the-windows). An infarction excludes for prior history only. A lookback of `104` covers the previous 104 weeks. A future infarction is an [outcome](tte-spec-schema.html#an-exclusion-on-an-outcome-variable). A non-outcome condition relevant regardless of timing can instead exclude on the whole record.
 - `rd_age_continuous` already exists. The [computed confounders](tte-spec-schema.html#confounder-entries) use rolling windows like exclusions. For diabetes the derived indicator is TRUE if no record of diabetes occurs in the preceding 52 weeks.
+- To compare durations of treatment, give an enrollment the design [clone_censor_weight](tte-clone-censor-weight.html#what-a-study-writes). The stages below have the same calls.
 - Check [observation](tte-spec-schema.html#the-keys-every-enrollment-must-declare) and the [death column](tte-spec-schema.html#the-death-column) before use.
 
 # s0. Build the plan

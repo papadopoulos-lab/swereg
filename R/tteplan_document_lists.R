@@ -213,3 +213,33 @@
     collapse = " "
   ))
 }
+
+
+# "in ISO years 2018 to 2020", or "in ISO year 2018". With `from`, "from ISO year
+# 2018 to ISO year 2020".
+.osf_isoyears <- function(years, from = NULL) {
+  years <- unlist(years)
+  if (years[1L] == years[2L]) {
+    return(paste("in ISO year", years[1L]))
+  }
+  if (!is.null(from)) {
+    return(paste0(from, years[1L], " to ISO year ", years[2L]))
+  }
+  return(paste("in ISO years", years[1L], "to", years[2L]))
+}
+
+
+#' A tolerance as "0 weeks", "1 week" or "4 consecutive weeks"
+#' @noRd
+.osf_tolerance_weeks <- function(weeks) {
+  return(paste(
+    weeks,
+    if (weeks == 0) {
+      "weeks"
+    } else if (weeks == 1) {
+      "week"
+    } else {
+      "consecutive weeks"
+    }
+  ))
+}

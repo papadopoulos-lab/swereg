@@ -220,6 +220,39 @@
 #' skeleton. `standing_methods$admin_censoring` MAY still describe the rule in
 #' prose. swereg does not read it.
 #'
+#' @section The design of an enrollment:
+#'
+#' An enrollment MAY set `design`. The value is `sequential`, the default, or
+#' `clone_censor_weight`. The second design compares treatment for at least a
+#' minimum duration with the comparator arm. It MUST have
+#' `treatment$regimes`, one entry for each minimum.
+#'
+#' \preformatted{
+#' design: clone_censor_weight
+#' treatment:
+#'   regimes:
+#'     - {id: min52, name: "At least 52 weeks", min_weeks: 52}
+#'     - {id: min260, name: "At least 260 weeks", min_weeks: 260}
+#' }
+#'
+#' `min_weeks` counts from the week in which treatment starts. The function
+#' orders the arms by it. An arm without `id` or `name` gets one from its
+#' minimum.
+#'
+#' The function refuses this design in six cases:
+#' - `regimes` is missing, or a `min_weeks` is not one positive whole number.
+#' - Two regimes have the same `min_weeks`.
+#' - Two arms have the same `id` or `name`. The comparator arm counts: its id is
+#'   `never`, and its name is `treatment$arms$comparator`.
+#' - A tolerance of the enrollment is above 0.
+#' - `study$primary_result` asks for the estimand `itt` of the enrollment.
+#' - A confounder variable has one of the names that the design uses itself:
+#'   `r paste0("\x60", .TTE_CCW_WEEK_COLS, "\x60", collapse = ", ")`.
+#'
+#' A sequential enrollment MUST NOT have `regimes`.
+#'
+#' One plan can hold both designs, and each stage runs both.
+#'
 #' @section The death column:
 #'
 #' Every spec MUST declare the flat top-level key `death_var`. It names one
@@ -790,10 +823,12 @@ tteplan_read_spec <- function(spec_path) {
 #' 3. the exemption check
 #' 4. the feasibility horizon check
 #' 5. the only_enrollments check
-#' 6. the enrollment id check
+#' 6. the clone-censor-weight check
+#' 7. the enrollment id check
 #'
 #' @param spec The parsed specification.
-#' @return `spec`, with `feasibility_follow_up_weeks` as an integer.
+#' @return `spec`, with `feasibility_follow_up_weeks` as an integer and the
+#'   regimes normalised.
 #' @noRd
 .tte_spec_check_last <- function(spec) {
   checks <- list(
@@ -807,7 +842,8 @@ tteplan_read_spec <- function(spec_path) {
     list(
       .tte_follow_up_only_enrollments_problems,
       .tte_only_enrollments_message
-    )
+    ),
+    list(.tte_ccw_problems, .tte_ccw_message)
   )
   for (ck in checks) {
     found <- ck[[1L]](spec)
@@ -826,7 +862,7 @@ tteplan_read_spec <- function(spec_path) {
   if (length(id_rows) > 0L) {
     stop(.tte_enrollment_id_message(id_rows), call. = FALSE)
   }
-  return(spec)
+  return(.tte_spec_normalize_regimes(spec))
 }
 
 #' Warn about the open questions of a spec

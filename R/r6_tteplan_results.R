@@ -542,7 +542,7 @@ TTEPlan$set(
   if (nrow(enr_rows) == 0L) {
     return(NULL)
   }
-  analysis_files <- file.path(output_dir, enr_rows$file_analysis)
+  analysis_files <- .tte_baseline_files(enr_rows, self$spec, output_dir)
   present <- file.exists(analysis_files)
   if (!any(present)) {
     warning(

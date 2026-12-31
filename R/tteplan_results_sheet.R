@@ -107,17 +107,21 @@
 #'
 #' @param spec `plan$spec`. It MUST carry
 #'   `min_expected_events_per_arm_per_year`.
+#' @param ccw Logical(1). `TRUE` for clone-censor-weight, which has no subgroups.
 #' @return A character(1) of whole sentences, separated by spaces. With
 #'   `min_expected_events_per_arm_per_year` 0, one sentence says that the rule
 #'   withheld no estimate.
 #' @noRd
-.plan_horizon_rule_text <- function(spec) {
+.plan_horizon_rule_text <- function(spec, ccw = FALSE) {
   .tte_assert_horizon_rule_present(spec, "print_target_checklist()")
   value <- as.numeric(spec[["min_expected_events_per_arm_per_year"]])
   k <- format(value, trim = TRUE, scientific = FALSE)
   first <- .doc_paragraph("target_minimum", m = k)
   null_def <- .doc_paragraph("target_null")
   exempt <- .tte_exempt_rule_sentence(spec)
+  if (value == 0 && ccw) {
+    return(.doc_paragraph("rule_off", "past"))
+  }
   if (value == 0) {
     return(paste0(
       first,
@@ -136,17 +140,20 @@
     null_def,
     " ",
     paste0(
-      .doc_paragraph(
-        "target_withheld",
-        exception = if (!is.null(exempt)) "except in an exempt comparison, "
+      .doc_withheld_names(
+        .doc_paragraph(
+          "target_withheld",
+          exception = if (!is.null(exempt)) "except in an exempt comparison, "
+        ),
+        ccw
       ),
       " "
     ),
-    if (length(spec$subgroups %||% list()) > 0L) {
+    if (length(spec$subgroups %||% list()) > 0L && !ccw) {
       paste0(.doc_paragraph("target_subgroup_rule"), " ")
     },
     if (!is.null(exempt)) paste0(exempt, " "),
-    .doc_paragraph("target_reporting")
+    .doc_paragraph(if (ccw) "target_rule_limits" else "target_reporting")
   ))
 }
 

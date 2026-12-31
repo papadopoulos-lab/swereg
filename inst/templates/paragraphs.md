@@ -4,13 +4,19 @@ We {{emulate|emulated}} sequential target trials<!-- begin one_comparison --> of
 <!-- paragraph protocol -->
 | Component | Target trial | Emulation |
 |---|---|---|
-| Eligibility criteria | Persons who meet the inclusion criteria and none of the exclusion criteria | Weekly register assessments. Persons must be under observation at time zero and free of study outcomes during the enrollment period<!-- document omitted_outcomes:, including `[omitted_outcomes]`--> |
+<!-- use protocol_eligibility -->
 | Treatment strategies | <!-- document one_comparison:`[intervention]` and `[comparator]`--><!-- document several_comparisons:The intervention and the comparator of each comparison--> | The same strategies, identified from the weekly treatment status |
 | Assignment | Random assignment to one of the two strategies, without blinding | Assignment to the strategy that the person was on during the enrollment period. Assignment is assumed to be random given the confounders |
-| Outcomes | `[outcome_names]` | The same outcomes, as recorded in the registers |
+<!-- use protocol_outcomes -->
 | Follow-up | From assignment until the earliest of the outcome, death, loss to follow-up, the administrative end of study and the horizon | From time zero, <!-- use time_zero_week -->, until the earliest of the same events |
 | Causal contrasts | Intention-to-treat effect of the strategies as assigned, and per-protocol effect of the strategies as sustained | Observational analogues of both effects |
 | Statistical analysis | Comparison of the arms as assigned, and comparison under adherence with adjustment for the determinants of deviation and loss to follow-up | The same analyses, with inverse probability of treatment weights in both and inverse probability of censoring weights in the per-protocol analysis |
+
+<!-- paragraph protocol_outcomes -->
+| Outcomes | `[outcome_names]` | The same outcomes, as recorded in the registers |
+
+<!-- paragraph protocol_eligibility -->
+| Eligibility criteria | Persons who meet the inclusion criteria and none of the exclusion criteria | Weekly register assessments. Persons must be under observation at time zero and free of study outcomes during the enrollment period<!-- document omitted_outcomes:, including `[omitted_outcomes]`--> |
 
 <!-- paragraph comparisons -->
 The study {{has|had}} these comparisons:
@@ -55,7 +61,10 @@ Each analysis counts the first outcome from time zero.
 Follow-up {{ends|ended}} at the earliest of `[outcome]`, death, loss to follow-up, the administrative end (`[end]`) and the horizon<!-- begin one_horizon --> of `[horizon]`<!-- end one_horizon -->.<!-- document several_horizons: The horizons {{are|were}} `[horizon_names]`.-->
 
 <!-- paragraph deviation -->
-In the per-protocol analysis only, we {{censor|censored}} a person in the first week off the assigned strategy<!-- document some_tolerance: beyond the tolerance-->.<!-- begin arm_tolerances --> The tolerance {{is|was}} `[intervention_tolerance]` consecutive weeks in the intervention arm and `[comparator_tolerance]` in the comparator arm.<!-- end arm_tolerances --> A week with missing treatment status {{counts|counted}} as off the strategy.
+In the per-protocol analysis only, we {{censor|censored}} a person in the first week off the assigned strategy<!-- document some_tolerance: beyond the tolerance-->.<!-- begin arm_tolerances --> The tolerance {{is|was}} `[intervention_tolerance]` consecutive weeks in the intervention arm and `[comparator_tolerance]` in the comparator arm.<!-- end arm_tolerances --> <!-- use missing_status -->
+
+<!-- paragraph missing_status -->
+A week with missing treatment status {{counts|counted}} as off the strategy.
 
 <!-- paragraph follow_up_intervals -->
 Follow-up {{is|was}} divided into intervals of `[width]` weeks from time zero.
@@ -73,7 +82,10 @@ For both analyses, we {{estimate|estimated}} the risk difference per `[denominat
 We assess adherence among those observed at weeks 13 and 26 and at multiples of 52.
 
 <!-- paragraph identification -->
-Both analyses {{assume|assumed}} consistency, positivity, exchangeability given the `[confounders]`, the same risk late in follow-up whether people entered early or late, and no treatment effect on reaching time zero.
+Both analyses {{assume|assumed}} <!-- use assumptions -->
+
+<!-- paragraph assumptions -->
+consistency, positivity, exchangeability given the `[confounders]`, the same risk late in follow-up whether people entered early or late, and no treatment effect on reaching time zero.
 
 <!-- paragraph independent_loss -->
 Intention-to-treat {{assumes|assumed}} loss independent of the outcome.
@@ -131,13 +143,16 @@ The form of each time term depends on the number of distinct values in the data 
 We {{estimate|estimated}} the risk in each arm with the weighted Aalen-Johansen estimator. The `[conf_level]`% confidence intervals (CIs) {{are|were}} percentile intervals from <!-- use replicates --> of persons, with fixed weights.
 
 <!-- paragraph nnt -->
-We {{report|reported}} a CI only if both arms {{have|had}} weighted events. The NNT {{is|was}} <!-- use nnt_definition -->, reported only if the CI of the risk difference {{excludes|excluded}} zero.
+<!-- use interval_events --><!-- begin sequential --> The NNT {{is|was}} <!-- use nnt_definition -->, reported only if the CI of the risk difference {{excludes|excluded}} zero.<!-- end sequential -->
+
+<!-- paragraph interval_events -->
+We {{report|reported}} a CI only if both arms {{have|had}} weighted events.
 
 <!-- paragraph minimum_events -->
-<!-- begin rule -->Each arm<!-- document exempt:, unless exempt,--> {{needs|needed}} at least `[m]` expected events in each 52-week year of follow-up. Under the null, the expected events of an arm {{are|were}} <!-- use null_rate --> If a year up to the horizon {{fails|failed}}, the risks, risk contrasts and NNT {{are|were}} withheld and marked NE.
+<!-- begin rule -->Each arm<!-- document exempt:, unless exempt,--> {{needs|needed}} at least `[m]` expected events in each 52-week year of follow-up. Under the null, the expected events of an arm {{are|were}} <!-- use null_rate --> If a year up to the horizon {{fails|failed}}, the risks<!-- begin nnt -->, risk contrasts and NNT<!-- end nnt --><!-- document no_nnt: and risk contrasts--> {{are|were}} withheld and marked NE.
 
 <!-- paragraph rule_estimands -->
-The decision for the per-protocol analysis with truncated weights {{applies|applied}} to intention-to-treat and untruncated weights.
+<!-- begin sequential -->The decision for the per-protocol analysis with truncated weights {{applies|applied}} to intention-to-treat and untruncated weights.<!-- end sequential -->
 
 <!-- paragraph part_year -->
 If a horizon {{is|was}} not a whole number of years, the next whole year {{must|had to}} pass.
@@ -191,13 +206,16 @@ The minimum-events rule also {{applies|applied}} to each level. If it {{withhold
 No comparison of effects between subgroups is planned.
 
 <!-- paragraph sensitivity -->
-We {{repeat|repeated}} both analyses with untruncated weights.<!-- document sensitivity_comparisons: <!-- use sensitivity_comparisons -->-->
+<!-- begin sequential -->We {{repeat|repeated}} both analyses with untruncated weights.<!-- end sequential --><!-- document ccw:<!-- use ccw_sensitivity -->--><!-- document sensitivity_comparisons: <!-- use sensitivity_comparisons -->-->
 
 <!-- paragraph negative_control -->
 As a negative control, we {{analyse|analysed}} `[nce]` with the same methods.
 
 <!-- paragraph software -->
-We {{use|used}} R and the package swereg<!-- document always:, version `[swereg_version]`-->. In 200 [simulated data sets](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#coverage-calibration) per setting, 92% to 98% of its 95% confidence intervals contained the exact risk difference.
+We {{use|used}} R and the package swereg<!-- document always:, version `[swereg_version]`-->. <!-- begin sequential --><!-- use coverage_sequential --><!-- end sequential -->
+
+<!-- paragraph coverage_sequential -->
+In 200 [simulated data sets](https://papadopoulos-lab.github.io/swereg/articles/tte-validation.html#coverage-calibration) per setting, 92% to 98% of its 95% confidence intervals contained the exact risk difference.
 
 <!-- paragraph landmark -->
 <!-- use entry --> <!-- use prior_outcome -->
@@ -295,10 +313,16 @@ The numerator of each of these two factors came from a second model that include
 To reduce the influence of near-violations of the positivity assumption, the treatment weight was truncated at the <!-- use truncation_limits --> for the intention-to-treat analysis. For the per-protocol analysis, the product of the untruncated treatment weight and the censoring weight was truncated at the same percentiles.
 
 <!-- paragraph target_effects -->
-The absolute effect was <!-- use risk_difference --> The relative effect was the ratio of those risks. The risk was the weighted cumulative incidence of the outcome, from the Aalen-Johansen estimator. <!-- use death_event -->, and loss to follow-up censored follow-up. The risk difference was therefore a total effect, which includes an effect of the treatment through death.
+The absolute effect was <!-- use risk_difference --> <!-- use target_risk -->
+
+<!-- paragraph target_risk -->
+The relative effect was the ratio of those risks. The risk was the weighted cumulative incidence of the outcome, from the Aalen-Johansen estimator. <!-- use death_event -->, and loss to follow-up censored follow-up. The risk difference was therefore a total effect, which includes an effect of the treatment through death.
 
 <!-- paragraph target_bootstrap -->
-The `[conf_level]`% confidence interval of the risk difference was the percentile interval of <!-- use replicates --> that resampled persons, not person-trials. The number needed to treat {{is|was}} <!-- use nnt_definition -->, reported as the number needed to treat for benefit or for harm according to its sign.
+<!-- use target_interval --> The number needed to treat {{is|was}} <!-- use nnt_definition -->, reported as the number needed to treat for benefit or for harm according to its sign.
+
+<!-- paragraph target_interval -->
+The `[conf_level]`% confidence interval of the risk difference was the percentile interval of <!-- use replicates --> that resampled persons, not person-trials.
 
 <!-- paragraph target_assignment -->
 Arm assignment within a period used only the weeks in which the person was eligible and on one of the two protocol arms. A person entered the intervention arm if at least one of those weeks was on the intervention treatment. A person entered the comparator arm if all of those weeks were on the comparator treatment. A person with no such week was ineligible for that period's trial and entered neither arm. Follow-up started at time zero.
@@ -403,7 +427,10 @@ When any year failed the rule, `[exception]`<!-- use risk_contrasts --> were wit
 The subgroup estimates and joint tests were withheld too. A subgroup level that failed the rule lost its estimates. The joint test was withheld when any level failed.
 
 <!-- paragraph target_reporting -->
-Events, person-time and rates were still reported. Which years passed depended on the observed events, through the pooled rate. The rule was a reporting rule and did not guarantee precision or coverage.
+Events, person-time and rates were still reported. <!-- use target_rule_limits -->
+
+<!-- paragraph target_rule_limits -->
+Which years passed depended on the observed events, through the pooled rate. The rule was a reporting rule and did not guarantee precision or coverage.
 
 <!-- paragraph osf_withheld -->
 The estimates below are withheld. The longest reportable horizon is the longest horizon at which the estimate passes the rule for that comparison and outcome.
@@ -412,7 +439,7 @@ The estimates below are withheld. The longest reportable horizon is the longest 
 In `[comparison]`, the tolerance is `[intervention_tolerance]` in the intervention arm and `[comparator_tolerance]` in the comparator arm.
 
 <!-- paragraph osf_design -->
-The study emulates a sequence of target trials in register data. Calendar time from ISO year `[first]` to ISO year `[last]` is divided into consecutive enrollment periods of `[width]` weeks, and one trial starts in each enrollment period`[comparisons]`. Eligibility is assessed in every week, and a `[person]` can enter more than one trial.
+The study emulates a sequence of target trials in register data. Calendar time `[years]` is divided into consecutive enrollment periods of `[width]` weeks, and one trial starts in each enrollment period`[comparisons]`. Eligibility is assessed in every week, and a `[person]` can enter more than one trial.
 
 <!-- paragraph osf_treatment -->
 Each `[person]` is assigned to a treatment strategy based on treatment during the enrollment period, as described under 'Measured variables/Exposures'.
@@ -528,6 +555,9 @@ confounder below is adjusted for only if at least `[min_n]` `[persons]`
 
 <!-- paragraph risk_contrasts -->
 the risk difference, risk ratio and number needed to treat
+
+<!-- paragraph ccw_risk_contrasts -->
+the risks, risk difference and risk ratio
 
 <!-- paragraph time_zero_week -->
 the first week after the end of the enrollment period
@@ -1020,3 +1050,143 @@ One joint Wald test of effect modification {{assesses|assessed}} whether the ris
 
 <!-- paragraph methods_articles -->
 The swereg articles [Follow-up](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html), [Weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html) and [Risks](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html) give the rules and formulas.
+
+<!-- paragraph design_names -->
+The sequential design {{is|was}} used in `[sequential_comparisons]`, and the clone-censor-weight design in `[ccw_comparisons]`. A paragraph that starts with the name of a design, and a table directly after such a name, apply to that design only. All other text applies to both designs.
+
+<!-- paragraph ccw_design -->
+The clone-censor-weight design {{compares|compared}} minimum durations of treatment with the comparator strategy (Hernán 2018). Each duration arm {{asks|asked}} people to start treatment and continue for at least the stated time. After that, treatment {{follows|followed}} its usual pattern. The arms {{are|were}}:
+
+<!-- paragraph ccw_protocol -->
+| Component | Target trial | Emulation |
+|---|---|---|
+<!-- use protocol_eligibility -->
+| Treatment strategies | Start treatment and continue for at least the minimum duration of the arm, or follow the comparator strategy | The same strategies, identified from the weekly treatment status |
+| Assignment | Random assignment to one of the strategies, without blinding | A person who starts treatment counts in every duration arm. Other people count in the comparator arm |
+<!-- use protocol_outcomes -->
+| Follow-up | From assignment until the earliest of the outcome, death, loss to follow-up, the administrative end of study and the horizon | From time zero until the same events, or until the person leaves the arm |
+| Causal contrasts | Per-protocol effect of each minimum duration against the comparator | Observational analogue of this effect |
+| Statistical analysis | Comparison of the arms with adjustment for the determinants of stopping, starting and loss to follow-up | The same analysis, with inverse probability weights |
+
+<!-- paragraph ccw_clones -->
+The intervention arm {{holds|held}} the starters. Each starter {{counts|counted}} in every duration arm, until a stop {{comes|came}} too early. The enrollment table {{counts|counted}} each starter once per trial, and the arm-specific tables {{count|counted}} each starter in every duration arm.
+
+<!-- paragraph ccw_deviation -->
+A starter {{leaves|left}} a duration arm in the first week off treatment, if that week {{comes|came}} before the minimum duration of the arm. The duration {{counts|counted}} from the first eligible week on treatment, which {{is|was}} always before time zero. People who {{stop|stopped}} before time zero and before the minimum {{give|gave}} no follow-up in that arm. A later stop {{does|did}} not end follow-up, and a restart {{does|did}} not undo an early stop. A comparator {{leaves|left}} in the first week off the comparator strategy. In the same week, loss {{comes|came}} before a stop. From the week of leaving, neither an outcome nor a death {{counts|counted}} in that arm. <!-- use missing_status -->
+
+<!-- paragraph ccw_same_strategy -->
+The duration arms {{follow|followed}} the same strategy and {{have|had}} equal risks until `[same_until]`, because nobody {{can|could}} complete the shortest minimum duration before then.
+
+<!-- paragraph ccw_weekly -->
+The analysis {{uses|used}} one record for each week of follow-up.
+
+<!-- paragraph ccw_late -->
+The late risks {{describe|described}} all enrolled people, but {{rest|rested}} on the earlier entry periods, because the last ones {{can|could}} have a shorter follow-up.
+
+<!-- paragraph ccw_late_any -->
+The risks {{describe|described}} all enrolled people, also late in follow-up. If the last entry periods {{have|had}} a shorter follow-up, the late risks {{rest|rested}} on people from the earlier entry periods.
+
+<!-- paragraph ccw_second -->
+A second analysis {{keeps|kept}} only the entry periods that {{allow|allowed}} the full follow-up.
+
+<!-- paragraph ccw_second_same -->
+Every entry period {{allows|allowed}} the full follow-up to every horizon, so no second analysis of such periods {{is|was}} needed.
+
+<!-- paragraph ccw_estimand -->
+The analysis {{is|was}} per protocol. It {{describes|described}} the eligible and sampled people who reached time zero without a study outcome. Starting treatment means a start within the enrollment period, in the weeks when people with the same characteristics did start.
+
+<!-- paragraph ccw_effects -->
+We {{compare|compared}} each duration arm with the comparator by the risk difference per `[denominator]` persons and the risk ratio. We also {{estimate|estimated}} the risk difference for death without the outcome. This design {{has|had}} no intention-to-treat analysis, rates or NNT.
+
+<!-- paragraph ccw_secondary -->
+Contrasts between durations {{are|were}} secondary.
+
+<!-- paragraph ccw_identification -->
+The analysis {{assumes|assumed}} <!-- use assumptions --> The `[confounders]` {{must|had to}} explain who starts treatment, when they start, who stops and who is lost to follow-up.
+
+<!-- paragraph ccw_weights -->
+Weekly weights {{adjust|adjusted}} for stops before the minimum duration, for starts in the comparator arm, and for loss to follow-up. For each week, we {{multiply|multiplied}} the weight by the share of people who stayed, divided by the modelled probability of staying. For continuing treatment, this share {{is|was}} one before time zero and from the earliest possible completion of the arm's minimum. The weight of a week {{includes|included}} every decision up to the one that set that week, also those before time zero. After the minimum duration, the weight for stopping {{stays|stayed}} fixed, but the weight for loss to follow-up can still change.
+
+<!-- paragraph ccw_models -->
+For each comparison and outcome, four logistic models {{give|gave}} these probabilities. They {{are|were}} for the end of the first course, the start of treatment among comparators, and the loss of starters and of comparators. Each model {{includes|included}} the `[confounders]`, calendar time, and the time since the start of treatment or since time zero. We {{fit|fitted}} the models before cloning. The loss model for starters {{uses|used}} the follow-up of the shortest arm.
+
+<!-- paragraph ccw_model_details -->
+That loss model {{includes|included}} whether starters {{are|were}} in the first course, off treatment or treated again. <!-- use ccw_values_before --> <!-- use skipped_cause -->
+
+<!-- paragraph ccw_values_before -->
+Each of these events {{is|was}} modelled with the confounder values up to the week before.
+
+<!-- paragraph ccw_time_terms -->
+The four weekly models {{are|were}} generalised additive models and {{follow|followed}} the column on loss to follow-up. With 10 or more treated weeks, the model for the end of the first course also {{has|had}} a random effect for each treated week.
+
+<!-- paragraph ccw_truncation -->
+We {{truncate|truncated}} the product of all weights in each arm and week, at the <!-- use truncation_limits --> (Cole and Hernán 2008).
+
+<!-- paragraph ccw_bootstrap -->
+Each resampled person {{brings|brought}} all their person-trials in every arm.
+
+<!-- paragraph ccw_rule -->
+The rule {{applies|applied}} to each contrast with its own two arms, separately in each analysis. The decision for truncated weights also {{applies|applied}} to untruncated weights. If a duration arm {{is|was}} withheld against the comparator arm, its contrasts with other durations {{are|were}} withheld too.
+
+<!-- paragraph ccw_no_subgroups -->
+This design {{has|had}} no subgroup analysis.
+
+<!-- paragraph ccw_sensitivity -->
+We {{repeat|repeated}} the analysis with untruncated weights.
+
+<!-- paragraph ccw_coverage -->
+In `[coverage_sets]` sets of [simulated studies](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.html#what-the-simulations-showed), the 95% confidence intervals held the true risk difference in `[coverage_low]`% to `[coverage_high]`% of the studies, except for the longest arm with a rare outcome.
+
+<!-- paragraph ccw_article -->
+The swereg article [Clone-censor-weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.html) explains this design.
+
+<!-- paragraph ccw_reference -->
+- Hernán MA. How to estimate the effect of treatment duration on survival outcomes using observational data. *BMJ* 2018;360:k182. DOI 10.1136/bmj.k182.
+
+<!-- paragraph ccw_results_note -->
+The table gives the risk in each arm and the contrasts between arms, at the end of follow-up. Risks and risk differences are given per `[denominator]` persons. Each contrast compares the first arm that it names with the second.
+
+<!-- paragraph ccw_results_second -->
+The next table keeps only the entry periods that allowed the full follow-up to the horizon.
+
+<!-- paragraph ccw_target_strategies -->
+A duration arm requires a start of treatment within the enrollment period, and treatment for at least the minimum duration of the arm.
+
+<!-- paragraph ccw_target_adjustment -->
+The adjustment set enters the treatment model, which adds the trial index, and the four weekly models for stopping, starting and loss to follow-up.
+
+<!-- paragraph ccw_target_follow_up -->
+<!-- use follow_up_start --> <!-- use stopping_events --> the administrative end of the data, and the end of the follow-up horizon.
+
+<!-- paragraph ccw_target_interval -->
+The `[conf_level]`% confidence intervals were percentile intervals from `[n_boot]` bootstrap samples of persons, with the weights kept fixed.
+
+<!-- paragraph ccw_target_effect -->
+The absolute effect was the risk in a duration arm minus the risk in the comparator arm or in a shorter duration arm.
+
+<!-- paragraph protocol_ccw_follow_up -->
+<!-- use stopping_events --> the administrative end of the data and the horizon.
+
+<!-- paragraph osf_design_names -->
+The sequential design is used in `[sequential_comparisons]`, and the clone-censor-weight design in `[ccw_comparisons]`. A paragraph that starts with the name of a design applies to that design only. All other text applies to both designs.
+
+<!-- paragraph osf_ccw_design -->
+The clone-censor-weight design compares minimum durations of treatment with the comparator strategy. Each duration arm, an arm with a minimum duration, asks people to start treatment and to continue for at least the stated time. After that, treatment follows its usual pattern. The arms are:
+
+<!-- paragraph osf_ccw_truncation -->
+The product of all weights is truncated in each arm and week, at the <!-- use truncation_limits -->.
+
+<!-- paragraph osf_ccw_coverage -->
+In `[coverage_sets]` sets of simulated studies, the 95% confidence intervals held the true risk difference in `[coverage_low]`% to `[coverage_high]`% of the studies, except for the longest arm with a rare outcome. The swereg article on this design is at `[url]`.
+
+<!-- paragraph osf_ccw_effects -->
+The analysis is per protocol. Each duration arm is compared with the comparator arm. This design has no intention-to-treat analysis, no rates and no number needed to treat.
+
+<!-- paragraph osf_ccw_time_terms -->
+Each time term of the four weekly models is a smooth function when it has 10 or more distinct values. With 4 to 9 values it is a natural cubic spline with 3 degrees of freedom. It is a factor with 2 or 3 values, and absent with one. With 10 or more treated weeks, the model for the end of the first course also has a random effect for each treated week. The treatment model has a natural cubic spline of the trial for 4 or more trials. It has a factor for 2 or 3 trials, and no term for one. If this spline cannot be fitted, <!-- use spline_replacement --> it.
+
+<!-- paragraph osf_ccw_reporting -->
+The risk curve is still reported up to the longest reportable horizon.
+
+<!-- paragraph osf_ccw_models -->
+The four weekly models are logistic regressions with one observation per person-trial and week. The treatment model is a logistic regression with one observation per person-trial.

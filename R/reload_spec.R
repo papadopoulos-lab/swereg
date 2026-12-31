@@ -428,8 +428,9 @@
 #' `isTRUE()`, so a key that one spec omits and the other sets to `false` is
 #' no change.
 #'
-#' Four keys are definitions: the two additional criteria containers, the
-#' treatment implementation, the observation encoding and both arm tolerances.
+#' The definitions are the design, the two additional criteria containers, the
+#' treatment implementation, the regimes without their names, the observation
+#' encoding and both arm tolerances.
 #' Each one decides who is enrolled, or when swereg censors them. A cached run
 #' cannot be refreshed with a new value.
 #'
@@ -467,8 +468,9 @@
 
 #' The structural differences of one enrollment, in `.ds_diff_enrollments()`
 #'
-#' The additional inclusion and exclusion, the treatment implementation, the
-#' observation encoding and both arm tolerances. Each one changes who is
+#' The design, the additional inclusion and exclusion, the treatment
+#' implementation, the regimes, the observation encoding and both arm
+#' tolerances. Each one changes who is
 #' enrolled or when they are censored.
 #'
 #' @param id The enrollment id.
@@ -498,6 +500,22 @@
       sprintf("enrollments[%s]$treatment$implementation", id),
       "<changed>",
       "<changed>"
+    )
+  }
+  # An enrollment without `design` is sequential, so stating that default is no
+  # change.
+  a <- .tte_enrollment_design(o_old)
+  b <- .tte_enrollment_design(o_new)
+  if (!identical(a, b)) {
+    ps(sprintf("enrollments[%s]$design", id), a, b)
+  }
+  a <- o_old$treatment[["regimes"]]
+  b <- o_new$treatment[["regimes"]]
+  if (!.ds_same_arms(a, b)) {
+    ps(
+      sprintf("enrollments[%s]$treatment$regimes", id),
+      .ds_regimes(a),
+      .ds_regimes(b)
     )
   }
   # The observation encoding and both arm tolerances are structural. Each
@@ -579,6 +597,17 @@
       pc(sprintf("enrollments[%s]$treatment$arms$%s", id, k), a, b)
     }
   }
+  a <- o_old$treatment[["regimes"]]
+  b <- .copy_regime_names(a, o_new$treatment[["regimes"]])
+  for (i in seq_along(a)) {
+    if (!identical(a[[i]], b[[i]])) {
+      pc(
+        sprintf("enrollments[%s]$treatment$regimes[[%d]]$name", id, i),
+        a[[i]][["name"]],
+        b[[i]][["name"]]
+      )
+    }
+  }
   return(invisible(NULL))
 }
 
@@ -605,7 +634,7 @@
   .ds_residual(
     o_old$treatment,
     o_new$treatment,
-    c("arms", "description", "implementation", "name"),
+    c("arms", "description", "implementation", "name", "regimes"),
     sprintf("enrollments[%s]$treatment$", id),
     ps
   )
@@ -615,6 +644,7 @@
     c(
       "id",
       "name",
+      "design",
       "family",
       "minimum_events_rule_exempt",
       "observed_var",
@@ -720,6 +750,37 @@
 }
 
 
+# Do two sets of regimes define the same arms, in the same order? The name is a
+# label. Every other field is part of the definition.
+.ds_same_arms <- function(a, b) {
+  definition <- function(regimes) {
+    return(lapply(regimes, function(r) {
+      return(if (is.list(r)) r[sort(setdiff(names(r), "name"))] else r)
+    }))
+  }
+  return(identical(definition(a), definition(b)))
+}
+
+
+#' The regimes of an enrollment without their names, as text for a message.
+#' @noRd
+.ds_regimes <- function(regimes) {
+  if (is.null(regimes)) {
+    return(NULL)
+  }
+  return(vapply(
+    regimes,
+    function(r) {
+      if (is.list(r)) {
+        r <- r[sort(setdiff(names(r), "name"))]
+      }
+      return(paste(names(r), vapply(r, .ds_show, ""), collapse = " "))
+    },
+    ""
+  ))
+}
+
+
 #' Pretty-print a value for diff messages. Truncates long strings.
 #' @noRd
 .ds_show <- function(x) {
@@ -810,6 +871,16 @@
 }
 
 
+#' Copy the names of the regimes in `new` onto `old`.
+#'
+#' @return `old`, with the names of `new`. When the two do not define the same
+#'   arms, `old` comes back unchanged: a name could then reach another arm.
+#' @noRd
+.copy_regime_names <- function(old, new) {
+  return(if (.ds_same_arms(old, new)) new else old)
+}
+
+
 #' Copy the label keys of the enrollment `e_new` onto the enrollment `e_old`.
 #'
 #' @return `e_old`, with each label key that differs replaced.
@@ -836,6 +907,12 @@
       e_old$treatment$arms[[k]] <- e_new$treatment$arms[[k]]
     }
   }
+  if (!is.null(e_old$treatment[["regimes"]])) {
+    e_old$treatment[["regimes"]] <- .copy_regime_names(
+      e_old$treatment[["regimes"]],
+      e_new$treatment[["regimes"]]
+    )
+  }
   return(e_old)
 }
 
@@ -858,9 +935,11 @@
 #' 7. `enrollments[<id>]$name`, `$family` and `$minimum_events_rule_exempt`
 #' 8. `enrollments[<id>]$treatment$description` and `$name`
 #' 9. `enrollments[<id>]$treatment$arms$intervention` and `$comparator`
-#' 10. `min_expected_events_per_arm_per_year`. A plan saved before
+#' 10. `enrollments[<id>]$treatment$regimes[[i]]$name`
+#' 11. `min_expected_events_per_arm_per_year`. A plan saved before
 #'     swereg 27.2.14 holds no value, and this function writes one into it.
 #'
+#' It copies the names of the regimes only when both specs define the same arms.
 #' It matches an outcome by combined variable, a confounder and a subgroup by
 #' implementation variable, and an enrollment by `id`. That is how
 #' `.diff_specs()` matches them, so the two agree on which pair to compare. An
@@ -925,6 +1004,34 @@
 }
 
 
+#' Stop when a spec changes the design of an enrollment of the plan.
+#'
+#' A warning is not enough. The plan would keep the old design, and s1 would
+#' run it.
+#'
+#' @noRd
+.ds_assert_same_design <- function(old, new) {
+  designs <- function(spec) {
+    ids <- vapply(spec$enrollments, function(e) as.character(e$id), "")
+    return(setNames(vapply(spec$enrollments, .tte_enrollment_design, ""), ids))
+  }
+  a <- designs(old)
+  b <- designs(new)
+  both <- intersect(names(a), names(b))
+  changed <- both[a[both] != b[both]]
+  if (length(changed) > 0L) {
+    stop(
+      "The specification changes the design of enrollment(s) ",
+      paste(changed, collapse = ", "),
+      ". Build a new plan with tteplan_from_spec_and_registrystudy(), and run ",
+      "s1 again. The plan is unchanged.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
+
 #' Apply cosmetic spec updates in place on a TTEPlan object.
 #'
 #' Copies the cosmetic fields of `new_spec` into `plan$spec`, refreshes
@@ -963,6 +1070,9 @@
       call. = FALSE
     )
   }
+  # The plan keeps its arms when a minimum changed. The new name of the
+  # comparator can then be the name of one of them.
+  .tte_ccw_assert_valid(candidate)
   # A primary can be valid only under the rejected design.
   .tte_validate_study(candidate)
   plan$spec <- candidate

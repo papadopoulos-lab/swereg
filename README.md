@@ -2,7 +2,8 @@
 
 **swereg** builds longitudinal person-week skeletons from Swedish healthcare
 registry data (NPR, LMED, DORS, LISA, cancer and quality registries), then
-runs target trial emulation (TTE) on them. A four-phase pipeline (framework,
+runs target trial emulation (TTE) on them. TTE has two designs: sequential
+trials, and clone-censor-weight for the effect of treatment duration. A four-phase pipeline (framework,
 trim, codes, randvars) gives each phase its own fingerprint-based
 invalidation. An edit to one code entry re-applies that entry, every derived
 entry that reads it, and every randvars step.
@@ -56,6 +57,7 @@ head(skeleton)
 | Capture a value at a first occurrence | `make_rowind_first_occurrence()` |
 | Run the batched production pipeline | `RegistryStudy$process_skeletons()` |
 | Build a TTE plan from a spec YAML | `tteplan_from_spec_and_registrystudy()` |
+| Compare minimum durations of treatment | [`design: clone_censor_weight`](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.html) in the spec |
 | Run enrollment and baseline IPW | `TTEPlan$s1_generate_enrollments_and_ipw()` |
 | Run per-protocol censoring and IPCW | `TTEPlan$s2_generate_analysis_files_and_ipcw_pp()` |
 | Estimate rates, risk differences, risk ratios and cumulative incidence | `TTEEnrollment$rates()`, `$risk_difference()`, `$survival_curve(scale = "cumulative_failure")` |

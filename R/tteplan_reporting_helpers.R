@@ -163,7 +163,7 @@
 #' An existing result with a missing option stays unknown. An ETT without
 #' a result uses the settings of its current s2 run.
 #' @noRd
-.report_ipcw_options <- function(plan, ids = .plan_ett_reported(plan)$ett_id) {
+.report_ipcw_options <- function(plan, ids = .sequential_ett_ids(plan)) {
   fitted <- .plan_ipcw_pp_options(plan)
   ett <- plan$ett
   recorded <- attr(ett, "ipcw_pp_options", exact = TRUE)
@@ -179,6 +179,16 @@
     }
     return(NULL)
   }))
+}
+
+# The reported ETTs of the sequential design. The settings of its censoring
+# models do not apply to clone-censor-weight.
+.sequential_ett_ids <- function(plan) {
+  ett <- .plan_ett_reported(plan)
+  if (is.null(plan$spec)) {
+    return(ett$ett_id)
+  }
+  return(ett$ett_id[!.tte_ett_is_ccw(ett, plan$spec)])
 }
 
 #' A new spec, or a plan before the current s2
@@ -197,7 +207,7 @@
 #' @noRd
 .doc_ipcw_settings <- function(
   plan = NULL,
-  ids = .plan_ett_reported(plan)$ett_id
+  ids = .sequential_ett_ids(plan)
 ) {
   opts <- .report_ipcw_options(plan, ids)
   if (.doc_before_s2(plan)) {
@@ -269,7 +279,10 @@
       description = r$description,
       n_events = n_events,
       rates = .plan_slot_status(r$rates_pp_trunc),
-      rd = .plan_slot_status(r$rd_pp_trunc, reason = TRUE)
+      rd = .plan_slot_status(
+        r$rd_pp_trunc %||% r$ccw$contrasts,
+        reason = TRUE
+      )
     ))
   })
   dt <- data.table::rbindlist(rows)

@@ -32,8 +32,34 @@
   return(invisible(NULL))
 }
 
-.doc_authored_words <- function() {
-  limits <- c(sap = 1500L, methods = 1200L, results = 600L)
+# The template text that a study with one design can show.
+.doc_one_design <- function(text, design) {
+  # A part can hold one more part.
+  part <- "((?:(?!<!--|-->).|<!--(?:(?!-->).)*-->)*)-->"
+  gone <- if (design == "sequential") "(?:ccw[a-z_]*|mixed|no_nnt)" else "mixed"
+  text <- gsub(
+    paste0("(?s)<!-- document ", gone, ":", part),
+    "",
+    text,
+    perl = TRUE
+  )
+  if (design == "ccw") {
+    own <- "(?s)<!-- begin (sequential|nnt) -->.*?<!-- end \\1 -->"
+    text <- gsub(own, "", text, perl = TRUE)
+  }
+  return(text)
+}
+
+# The largest number of authored words in one document, by design. The text of
+# clone-censor-weight also describes the arms, the clones and the four models.
+.DOC_WORD_LIMITS <- list(
+  sequential = c(sap = 1500L, methods = 1200L, results = 600L),
+  ccw = c(sap = 1800L, methods = 1561L, results = 600L)
+)
+
+# `design` is a name of `.DOC_DESIGNS`.
+.doc_authored_words <- function(design = "sequential") {
+  limits <- .DOC_WORD_LIMITS[[design]]
   dir <- tempfile()
   dir.create(dir)
   on.exit(unlink(dir, recursive = TRUE))
@@ -42,8 +68,9 @@
   names(paths) <- names(limits)
   for (name in names(limits)) {
     template <- .doc_template(name, authored = TRUE)
-    text <- .doc_count_text(template$text)
-    writeLines(c(text, "", .doc_fragments(name, template$text)), paths[[name]])
+    shown <- .doc_one_design(template$text, design)
+    text <- .doc_count_text(shown)
+    writeLines(c(text, "", .doc_fragments(name, shown)), paths[[name]])
   }
   counts <- org::words_per_file(paths)
   cells <- attr(counts, "long_cells")

@@ -232,6 +232,43 @@ skeleton. \code{standing_methods$admin_censoring} MAY still describe the rule in
 prose. swereg does not read it.
 }
 
+\section{The design of an enrollment}{
+
+
+An enrollment MAY set \code{design}. The value is \code{sequential}, the default, or
+\code{clone_censor_weight}. The second design compares treatment for at least a
+minimum duration with the comparator arm. It MUST have
+\code{treatment$regimes}, one entry for each minimum.
+
+\preformatted{
+design: clone_censor_weight
+treatment:
+  regimes:
+    - {id: min52, name: "At least 52 weeks", min_weeks: 52}
+    - {id: min260, name: "At least 260 weeks", min_weeks: 260}
+}
+
+\code{min_weeks} counts from the week in which treatment starts. The function
+orders the arms by it. An arm without \code{id} or \code{name} gets one from its
+minimum.
+
+The function refuses this design in six cases:
+\itemize{
+\item \code{regimes} is missing, or a \code{min_weeks} is not one positive whole number.
+\item Two regimes have the same \code{min_weeks}.
+\item Two arms have the same \code{id} or \code{name}. The comparator arm counts: its id is
+\code{never}, and its name is \code{treatment$arms$comparator}.
+\item A tolerance of the enrollment is above 0.
+\item \code{study$primary_result} asks for the estimand \code{itt} of the enrollment.
+\item A confounder variable has one of the names that the design uses itself:
+\code{trial}, \code{week}, \code{calendar_week}, \code{treated_week}, \code{treated_week_level}, \code{state}, \code{loss}, \code{deviates}, \code{outcome}, \code{death}.
+}
+
+A sequential enrollment MUST NOT have \code{regimes}.
+
+One plan can hold both designs, and each stage runs both.
+}
+
 \section{The death column}{
 
 

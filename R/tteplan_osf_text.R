@@ -499,8 +499,9 @@ tteplan_osf_text <- function(
     .osf_isoweek_sunday(ctx$admin),
     ")"
   )
+  sequential <- .osf_sequential(ctx)
   zero <- all(vapply(
-    ctx$spec$enrollments,
+    sequential,
     function(e) {
       return(all(
         c(e$intervention_tolerance_weeks, e$comparator_tolerance_weeks) == 0
@@ -509,7 +510,7 @@ tteplan_osf_text <- function(
     logical(1)
   ))
   tol <- vapply(
-    ctx$spec$enrollments,
+    sequential,
     function(e) {
       i <- as.numeric(e$intervention_tolerance_weeks %||% 0)
       c <- as.numeric(e$comparator_tolerance_weeks %||% 0)
@@ -523,10 +524,10 @@ tteplan_osf_text <- function(
     character(1)
   )
   return(.osf_paragraphs(
+    .osf_design_names(ctx),
     .doc_paragraph(
       "osf_design",
-      first = yrs[[1L]],
-      last = yrs[[2L]],
+      years = .osf_isoyears(yrs, "from ISO year "),
       width = ctx$width,
       comparisons = if (length(ctx$spec$enrollments) > 1L) {
         " of each comparison"
@@ -546,29 +547,17 @@ tteplan_osf_text <- function(
       horizons = .osf_and(horizons),
       scope = .osf_horizon_scope(ctx)
     ),
-    .doc_paragraph("osf_deviation"),
-    if (zero) {
-      .doc_paragraph("osf_zero_tolerance")
-    } else {
-      paste(tol, collapse = " ")
-    },
+    .osf_by_design(
+      ctx,
+      .doc_paragraph("osf_deviation"),
+      if (zero) {
+        .doc_paragraph("osf_zero_tolerance")
+      } else {
+        paste(tol, collapse = " ")
+      }
+    ),
+    .osf_ccw_follow_up(ctx),
     "The statistical analysis is described under 'Statistical models'."
-  ))
-}
-
-
-#' A tolerance as "0 weeks", "1 week" or "4 consecutive weeks"
-#' @noRd
-.osf_tolerance_weeks <- function(weeks) {
-  return(paste(
-    weeks,
-    if (weeks == 0) {
-      "weeks"
-    } else if (weeks == 1) {
-      "week"
-    } else {
-      "consecutive weeks"
-    }
   ))
 }
 
@@ -656,9 +645,11 @@ tteplan_osf_text <- function(
       "The study has ",
       length(items),
       if (length(items) == 1L) " comparison" else " comparisons",
-      ". Each compares an intervention strategy, named first, with a comparator strategy."
+      if (length(items) == 1L) ". It compares" else ". Each compares",
+      " an intervention strategy, named first, with a comparator strategy."
     ),
     .osf_bullets(paste0("Comparison ", ctx$comparison, ": ", items)),
+    .osf_ccw_arms(ctx),
     .doc_fill(
       .doc_paragraph("osf_assignment"),
       parts = list(plural = FALSE),
@@ -667,7 +658,8 @@ tteplan_osf_text <- function(
         intervention = "the intervention strategy",
         comparator = "the comparator strategy"
       )
-    )
+    ),
+    .osf_ccw(ctx, "ccw_clones")
   ))
 }
 
@@ -728,17 +720,22 @@ tteplan_osf_text <- function(
       .OSF_ARTICLES,
       "tte-choice.html#sequential-trials)."
     ),
-    .doc_paragraph(
-      "osf_weights",
-      censoring_settings = ctx$censoring_settings,
-      estimands = .osf_and(unname(.TTE_ESTIMANDS))
+    .osf_by_design(
+      ctx,
+      .doc_paragraph(
+        "osf_weights",
+        censoring_settings = ctx$censoring_settings,
+        estimands = .osf_and(unname(.TTE_ESTIMANDS))
+      )
     ),
+    .osf_ccw_weights(ctx),
     .doc_paragraph(
       "osf_effects",
       n_boot = .S3_RD_N_BOOT,
       persons = ctx$many,
       conf_level = 100 * .s3_conf_level(ctx$spec)
     ),
+    .osf_ccw_effects(ctx),
     .doc_paragraph("osf_balance"),
     "The enrollment period and follow-up are described under 'Study design', the sampling under 'Sample size', the treatment strategies under 'Measured variables/Exposures' and the confounders under 'Measured variables'."
   ))
@@ -749,13 +746,18 @@ tteplan_osf_text <- function(
 .osf_transformations <- function(ctx) {
   return(.osf_paragraphs(
     "In each comparison, the treatment is coded 1 for the intervention strategy and 0 for the comparator strategy. Each outcome is a binary indicator.",
-    .doc_paragraph("osf_intervals", width = ctx$width),
+    .osf_by_design(ctx, .doc_paragraph("osf_intervals", width = ctx$width)),
+    .osf_ccw(ctx, "ccw_weekly", "osf_ccw_models"),
     .doc_paragraph("osf_covariates"),
     .osf_categories(ctx$spec),
-    .doc_paragraph(
-      "osf_time_terms",
-      url = paste0(.OSF_ARTICLES, "tte-weights.html#time-terms")
-    )
+    .osf_by_design(
+      ctx,
+      .doc_paragraph(
+        "osf_time_terms",
+        url = paste0(.OSF_ARTICLES, "tte-weights.html#time-terms")
+      )
+    ),
+    .osf_ccw(ctx, "osf_ccw_time_terms")
   ))
 }
 
@@ -889,7 +891,7 @@ tteplan_osf_text <- function(
   return(list(
     inclusion = c(
       if (length(yrs) == 2L) {
-        paste0("Trial entry in ISO years ", yrs[[1L]], " to ", yrs[[2L]], ".")
+        paste0("Trial entry ", .osf_isoyears(yrs), ".")
       },
       vapply(
         spec$inclusion_criteria$criteria %||% list(),
@@ -994,7 +996,7 @@ tteplan_osf_text <- function(
     inclusion = group(
       c(
         if (length(yrs) == 2L) {
-          paste0("Trial entry in ISO years ", yrs[[1L]], " to ", yrs[[2L]], ".")
+          paste0("Trial entry ", .osf_isoyears(yrs), ".")
         },
         vapply(
           spec$inclusion_criteria$criteria %||% list(),
@@ -1077,17 +1079,26 @@ tteplan_osf_text <- function(
       paste0(" ", .doc_paragraph("osf_reportable"))
     ),
     paste0(
-      .doc_paragraph(
-        "osf_withheld_estimates",
-        exception = if (!is.null(exempt)) " except in an exempt comparison,"
+      .doc_withheld_names(
+        .doc_paragraph(
+          "osf_withheld_estimates",
+          exception = if (!is.null(exempt)) " except in an exempt comparison,"
+        ),
+        !.osf_has_sequential(ctx)
       ),
-      if (length(ctx$spec$subgroups %||% list()) > 0L) {
+      if (.osf_has_subgroups(ctx)) {
         paste0(" ", .doc_paragraph("osf_subgroup_rule"))
       },
       if (!is.null(exempt)) paste0(" ", exempt),
-      paste0(" ", .doc_paragraph("osf_reporting"))
+      " ",
+      if (.osf_has_sequential(ctx)) {
+        .doc_paragraph("osf_reporting")
+      } else {
+        .doc_paragraph("osf_ccw_reporting")
+      }
     ),
-    .doc_paragraph("osf_estimands"),
+    .osf_by_design(ctx, .doc_paragraph("osf_estimands")),
+    .osf_ccw(ctx, "ccw_rule"),
     .doc_paragraph("osf_observed")
   ))
 }
@@ -1212,13 +1223,22 @@ tteplan_osf_text <- function(
     character(1)
   )
   return(.osf_paragraphs(
-    .doc_paragraph("osf_sensitivity"),
-    if (length(subs) > 0L) {
-      .doc_paragraph("osf_subgroups", subgroups = .osf_and(subs))
-    },
-    if (length(subs) > 0L) {
-      .doc_paragraph("osf_subgroup_risk")
-    }
+    .osf_by_design(
+      ctx,
+      .doc_paragraph("osf_sensitivity"),
+      if (length(subs) > 0L) {
+        .doc_paragraph("osf_subgroups", subgroups = .osf_and(subs))
+      },
+      if (length(subs) > 0L) {
+        .doc_paragraph("osf_subgroup_risk")
+      }
+    ),
+    .osf_ccw(
+      ctx,
+      "ccw_second",
+      "ccw_sensitivity",
+      if (length(subs) > 0L) "ccw_no_subgroups"
+    )
   ))
 }
 
@@ -1231,7 +1251,7 @@ tteplan_osf_text <- function(
       person = ctx$one,
       url = paste0(.OSF_ARTICLES, "tte-weights.html#missing-data")
     ),
-    if (length(ctx$spec$subgroups %||% list()) > 0L) {
+    if (.osf_has_subgroups(ctx)) {
       .doc_paragraph("missing_subgroup")
     },
     .doc_paragraph("osf_imputation_counts")

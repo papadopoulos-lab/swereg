@@ -48,6 +48,7 @@ The observed events of each arm, the risk difference and the risk ratio stand be
 }
 \details{
 The figure is 10 inches wide, and its smallest text has 8.5 points.
+With clone-censor-weight only, it is 8.4 inches wide, and shows the risk in each arm in place of the events.
 The function sets the height from the rows, and long labels take several lines.
 About 25 rows of one line fit on a landscape page.
 

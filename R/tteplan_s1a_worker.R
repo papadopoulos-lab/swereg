@@ -399,7 +399,11 @@
     design$outcome_vars,
     .tte_observed_column(design$observed_var),
     design$death_var,
-    attr(skeleton, "eligible_cols")
+    attr(skeleton, "eligible_cols"),
+    # Clone-censor-weight dates the start by the first eligible treated week.
+    if (!is.null(.tte_ccw_arms(spec, enrollment_spec$enrollment_id))) {
+      design$eligible_var
+    }
   )
   derived <- character(0)
   for (conf in spec$confounders %||% list()) {

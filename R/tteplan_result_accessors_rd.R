@@ -149,6 +149,7 @@
   rows <- list()
   for (id in ett_ids) {
     res <- plan$results_ett[[id]]
+    rows[[length(rows) + 1L]] <- .acc_ccw_curve_rows(id, res)
     for (combo in .ACC_CURVE_SLOTS) {
       rows[[length(rows) + 1L]] <- .acc_curve_rows(
         id,
