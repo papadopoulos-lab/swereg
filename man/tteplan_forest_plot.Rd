@@ -10,9 +10,7 @@ tteplan_forest_plot(
   label_format = NULL,
   desc_header = NULL,
   role_headers = NULL,
-  conf_level = NULL,
-  rate_per = NULL,
-  label_width = NULL
+  conf_level = NULL
 )
 }
 \arguments{
@@ -20,16 +18,13 @@ tteplan_forest_plot(
 Use rows of \code{TTEPlan$get_estimates()} for one estimand and weighting.
 Supply \code{enrollment_name}, \code{outcome_name}, \code{follow_up} in weeks, \code{intervention_name} and \code{comparator_name}.
 Supply \code{events_unweighted_int}, \code{py_int}, \code{rate_int} and their \verb{_cmp} counterparts.
-A dash marks a missing value, including a subgroup rate that the analysis did not store.
+A dash marks a missing count.
 The estimates are \code{rd} (a probability difference), \code{rd_lo}, \code{rd_hi}, \code{rr}, \code{rr_lo} and \code{rr_hi}.
 The stored decisions are \code{interval_status}, \code{rr_status} and \code{horizon_status}.
-The optional columns \code{nnt}, \code{nnt_lo}, \code{nnt_hi} and \code{nnt_direction} give the number needed to treat.
-It reads "not reported" if the interval of the risk difference includes zero.
 The optional column \code{group_label} sets the group headings.
 If a group has several pairs of arm names, each row label names its pair.
 A trial identifier MAY occur in several contrasts.
-The optional column \code{label} holds the text of each row, so one plot can show several estimands or weightings.
-The optional column \code{rate_per} holds the person-years in the base of the stored rates.}
+The optional column \code{label} holds the text of each row, so one plot can show several estimands or weightings.}
 
 \item{title}{Optional title.}
 
@@ -42,19 +37,28 @@ A named vector sets the template by \code{ett_id}.}
 
 \item{conf_level}{Confidence level of the intervals.
 The default uses the stored \code{conf_level}, or 0.95 if absent.}
-
-\item{rate_per}{The person-years in the base of the rates that the plot shows, for example 10000.
-The default is that of the data, or 100,000 if the data do not state it.}
-
-\item{label_width}{The characters in a line of a label.
-The default is 60 for data with the column \code{label}. Other labels stay on one line.}
 }
 \value{
 A patchwork plot. Its attribute \code{figure_size} holds the width and the height in inches.
+Save the plot at that size.
 }
 \description{
-The forest plot shows signed risk differences per 10,000 people and risk ratios with their confidence intervals.
-Each arm contributes observed events, weighted person-years and the weighted rate.
+The forest plot draws the risk difference per 10,000 persons with its interval, for a landscape page.
+The observed events of each arm, the risk difference and the risk ratio stand beside it as text.
+}
+\details{
+The figure is 10 inches wide, and its smallest text has 8.5 points.
+The function sets the height from the rows, and long labels take several lines.
+About 25 rows of one line fit on a landscape page.
+
+One rule sets the decimals of all risk differences.
+They have one decimal if the largest absolute value in the figure is under 10, and none otherwise.
+
+The text below the axis says which arm each side favours.
+It counts an event as a harm, so a lower risk favours an arm.
+A withheld or not estimable row has text and no mark.
+
+\code{\link[=tteplan_estimates_table]{tteplan_estimates_table()}} has the person-years, the rates and the number needed to treat.
 }
 \examples{
 d <- data.frame(
@@ -68,6 +72,7 @@ d <- data.frame(
   horizon_status = "all windows pass"
 )
 q <- tteplan_forest_plot(d)
+attr(q, "figure_size")
 }
 \seealso{
 \link{TTEPlan}, \code{vignette("tte-workflow")}.

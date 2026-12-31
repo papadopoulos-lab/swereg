@@ -28,9 +28,13 @@ A data function takes the results object first and then the selection. It return
 
 # The selection
 
-The comparison, outcome, follow-up and estimand default to `study$primary_result` of the [specification](tte-spec-schema.html#the-study-question-and-reporting-choices). The forest plot takes the outcomes of `study$reporting` and its comparisons with the role `main` or `negative_control`.
+The flow, the baseline characteristics, the risk curves, the protocol and the variables default to `study$primary_result` of the [specification](tte-spec-schema.html#the-study-question-and-reporting-choices). The other defaults are:
 
-Give an argument for another selection. The function stops if a requested comparison has no stored estimate, and names it.
+- Estimates: the outcomes of `study$reporting`, its comparisons with the role `main` or `negative_control`, and the follow-up and estimand of the primary result.
+- Feasibility: every comparison with the outcome and follow-up of the primary result.
+- Adherence, and comparisons that were not estimated: everything that the results hold.
+
+Give an argument for another selection. `tteplan_estimates_data()` stops if a requested comparison has no stored estimate, and names it. The functions for adherence and feasibility stop if a comparison lacks a requested week or estimand.
 
 `rows` selects estimates that differ in several choices. This example puts three analyses of the primary comparison in one forest plot:
 
@@ -84,17 +88,17 @@ baseline_table <- function(x) {
 }
 ```
 
-The attribute `figure_size` of a forest plot gives its width and height in inches.
+A forest plot is 10 inches wide, and its height follows from the rows. Its attribute `figure_size` gives both, for the arguments `width` and `height` of `writeit::figure()`. About 25 rows of one line fit on a landscape page.
 
 # Withheld estimates
 
 The [minimum-events rule](tte-reporting.html#withheld-estimates) decides which estimates a study reports. The data hold `NA` for a withheld estimate, and `status` and `reason` explain it. The events and rates stay. The risk is missing after the reportable horizon.
 
-An [exempt comparison](tte-reporting.html#exemption) keeps its estimates. `judge_exempt = TRUE` applies the rule to it as well.
+An [exempt comparison](tte-reporting.html#exemption) keeps its estimates. `judge_exempt = TRUE` applies the rule to it and to each of its subgroup levels. The function stops if the results file holds no decision for a level, as a file of an earlier version.
 
 # Arms
 
-The data have one row per arm, with `arm`, `arm_name`, `reference` and `arm_order`. Estimates have one row per contrast, with `arm` and `reference_arm`. The functions accept more than two arms with one reference.
+The data have one row per arm, with `arm`, `arm_name`, `reference` and `arm_order`. Estimates have one row per contrast, with `arm` and `reference_arm`. The functions accept more than two arms with one reference. The estimates of subgroup levels need a comparison of two arms.
 
 # Before a run
 

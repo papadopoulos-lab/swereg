@@ -250,7 +250,11 @@ test_that("a withheld estimate leaves no number in the data, the table or the pl
   # The events and rates stay.
   expect_match(tab[[2L]], "^[0-9]")
   q <- swereg::tteplan_forest_plot(d)
-  expect_identical(nrow(ggplot2::layer_data(q[[7L]], 3L)), 0L)
+  expect_identical(nrow(ggplot2::layer_data(q[[4L]], 3L)), 0L)
+  expect_identical(
+    gsub("\n", " ", ggplot2::layer_data(q[[5L]], 2L)$label),
+    "Withheld (minimum-events rule)"
+  )
   gone <- swereg::tteplan_estimates_data(
     r,
     c("01", "02"),
@@ -344,7 +348,7 @@ test_that("one forest shows several estimands, weightings and follow-ups in the 
   expect_identical(unique(by$group_label), c("At 1 year", "At 3 years"))
 })
 
-test_that("the base of the rates is an argument of the plot and the table", {
+test_that("the base of the rates is an argument of the data and the table", {
   r <- exh_results()
   stored <- r$estimates[
     enrollment_id == "01" &
@@ -355,16 +359,15 @@ test_that("the base of the rates is an argument of the plot and the table", {
   ]
   d <- swereg::tteplan_estimates_data(r, "01", "osd_a", rate_per = 1000)
   expect_equal(d$rate_int, stored$rate_int / 100)
-  heading <- function(q) return(ggplot2::layer_data(q[[2L]], 1L)$label)
-  cell <- function(q) return(ggplot2::layer_data(q[[2L]], 2L)$label)
-  expect_match(heading(swereg::tteplan_forest_plot(d)), "per 1,000 PY")
-  q <- swereg::tteplan_forest_plot(d, rate_per = 100000)
-  expect_match(heading(q), "per 100,000 PY")
-  expect_identical(cell(q), cell(swereg::tteplan_forest_plot(stored)))
-  q <- swereg::tteplan_forest_plot(stored, rate_per = 10000)
-  expect_match(heading(q), "per 10,000 PY")
-  expect_match(cell(q), sprintf("%.2f$", stored$rate_int / 10))
-  expect_match(names(swereg::tteplan_estimates_table(d))[2L], "per 1,000$")
+  table <- function(...) return(swereg::tteplan_estimates_table(...))
+  expect_match(names(table(d))[2L], "per 1,000$")
+  expect_match(names(table(d, rate_per = 100000))[2L], "per 100,000$")
+  expect_identical(table(d, rate_per = 100000)[[2L]], table(stored)[[2L]])
+  expect_match(names(table(stored, rate_per = 10000))[2L], "per 10,000$")
+  expect_match(
+    table(stored, rate_per = 10000)[[2L]],
+    sprintf("%.2f$", stored$rate_int / 10)
+  )
 })
 
 test_that("subgroup rows have the labels of $export() and follow their comparison", {
@@ -564,7 +567,7 @@ exh_blocks <- c(
   "    figure = writeit::figure(",
   "      'fig_3_forest',",
   "      function(x) return(swereg::tteplan_forest_plot(x)),",
-  "      width = 23,",
+  "      width = 10,",
   "      height = 4",
   "    ),",
   "    table = writeit::table_sheet('tab_2_estimates')",
@@ -648,4 +651,159 @@ test_that("writeit makes and draws every exhibit of a real run", {
     "tab_s4_protocol"
   )
   expect_identical(nrow(protocol), 7L)
+})
+
+# The levels "men" and "women" of an exempt comparison, where the rule would
+# withhold the men. Two years have person-years.
+exh_exempt_levels <- function() {
+  plan <- doc_subgroup_plan()
+  id <- doc_ett_id(plan, "03", "Outcome A", 52L)
+  windows <- data.table::data.table(
+    window_lo = 0,
+    window_hi = 52,
+    arm = c("intervention", "comparator"),
+    py_weighted = c(120, 340),
+    pass = TRUE
+  )
+  res <- plan$results_ett[[id]]
+  res$horizon_pp$withheld <- FALSE
+  res$sgrule_rd_sex_pp <- list(
+    men = list(
+      withheld = TRUE,
+      exempt = TRUE,
+      status = swereg:::.HORIZON_STATUS_EXEMPT,
+      reportable_weeks = 0,
+      windows = windows
+    ),
+    women = list(
+      withheld = FALSE,
+      exempt = TRUE,
+      status = swereg:::.HORIZON_STATUS_EXEMPT,
+      reportable_weeks = 52,
+      windows = windows
+    )
+  )
+  plan$results_ett[[id]] <- res
+  r <- exh_object(plan)
+  # The rule passes the whole comparison.
+  r$horizons <- data.table::data.table(
+    ett_id = id,
+    estimand = "pp",
+    horizon_reportable_weeks = 52
+  )
+  return(r)
+}
+
+test_that("judge_exempt judges every subgroup level, and stops without its decision", {
+  r <- exh_exempt_levels()
+  get <- function(r, ...) {
+    return(swereg::tteplan_estimates_data(
+      r,
+      "03",
+      "osd_a",
+      subgroups = TRUE,
+      ...
+    ))
+  }
+  expect_identical(get(r)$status, rep("estimated", 3L))
+  d <- get(r, judge_exempt = TRUE)
+  expect_identical(d$subgroup_level, c(NA, "men", "women"))
+  expect_identical(d$status, c("estimated", "withheld", "estimated"))
+  expect_true(is.na(d$rd[2L]))
+  expect_match(d$reason[2L], "reportable to week 0")
+  # A file of an earlier version, and a level without a decision.
+  old <- r
+  old$subgroup_windows <- NULL
+  expect_error(get(old, judge_exempt = TRUE), "no decision .* level men")
+  expect_no_error(get(old))
+  r$subgroup_windows <- r$subgroup_windows[subgroup_level != "women"]
+  expect_error(get(r, judge_exempt = TRUE), "no decision .* level women")
+})
+
+test_that("the person-years of a subgroup level survive the results file", {
+  d <- swereg::tteplan_estimates_data(
+    exh_exempt_levels(),
+    "03",
+    "osd_a",
+    subgroups = TRUE
+  )
+  expect_equal(d$py_int[2:3], c(120, 120))
+  expect_equal(d$py_cmp[2:3], c(340, 340))
+})
+
+test_that("rows without a label or a group keep the comparison visible", {
+  r <- exh_results()
+  rows <- data.frame(
+    enrollment = c("01", "02", "01", "02"),
+    outcome = c("osd_a", "osd_a", "osd_b", "osd_b")
+  )
+  rows$follow_up <- 156
+  rows$estimand <- "itt"
+  d <- swereg::tteplan_estimates_data(r, rows = rows)
+  expect_identical(d$enrollment_id, rows$enrollment)
+  names <- r$enrollments$enrollment_name[match(
+    rows$enrollment,
+    r$enrollments$enrollment_id
+  )]
+  expect_identical(d$label, paste0(names, ", ", d$outcome_name))
+  by <- swereg::tteplan_estimates_data(r, rows = rows, group_by = "outcome")
+  expect_identical(by$group_label, by$outcome_name)
+  expect_identical(by$label, names)
+  rows$group <- "One heading"
+  d <- swereg::tteplan_estimates_data(r, rows = rows)
+  expect_identical(d$label, paste0(names, ", ", d$outcome_name))
+})
+
+test_that("two stored levels with one label keep their own numbers", {
+  r <- exh_run()$results
+  extra <- r$baselines[
+    enrollment_id == "01" &
+      imputation == "imputed" &
+      startsWith(variable, "rd_no_osd_common") &
+      level != "Missing"
+  ]
+  extra <- data.table::copy(extra)
+  extra$variable <- "rd_region"
+  extra$level <- ifelse(extra$level == "TRUE", "north", "south")
+  r$baselines <- rbind(r$baselines, extra)
+  r$spec$confounders <- c(
+    r$spec$confounders,
+    list(list(name = "Region", implementation = list(variable = "rd_region")))
+  )
+  d <- swereg::tteplan_table1_data(r, weighting = c("before", "after"))
+  tab <- swereg::tteplan_table1(
+    d,
+    level_labels = list(rd_region = c(north = "Same", south = "Same"))
+  )
+  at <- which(tab$Level == "Same")
+  stored <- extra[weighting == "none"]
+  expect_length(at, 2L)
+  arm <- paste0(stored$intervention_label[1L], ", before weighting")
+  expect_identical(tab[[arm]][at], stored$intervention)
+  expect_false(tab[[arm]][at[1L]] == tab[[arm]][at[2L]])
+})
+
+test_that("each comparison MUST have each requested week and estimand", {
+  r <- exh_run()$results
+  r$adherence <- r$adherence[!(enrollment_id == "02" & week == 52)]
+  expect_error(
+    swereg::tteplan_adherence_data(r, weeks = c(26, 52)),
+    "\\(02\\): week 52"
+  )
+  expect_no_error(swereg::tteplan_adherence_data(r, "01", c(26, 52)))
+  ids <- r$ett$ett_id[r$ett$enrollment_id == "02"]
+  r$horizons <- r$horizons[!(ett_id %in% ids & estimand == "itt")]
+  expect_error(
+    swereg::tteplan_feasibility_data(r, estimand = c("pp", "itt")),
+    paste0(r$enrollments$enrollment_name[2L], ", intention-to-treat"),
+    fixed = TRUE
+  )
+  # The default takes what is stored.
+  d <- swereg::tteplan_feasibility_data(r)
+  expect_setequal(d$estimand[d$enrollment_id == "01"], c("pp", "itt"))
+  expect_identical(unique(d$estimand[d$enrollment_id == "02"]), "pp")
+  expect_error(
+    swereg::tteplan_feasibility_data(r, c("01", "02"), follow_up = c(52, 99)),
+    "no trial for .*99 weeks"
+  )
 })

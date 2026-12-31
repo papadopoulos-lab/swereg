@@ -42,13 +42,14 @@ An absent column takes the value of \code{study$primary_result}.}
 \item{labels}{A named vector, enrollment id = label of the comparison.}
 
 \item{group_by}{The heading above the rows: \code{"comparison"}, \code{"outcome"}, \code{"follow_up"} or \code{"none"}.
-The default is \code{"comparison"} for several comparisons and outcomes.}
+The default is \code{"comparison"} for several comparisons and outcomes.
+With \code{rows}, the default is \code{"none"}, and the column \code{group} replaces this argument.}
 
 \item{subgroups}{Whether to add the stored subgroup levels below each comparison.}
 
 \item{withheld}{\code{"keep"}, or \code{"drop"} to leave out what the minimum-events rule withheld.}
 
-\item{judge_exempt}{Whether to withhold an exempt comparison that fails the minimum-events rule.}
+\item{judge_exempt}{Whether to withhold an exempt comparison that fails the minimum-events rule, and each of its subgroup levels that fails it.}
 
 \item{rate_per}{The person-years in the base of the rates.}
 }

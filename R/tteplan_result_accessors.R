@@ -1321,9 +1321,19 @@
 
 #' The windows of one subgroup level, including weighted events
 #'
-#' The feasibility sheets read stripped records that exclude events.
+#' The feasibility sheets read stripped records that exclude events. A plan that
+#' stands for a results object holds the table of `.acc_subgroup_level_windows()`
+#' in place of the records.
 #' @noRd
 .acc_subgroup_windows <- function(plan, ett_id, subgroup_var, level, estimand) {
+  stored <- plan$subgroup_windows
+  if (!is.null(stored)) {
+    hit <- stored$ett_id == ett_id &
+      stored$estimand == estimand &
+      stored$subgroup_var == subgroup_var &
+      stored$subgroup_level == level
+    return(stored[which(hit)])
+  }
   slot <- .tte_horizon_subgroup_slot(subgroup_var, estimand)
   records <- plan$results_ett[[ett_id]][[slot]]
   return(.tte_horizon_level_of(records, level)[["windows"]])

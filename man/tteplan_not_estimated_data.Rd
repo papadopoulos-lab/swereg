@@ -25,7 +25,7 @@ tteplan_not_estimated_data(
 
 \item{labels}{A named vector, enrollment id = label of the comparison.}
 
-\item{judge_exempt}{Whether to withhold an exempt comparison that fails the minimum-events rule.}
+\item{judge_exempt}{Whether to withhold an exempt comparison that fails the minimum-events rule, and each of its subgroup levels that fails it.}
 
 \item{rate_per}{The person-years in the base of the rates.}
 }

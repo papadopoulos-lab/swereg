@@ -538,7 +538,7 @@ row. When no enrollment has one, the method omits this sheet.
 
 The method also writes \code{results.qs2} to the directory of the workbook. A
 manuscript reads that file, and needs no plan for these fields. It is a
-named list of 23 fields:
+named list of 24 fields:
 \describe{
 \item{\code{estimates}}{\verb{$get_estimates()}.}
 \item{\code{curves}}{\verb{$get_curves()}.}
@@ -576,6 +576,9 @@ comparator.}
 NULL when the plan has no valid sources.}
 \item{\code{censoring_settings}}{The settings of the censoring models of each
 reported ETT, as a sentence.}
+\item{\code{subgroup_windows}}{The weighted person-years of each subgroup level
+by window and arm, with the computed decision of the minimum-events
+rule: \code{withheld} and \code{reportable_weeks}.}
 \item{\code{manifest}}{The provenance of the file, which
 \code{\link[writeit:write_results]{writeit::write_results()}} writes.}
 }
@@ -677,9 +680,9 @@ given it can clip the whole curve out of view with no warning.
 
 \code{"forest"} uses \code{\link[=tteplan_forest_plot]{tteplan_forest_plot()}} to draw the signed risk difference
 per 10,000 people with its interval.
-It shows the risk ratio and its interval beside the plot.
-The figure includes each stored subgroup level and shows the
-observed events, weighted person-years and stored weighted rates of both arms.
+It shows the observed events of both arms and the risk ratio with its interval as text.
+The figure includes each stored subgroup level.
+\code{tables.xlsx} has the person-years, the rates and the number needed to treat.
 If a group holds several pairs of arm names, each row label names its pair.
 
 The minimum-events rule applies to both figures.

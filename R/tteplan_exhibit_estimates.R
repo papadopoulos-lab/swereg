@@ -49,7 +49,8 @@
 #' @param rows A data.frame with any of the columns `label`, `group`,
 #'   `enrollment`, `outcome`, `follow_up`, `estimand`, `weights` and
 #'   `age_group`. An absent column takes the value of the primary result.
-#' @return A selection with `given_label` and `group_label`.
+#' @return A selection with `given_label`, and with `group_label` if `rows` has
+#'   groups.
 #' @noRd
 .exhibit_given_rows <- function(results, rows) {
   known <- c(
@@ -83,9 +84,11 @@
     estimand = as.character(rows[["estimand"]] %||% primary("estimand")),
     weights = as.character(rows[["weights"]] %||% "truncated"),
     age_group = as.character(rows[["age_group"]] %||% NA_character_),
-    given_label = as.character(rows[["label"]] %||% NA_character_),
-    group_label = as.character(rows[["group"]] %||% NA_character_)
+    given_label = as.character(rows[["label"]] %||% NA_character_)
   )
+  if ("group" %in% names(rows)) {
+    out$group_label <- as.character(rows[["group"]])
+  }
   .exhibit_choice(out$estimand, names(.TTE_ESTIMANDS), "estimand")
   .exhibit_choice(out$weights, c("truncated", "untruncated"), "weights")
   return(out)
@@ -107,15 +110,8 @@
   many <- function(column) {
     return(data.table::uniqueN(d[[column]]) > 1L)
   }
-  if (is.null(group_by)) {
-    group_by <- if (many("enrollment_id") && many("outcome_var")) {
-      "comparison"
-    } else {
-      "none"
-    }
-  }
-  choices <- c("comparison", "outcome", "follow_up", "none")
-  .exhibit_choice(group_by, choices, "group_by")
+  own_group <- "group_label" %in% names(d)
+  group_by <- .exhibit_group_by(d, group_by, own_group)
   ett <- results$ett
   outcome <- as.character(ett$outcome_name[match(
     d$outcome_var,
@@ -153,7 +149,7 @@
   }
   d$label <- do.call(paste, c(unname(text[use]), sep = ", "))
   d$own_label <- use[["comparison"]] & d$enrollment_id %in% names(labels)
-  if (!"group_label" %in% names(d)) {
+  if (!own_group) {
     d$group_label <- switch(
       group_by,
       none = NA_character_,
@@ -173,11 +169,27 @@
   return(d)
 }
 
+# The heading above the selected rows. Rows of the caller keep their order, so
+# no default heading regroups them, and every label names all that differs.
+.exhibit_group_by <- function(d, group_by, own_group) {
+  choices <- c("comparison", "outcome", "follow_up", "none")
+  .exhibit_choice(group_by, choices, "group_by")
+  if (own_group || (is.null(group_by) && !is.null(d[["given_label"]]))) {
+    return("none")
+  }
+  if (!is.null(group_by)) {
+    return(group_by)
+  }
+  several <- data.table::uniqueN(d$enrollment_id) > 1L &&
+    data.table::uniqueN(d$outcome_var) > 1L
+  return(if (several) "comparison" else "none")
+}
+
 #' The stored estimates of a selection
 #'
-#' Each selected row MUST match one stored estimate per contrast. The estimates
-#' of a trial with more than two arms have the columns `arm` and
-#' `reference_arm`.
+#' Each selected row MUST match one stored estimate for every arm of the
+#' comparison that is not the reference. The estimates of a trial with more than
+#' two arms have the columns `arm` and `reference_arm`.
 #'
 #' @param results The list of `.exhibit_results()`.
 #' @param d A selection with labels.
@@ -203,24 +215,36 @@
       hit <- hit & est$age_group %in% d$age_group[i]
     }
     own <- est[which(hit)]
-    if (!nrow(own) && !stop_without) {
-      own <- .exhibit_no_result(results, d[i], keys)
-    }
-    if (!nrow(own) || anyDuplicated(own[["arm"]])) {
-      problem <<- c(problem, .exhibit_row_name(results, d[i], nrow(own)))
+    arms <- .exhibit_arms(results, d$enrollment_id[i])
+    wanted <- arms$arm[!arms$reference]
+    count <- table(factor(own$arm, levels = wanted))
+    bad <- wanted[count > 1L | (count == 0L & stop_without)]
+    if (length(bad)) {
+      problem <<- c(
+        problem,
+        vapply(
+          bad,
+          function(arm) {
+            return(.exhibit_row_name(results, d[i], count[[arm]], arms, arm))
+          },
+          ""
+        )
+      )
       return(NULL)
     }
-    if (nrow(own) > 1L) {
-      arms <- .exhibit_arms(results, d$enrollment_id[i])
-      own <- own[order(match(own$arm, arms$arm))]
-    }
+    absent <- lapply(wanted[count == 0L], function(arm) {
+      return(.exhibit_no_result(results, d[i], keys, arms, arm))
+    })
+    own <- own[which(own$arm %in% wanted)]
+    own <- data.table::rbindlist(c(list(own), absent), fill = TRUE)
+    own <- own[order(match(own$arm, wanted))]
     own <- cbind(own, d[rep(i, nrow(own)), added, with = FALSE])
     own$selected <- i
     return(own)
   })
   if (length(problem)) {
     stop(
-      "Each selected row MUST have one stored estimate. ",
+      "Each selected row MUST have one stored estimate per contrast. ",
       paste(problem, collapse = " "),
       call. = FALSE
     )
@@ -229,8 +253,8 @@
   return(data.table::rbindlist(c(list(est[0L]), rows), fill = TRUE))
 }
 
-# A selected trial for which s3 stored no row at all.
-.exhibit_no_result <- function(results, d, keys) {
+# A contrast of a selected trial for which s3 stored no row at all.
+.exhibit_no_result <- function(results, d, keys, arms, arm) {
   own <- d[, c(keys, "age_group"), with = FALSE]
   ett <- .plan_ett_reported(results)
   at <- which(
@@ -245,16 +269,30 @@
     data.table::set(own, j = j, value = as.character(ett[[j]][at]))
   }
   own$enrollment_name <- .exhibit_comparison_labels(results, d$enrollment_id)
+  own$arm <- arm
+  own$reference_arm <- arms$arm[arms$reference]
+  own$intervention_name <- arms$arm_name[arms$arm == arm]
+  own$comparator_name <- arms$arm_name[arms$reference]
   return(own)
 }
 
-.exhibit_row_name <- function(results, d, n) {
+# The name of a selected row, with its arms when the comparison has several.
+.exhibit_row_name <- function(results, d, n, arms = NULL, arm = NULL) {
+  pair <- if (NROW(arms) > 2L) {
+    paste0(
+      arms$arm_name[arms$arm == arm],
+      " vs ",
+      arms$arm_name[arms$reference],
+      ", "
+    )
+  }
   return(paste0(
     if (n > 1L) "Several (give `age_group`) for " else "None for ",
     .exhibit_comparison_labels(results, d$enrollment_id),
     " (",
     d$enrollment_id,
     "), ",
+    pair,
     d$outcome_var,
     ", ",
     d$follow_up,
@@ -360,12 +398,7 @@
     if (reportable >= d$follow_up[i]) {
       next
     }
-    status <- paste0(
-      .HORIZON_STATUS_PREFIX,
-      ": reportable to week ",
-      .doc_count(reportable)
-    )
-    data.table::set(d, i, "horizon_status", status)
+    data.table::set(d, i, "horizon_status", .exhibit_failed_status(reportable))
     data.table::set(d, i, "horizon_reportable_weeks", reportable)
   }
   return(d)
@@ -394,7 +427,10 @@
       paste(
         vapply(
           which(absent),
-          function(i) return(.exhibit_row_name(results, d[i], 0L)),
+          function(i) {
+            arms <- .exhibit_arms(results, d$enrollment_id[i])
+            return(.exhibit_row_name(results, d[i], 0L, arms, d$arm[i]))
+          },
           ""
         ),
         collapse = " "
@@ -403,7 +439,7 @@
     )
   }
   if (subgroups) {
-    d <- .exhibit_add_levels(results, d)
+    d <- .exhibit_add_levels(results, d, judge_exempt)
   }
   pair <- paste(d$intervention_name, "vs", d$comparator_name)
   shown <- paste(d$group_label, d$label)
@@ -478,9 +514,9 @@
 #' Add the stored subgroup levels below the estimate of each comparison
 #'
 #' The labels of a level come from the function that the forest plot of
-#' `$export()` uses. The results object holds no person-years for a level.
+#' `$export()` uses.
 #' @noRd
-.exhibit_add_levels <- function(results, d) {
+.exhibit_add_levels <- function(results, d, judge_exempt) {
   if (anyDuplicated(d$selected)) {
     stop("Subgroup levels need comparisons of two arms.", call. = FALSE)
   }
@@ -503,6 +539,11 @@
     levels <- .forest_df_row(plan, main$ett_id, main[0L], own, NA, NA)
     if (main$status == "withheld") {
       levels$horizon_status <- main$horizon_status
+    } else if (
+      judge_exempt &&
+        .tte_enrollment_rule_exempt(results$spec, main$enrollment_id)
+    ) {
+      levels$horizon_status <- .exhibit_judge_levels(results, main, own)
     }
     levels <- .exhibit_status(levels)
     same <- c(
@@ -525,6 +566,57 @@
   return(data.table::rbindlist(rows, fill = TRUE))
 }
 
+#' The status of the levels of an exempt comparison under the rule
+#'
+#' @param results The list of `.exhibit_results()`.
+#' @param main The row of the whole comparison.
+#' @param own Its rows of `results$subgroups`.
+#' @return Character, the `horizon_status` of each level. The function stops
+#'   when the results object holds no decision for a level.
+#' @noRd
+.exhibit_judge_levels <- function(results, main, own) {
+  stored <- results$subgroup_windows
+  return(vapply(
+    seq_len(nrow(own)),
+    function(i) {
+      hit <- which(
+        stored$ett_id == main$ett_id &
+          stored$estimand == main$estimand &
+          stored$subgroup_var == own$subgroup_var[i] &
+          stored$subgroup_level == own$subgroup_level[i]
+      )
+      if (!length(hit) || is.na(stored$withheld[hit[1L]])) {
+        stop(
+          "The results object holds no decision of the minimum-events rule for ",
+          "the level ",
+          .tte_level_text(own$subgroup_level[i]),
+          " of ",
+          own$subgroup_var[i],
+          " in ",
+          .exhibit_comparison_labels(results, main$enrollment_id),
+          " (",
+          main$enrollment_id,
+          "). Export the results again with this version of swereg.",
+          call. = FALSE
+        )
+      }
+      if (!stored$withheld[hit[1L]]) {
+        return(as.character(own$horizon_status[i]))
+      }
+      return(.exhibit_failed_status(stored$reportable_weeks[hit[1L]]))
+    },
+    ""
+  ))
+}
+
+.exhibit_failed_status <- function(weeks) {
+  return(paste0(
+    .HORIZON_STATUS_PREFIX,
+    ": reportable to week ",
+    .doc_count(weeks)
+  ))
+}
+
 #' Get stored estimates for a forest plot or a table
 #'
 #' The data hold one row per comparison, outcome, follow-up, estimand, weighting and contrast.
@@ -542,9 +634,10 @@
 #' @param labels A named vector, enrollment id = label of the comparison.
 #' @param group_by The heading above the rows: `"comparison"`, `"outcome"`, `"follow_up"` or `"none"`.
 #'   The default is `"comparison"` for several comparisons and outcomes.
+#'   With `rows`, the default is `"none"`, and the column `group` replaces this argument.
 #' @param subgroups Whether to add the stored subgroup levels below each comparison.
 #' @param withheld `"keep"`, or `"drop"` to leave out what the minimum-events rule withheld.
-#' @param judge_exempt Whether to withhold an exempt comparison that fails the minimum-events rule.
+#' @param judge_exempt Whether to withhold an exempt comparison that fails the minimum-events rule, and each of its subgroup levels that fails it.
 #' @param rate_per The person-years in the base of the rates.
 #' @return A data.table with the labels, the selection, `arm`, `reference_arm`, the events, person-years and rates, and the estimates.
 #'   `status` is `"estimated"`, `"withheld"` or `"not estimable"`, and `reason` explains the last two.
@@ -695,16 +788,6 @@ tteplan_not_estimated_data <- function(
     rate_per,
     stop_without = FALSE
   )
-  arms <- .exhibit_arms(results, d$enrollment_id)
-  for (reference in c(TRUE, FALSE)) {
-    # A trial without a stored result has no arm names of its own.
-    at <- which(arms$reference == reference)
-    own <- arms[at]
-    j <- if (reference) "comparator_name" else "intervention_name"
-    name <- own$arm_name[match(d$enrollment_id, own$enrollment_id)]
-    at <- which(is.na(d[[j]]))
-    data.table::set(d, at, j, name[at])
-  }
   return(d[which(d$status != "estimated")])
 }
 

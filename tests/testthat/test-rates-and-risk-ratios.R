@@ -109,9 +109,9 @@ test_that("a forest figure prints a risk ratio below 0.01", {
   out <- swereg:::.plan_export(plan, list(spec), dir)
   expect_true(file.exists(out))
 
-  # The forest panel is the last plot of the patchwork. Its layers are the
+  # The forest panel is the fourth plot of the patchwork. Its layers are the
   # reference line, the intervals and the points, per 10,000.
-  panel <- got$plot[[length(got$plot)]]
+  panel <- got$plot[[4L]]
   built <- ggplot2::ggplot_build(panel)
   geoms <- vapply(panel$layers, function(l) class(l$geom)[1], character(1))
   pts <- built$data[[which(geoms == "GeomPoint")]]

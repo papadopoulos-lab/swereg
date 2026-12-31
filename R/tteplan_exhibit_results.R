@@ -56,6 +56,7 @@
       results$spec[["rare_condition_rule"]]
     ),
     censoring_settings = results$censoring_settings,
+    subgroup_windows = results$subgroup_windows,
     get_estimates = function() return(results$estimates),
     get_subgroups = function() return(results$subgroups),
     get_baselines = function() return(results$baselines),

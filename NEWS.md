@@ -2,10 +2,13 @@
 
 ## Exhibits of a study
 
-- A study declares its figures and tables with exported functions. Each takes the results object of `results.qs2` first. The new article "Figures and tables of a study" lists them.
-- `tteplan_forest_plot()` accepts several estimands and weightings in one plot, and `rate_per` sets the base of the rates. `tteplan_table1()` accepts labels for levels and variables, and shows the arms before and after weighting. `tteplan_risk_plot()` accepts several panels.
-- The exhibits accept more than two arms with one reference.
-- `results.qs2` has two more fields: `variables`, from the document sources, and `censoring_settings`.
+- A study declares its figures and tables with exported functions. A data function takes the results object of `results.qs2` first and returns numbers, and a second function draws or formats them. The new article "Figures and tables of a study" lists them.
+- The forest plot has a new layout for a landscape page, also in `$export()`. It is 10 inches wide with text of at least 8 points, and its height follows from the rows. It shows the observed events, the drawn risk difference, and the risk difference and the risk ratio as text. The axis says which arm each side favours. The person-years, the rates and the number needed to treat are in `tteplan_estimates_table()` and `tables.xlsx`.
+- One forest plot can show several estimands and weightings.
+- The risk curves have an axis in months or years from a follow-up of one year. The arms differ in lightness and in line type, and are no longer red and blue.
+- `tteplan_table1()` accepts labels for levels and variables, and shows the arms before and after weighting. `tteplan_risk_plot()` accepts several panels.
+- The exhibits accept more than two arms with one reference. Subgroup rows need two arms.
+- `results.qs2` has three more fields: `variables`, from the document sources, `censoring_settings` and `subgroup_windows`, with the person-years and the minimum-events decision of each subgroup level.
 - `tteplan_check_documents()` checks the inputs of the study documents before a run.
 
 ## Corrected

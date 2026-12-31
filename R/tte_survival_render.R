@@ -123,8 +123,8 @@
 #' @param title Character or NULL. Plot title, left-aligned to the whole plot.
 #' @param subtitle Character or NULL. Plot subtitle under the title.
 #' @param ylim Numeric length-2 or NULL, passed to `coord_cartesian()`.
-#' @param int_lab Legend label for the intervention arm (red, listed first).
-#' @param cmp_lab Legend label for the comparator arm (blue).
+#' @param int_lab Legend label for the intervention arm, listed first.
+#' @param cmp_lab Legend label for the comparator arm.
 #' @param arm_labels Labels of the plotted arms in legend order.
 #' @param horizon_weeks Numeric(1) or `NULL`, the reportable horizon the
 #'   minimum-events rule stored. When it is below `follow_up`, both curves stop
@@ -202,24 +202,21 @@
   # what makes the table's columns land under the curve's ticks; two
   # separately-specified scales drift the moment either side is edited.
   times <- sort(unique(curve[[time_var]]))
-  x_breaks <- .risk_table_break_times(times)
   x_limits <- range(c(0, times, if (band) follow_up))
+  axis <- .time_axis(times, x_limits[2L])
+  x_breaks <- axis$breaks
   x_scale <- function() {
     return(ggplot2::scale_x_continuous(
       breaks = x_breaks,
+      labels = axis$labels,
       limits = x_limits,
       expand = ggplot2::expansion(mult = 0.05)
     ))
   }
 
-  colours <- if (length(arm_labels) == 2L) {
-    c("red", "blue")
-  } else {
-    scales::hue_pal()(length(arm_labels))
-  }
   p_curve <- ggplot2::ggplot(
     pd,
-    ggplot2::aes(x = stop_time, y = plot_y, color = group)
+    ggplot2::aes(x = stop_time, y = plot_y, color = group, linetype = group)
   )
   if (band) {
     p_curve <- p_curve +
@@ -244,7 +241,11 @@
   p_curve <- p_curve +
     ggplot2::geom_step(linewidth = 1) +
     ggplot2::scale_color_manual(
-      values = stats::setNames(colours, arm_labels),
+      values = .arm_values(.ARM_COLOURS, arm_labels),
+      breaks = arm_labels
+    ) +
+    ggplot2::scale_linetype_manual(
+      values = .arm_values(.ARM_LINES, arm_labels),
       breaks = arm_labels
     ) +
     ggplot2::scale_y_continuous(labels = scales::percent) +
@@ -253,9 +254,10 @@
     ggplot2::labs(
       title = title,
       subtitle = subtitle,
-      x = "Time (weeks)",
+      x = paste0("Time (", axis$unit, ")"),
       y = y_lab,
-      color = NULL
+      color = NULL,
+      linetype = NULL
     ) +
     ggplot2::theme_minimal() +
     # Left-align title/subtitle to the whole plot (incl. the y-axis label
@@ -277,13 +279,29 @@
   # where a reader expects a head count.
   arm_present <- unique(curve$group)
   arm_levels <- rev(intersect(arm_labels, arm_present))
-  at_risk_tbl <- data.table::data.table(
-    tt = curve[[time_var]],
-    arm_row = factor(curve$group, levels = arm_levels),
-    n_at_risk = .doc_count(curve$n_persons_at_risk)
-  )
-  .tte_rows <- which(at_risk_tbl$tt %in% x_breaks)
-  at_risk_tbl <- at_risk_tbl[.tte_rows]
+  at_risk_tbl <- data.table::rbindlist(lapply(arm_present, function(arm) {
+    at <- which(curve$group == arm)
+    stops <- curve[[time_var]][at]
+    # The stored count at a stop time holds for the whole interval that ends
+    # there. Nobody leaves between two stop times, so a tick inside an interval,
+    # and week 0, take the count of the next stop time.
+    i <- vapply(
+      x_breaks,
+      function(t) {
+        after <- which(stops >= t - 1e-6)
+        return(at[after[which.min(stops[after])][1L]])
+      },
+      1L
+    )
+    return(data.table::data.table(
+      tt = x_breaks,
+      arm_row = arm,
+      n_at_risk = curve$n_persons_at_risk[i]
+    ))
+  }))
+  at_risk_tbl <- at_risk_tbl[which(!is.na(at_risk_tbl$n_at_risk))]
+  at_risk_tbl$arm_row <- factor(at_risk_tbl$arm_row, levels = arm_levels)
+  at_risk_tbl$n_at_risk <- .doc_count(at_risk_tbl$n_at_risk)
 
   p_table <- ggplot2::ggplot(
     at_risk_tbl,
@@ -294,7 +312,7 @@
     ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = 0.6)) +
     ggplot2::labs(
       title = "Numbers at risk (persons)",
-      x = "Time (weeks)",
+      x = paste0("Time (", axis$unit, ")"),
       y = NULL
     ) +
     ggplot2::theme_minimal() +

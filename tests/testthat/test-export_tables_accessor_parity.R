@@ -207,6 +207,7 @@ test_that("images match on inventory, dimensions and renderer input", {
   ".acc_subgroups" = "accessor module",
   ".acc_subgroup_decisions" = "accessor module",
   ".acc_subgroup_windows" = "accessor module",
+  ".acc_subgroup_level_windows" = "accessor module",
   ".acc_horizon_windows" = "accessor module",
   ".acc_horizon_records" = "accessor module",
   ".tteplan_fill_summary" = "accessor module",

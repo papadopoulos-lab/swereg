@@ -242,3 +242,77 @@
   smd_max_variable = "smd_max_variable",
   person_trials_missing = "person_trials_missing"
 )
+
+
+#' The minimum-events decision and the windows of every subgroup level
+#'
+#' The exhibits read the person-years of a level from here, and what the rule
+#' decided for a level of an exempt comparison.
+#'
+#' @param plan A `TTEPlan`.
+#' @return A data.table with one row per ETT, estimand, variable, level, window
+#'   and arm. `withheld` and `reportable_weeks` are the computed decision, also
+#'   for an exempt comparison. A level without stored windows has one row, and
+#'   its window columns are `NA`. The table has no rows without subgroups.
+#' @noRd
+.acc_subgroup_level_windows <- function(plan) {
+  empty <- data.table::data.table(
+    ett_id = character(),
+    estimand = character(),
+    subgroup_var = character(),
+    subgroup_level = character(),
+    withheld = logical(),
+    reportable_weeks = numeric(),
+    window_lo = numeric(),
+    window_hi = numeric(),
+    arm = character(),
+    py_weighted = numeric()
+  )
+  ids <- setdiff(names(plan$results_ett), .plan_ett_feasibility_ids(plan))
+  rows <- list(empty)
+  for (id in ids) {
+    res <- plan$results_ett[[id]]
+    for (v in .tte_horizon_subgroup_vars(res)) {
+      for (est in names(.TTE_ESTIMANDS)) {
+        recs <- res[[.tte_horizon_subgroup_slot(v, est)]]
+        rows <- c(
+          rows,
+          lapply(seq_along(recs), function(k) {
+            return(.acc_level_windows(
+              id,
+              est,
+              v,
+              names(recs)[k],
+              recs[[k]]
+            ))
+          })
+        )
+      }
+    }
+  }
+  return(data.table::rbindlist(rows, use.names = TRUE, fill = TRUE))
+}
+
+.acc_level_windows <- function(id, estimand, variable, level, rec) {
+  key <- data.table::data.table(
+    ett_id = id,
+    estimand = estimand,
+    subgroup_var = variable,
+    subgroup_level = level,
+    withheld = isTRUE(rec$withheld),
+    reportable_weeks = as.numeric(rec$reportable_weeks %||% NA)
+  )
+  # Without a logical decision the level is undecided.
+  if (!is.logical(rec$withheld) || length(rec$withheld) != 1L) {
+    key$withheld <- NA
+  }
+  windows <- rec$windows
+  if (is.null(windows) || !nrow(windows)) {
+    return(key)
+  }
+  columns <- c("window_lo", "window_hi", "arm", "py_weighted")
+  return(cbind(
+    key[rep(1L, nrow(windows))],
+    data.table::as.data.table(windows)[, columns, with = FALSE]
+  ))
+}

@@ -88,8 +88,12 @@ test_that("the export script sends the manuscript exhibits through the shared fu
     c(0, 0, 0.01, 0.015, 0.015, 0.025)
   )
   counts <- ggplot2::layer_data(q[[1]])
-  expect_identical(counts$x, c(26, 52, 26, 52))
-  expect_identical(counts$label, c("237", "193", "517", "469"))
+  # Months 0, 3, 6, 9 and 12. The stored stop times are weeks 26 and 52.
+  expect_equal(counts$x, rep(c(0, 13, 26, 39, 52), 2L))
+  expect_identical(
+    counts$label,
+    c("237", "237", "237", "193", "193", "517", "517", "517", "469", "469")
+  )
   dot <- .s4_seen$plots$tteplan_flow_diagram$x$diagram
   expect_match(dot, "5,000 persons", fixed = TRUE)
   expect_match(

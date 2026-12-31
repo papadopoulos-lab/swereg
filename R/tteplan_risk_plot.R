@@ -1,7 +1,12 @@
 #' Plot cumulative risk and the numbers at risk
 #'
 #' The curve shows cumulative incidence with death as a competing event.
-#' A count is the number of distinct persons at risk at the supplied week.
+#' A count is the number of distinct persons at risk at a tick of the time axis.
+#'
+#' @details
+#' The axis shows weeks for a follow-up under one year, months under two years and years from then on.
+#' A year has 52 weeks.
+#' A tick between two supplied weeks takes the count of the later one.
 #'
 #' @param data The data of [tteplan_risk_data()], or one panel with columns `arm`, `week`, `risk` and `at_risk`.
 #'   Supply risk as a probability and one row per arm and week.

@@ -26,7 +26,8 @@
     df,
     arm_labels = c(comparator = "Comparator", intervention = "Intervention")
   )
-  panel <- r$plot[[length(r$plot)]]
+  # Labels, events of two arms, then the drawn risk difference.
+  panel <- r$plot[[4L]]
   pp <- ggplot2::ggplot_build(panel)$layout$panel_params[[1]]
   b <- as.numeric(pp$x$get_breaks())
   shown <- !is.na(b)

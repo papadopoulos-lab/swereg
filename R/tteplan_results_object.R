@@ -13,8 +13,9 @@
 #' ETT grid without its file columns, the protocol table and the design
 #' values. A manuscript step therefore needs no plan for them.
 #'
-#' The field `arms` has one row per arm of each enrollment. The last two
-#' fields hold what the exhibits of the protocol and the variables read.
+#' The field `arms` has one row per arm of each enrollment. The last three
+#' fields hold what the exhibits of the protocol, the variables and the
+#' subgroups read.
 #' `.plan_write_results()` adds the manifest.
 #'
 #' @param plan A `TTEPlan`.
@@ -89,7 +90,8 @@
     ),
     arms = .plan_results_arms(plan, eids),
     variables = .plan_results_variables(plan),
-    censoring_settings = .plan_results_censoring(plan, reported)
+    censoring_settings = .plan_results_censoring(plan, reported),
+    subgroup_windows = .acc_subgroup_level_windows(plan)
   ))
 }
 

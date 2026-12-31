@@ -345,6 +345,8 @@ tteplan_table1_data <- function(
     arms$arm
   )
   data.table::set(d, j = "text", value = .t1_cell_text(d))
+  # Two stored levels MAY have one label, so the panels match on the stored one.
+  data.table::set(d, j = "stored_level", value = d$level)
   for (v in intersect(names(level_labels), d$column)) {
     at <- which(d$column == v & d$level %in% names(level_labels[[v]]))
     new <- unlist(level_labels[[v]])[d$level[at]]
@@ -369,7 +371,14 @@ tteplan_table1_data <- function(
 #' @noRd
 .table1_panel <- function(d, arms, labels) {
   rows <- d[!duplicated(d$row)]
-  columns <- c("row", "column", "variable", "level", "weighting")
+  columns <- c(
+    "row",
+    "column",
+    "variable",
+    "level",
+    "stored_level",
+    "weighting"
+  )
   out <- rows[, columns, with = FALSE]
   for (arm in c("overall", names(labels))) {
     at <- which(d$arm == arm)
@@ -410,7 +419,7 @@ tteplan_table1_data <- function(
 # all persons. Both panels have one variant, so they have the same rows, except
 # a row that `.table1_drop_empty()` cannot see in one panel alone.
 .table1_beside <- function(panels, text) {
-  key <- function(p) return(paste(p$column, p$level, p$variable))
+  key <- function(p) return(paste(p$column, p$stored_level, p$variable))
   keys <- lapply(panels, key)
   first <- keys[[1L]]
   if (!all(vapply(keys, setequal, NA, first))) {

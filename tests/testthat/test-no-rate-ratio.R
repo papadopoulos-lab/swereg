@@ -127,7 +127,8 @@ IRI_RESULTS_FIELDS <- c(
   "design",
   "arms",
   "variables",
-  "censoring_settings"
+  "censoring_settings",
+  "subgroup_windows"
 )
 IRI_FIGURES <- c(
   "exhibits/01_survival_osd_a_itt.png",

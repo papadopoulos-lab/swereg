@@ -80,7 +80,7 @@
 #'
 #' The method also writes `results.qs2` to the directory of the workbook. A
 #' manuscript reads that file, and needs no plan for these fields. It is a
-#' named list of 23 fields:
+#' named list of 24 fields:
 #' \describe{
 #'   \item{`estimates`}{`$get_estimates()`.}
 #'   \item{`curves`}{`$get_curves()`.}
@@ -118,6 +118,9 @@
 #'     NULL when the plan has no valid sources.}
 #'   \item{`censoring_settings`}{The settings of the censoring models of each
 #'     reported ETT, as a sentence.}
+#'   \item{`subgroup_windows`}{The weighted person-years of each subgroup level
+#'     by window and arm, with the computed decision of the minimum-events
+#'     rule: `withheld` and `reportable_weeks`.}
 #'   \item{`manifest`}{The provenance of the file, which
 #'     [writeit::write_results()] writes.}
 #' }
@@ -217,9 +220,9 @@ TTEPlan$set(
 #'
 #' `"forest"` uses [tteplan_forest_plot()] to draw the signed risk difference
 #' per 10,000 people with its interval.
-#' It shows the risk ratio and its interval beside the plot.
-#' The figure includes each stored subgroup level and shows the
-#' observed events, weighted person-years and stored weighted rates of both arms.
+#' It shows the observed events of both arms and the risk ratio with its interval as text.
+#' The figure includes each stored subgroup level.
+#' `tables.xlsx` has the person-years, the rates and the number needed to treat.
 #' If a group holds several pairs of arm names, each row label names its pair.
 #'
 #' The minimum-events rule applies to both figures.

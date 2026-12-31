@@ -1261,8 +1261,9 @@ iri_retained <- function(x, old) {
   )
   x$printed <- iri_printed(x$printed, old)
   if (!old) {
-    # The fixture is older than these two fields.
-    x$results[c("variables", "censoring_settings")] <- NULL
+    # The fixture is older than these fields.
+    new <- c("variables", "censoring_settings", "subgroup_windows")
+    x$results[new] <- NULL
     return(x)
   }
   est <- function(e) return(as.list(e)[setdiff(names(e), IRI_ESTIMATE_COLS)])

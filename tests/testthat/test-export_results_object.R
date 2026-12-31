@@ -46,7 +46,7 @@ suppressMessages(suppressWarnings(
 )
 # The fields that swereg 27.3.26 adds after them, and `arms` of 27.3.48.
 # `writeit::write_results()` adds `manifest` to the file, and the object that
-# `.plan_results_object()` builds has none. The last two are for the exhibits.
+# `.plan_results_object()` builds has none. The last three are for the exhibits.
 .ro_new_names <- c(
   "matching",
   "sparse_decision",
@@ -56,7 +56,8 @@ suppressMessages(suppressWarnings(
   "design",
   "arms",
   "variables",
-  "censoring_settings"
+  "censoring_settings",
+  "subgroup_windows"
 )
 .ro_file_cols <- c("file_raw", "file_imp", "file_analysis", "file_analysis_itt")
 

@@ -26,7 +26,12 @@ A patchwork plot with a risk table.
 }
 \description{
 The curve shows cumulative incidence with death as a competing event.
-A count is the number of distinct persons at risk at the supplied week.
+A count is the number of distinct persons at risk at a tick of the time axis.
+}
+\details{
+The axis shows weeks for a follow-up under one year, months under two years and years from then on.
+A year has 52 weeks.
+A tick between two supplied weeks takes the count of the later one.
 }
 \examples{
 arms <- c(C = "Control", A = "First", B = "Second")

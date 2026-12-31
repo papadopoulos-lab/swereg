@@ -28,17 +28,15 @@ tteplan_adherence_data <- function(
   d <- results$adherence
   ids <- .exhibit_stored_ids(results, d, enrollments, "adherence counts")
   d <- d[which(d$enrollment_id %in% ids)]
-  absent <- setdiff(weeks, d$week)
-  if (length(absent)) {
-    stop(
-      "No stored adherence counts at week ",
-      paste(absent, collapse = ", "),
-      ".",
-      call. = FALSE
-    )
-  }
-  d <- .tte_adherence_at(d, weeks)
   arms <- .exhibit_arms(results, ids)
+  .exhibit_require(
+    results,
+    d,
+    arms,
+    data.table::data.table(week = weeks %||% numeric()),
+    "adherence counts"
+  )
+  d <- .tte_adherence_at(d, weeks)
   i <- match(
     paste(d$enrollment_id, d$arm),
     paste(arms$enrollment_id, arms$arm)
@@ -53,6 +51,58 @@ tteplan_adherence_data <- function(
     d[, c("week", "n_observed", "n_on_protocol", "percent"), with = FALSE]
   )
   return(out[order(match(out$enrollment_id, ids), out$arm_order, out$week)])
+}
+
+#' Stop unless every arm has every requested value
+#'
+#' @param results The list of `.exhibit_results()`.
+#' @param d Stored rows with `enrollment_id`, `arm` and the columns of `wanted`.
+#' @param arms The rows of `.exhibit_arms()` that MUST be there.
+#' @param wanted One row per requested combination. No row asks for nothing.
+#' @param what What is missing, for the message.
+#' @noRd
+.exhibit_require <- function(results, d, arms, wanted, what) {
+  if (!nrow(wanted)) {
+    return(invisible(NULL))
+  }
+  key <- function(x) return(do.call(paste, c(unname(as.list(x)), sep = "\r")))
+  columns <- c("enrollment_id", "arm", names(wanted))
+  stored <- key(d[, lapply(.SD, as.character), .SDcols = columns])
+  i <- rep(seq_len(nrow(arms)), each = nrow(wanted))
+  j <- rep(seq_len(nrow(wanted)), nrow(arms))
+  all <- cbind(arms[i, c("enrollment_id", "arm"), with = FALSE], wanted[j])
+  gone <- which(
+    !key(all[, lapply(.SD, as.character), .SDcols = columns]) %in% stored
+  )
+  if (!length(gone)) {
+    return(invisible(NULL))
+  }
+  values <- wanted[j[gone]]
+  text <- vapply(
+    seq_along(gone),
+    function(k) {
+      return(paste(names(values), unlist(values[k]), collapse = ", "))
+    },
+    ""
+  )
+  id <- arms$enrollment_id[i[gone]]
+  stop(
+    "No stored ",
+    what,
+    " for ",
+    paste(
+      unique(paste0(
+        .exhibit_comparison_labels(results, id),
+        " (",
+        id,
+        "): ",
+        text
+      )),
+      collapse = "; "
+    ),
+    ".",
+    call. = FALSE
+  )
 }
 
 #' The requested enrollments, or all with stored rows
@@ -143,6 +193,10 @@ tteplan_feasibility_data <- function(
   outcomes <- .exhibit_primary(results, "outcome", outcomes)
   weeks <- .exhibit_primary(results, "weeks", follow_up)
   h <- results$horizons
+  asked <- estimand
+  if (!is.null(asked)) {
+    .exhibit_choice(asked, names(.TTE_ESTIMANDS), "estimand")
+  }
   estimand <- estimand %||% intersect(names(.TTE_ESTIMANDS), h$estimand)
   ett <- .plan_ett_reported(results)
   ett <- ett[which(ett$outcome_var %in% outcomes & ett$follow_up %in% weeks)]
@@ -153,6 +207,9 @@ tteplan_feasibility_data <- function(
     "trial with this outcome and follow-up"
   )
   ett <- ett[which(ett$enrollment_id %in% ids)]
+  if (!is.null(enrollments)) {
+    .exhibit_require_trials(results, ett, ids, outcomes, weeks)
+  }
   selection <- data.table::data.table(
     enrollment_id = as.character(ett$enrollment_id),
     outcome_var = as.character(ett$outcome_var),
@@ -169,11 +226,20 @@ tteplan_feasibility_data <- function(
   )]
   at <- which(h$estimand %in% estimand & h$ett_id %in% selection$ett_id)
   h <- h[at]
-  absent <- setdiff(selection$ett_id, h$ett_id)
-  if (length(absent)) {
+  # A default estimand MAY be absent in one trial, and a requested one MUST NOT.
+  absent <- selection$ett_id[!selection$ett_id %in% h$ett_id]
+  text <- selection$label[selection$ett_id %in% absent]
+  for (e in asked) {
+    gone <- !selection$ett_id %in% h$ett_id[h$estimand == e]
+    text <- c(
+      text,
+      paste0(selection$label[gone], ", ", .TTE_ESTIMANDS[[e]], recycle0 = TRUE)
+    )
+  }
+  if (length(text)) {
     stop(
       "No stored decision of the minimum-events rule for ",
-      paste(selection$label[selection$ett_id %in% absent], collapse = ", "),
+      paste(unique(text), collapse = "; "),
       ". Run s3 again.",
       call. = FALSE
     )
@@ -209,6 +275,32 @@ tteplan_feasibility_data <- function(
     out$window_lo,
     out$arm_order
   )])
+}
+
+# Each requested enrollment MUST have a trial for each outcome and follow-up.
+.exhibit_require_trials <- function(results, ett, ids, outcomes, weeks) {
+  all <- .exhibit_grid(ids, outcomes, weeks, "pp", "truncated")
+  key <- function(x) return(paste(x$enrollment_id, x$outcome_var, x$follow_up))
+  gone <- all[which(!key(all) %in% key(ett))]
+  if (nrow(gone)) {
+    stop(
+      "The trial grid has no trial for ",
+      paste0(
+        .exhibit_comparison_labels(results, gone$enrollment_id),
+        " (",
+        gone$enrollment_id,
+        "), ",
+        gone$outcome_var,
+        ", ",
+        gone$follow_up,
+        " weeks",
+        collapse = "; "
+      ),
+      ".",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
 }
 
 #' Format the decisions of the minimum-events rule as a table

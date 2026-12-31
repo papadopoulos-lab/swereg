@@ -86,15 +86,15 @@ test_that("a reused trial preserves the second contrast and its stored NNT direc
   d$nnt_hi <- c(200, -25)
   d$nnt_direction <- c("benefit", "harm")
   q <- swereg::tteplan_forest_plot(d)
-  expect_equal(ggplot2::layer_data(q[[7]], 3)$x, c(-100, 200))
+  expect_equal(ggplot2::layer_data(q[[4]], 3)$x, c(-100, 200))
+  nnt <- function(d) {
+    return(swereg::tteplan_estimates_table(d)[["Number needed to treat"]])
+  }
   expect_identical(
     ggplot2::layer_data(q[[6]], 2)$label[2],
     "1.60 (1.20 to 2.20)"
   )
-  expect_identical(
-    ggplot2::layer_data(q[[5]], 2)$label[2],
-    "NNTH 50 (25 to 100)"
-  )
+  expect_identical(nnt(d)[2], "NNTH 50 (25 to 100)")
   expect_identical(
     ggplot2::layer_data(q[[1]], 3)$label[2],
     "Second group (Second vs Control)"
@@ -102,12 +102,12 @@ test_that("a reused trial preserves the second contrast and its stored NNT direc
   d$nnt_direction[2] <- NA_character_
   d$rd[2] <- NA_real_
   q <- swereg::tteplan_forest_plot(d)
+  expect_identical(nnt(d)[2], "")
   expect_identical(ggplot2::layer_data(q[[5]], 2)$label[2], "")
-  expect_identical(ggplot2::layer_data(q[[4]], 2)$label[2], "")
-  expect_equal(ggplot2::layer_data(q[[7]], 3)$x, -100)
+  expect_equal(ggplot2::layer_data(q[[4]], 3)$x, -100)
 })
 
-test_that("forest arms show observed events beside stored weighted PY and rates", {
+test_that("the forest shows observed events and the table adds stored weighted PY and rates", {
   d <- .xp_plan("new")$get_estimates()[1:2]
   d$events_unweighted_int <- c(6, NA)
   d$events_unweighted_cmp <- c(27, 29)
@@ -117,14 +117,11 @@ test_that("forest arms show observed events beside stored weighted PY and rates"
   d$py_cmp <- c(568, 650)
   d$rate_cmp <- c(28, NA)
   q <- swereg::tteplan_forest_plot(d)
-  expect_identical(
-    ggplot2::layer_data(q[[2]], 2)$label,
-    c("6 / 352 / 14.2", "- / 988 / 93.1")
-  )
-  expect_identical(
-    ggplot2::layer_data(q[[3]], 2)$label,
-    c("27 / 568 / 28.0", "29 / 650 / -")
-  )
+  expect_identical(ggplot2::layer_data(q[[2]], 2)$label, c("6", "-"))
+  expect_identical(ggplot2::layer_data(q[[3]], 2)$label, c("27", "29"))
+  tab <- swereg::tteplan_estimates_table(d)
+  expect_identical(tab[[2]], c("6 / 352 / 14.2", "- / 988 / 93.1"))
+  expect_identical(tab[[3]], c("27 / 568 / 28.0", "29 / 650 / -"))
 })
 
 test_that("the forest follows stored decisions even with finite estimates", {
@@ -138,12 +135,16 @@ test_that("the forest follows stored decisions even with finite estimates", {
   )
   d$interval_status <- c("zero-event arm", "ok")
   q <- swereg::tteplan_forest_plot(d)
-  expect_identical(ggplot2::layer_data(q[[4]], 2)$label[1], "not estimable")
+  expect_identical(ggplot2::layer_data(q[[5]], 2)$label[1], "not estimable")
   expect_identical(
     ggplot2::layer_data(q[[6]], 2)$label,
     c("not estimable", "0.90 (no CI)")
   )
-  expect_equal(ggplot2::layer_data(q[[7]], 3)$y, -2)
+  # One mark, at the height of the second row.
+  expect_equal(
+    ggplot2::layer_data(q[[4]], 3)$y,
+    ggplot2::layer_data(q[[1]], 2)$y[2]
+  )
 })
 
 test_that("manifest exposure labels follow positions for a repeated trial", {
@@ -266,8 +267,7 @@ test_that("an NNT whose interval spans zero reads as in the Results text", {
   d$nnt_direction <- c("benefit", "harm")
   d$interval_status <- c("spans null", "ok")
   d$rd_stored <- TRUE
-  q <- swereg::tteplan_forest_plot(d)
-  shown <- ggplot2::layer_data(q[[5]], 2)$label
+  shown <- swereg::tteplan_estimates_table(d)[["Number needed to treat"]]
   expect_identical(shown, c("not reported", "NNTH 50 (25 to 100)"))
   expect_identical(swereg:::.results_cells(d[1L], FALSE)[3L], shown[1L])
 })

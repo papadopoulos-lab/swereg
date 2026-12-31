@@ -44,9 +44,9 @@ test_that("two contrasts share the reference in the forest and the table", {
     swereg::tteplan_estimates_table(d)$Analysis,
     "^By route \\((Oral drug|Patch) vs No drug\\)$"
   )
-  # One contrast alone needs no pair beside the label of the caller.
+  # A comparison of two arms needs no pair beside the label of the caller.
   one <- r
-  one$estimates <- r$estimates[arm == "oral"]
+  one$arms <- r$arms[arm != "patch"]
   expect_identical(
     swereg::tteplan_estimates_table(
       swereg::tteplan_estimates_data(one, labels = c("01" = "By route"))
@@ -128,7 +128,26 @@ test_that("an absent estimand stops only when it is asked for", {
   expect_identical(nrow(swereg::tteplan_not_estimated_data(r)), 0L)
   expect_error(
     swereg::tteplan_estimates_data(r, estimand = "itt"),
-    "None for Drug by route (01), osd_a, 52 weeks, intention-to-treat",
+    "Patch vs No drug, osd_a, 52 weeks, intention-to-treat",
     fixed = TRUE
   )
+})
+
+test_that("a contrast without a stored estimate is named", {
+  r <- exh_three_arms()
+  r$estimates <- r$estimates[arm == "oral"]
+  expect_error(
+    swereg::tteplan_estimates_data(r),
+    "None for Drug by route (01), Patch vs No drug, osd_a, 52 weeks, per-pro",
+    fixed = TRUE
+  )
+  d <- swereg::tteplan_not_estimated_data(r)
+  expect_identical(d$arm, "patch")
+  expect_identical(d$intervention_name, "Patch")
+  expect_identical(d$comparator_name, "No drug")
+  expect_identical(d$status, "not computed")
+  # Without any estimate, both contrasts are named.
+  r$estimates <- r$estimates[0L]
+  d <- swereg::tteplan_not_estimated_data(r, estimand = "pp")
+  expect_identical(d$arm, c("oral", "patch"))
 })

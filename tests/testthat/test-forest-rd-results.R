@@ -35,7 +35,7 @@ fr_values <- function(estimand) {
       x$outcome_role,
       x$follow_up
     )
-    base <- list(label = label, y = -(5 * (i - 1) + 1 + ceiling(i / 4)))
+    base <- list(label = label)
     cols <- c("rd", "rd_lo", "rd_hi", "rr", "rr_lo", "rr_hi", "interval_status")
     counts <- c(
       "events_unweighted_int",
@@ -59,7 +59,6 @@ fr_values <- function(estimand) {
       rows[[length(rows) + 1L]] <- c(
         list(
           label = paste0(names[[v]], ": ", l),
-          y = base$y - j,
           events_unweighted_int = g$events_int[j],
           rate_int = NA_real_,
           py_int = w$py_weighted[w$arm == "intervention"],
@@ -108,37 +107,35 @@ test_that("the exported forest places each RD and its interval beside its RR and
   for (est in c("pp", "itt")) {
     x <- fr_values(est)
     q <- plots[[est]]
-    layers <- ggplot2::ggplot_build(q[[length(q)]])$data
+    layers <- ggplot2::ggplot_build(q[[4]])$data
     drawn <- which(is.finite(x$rd_lo) & is.finite(x$rd_hi))
     expect_equal(layers[[3]]$x, 10000 * x$rd[drawn], tolerance = 1e-12)
-    expect_equal(layers[[3]]$y, x$y[drawn])
+    # Every mark is at the height of its label.
+    y <- ggplot2::ggplot_build(q[[1]])$data[[2]]$y
+    expect_length(y, nrow(x))
+    expect_equal(layers[[3]]$y, y[drawn])
     expect_equal(layers[[2]]$xmin, 10000 * x$rd_lo[drawn], tolerance = 1e-12)
     expect_equal(layers[[2]]$xmax, 10000 * x$rd_hi[drawn], tolerance = 1e-12)
-    expect_equal(layers[[2]]$y, x$y[drawn])
-    expect_equal(layers[[1]]$xintercept, 0)
+    expect_equal(layers[[2]]$y, y[drawn])
+    expect_equal(c(layers[[1]]$x, layers[[1]]$xend), c(0, 0))
     body <- function(i) return(ggplot2::ggplot_build(q[[i]])$data[[2]])
     expect_identical(body(1)$label, x$label)
-    for (i in 1:6) {
-      expect_equal(body(i)$y, x$y)
+    for (i in c(1:3, 5:6)) {
+      expect_equal(body(i)$y, y)
     }
-    arm_text <- function(events, py, rate) {
-      r <- formatC(rate, format = "f", digits = 1, big.mark = ",")
-      r[is.na(rate)] <- "-"
-      return(sprintf("%.0f / %.0f / %s", events, py, r))
+    expect_identical(body(2)$label, sprintf("%.0f", x$events_unweighted_int))
+    expect_identical(body(3)$label, sprintf("%.0f", x$events_unweighted_cmp))
+    # The largest value of the figure is over 10, so no cell has a decimal.
+    signed <- function(v) {
+      v <- round(10000 * v)
+      text <- formatC(abs(v), format = "d", big.mark = ",")
+      return(paste0(ifelse(v > 0, "+", ifelse(v < 0, "-", "")), text))
     }
-    expect_identical(
-      body(2)$label,
-      arm_text(x$events_unweighted_int, x$py_int, x$rate_int)
-    )
-    expect_identical(
-      body(3)$label,
-      arm_text(x$events_unweighted_cmp, x$py_cmp, x$rate_cmp)
-    )
     rd <- sprintf(
-      "%+.2f (%+.2f to %+.2f)",
-      10000 * x$rd,
-      10000 * x$rd_lo,
-      10000 * x$rd_hi
+      "%s (%s to %s)",
+      signed(x$rd),
+      signed(x$rd_lo),
+      signed(x$rd_hi)
     )
     rd[!is.finite(x$rd_lo)] <- "not estimable"
     rr <- sprintf("%.2f (%.2f to %.2f)", x$rr, x$rr_lo, x$rr_hi)
@@ -151,7 +148,8 @@ test_that("the exported forest places each RD and its interval beside its RR and
     ))
     rd[withheld] <- "Withheld (minimum-events rule)"
     rr[withheld] <- "NE"
-    expect_identical(body(4)$label, rd)
+    # A long cell takes several lines.
+    expect_identical(gsub("\n", " ", body(5)$label), rd)
     expect_identical(body(6)$label, rr)
   }
 })
@@ -212,7 +210,7 @@ test_that("one trial can have two contrasts with separate arm pairs", {
   d$rd_hi <- c(0, 0.03)
   d$group_label <- c("first", "second")
   q <- swereg::tteplan_forest_plot(d, label_format = "{intervention_name}")
-  expect_equal(ggplot2::ggplot_build(q[[7]])$data[[3]]$x, c(-100, 200))
+  expect_equal(ggplot2::ggplot_build(q[[4]])$data[[3]]$x, c(-100, 200))
   labels <- ggplot2::ggplot_build(q[[1]])$data
   expect_identical(labels[[2]]$label, c("A", "B"))
   expect_identical(labels[[3]]$label, c("first (A vs C)", "second (B vs C)"))
@@ -239,11 +237,12 @@ test_that("a stored withholding decision suppresses even a finite point", {
     1L
   ] <- "below minimum-events rule: comparator arm, weeks 0-26"
   q <- swereg::tteplan_forest_plot(d)
-  layers <- ggplot2::ggplot_build(q[[7]])$data
-  expect_equal(layers[[3]]$y, -2)
-  expect_equal(layers[[2]]$y, -2)
+  layers <- ggplot2::ggplot_build(q[[4]])$data
+  second <- ggplot2::ggplot_build(q[[1]])$data[[2]]$y[2L]
+  expect_equal(layers[[3]]$y, second)
+  expect_equal(layers[[2]]$y, second)
   expect_identical(
-    ggplot2::ggplot_build(q[[4]])$data[[2]]$label[1L],
+    gsub("\n", " ", ggplot2::ggplot_build(q[[5]])$data[[2]]$label[1L]),
     "Withheld (minimum-events rule)"
   )
   expect_identical(ggplot2::ggplot_build(q[[6]])$data[[2]]$label[1L], "NE")
@@ -280,12 +279,12 @@ test_that("withholding only the risk ratio preserves both risk differences and t
   expect_identical(ratios, c("NE", "1.50 (0.78 to 2.92)"))
   expect_identical(swereg:::.rr_sheet_cells(d[1, ]), list(NA_real_, "NE"))
   expect_identical(swereg:::.rr_sheet_cells(d[2, ]), list(1.5, "0.78 to 2.92"))
-  layers <- ggplot2::ggplot_build(q[[7]])$data
+  layers <- ggplot2::ggplot_build(q[[4]])$data
   expect_equal(layers[[3]]$x, c(-50, 100))
   expect_equal(layers[[2]]$xmin, c(-170, -20))
   expect_equal(layers[[2]]$xmax, c(70, 220))
   expect_identical(
-    ggplot2::ggplot_build(q[[4]])$data[[2]]$label,
-    c("-50.00 (-170.00 to +70.00)", "+100.00 (-20.00 to +220.00)")
+    ggplot2::ggplot_build(q[[5]])$data[[2]]$label,
+    c("-50 (-170 to +70)", "+100 (-20 to +220)")
   )
 })

@@ -7,9 +7,7 @@
   label_format = NULL,
   desc_header = NULL,
   role_headers = NULL,
-  rd_conf_level = 0.95,
-  rate_per = NULL,
-  label_width = NULL
+  rd_conf_level = 0.95
 ) {
   required <- c(
     "enrollment_name",
@@ -42,68 +40,27 @@
     )
   }
   level <- .forest_rd_conf_level(df, rd_conf_level)
-  df <- .forest_prepare(df, rate_per)
-  # The rows of an exhibit carry their own label and role headings.
-  own <- "label" %in% names(df)
-  if (own) {
-    label_width <- label_width %||% 60
+  df <- .forest_prepare(df)
+  # The rows of an exhibit carry their own role headings.
+  if ("label" %in% names(df)) {
     role_headers <- role_headers %||% .forest_role_headings(df)
   }
-  per <- paste0(
-    "\nObserved events / weighted PY /\nweighted rate per ",
-    .doc_count(df$rate_per[1L]),
-    " PY"
-  )
   arms <- .forest_arms(df)
   if (!is.null(arm_labels)) {
     arms <- arm_labels
   }
-  horizon <- .forest_horizon(df)
-  at <- if (is.null(horizon)) "" else paste(" at", .ff_horizon(horizon), "wks")
-  lines <- .forest_layout_rows(
-    .forest_text_cells(df, label_format),
-    role_headers
+  df <- .forest_text_cells(df, label_format)
+  .forest_add_shown(df)
+  lines <- .forest_layout_rows(df, role_headers)
+  drawn <- .forest_draw(
+    lines,
+    arms,
+    header = desc_header %||% "",
+    horizon = .forest_horizon(df),
+    level = level,
+    title = title
   )
-  if (!is.null(label_width)) {
-    lines <- .forest_wrap(lines, label_width)
-  }
-  n <- nrow(lines)
-  texts <- .forest_text_frames(lines, n)
-  cols <- list(
-    .forest_text_col(
-      texts,
-      "txt_desc",
-      desc_header %||% "",
-      is_desc_column = TRUE
-    ),
-    .forest_text_col(
-      texts,
-      "txt_int",
-      paste0(arms[["intervention"]], per)
-    ),
-    .forest_text_col(
-      texts,
-      "txt_cmp",
-      paste0(arms[["comparator"]], per)
-    )
-  )
-  if (own) {
-    # The other columns are empty beside a heading, so it can run over them.
-    cols[[1L]] <- cols[[1L]] + ggplot2::coord_cartesian(clip = "off")
-  }
-  rd <- .forest_rd_columns(texts, at, level)
-  rr <- .forest_text_col(
-    texts,
-    "txt_rr",
-    paste0("RR", at, "\n(", .ff_conf_pct(level), "% CI)")
-  )
-  combined <- .forest_compose(cols, rd, rr, .forest_right_panel(lines), title)
-  return(list(
-    plot = combined$plot,
-    height = max(4, 0.32 * n + 2),
-    width = combined$width,
-    text = lines
-  ))
+  return(c(drawn, list(text = lines)))
 }
 
 
@@ -151,27 +108,10 @@
 }
 
 
-# A row has numbers beside its label, so a long label takes several lines.
-.forest_wrap <- function(lines, width) {
-  at <- which(lines$row_type == "data")
-  data.table::set(
-    lines,
-    at,
-    "txt_desc",
-    vapply(
-      strwrap(lines$txt_desc[at], width, simplify = FALSE),
-      paste,
-      "",
-      collapse = "\n"
-    )
-  )
-  return(lines)
-}
-
-
 #' Use arm names as column headings, or name each pair beside the rows
 #'
-#' With several pairs, the headings are Intervention and Comparator. A group
+#' With several pairs, the headings are Intervention and Comparator, or the name
+#' of an arm that all rows share. A group
 #' with one pair shows it in the group heading. If a group has more than one,
 #' the column `arm_pair` holds the pair of each row for its label. The optional
 #' column `names_arms` marks the rows whose texts name both arms already.
@@ -199,7 +139,14 @@
     labels[done] <- df$group_label[done]
     data.table::set(df, j = "group_label", value = labels)
   }
-  return(c(intervention = "Intervention", comparator = "Comparator"))
+  # Contrasts that share one reference name it in the heading.
+  one <- function(x, generic) {
+    return(if (length(unique(x)) == 1L) x[1L] else generic)
+  }
+  return(c(
+    intervention = one(df$intervention_name, "Intervention"),
+    comparator = one(df$comparator_name, "Comparator")
+  ))
 }
 
 
@@ -327,8 +274,9 @@
   use_roles <- !is.null(role_headers) &&
     length(role_headers) > 0L &&
     "outcome_role" %in% names(df)
-  indent_sub <- if (use_roles) 0.03 else 0
-  indent_data <- if (use_roles) 0.06 else 0
+  # In inches.
+  indent_sub <- if (use_roles) 0.1 else 0
+  indent_data <- if (use_roles) 0.2 else 0
 
   layout_rows <- list()
   layout_y <- 0
@@ -341,7 +289,7 @@
     return(list(
       row_type = "data",
       group_label = grp,
-      indent = indent_data + 0.05 * !is.na(df$subgroup_level[i]),
+      indent = indent_data + 0.15 * !is.na(df$subgroup_level[i]),
       ett_id = df$ett_id[i],
       enrollment_id = df$enrollment_id[i],
       txt_desc = df$txt_desc[i],
@@ -350,6 +298,9 @@
       txt_rd = df$txt_rd[i],
       txt_nnt = df$txt_nnt[i],
       txt_rr = df$txt_rr[i],
+      shown_int = df$shown_int[i],
+      shown_cmp = df$shown_cmp[i],
+      shown_rd = df$shown_rd[i],
       rd = df$rd[i],
       rd_lo = df$rd_lo[i],
       rd_hi = df$rd_hi[i],
@@ -369,6 +320,9 @@
       txt_rd = "",
       txt_nnt = "",
       txt_rr = "",
+      shown_int = "",
+      shown_cmp = "",
+      shown_rd = "",
       rd = NA_real_,
       rd_lo = NA_real_,
       rd_hi = NA_real_,
@@ -399,7 +353,7 @@
   } else {
     for (i in seq_len(nrow(df))) {
       row <- data_row(i, NA_character_)
-      row$indent <- 0.05 * !is.na(df$subgroup_level[i])
+      row$indent <- 0.15 * !is.na(df$subgroup_level[i])
       push_row(row)
     }
   }
@@ -428,205 +382,4 @@
     current_role <- role_i
   }
   return(current_role)
-}
-
-#' Show risk differences on a linear scale with a reference line at zero
-#' @noRd
-.forest_right_panel <- function(lines) {
-  rd <- rd_lo <- rd_hi <- y_num <- NULL # nolint
-  .tte_draw <- which(lines$plottable)
-  return(
-    ggplot2::ggplot(lines[.tte_draw], ggplot2::aes(y = y_num)) +
-      ggplot2::geom_vline(xintercept = 0, colour = "grey55", linetype = 2) +
-      ggplot2::geom_linerange(ggplot2::aes(
-        xmin = 10000 * rd_lo,
-        xmax = 10000 * rd_hi
-      )) +
-      ggplot2::geom_point(ggplot2::aes(x = 10000 * rd), shape = 15, size = 2) +
-      ggplot2::scale_y_reverse(
-        limits = c(nrow(lines) + 1, -2.1),
-        breaks = NULL
-      ) +
-      ggplot2::labs(x = "Risk difference per 10,000", y = NULL) +
-      ggplot2::theme_classic(base_size = 10) +
-      ggplot2::theme(axis.line.y = ggplot2::element_blank())
-  )
-}
-
-
-#' Keep the same vertical positions in every column
-#' @noRd
-.forest_text_frames <- function(layout_df, n_rows) {
-  .tte_data <- which(layout_df$row_type == "data")
-  .tte_group <- which(layout_df$row_type == "header")
-  .tte_sub <- which(layout_df$row_type == "subheader")
-  return(list(
-    data = layout_df[.tte_data],
-    group = layout_df[.tte_group],
-    sub = layout_df[.tte_sub],
-    header_y = 0,
-    n_rows = n_rows
-  ))
-}
-
-
-#' One text column of the combined forest plot
-#'
-#' @param texts The list from `.forest_text_frames()`.
-#' @param body_label Character(1), the text column the body rows draw.
-#' @param header_label Character(1), the bold column header.
-#' @param hjust_val Numeric(1), the horizontal justification.
-#' @param is_desc_column Logical(1). Only the description column indents its
-#'   body and draws the group and role header rows.
-#' @return A ggplot.
-#' @noRd
-.forest_text_col <- function(
-  texts,
-  body_label,
-  header_label,
-  hjust_val = 0,
-  is_desc_column = FALSE
-) {
-  .data <- h <- y_num <- indent <- txt_desc <- NULL # nolint
-  data_text_df <- texts$data
-  group_text_df <- texts$group
-  sub_text_df <- texts$sub
-  header_y <- texts$header_y
-  n_rows <- texts$n_rows
-  # Only the description column indents its body text (to reveal the
-  # exposure -> role -> outcome hierarchy); numeric columns stay flush.
-  body_geom <- if (is_desc_column) {
-    ggplot2::geom_text(
-      ggplot2::aes(x = indent, label = .data[[body_label]]),
-      hjust = hjust_val,
-      size = 3.2
-    )
-  } else {
-    ggplot2::geom_text(
-      ggplot2::aes(x = 0, label = .data[[body_label]]),
-      hjust = hjust_val,
-      size = 3.2
-    )
-  }
-  p <- ggplot2::ggplot(data_text_df, ggplot2::aes(y = y_num)) +
-    # Anchor the multiline heading above the first estimate on a reversed axis.
-    ggplot2::geom_text(
-      data = data.table::data.table(y_num = header_y, h = header_label),
-      ggplot2::aes(x = 0, y = y_num, label = h),
-      hjust = hjust_val,
-      vjust = 0,
-      size = 3.3,
-      fontface = "bold"
-    ) +
-    # Data rows
-    body_geom
-  if (is_desc_column && nrow(group_text_df) > 0L) {
-    # Group (exposure) header rows only appear in the description column
-    p <- p +
-      ggplot2::geom_text(
-        data = group_text_df,
-        ggplot2::aes(x = indent, y = y_num, label = txt_desc),
-        hjust = hjust_val,
-        size = 3.4,
-        fontface = "bold"
-      )
-  }
-  if (is_desc_column && nrow(sub_text_df) > 0L) {
-    # Role sub-header rows (e.g. "Primary outcome") sit between the exposure
-    # header and its outcome rows, indented and bold-italic.
-    p <- p +
-      ggplot2::geom_text(
-        data = sub_text_df,
-        ggplot2::aes(x = indent, y = y_num, label = txt_desc),
-        hjust = hjust_val,
-        size = 3.2,
-        fontface = "bold.italic"
-      )
-  }
-  return(
-    p +
-      ggplot2::scale_x_continuous(
-        limits = if (hjust_val == 0) c(-0.02, 1.05) else c(-1.05, 0.02),
-        expand = ggplot2::expansion(mult = 0)
-      ) +
-      ggplot2::scale_y_reverse(
-        limits = c(n_rows + 1, -2.1),
-        breaks = NULL
-      ) +
-      ggplot2::labs(x = NULL, y = NULL) +
-      ggplot2::theme_void(base_size = 11) +
-      ggplot2::theme(plot.margin = ggplot2::margin(5, 4, 5, 4))
-  )
-}
-
-#' The risk-difference and number-needed-to-treat text columns
-#'
-#' @param texts The list from `.forest_text_frames()`.
-#' @param at_lbl Character(1), the `at` horizon fragment.
-#' @param rd_level Numeric(1), the confidence level of the intervals.
-#' @return A list of the two ggplots, or NULL when no row carries a risk
-#'   difference.
-#' @noRd
-.forest_rd_columns <- function(texts, at_lbl, rd_level) {
-  has_rd <- any(nzchar(texts$data$txt_rd))
-  if (!has_rd) {
-    return(NULL)
-  }
-  # `at` marks a POINT measure. Both the confidence level and the horizon are
-  # built from the rows the intervals were computed on, never from a literal.
-  p_rd <- .forest_text_col(
-    texts,
-    "txt_rd",
-    paste0(
-      "Risk difference per 10,000\n",
-      sub("^ ", "", at_lbl),
-      if (nzchar(at_lbl)) " " else "",
-      "(",
-      .ff_conf_pct(rd_level),
-      "% CI)"
-    ),
-    hjust_val = 0
-  )
-  p_nnt <- .forest_text_col(
-    texts,
-    "txt_nnt",
-    paste0(
-      "Number needed to treat",
-      if (nzchar(at_lbl)) paste0("\n", sub("^ ", "", at_lbl)) else ""
-    ),
-    hjust_val = 0
-  )
-  return(list(p_rd, p_nnt))
-}
-
-#' Allocate space for the text columns beside the risk differences
-#' @noRd
-.forest_compose <- function(text_cols, rd_cols, p_rr, p_right, title) {
-  has_rd <- !is.null(rd_cols)
-  cols <- text_cols
-  col_widths <- c(4, 2.8, 2.8)
-  if (has_rd) {
-    cols <- c(cols, rd_cols)
-    col_widths <- c(col_widths, 2.9, 2.4)
-  }
-  cols <- c(cols, list(p_rr, p_right))
-  col_widths <- c(col_widths, 1.9, 3.5)
-  combined <- patchwork::wrap_plots(
-    cols,
-    widths = col_widths,
-    nrow = 1
-  )
-  if (!is.null(title)) {
-    combined <- combined +
-      patchwork::plot_annotation(
-        title = title,
-        theme = ggplot2::theme(
-          plot.title = ggplot2::element_text(
-            face = "bold",
-            size = 12
-          )
-        )
-      )
-  }
-  return(list(plot = combined, width = if (has_rd) 23 else 18.5))
 }

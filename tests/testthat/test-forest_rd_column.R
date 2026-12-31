@@ -153,8 +153,8 @@ rd_drawn_labels <- function(rendered) {
 }
 
 # One header per composed panel, IN THE ORDER patchwork lays them out. The
-# header row is the only text drawn at `y_num == 0`, and `scale_y_reverse()`
-# maps that row to `y == 0`. The forest panel draws no text and yields NA.
+# header is the first layer of each text column. The panel with the drawn risk
+# differences has no header, and its first layer has no label, so it yields NA.
 #
 # This is what makes the column ORDER assertable. Collecting the labels as a
 # set, the way `rd_drawn_labels()` does, passes whatever order the columns are
@@ -163,15 +163,11 @@ rd_column_headers <- function(rendered) {
   p <- rendered$plot
   out <- character(0)
   for (i in seq_len(length(p))) {
-    built <- ggplot2::ggplot_build(p[[i]])
-    hdr <- NA_character_
-    for (d in built$data) {
-      if (all(c("label", "y") %in% names(d))) {
-        h <- as.character(d$label[d$y == 0])
-        if (length(h) == 1L) {
-          hdr <- h
-        }
-      }
+    first <- ggplot2::ggplot_build(p[[i]])$data[[1L]]
+    hdr <- if ("label" %in% names(first)) {
+      as.character(first$label)
+    } else {
+      NA_character_
     }
     out <- c(out, hdr)
   }
@@ -270,8 +266,9 @@ test_that("risk difference renders signed, per 10,000, and the mirror row flips 
 
   # And the two strings reach the drawn figure, not just the layout table.
   drawn <- rd_drawn_labels(r)
-  expect_true("-5.00 (-8.00 to -2.00)" %in% drawn)
-  expect_true("+5.00 (+2.00 to +8.00)" %in% drawn)
+  # The largest value is 8, so the figure shows one decimal.
+  expect_true("-5.0 (-8.0 to -2.0)" %in% drawn)
+  expect_true("+5.0 (+2.0 to +8.0)" %in% drawn)
 })
 
 test_that("the risk-difference cell formatter keeps the sign of the point estimate", {
@@ -373,9 +370,8 @@ test_that("the number needed to treat sits beside every risk difference", {
   # A row with no risk difference shows no number needed to treat either.
   expect_true(all(!nzchar(txt$txt_nnt[!has_rd])))
 
-  drawn <- rd_drawn_labels(r)
-  expect_true("NNTB 2,000 (1,250 to 5,000)" %in% drawn)
-  expect_true("NNTH 2,000 (1,250 to 5,000)" %in% drawn)
+  # The figure leaves it to the table of estimates.
+  expect_false(any(grepl("NNT", rd_drawn_labels(r), fixed = TRUE)))
 })
 
 test_that("the figure hands the cell builder the stored direction", {
@@ -515,28 +511,28 @@ test_that("a non-default confidence level renders a matching header", {
   # 90% interval under a 95% label: the number is right and only the label
   # lies, which is exactly the defect that survives into a manuscript.
   drawn <- rd_drawn_labels(rd_render(rd_conf_level = 0.90))
-  expect_true("Risk difference per 10,000\nat 52 wks (90% CI)" %in% drawn)
-  expect_false("Risk difference per 10,000\nat 52 wks (95% CI)" %in% drawn)
+  expect_true("Risk difference\nper 10,000\nat 52 weeks\n(90% CI)" %in% drawn)
+  expect_false("Risk difference\nper 10,000\nat 52 weeks\n(95% CI)" %in% drawn)
 
   # s3 computes the RR interval at the same study level as the risk
   # difference (swereg#51), so the RR header follows it too.
-  expect_true("RR at 52 wks\n(90% CI)" %in% drawn)
-  expect_false("RR at 52 wks\n(95% CI)" %in% drawn)
+  expect_true("Risk ratio\nat 52 weeks\n(90% CI)" %in% drawn)
+  expect_false("Risk ratio\nat 52 weeks\n(95% CI)" %in% drawn)
 })
 
 test_that("the risk-difference header follows other non-default levels too", {
   d99 <- rd_drawn_labels(rd_render(rd_conf_level = 0.99))
-  expect_true("Risk difference per 10,000\nat 52 wks (99% CI)" %in% d99)
-  expect_false("Risk difference per 10,000\nat 52 wks (95% CI)" %in% d99)
+  expect_true("Risk difference\nper 10,000\nat 52 weeks\n(99% CI)" %in% d99)
+  expect_false("Risk difference\nper 10,000\nat 52 weeks\n(95% CI)" %in% d99)
 
   # A non-integer level keeps the digits it needs and no more.
   d975 <- rd_drawn_labels(rd_render(rd_conf_level = 0.975))
-  expect_true("Risk difference per 10,000\nat 52 wks (97.5% CI)" %in% d975)
+  expect_true("Risk difference\nper 10,000\nat 52 weeks\n(97.5% CI)" %in% d975)
 })
 
 test_that("0.95 is the default, so an existing caller's level is unchanged", {
   drawn <- rd_drawn_labels(rd_render())
-  expect_true("Risk difference per 10,000\nat 52 wks (95% CI)" %in% drawn)
+  expect_true("Risk difference\nper 10,000\nat 52 weeks\n(95% CI)" %in% drawn)
 })
 
 test_that("the confidence-level percentage formatter drops nothing and invents nothing", {
@@ -561,33 +557,35 @@ test_that("a header that would contradict the computed interval is refused", {
   )
   # Agreeing is fine, and prints the level they agree on.
   drawn <- rd_drawn_labels(rd_render(rd_lookup = lk, rd_conf_level = 0.90))
-  expect_true("Risk difference per 10,000\nat 52 wks (90% CI)" %in% drawn)
+  expect_true("Risk difference\nper 10,000\nat 52 weeks\n(90% CI)" %in% drawn)
 })
 
 test_that("the forest distinguishes observed counts from weighted denominators and rates", {
   drawn <- rd_drawn_labels(rd_render())
-  expect_true(any(grepl("Observed events / weighted PY /", drawn, fixed = TRUE)))
-  expect_false(any(grepl("weighted events", drawn, fixed = TRUE)))
-  expect_true("- / 1,000 / 1,040.0" %in% drawn)
+  expect_true("Intervention\nevents" %in% drawn)
+  expect_false(any(grepl("weighted", drawn, fixed = TRUE)))
+  # The table of estimates holds the person-years and the rates.
+  tab <- swereg::tteplan_estimates_table(rd_forest_df())
+  expect_match(names(tab)[3L], "events / person-years / rate per 100,000")
+  expect_true("- / 1,000 / 1,040.0" %in% tab[[3L]])
 })
 
 # --- assertion 3: the composed column order --------------------------------
 
 test_that("the columns are composed in the prescribed reading order", {
-  # Order, left to right: description, each arm's contribution, the absolute
-  # difference between them, how many people that difference is, the ratio,
-  # then the panel that draws the difference. Two adjacent columns swapped still
+  # Order, left to right: description, the events of each arm, the panel that
+  # draws the difference, the difference as text, then the ratio. Two adjacent
+  # columns swapped still
   # draws, and every label is still present, so only the ORDER catches it.
   expect_identical(
     rd_column_headers(rd_render()),
     c(
       "",
-      "Intervention\nObserved events / weighted PY /\nweighted rate per 100,000 PY",
-      "Comparator\nObserved events / weighted PY /\nweighted rate per 100,000 PY",
-      "Risk difference per 10,000\nat 52 wks (95% CI)",
-      "Number needed to treat\nat 52 wks",
-      "RR at 52 wks\n(95% CI)",
-      NA_character_
+      "Intervention\nevents",
+      "Comparator\nevents",
+      NA_character_,
+      "Risk difference\nper 10,000\nat 52 weeks\n(95% CI)",
+      "Risk ratio\nat 52 weeks\n(95% CI)"
     )
   )
 })
@@ -597,23 +595,21 @@ test_that("without a risk difference the remaining columns keep their order", {
     rd_column_headers(rd_render(rd_lookup = NULL)),
     c(
       "",
-      "Intervention\nObserved events / weighted PY /\nweighted rate per 100,000 PY",
-      "Comparator\nObserved events / weighted PY /\nweighted rate per 100,000 PY",
-      "RR at 52 wks\n(95% CI)",
-      NA_character_
+      "Intervention\nevents",
+      "Comparator\nevents",
+      "Risk ratio\nat 52 weeks\n(95% CI)"
     )
   )
 })
 
 # --- assertion 4: the horizon is derived, never a literal ------------------
 
-test_that("the three time-referenced headers state the rows' own horizon", {
+test_that("the time-referenced headers state the rows' own horizon", {
   # The fixture follows people for 52 weeks. A literal 156 would print a
   # horizon no row has, and the figure would still draw.
   hdr <- rd_column_headers(rd_render())
-  expect_true("RR at 52 wks\n(95% CI)" %in% hdr)
-  expect_true("Risk difference per 10,000\nat 52 wks (95% CI)" %in% hdr)
-  expect_true("Number needed to treat\nat 52 wks" %in% hdr)
+  expect_true("Risk ratio\nat 52 weeks\n(95% CI)" %in% hdr)
+  expect_true("Risk difference\nper 10,000\nat 52 weeks\n(95% CI)" %in% hdr)
   expect_false(any(grepl("156", hdr[!is.na(hdr)], fixed = TRUE)))
 })
 
@@ -624,10 +620,9 @@ test_that("a 156-week panel heads its columns 156, not 52", {
   df$follow_up <- 156L
   r <- rd_render(df = df)
   hdr <- rd_column_headers(r)
-  expect_true("RR at 156 wks\n(95% CI)" %in% hdr)
-  expect_true("Risk difference per 10,000\nat 156 wks (95% CI)" %in% hdr)
-  expect_true("Number needed to treat\nat 156 wks" %in% hdr)
-  expect_false(any(grepl("52 wks", hdr[!is.na(hdr)], fixed = TRUE)))
+  expect_true("Risk ratio\nat 156 weeks\n(95% CI)" %in% hdr)
+  expect_true("Risk difference\nper 10,000\nat 156 weeks\n(95% CI)" %in% hdr)
+  expect_false(any(grepl("52 weeks", hdr[!is.na(hdr)], fixed = TRUE)))
 })
 
 test_that("rows that mix horizons still render, with no horizon in the headers", {
@@ -647,14 +642,13 @@ test_that("rows that mix horizons still render, with no horizon in the headers",
 
   # It rendered.
   expect_true(length(hdr) > 0L)
-  # And it states NO horizon: not 52, not 156, and no bare "wks" either.
-  expect_false(any(grepl("52 wks", hdr, fixed = TRUE)))
-  expect_false(any(grepl("156 wks", hdr, fixed = TRUE)))
-  expect_false(any(grepl("wks", hdr, fixed = TRUE)))
+  # And it states NO horizon: not 52, not 156, and no bare "weeks" either.
+  expect_false(any(grepl("52 weeks", hdr, fixed = TRUE)))
+  expect_false(any(grepl("156 weeks", hdr, fixed = TRUE)))
+  expect_false(any(grepl("weeks", hdr, fixed = TRUE)))
   # The columns themselves are still there and still labelled.
-  expect_true(any(grepl("RR", hdr, fixed = TRUE)))
+  expect_true(any(grepl("Risk ratio", hdr, fixed = TRUE)))
   expect_true(any(grepl("Risk difference", hdr, fixed = TRUE)))
-  expect_true(any(grepl("Number needed to treat", hdr, fixed = TRUE)))
   # The risk-difference header keeps its confidence level, which does not
   # depend on the horizon and must not be lost with it.
   expect_true(any(grepl("95% CI", hdr, fixed = TRUE)))
@@ -883,9 +877,9 @@ test_that("export path: the STUDY confidence level reaches the header, and a per
   # And it is what the figure actually says. A hard-coded header would print
   # "95% CI" over a 90% interval, and the exhibit's 0.99 must reach nothing.
   drawn <- rd_drawn_labels(got_out)
-  expect_true("Risk difference per 10,000\nat 52 wks (90% CI)" %in% drawn)
-  expect_false("Risk difference per 10,000\nat 52 wks (95% CI)" %in% drawn)
-  expect_false("Risk difference per 10,000\nat 52 wks (99% CI)" %in% drawn)
+  expect_true("Risk difference\nper 10,000\nat 52 weeks\n(90% CI)" %in% drawn)
+  expect_false("Risk difference\nper 10,000\nat 52 weeks\n(95% CI)" %in% drawn)
+  expect_false("Risk difference\nper 10,000\nat 52 weeks\n(99% CI)" %in% drawn)
 
   # The bounds are the 90 percent bounds, not the 99 percent ones. A header
   # alone cannot prove the level reached the estimator.
