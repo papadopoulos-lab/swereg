@@ -120,7 +120,7 @@ study:
     prior_decisions: "No prior decisions."
 ```
 
-Use plain text without markup. The limits are 150 words for `background` and 50 for `research_question`. The reader counts words with `org::words_per_file()`. Each registration field MUST give an answer, even when the item does not apply. Contributors, subjects and tags MAY each list several values.
+Use plain text without markup. The limits are 150 words for `background` and 50 for `research_question`. The reader counts words with `org::words_per_file()`. Each registration field MUST give an answer, even when the item does not apply. For a study that will not be registered on OSF, set `osf_form: false`. swereg then writes no OSF form, and `license`, `subjects`, `tags`, `prior_access` and `prior_decisions` are not needed. Contributors, subjects and tags MAY each list several values.
 
 Supply `primary_result` and `reporting` together. The primary result MUST use an included `main` comparison, an included outcome and either `pp` or `itt`. Its weeks MUST match exactly one study horizon assigned to that comparison. A feasibility horizon alone does not qualify.
 

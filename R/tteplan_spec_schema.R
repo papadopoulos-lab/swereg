@@ -268,6 +268,7 @@
       "contributors",
       "ethics",
       "license",
+      "osf_form",
       "prior_access",
       "prior_decisions",
       "statement",

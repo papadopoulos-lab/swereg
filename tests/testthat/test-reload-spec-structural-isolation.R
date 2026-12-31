@@ -501,6 +501,7 @@ rsi_full_spec <- function(variant = "sentinel") {
     name = "Event B",
     implementation = list(variable = "osd_b")
   )
+  spec$study$registration$osf_form <- TRUE
   spec$study$reporting$comparisons <- list("01" = "main")
   spec$study$reporting$omissions <- list(list(
     type = "outcome",
@@ -728,6 +729,7 @@ RSI_LEAF_SIDE <- c(
   "$/study/registration/contributors" = "cosmetic",
   "$/study/registration/ethics" = "cosmetic",
   "$/study/registration/license" = "cosmetic",
+  "$/study/registration/osf_form" = "cosmetic",
   "$/study/registration/prior_access" = "cosmetic",
   "$/study/registration/prior_decisions" = "cosmetic",
   "$/study/registration/statement" = "cosmetic",

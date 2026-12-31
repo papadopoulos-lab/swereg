@@ -4,6 +4,7 @@
 #' result form one decision. Registration answers can arrive separately.
 #' Set `final = TRUE` for study documents. Each registration answer MUST
 #' be text. Contributors, subjects and tags MAY each have multiple entries.
+#' `osf_form: false` drops the answers that only the OSF form has.
 #' @noRd
 .tte_validate_study <- function(spec, final = FALSE) {
   study <- spec[["study"]]
@@ -30,14 +31,30 @@
   return(invisible(TRUE))
 }
 
+# The answers under study$registration that no other document prints.
+.TTE_OSF_ONLY <- c(
+  "license",
+  "prior_access",
+  "prior_decisions",
+  "subjects",
+  "tags"
+)
+
 .tte_study_registration <- function(registration, final) {
   .tte_study_mapping(registration, "study.registration")
+  form <- registration[["osf_form"]]
+  if (!is.null(form) && !isTRUE(form) && !isFALSE(form)) {
+    stop("study.registration.osf_form MUST be true or false.", call. = FALSE)
+  }
   keys <- if (final) {
-    .TTE_SPEC_SCHEMA[["$/study/registration"]]$consumed
+    setdiff(
+      .TTE_SPEC_SCHEMA[["$/study/registration"]]$consumed,
+      if (isFALSE(form)) .TTE_OSF_ONLY
+    )
   } else {
     names(registration)
   }
-  for (key in keys) {
+  for (key in setdiff(keys, "osf_form")) {
     .tte_study_text(
       registration[[key]],
       paste0("study.registration.", key),

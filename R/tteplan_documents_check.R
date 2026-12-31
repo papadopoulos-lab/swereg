@@ -12,7 +12,7 @@
 #'   written, and names it.
 #' @noRd
 .doc_rehearse <- function(plan) {
-  docs <- .TTE_DOCUMENT_STAGES$feasibility
+  docs <- .tte_documents_of(plan, "feasibility")
   pandoc <- .tte_documents_pandoc(docs)
   dir <- tempfile("documents")
   dir.create(dir)
