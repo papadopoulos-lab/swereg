@@ -76,8 +76,8 @@ blocks <- list(
     figure = writeit::figure(
       "fig_1_flow",
       function(x) return(swereg::tteplan_flow_plot(x)),
-      width = 9,
-      height = 6.5
+      width = 7,
+      height = 9.3
     )
   ),
   baseline = writeit::block(
@@ -118,6 +118,7 @@ rule](https://papadopoulos-lab.github.io/swereg/articles/tte-reporting.html#with
 decides which estimates a study reports. The data hold `NA` for a
 withheld estimate, and `status` and `reason` explain it. The events and
 rates stay. The risk is missing after the reportable horizon.
+`results.qs2` itself holds no withheld number.
 
 An [exempt
 comparison](https://papadopoulos-lab.github.io/swereg/articles/tte-reporting.html#exemption)
@@ -138,7 +139,7 @@ arms.
 ## Before a run
 
 [`tteplan_check_documents()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_documents.md)
-checks the study texts and `document_sources` of a plan. Call it in s0,
-because the [study
+writes the planned [study
 documents](https://papadopoulos-lab.github.io/swereg/articles/tte-methods-sap.html#the-files-that-swereg-writes)
-come after the computation.
+with invented counts and keeps no file. Call it in s0, so that a text
+that cannot be written stops before the computation.

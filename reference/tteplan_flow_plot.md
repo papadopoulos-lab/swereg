@@ -5,12 +5,14 @@ The function draws
 as an image, because
 [`writeit::figure()`](https://www.rwhite.no/writeit/reference/figure.html)
 accepts no DiagrammeR graph. It needs the packages DiagrammeR,
-DiagrammeRsvg and rsvg.
+DiagrammeRsvg and rsvg. The text is made to have 7 points or more in an
+image 7 inches wide. Declare the figure with the proportions of
+`figure_size`, because another height makes the text smaller.
 
 ## Usage
 
 ``` r
-tteplan_flow_plot(data, label_width = 80, pixels = 3000)
+tteplan_flow_plot(data, label_width = 76, pixels = 3000)
 ```
 
 ## Arguments
@@ -24,7 +26,8 @@ tteplan_flow_plot(data, label_width = 80, pixels = 3000)
 
 - label_width:
 
-  The characters in a line of the box with the exclusions.
+  The characters in a line of the box with the exclusions. A larger
+  value makes the diagram wider, and its text smaller on the page.
 
 - pixels:
 
@@ -32,7 +35,8 @@ tteplan_flow_plot(data, label_width = 80, pixels = 3000)
 
 ## Value
 
-A grob.
+A grob. Its attribute `figure_size` holds the width of 7 inches and the
+height that belongs to it.
 
 ## See also
 

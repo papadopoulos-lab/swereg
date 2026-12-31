@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.3.54</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,6 +68,37 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="27.4.1" id="swereg-2741">swereg 27.4.1<a class="anchor" aria-label="anchor" href="#swereg-2741"></a></h2>
+<div class="section level3">
+<h3 id="corrected-27-4-1">Corrected<a class="anchor" aria-label="anchor" href="#corrected-27-4-1"></a></h3>
+<ul><li>The analysis plan of a study with many comparisons is written. The table of study variables names the comparisons of each use in the fewest words, as “All comparisons except 9 and 27”.</li>
+<li>The documents say that people with earlier use can enter only for a comparison without any washout. For a washout on another treatment column, they refer to the eligibility table.</li>
+<li>
+<code>$export_tables()</code> stops when a document cannot be written, after it has saved the workbooks and <code>results.qs2</code>. It gave a warning.</li>
+<li>
+<code>results.qs2</code> holds no estimate that the minimum-events rule withholds. The risks, the risk difference for death and the curves after the last reportable week are missing, beside <code>horizon_status</code>. The plan keeps them. Export older results again before you share the file.</li>
+<li>Two outcomes with one name stop the reading of a specification. A withheld estimate of one could mark the other.</li>
+<li>The rare-condition rule names each comparison that decides it, also one that the report omits.</li>
+<li>The field <code>protocol_table</code> of <code>results.qs2</code> describes the trial of <code>protocol_ett_id</code>. It described the first trial of the grid.</li>
+<li>The results text says that events are observed, and that person-years and rates are weighted.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="study-documents-27-4-1">Study documents<a class="anchor" aria-label="anchor" href="#study-documents-27-4-1"></a></h3>
+<ul><li>
+<code><a href="../reference/tteplan_check_documents.html">tteplan_check_documents()</a></code> writes the planned documents with invented counts, so a text that cannot be written stops s0.</li>
+<li>A sentence on more than five comparisons gives their numbers. The withheld estimates are grouped by comparison and outcome. The codes of an outcome leave its name when the code registry has the same codes, and stand once in the analysis plan.</li>
+<li>The analysis plan says that comparisons with the role “sensitivity” are analysed with the same methods, and that effects are not compared between subgroups. Both sentences are now true for a comparison in a subgroup or a period.</li>
+<li>The assumption on late follow-up and the first step of the flow table are in plain words. The software sentence gives the coverage of the confidence intervals in simulated data.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="flow-diagram-27-4-1">Flow diagram<a class="anchor" aria-label="anchor" href="#flow-diagram-27-4-1"></a></h3>
+<ul><li>The diagram fits a page. Its text is made to have 7 points or more at a width of 7 inches, and <code><a href="../reference/tteplan_flow_plot.html">tteplan_flow_plot()</a></code> returns that size as the attribute <code>figure_size</code>.</li>
+<li>Each step names the people it removes, as “Earlier statin” for the criterion “No earlier statin”. Other inclusion criteria read “Not met:” and their name. The workbook and the TARGET checklist have the same names.</li>
+<li>A window stands beside a name only when the name does not state it. The window “lifetime before baseline” is left out, unless two criteria share a name.</li>
+<li>The rare conditions stand under one heading with their rule. The box gives the persons excluded entirely once, for all steps. No count changes.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="27.3.54" id="swereg-27354">swereg 27.3.54<a class="anchor" aria-label="anchor" href="#swereg-27354"></a></h2>
 <div class="section level3">

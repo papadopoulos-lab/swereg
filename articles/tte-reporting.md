@@ -69,9 +69,10 @@ marks the withheld RD, RR, number needed to treat, arm risks and death
 contrasts `NE` (not estimable). The forest plot shows the reason without
 a point estimate.
 
-Stored curves continue to the end of follow-up. After the reportable
-horizon, they retain arm risks and the death RD. They carry no outcome
-RD, RR or number needed to treat. In the risk figure, curves stop at the
+The curves in the plan continue to the end of follow-up. After the
+reportable horizon, they retain arm risks and the death RD, and
+`results.qs2` holds none of these risks. They carry no outcome RD, RR or
+number needed to treat. In the risk figure, curves stop at the
 reportable horizon. A grey band labelled “Not estimable” covers the
 remaining follow-up.
 

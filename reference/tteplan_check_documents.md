@@ -1,9 +1,10 @@
 # Check the study documents before a run
 
-The function makes the checks that `$write_documents()` makes before it
-writes a document. It reads the texts of `study`, the reporting choices
-and `document_sources`. Call it in s0, because the documents come after
-hours of computation.
+The function writes the OSF form, the analysis plan and the methods to
+temporary files, with invented counts. A text that `$write_documents()`
+cannot write, such as a table cell of more than 30 words, therefore
+stops s0 and not s4. It also checks the texts of `study`, the reporting
+choices and `document_sources`.
 
 ## Usage
 
