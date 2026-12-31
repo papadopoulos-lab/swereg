@@ -1,5 +1,48 @@
 # Changelog
 
+## swereg 27.4.3
+
+### Clone-censor-weight: the effect of treatment duration
+
+- A study can compare treatment for at least a given time, for example
+  52 or 260 weeks, with the comparator, and two durations with each
+  other. Write `design: clone_censor_weight` in the enrollment, and one
+  `min_weeks` for each duration under `treatment: regimes:`. One plan
+  can hold this design and the sequential design.
+- The stages have the same calls. The results are the risk in each arm,
+  the risk difference and the risk ratio, with truncated and untruncated
+  weights. A second analysis keeps the entry periods that allow the full
+  follow-up.
+- After s1, `$s3_feasibility()` counts the persons who start treatment,
+  reach each duration and remain each year, in the sheet
+  `Persons by arm`. After s2 it also gives the minimum-events decision
+  of each contrast.
+- `$export_tables()` adds the sheets `Flow by arm` and `Results by arm`,
+  and `results.qs2` the fields `leaving` and `persons`. The figures, the
+  study documents, the protocol table and the TARGET checklist describe
+  the design.
+- This design has no intention-to-treat analysis, rates, number needed
+  to treat or subgroup analysis.
+- The new article “Clone-censor-weight” shows when to use the design and
+  how it did in simulated studies. In some simulations with few outcomes
+  in the longest arm, the 95% intervals held the true value in fewer
+  than 90% of the studies.
+
+### Sequential studies
+
+- No estimate changes. A plan without the new design gets the same
+  sheets, columns and fields as before.
+- The OSF text of a study with one comparison says “It compares”, and
+  not “Each compares”.
+- The OSF text says “in ISO year 2018” when the study admits people in
+  one year only. It said “in ISO years 2018 to 2018”.
+- [`tteplan_risk_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_risk_plot.md)
+  writes “All arms except” and the name of the reference arm when the
+  data have the column `same_until_week`. It wrote “Same strategy until
+  week” for all arms.
+- [`tteplan_check_spec()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
+  has a new problem kind, `clone_censor_weight`.
+
 ## swereg 27.4.2
 
 ### Study documents

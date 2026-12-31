@@ -121,14 +121,16 @@ plan$write_documents("feasibility")  # requires stored feasibility
 plan$write_documents("results")      # requires stored s3 results
 ```
 
-The documents use specification names, labels and codes. The enrollment
-name distinguishes identical arm labels. Descriptions can contain
-internal notes, so generated documents omit them. The OSF form follows
-OSF section order. It gives the registration statement, contributors,
-prior access and decisions. The SAP combines the eligibility steps
-across comparisons and identifies each criterion, confounder and source
-variable. For PRE2DUP, it includes the selected categories, product
-names, methods, cited references and fictional exposure history.
+The documents describe the design of each comparison. With both designs,
+a paragraph on one of them starts with its name. The documents use
+specification names, labels and codes. The enrollment name distinguishes
+identical arm labels. Descriptions can contain internal notes, so
+generated documents omit them. The OSF form follows OSF section order.
+It gives the registration statement, contributors, prior access and
+decisions. The SAP combines the eligibility steps across comparisons and
+identifies each criterion, confounder and source variable. For PRE2DUP,
+it includes the selected categories, product names, methods, cited
+references and fictional exposure history.
 
 At feasibility, the methods describe the planned analysis. Results use
 the selected comparison, outcome, horizon and estimand with truncated

@@ -7,6 +7,11 @@ at the end of follow-up.
 
 ## Causal contrasts
 
+These are the contrasts of the sequential design.
+[Clone-censor-weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.html#how-to-read-the-results)
+compares minimum durations of treatment, with the same estimator of the
+risk.
+
 The intention-to-treat (ITT) analogue compares assignment to
 intervention versus comparator, regardless of subsequent changes in
 treatment. The per-protocol (PP) estimand compares sustained strategies

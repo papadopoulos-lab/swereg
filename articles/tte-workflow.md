@@ -176,6 +176,9 @@ enrollments:
   use rolling windows like exclusions. For diabetes the derived
   indicator is TRUE if no record of diabetes occurs in the preceding 52
   weeks.
+- To compare durations of treatment, give an enrollment the design
+  [clone_censor_weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.html#what-a-study-writes).
+  The stages below have the same calls.
 - Check
   [observation](https://papadopoulos-lab.github.io/swereg/articles/tte-spec-schema.html#the-keys-every-enrollment-must-declare)
   and the [death

@@ -9,7 +9,7 @@ The comparisons and outcomes default to those of study$reporting, and the other 
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,6 +27,7 @@ The comparisons and outcomes default to those of study$reporting, and the other 
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
     <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-clone-censor-weight.html">Clone-censor-weight</a></li>
     <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -161,6 +162,10 @@ With <code>rows</code>, the default is <code>"none"</code>, and the column <code
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A data.table with the labels, the selection, <code>arm</code>, <code>reference_arm</code>, the events, person-years and rates, and the estimates.
 <code>status</code> is <code>"estimated"</code>, <code>"withheld"</code> or <code>"not estimable"</code>, and <code>reason</code> explains the last two.
+With clone-censor-weight, a trial has one row for each arm against the comparator and, with <code>secondary = TRUE</code>, for each pair of minima.
+<code>analysis</code> is <code>"all_periods"</code>, or <code>"full_follow_up"</code> for the entry periods that allow the whole follow-up.
+If all entry periods allow it and the reporting decisions of both analyses are the same, the second analysis is left out.
+The table and the forest plot then say so in a note.
 A withheld estimate is missing.
 The function stops if a selected row has no stored estimate, and names it.</p>
     </div>

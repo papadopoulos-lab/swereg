@@ -30,7 +30,7 @@ with one row per problem, and three character columns:
 
 - `kind`:
 
-  The problem kind. The Details section lists the fourteen kinds.
+  The problem kind. The Details section lists the fifteen kinds.
 
 - `message`:
 
@@ -40,7 +40,7 @@ The table has zero rows when the checker finds no problem.
 
 ## Details
 
-The checker reports fourteen kinds of problem:
+The checker reports fifteen kinds of problem:
 
 - `unreadable`:
 
@@ -122,6 +122,15 @@ The checker reports fourteen kinds of problem:
   one. The list MUST NOT repeat an id, and each string MUST be the `id`
   of an enrollment. The checker writes one row for each bad entry. The
   message names the follow-up label and the bad value.
+
+- `clone_censor_weight`:
+
+  An enrollment has a `design` that swereg does not know. Or an
+  enrollment with the design `clone_censor_weight` has missing, invalid
+  or repeated minima, a repeated arm id or name, or a tolerance above 0.
+  Or a sequential enrollment has regimes. Or a confounder has a name
+  that this design uses itself. The checker writes one row for each
+  problem.
 
 - `open_questions`:
 

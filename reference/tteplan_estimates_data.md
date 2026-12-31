@@ -98,8 +98,14 @@ tteplan_estimates_data(
 A data.table with the labels, the selection, `arm`, `reference_arm`, the
 events, person-years and rates, and the estimates. `status` is
 `"estimated"`, `"withheld"` or `"not estimable"`, and `reason` explains
-the last two. A withheld estimate is missing. The function stops if a
-selected row has no stored estimate, and names it.
+the last two. With clone-censor-weight, a trial has one row for each arm
+against the comparator and, with `secondary = TRUE`, for each pair of
+minima. `analysis` is `"all_periods"`, or `"full_follow_up"` for the
+entry periods that allow the whole follow-up. If all entry periods allow
+it and the reporting decisions of both analyses are the same, the second
+analysis is left out. The table and the forest plot then say so in a
+note. A withheld estimate is missing. The function stops if a selected
+row has no stored estimate, and names it.
 
 ## See also
 

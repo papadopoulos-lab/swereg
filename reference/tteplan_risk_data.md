@@ -53,8 +53,10 @@ tteplan_risk_data(
 A data.table with `panel`, the selection, `arm`, `arm_name`,
 `reference`, `arm_order`, `week`, `risk` and `at_risk`. `at_risk` counts
 distinct persons. `horizon_reportable_weeks` and `follow_up` mark the
-withheld period. `every_stop` says that the weeks are all stop times of
-the analysis.
+withheld period. For clone-censor-weight, the arms with a minimum have
+the decision of their contrast against the comparator, and
+`same_until_week` says until when they are the same. `every_stop` says
+that the weeks are all stop times of the analysis.
 
 ## See also
 

@@ -15,6 +15,7 @@
   what](https://papadopoulos-lab.github.io/swereg/articles/caching-and-resume.md):
 - [Which method to
   use](https://papadopoulos-lab.github.io/swereg/articles/tte-choice.md):
+- [Clone-censor-weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.md):
 - [TTE
   workflow](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md):
 - [The specification

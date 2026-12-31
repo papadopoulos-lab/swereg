@@ -11,7 +11,7 @@ fields are present."><meta property="og:image" content="https://papadopoulos-lab
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,6 +29,7 @@ fields are present."><meta property="og:image" content="https://papadopoulos-lab
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
     <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-clone-censor-weight.html">Clone-censor-weight</a></li>
     <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -290,6 +291,37 @@ stops with the same form of message. <code><a href="tteplan_from_spec_and_regist
 reads both values from the spec, and it does not compare the week with the
 skeleton. <code>standing_methods$admin_censoring</code> MAY still describe the rule in
 prose. swereg does not read it.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="the-design-of-an-enrollment">The design of an enrollment<a class="anchor" aria-label="anchor" href="#the-design-of-an-enrollment"></a></h2>
+
+
+
+<p>An enrollment MAY set <code>design</code>. The value is <code>sequential</code>, the default, or
+<code>clone_censor_weight</code>. The second design compares treatment for at least a
+minimum duration with the comparator arm. It MUST have
+<code>treatment$regimes</code>, one entry for each minimum.</p>
+<div class="sourceCode"><pre><code>
+design: clone_censor_weight
+treatment:
+  regimes:
+    - {id: min52, name: "At least 52 weeks", min_weeks: 52}
+    - {id: min260, name: "At least 260 weeks", min_weeks: 260}
+</code></pre></div>
+
+<p><code>min_weeks</code> counts from the week in which treatment starts. The function
+orders the arms by it. An arm without <code>id</code> or <code>name</code> gets one from its
+minimum.</p>
+<p>The function refuses this design in six cases:</p><ul><li><p><code>regimes</code> is missing, or a <code>min_weeks</code> is not one positive whole number.</p></li>
+<li><p>Two regimes have the same <code>min_weeks</code>.</p></li>
+<li><p>Two arms have the same <code>id</code> or <code>name</code>. The comparator arm counts: its id is
+<code>never</code>, and its name is <code>treatment$arms$comparator</code>.</p></li>
+<li><p>A tolerance of the enrollment is above 0.</p></li>
+<li><p><code>study$primary_result</code> asks for the estimand <code>itt</code> of the enrollment.</p></li>
+<li><p>A confounder variable has one of the names that the design uses itself:
+<code>trial</code>, <code>week</code>, <code>calendar_week</code>, <code>treated_week</code>, <code>treated_week_level</code>, <code>state</code>, <code>loss</code>, <code>deviates</code>, <code>outcome</code>, <code>death</code>.</p></li>
+</ul><p>A sequential enrollment MUST NOT have <code>regimes</code>.</p>
+<p>One plan can hold both designs, and each stage runs both.</p>
     </div>
     <div class="section level2">
     <h2 id="the-death-column">The death column<a class="anchor" aria-label="anchor" href="#the-death-column"></a></h2>

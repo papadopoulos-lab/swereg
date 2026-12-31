@@ -23,5 +23,5 @@ the rewind-and-replay starts there.
 
 A YAML spec plus an R6 `TTEPlan` runs target trial emulation (TTE). Each
 grid cell is one emulated target trial (ETT): one outcome, one
-follow-up, one enrollment. Parallel enrollment/IPW, then sequential
-per-protocol censoring.
+follow-up, one enrollment. The design is sequential trials, or
+clone-censor-weight for the effect of treatment duration.

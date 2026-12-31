@@ -9,7 +9,7 @@ The risk is missing after the reportable horizon of the minimum-events rule."><m
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,6 +27,7 @@ The risk is missing after the reportable horizon of the minimum-events rule."><m
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
     <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-clone-censor-weight.html">Clone-censor-weight</a></li>
     <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -125,6 +126,7 @@ The defaults come from <code>study$primary_result</code>.</p></dd>
     <p>A data.table with <code>panel</code>, the selection, <code>arm</code>, <code>arm_name</code>, <code>reference</code>, <code>arm_order</code>, <code>week</code>, <code>risk</code> and <code>at_risk</code>.
 <code>at_risk</code> counts distinct persons.
 <code>horizon_reportable_weeks</code> and <code>follow_up</code> mark the withheld period.
+For clone-censor-weight, the arms with a minimum have the decision of their contrast against the comparator, and <code>same_until_week</code> says until when they are the same.
 <code>every_stop</code> says that the weeks are all stop times of the analysis.</p>
     </div>
     <div class="section level2">

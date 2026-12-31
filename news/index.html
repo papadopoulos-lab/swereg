@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -25,6 +25,7 @@
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
     <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-clone-censor-weight.html">Clone-censor-weight</a></li>
     <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -68,6 +69,29 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="27.4.3" id="swereg-2743">swereg 27.4.3<a class="anchor" aria-label="anchor" href="#swereg-2743"></a></h2>
+<div class="section level3">
+<h3 id="clone-censor-weight-the-effect-of-treatment-duration-27-4-3">Clone-censor-weight: the effect of treatment duration<a class="anchor" aria-label="anchor" href="#clone-censor-weight-the-effect-of-treatment-duration-27-4-3"></a></h3>
+<ul><li>A study can compare treatment for at least a given time, for example 52 or 260 weeks, with the comparator, and two durations with each other. Write <code>design: clone_censor_weight</code> in the enrollment, and one <code>min_weeks</code> for each duration under <code>treatment: regimes:</code>. One plan can hold this design and the sequential design.</li>
+<li>The stages have the same calls. The results are the risk in each arm, the risk difference and the risk ratio, with truncated and untruncated weights. A second analysis keeps the entry periods that allow the full follow-up.</li>
+<li>After s1, <code>$s3_feasibility()</code> counts the persons who start treatment, reach each duration and remain each year, in the sheet <code>Persons by arm</code>. After s2 it also gives the minimum-events decision of each contrast.</li>
+<li>
+<code>$export_tables()</code> adds the sheets <code>Flow by arm</code> and <code>Results by arm</code>, and <code>results.qs2</code> the fields <code>leaving</code> and <code>persons</code>. The figures, the study documents, the protocol table and the TARGET checklist describe the design.</li>
+<li>This design has no intention-to-treat analysis, rates, number needed to treat or subgroup analysis.</li>
+<li>The new article “Clone-censor-weight” shows when to use the design and how it did in simulated studies. In some simulations with few outcomes in the longest arm, the 95% intervals held the true value in fewer than 90% of the studies.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="sequential-studies-27-4-3">Sequential studies<a class="anchor" aria-label="anchor" href="#sequential-studies-27-4-3"></a></h3>
+<ul><li>No estimate changes. A plan without the new design gets the same sheets, columns and fields as before.</li>
+<li>The OSF text of a study with one comparison says “It compares”, and not “Each compares”.</li>
+<li>The OSF text says “in ISO year 2018” when the study admits people in one year only. It said “in ISO years 2018 to 2018”.</li>
+<li>
+<code><a href="../reference/tteplan_risk_plot.html">tteplan_risk_plot()</a></code> writes “All arms except” and the name of the reference arm when the data have the column <code>same_until_week</code>. It wrote “Same strategy until week” for all arms.</li>
+<li>
+<code><a href="../reference/tteplan_check_spec.html">tteplan_check_spec()</a></code> has a new problem kind, <code>clone_censor_weight</code>.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="27.4.2" id="swereg-2742">swereg 27.4.2<a class="anchor" aria-label="anchor" href="#swereg-2742"></a></h2>
 <div class="section level3">

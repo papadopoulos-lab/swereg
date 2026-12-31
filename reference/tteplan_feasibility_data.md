@@ -1,7 +1,10 @@
 # Get the decisions of the minimum-events rule by year
 
 The data hold one row per trial, estimand, follow-up window and arm. An
-exempt comparison has the decision that the rule would make.
+exempt comparison has the decision that the rule would make. For
+clone-censor-weight, `pass` is the decision that `$s3_analyze()` uses
+for the contrast up to the end of the window. `reason` says when another
+follow-up or an arm of the contrast decides.
 
 ## Usage
 

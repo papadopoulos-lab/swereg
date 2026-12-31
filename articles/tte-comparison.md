@@ -87,7 +87,7 @@ Delivery](https://doi.org/10.1097/EDE.0000000000001601). *Epidemiology.*
 | Method | Paper | swereg implementation |
 |:---|:---|:---|
 | Sequence of nested trials | Hernan 2008, Danaei 2013 | `TTEEnrollment$new(..., ratio = 2)` uses [weekly eligibility](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#eligibility-criteria), [arm assignment](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#assignment-procedures) and [landmark qualification](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#qualification-at-time-zero). |
-| Cloning and censoring | [Hernan et al. 2016](https://doi.org/10.1016/j.jclinepi.2016.04.014) | swereg uses a [comparator draw](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#comparator-draw) to reduce computation on large registries. It does not assign clones to different strategies. |
+| Cloning and censoring | [Hernan et al. 2016](https://doi.org/10.1016/j.jclinepi.2016.04.014) | The sequential design assigns no clones. It uses a [comparator draw](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#comparator-draw) to reduce computation on large registries. [Clone-censor-weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.md) puts each starter in every duration arm. |
 | Grace period | Hernan et al. 2016, section 4.4 | See [What the landmark changes](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#what-the-landmark-changes) and [Protocol deviation](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html#protocol-deviation). |
 
 See [treatment

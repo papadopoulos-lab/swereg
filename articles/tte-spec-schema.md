@@ -49,7 +49,7 @@ knitr::kable(
 
 | class    | key paths |
 |:---------|----------:|
-| consumed |       154 |
+| consumed |       159 |
 | metadata |         9 |
 
 swereg reads `consumed` keys and accepts `metadata` without reading its
@@ -83,7 +83,7 @@ knitr::kable(
 
 ## Every declared key path
 
-The schema covers 163 paths in 42 mapping contexts.
+The schema covers 168 paths in 43 mapping contexts.
 
 ``` r
 knitr::kable(
@@ -127,6 +127,7 @@ knitr::kable(
 | `$/enrollments[]` | `additional_exclusion` | consumed |
 | `$/enrollments[]` | `additional_inclusion` | consumed |
 | `$/enrollments[]` | `comparator_tolerance_weeks` | consumed |
+| `$/enrollments[]` | `design` | consumed |
 | `$/enrollments[]` | `family` | consumed |
 | `$/enrollments[]` | `id` | consumed |
 | `$/enrollments[]` | `intervention_tolerance_weeks` | consumed |
@@ -160,6 +161,7 @@ knitr::kable(
 | `$/enrollments[]/treatment` | `description` | consumed |
 | `$/enrollments[]/treatment` | `implementation` | consumed |
 | `$/enrollments[]/treatment` | `name` | consumed |
+| `$/enrollments[]/treatment` | `regimes` | consumed |
 | `$/enrollments[]/treatment/arms` | `comparator` | consumed |
 | `$/enrollments[]/treatment/arms` | `intervention` | consumed |
 | `$/enrollments[]/treatment/implementation` | `comparator_to_intervention_ratio` | consumed |
@@ -167,6 +169,9 @@ knitr::kable(
 | `$/enrollments[]/treatment/implementation` | `intervention_value` | consumed |
 | `$/enrollments[]/treatment/implementation` | `seed` | consumed |
 | `$/enrollments[]/treatment/implementation` | `variable` | consumed |
+| `$/enrollments[]/treatment/regimes[]` | `id` | consumed |
+| `$/enrollments[]/treatment/regimes[]` | `min_weeks` | consumed |
+| `$/enrollments[]/treatment/regimes[]` | `name` | consumed |
 | `$/exclusion_criteria[]` | `implementation` | consumed |
 | `$/exclusion_criteria[]` | `name` | consumed |
 | `$/exclusion_criteria[]` | `rationale` | consumed |
@@ -880,6 +885,53 @@ estimates or cache validity.
 Optional `treatment$name` replaces the treatment column name in that
 enrollment’s protocol table.
 
+## The design of an enrollment
+
+Optional `design` is `sequential` (the default) or
+`clone_censor_weight`. The second compares treatment for at least a
+minimum duration with the comparator arm. See
+[Clone-censor-weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.md).
+It needs one regime for each minimum:
+
+``` yaml
+enrollments:
+  - id: "01"
+    design: clone_censor_weight
+    treatment:
+      regimes:
+        - { id: min52,  name: "At least 52 weeks",  min_weeks: 52 }
+        - { id: min260, name: "At least 260 weeks", min_weeks: 260 }
+```
+
+`min_weeks` counts from the week in which treatment starts. swereg
+orders the arms by it, and fills in a missing `id` or `name`. The
+results name each arm by its `id`.
+
+The reader refuses this design when:
+
+- `regimes` is missing, or a `min_weeks` is not one positive whole
+  number.
+- Two regimes have the same `min_weeks`.
+- Two arms have the same `id` or `name`. The comparator arm counts: its
+  id is `never`.
+- A tolerance is above 0. Bridge short gaps in the exposure column.
+- `study$primary_result` asks for `itt` of this enrollment.
+- A confounder variable has one of these names: `trial`, `week`,
+  `calendar_week`, `treated_week`, `treated_week_level`, `state`,
+  `loss`, `deviates`, `outcome`, `death`.
+
+It also refuses regimes in a sequential enrollment.
+
+The checker reports these as `clone_censor_weight`, and the primary
+result as `read_error`. `$reload_spec()` updates the name of an arm. It
+warns about a new minimum, and stops at a new design. Both need a new
+plan and a new s1.
+
+One plan can hold both designs, and s1, s2 and s3 run both.
+`$results_ett` holds the clone-censor-weight results in the slots `ccw`
+and `horizon_ccw`. The workbooks and study documents describe the design
+of each comparison.
+
 ## The minimum-events exemption
 
 `minimum_events_rule_exempt` defaults to false. Only a single logical is
@@ -1065,7 +1117,7 @@ returns only problems.
 The checker continues past undeclared keys and returns a data.table with
 one row per problem. See
 [`?tteplan_check_spec`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_check_spec.md)
-for the fourteen problem kinds.
+for the fifteen problem kinds.
 
 - Missing, invalid or repeated ids also stop the reader. It names
   duplicates. Reload relies on ids.

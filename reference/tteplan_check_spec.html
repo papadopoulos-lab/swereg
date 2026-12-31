@@ -11,7 +11,7 @@ one pass."><meta property="og:image" content="https://papadopoulos-lab.github.io
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,6 +29,7 @@ one pass."><meta property="og:image" content="https://papadopoulos-lab.github.io
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
     <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-clone-censor-weight.html">Clone-censor-weight</a></li>
     <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -102,7 +103,7 @@ the path <code>$</code>.</p></dd>
 
 <dt><code>kind</code></dt>
 <dd><p>The problem kind. The Details section lists the
-fourteen kinds.</p></dd>
+fifteen kinds.</p></dd>
 
 <dt><code>message</code></dt>
 <dd><p>What is wrong, and the repair where swereg knows it.</p></dd>
@@ -112,7 +113,7 @@ fourteen kinds.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The checker reports fourteen kinds of problem:</p><dl><dt><code>unreadable</code></dt>
+    <p>The checker reports fifteen kinds of problem:</p><dl><dt><code>unreadable</code></dt>
 <dd><p>The file is missing, is not valid UTF-8, or is not
 valid YAML. This row is the only row, because the checker has no
 parsed specification to check.</p></dd>
@@ -181,6 +182,14 @@ line to add.</p></dd>
 list of enrollment ids. A single id is a list of one. The list MUST
 NOT repeat an id, and each string MUST be the <code>id</code> of an enrollment.
 The checker writes one row for each bad entry. The message names the follow-up label and the bad value.</p></dd>
+
+<dt><code>clone_censor_weight</code></dt>
+<dd><p>An enrollment has a <code>design</code> that swereg
+does not know. Or an enrollment with the design <code>clone_censor_weight</code>
+has missing, invalid or repeated minima, a repeated arm id or name, or
+a tolerance above 0. Or a sequential enrollment has regimes. Or a
+confounder has a name that this design uses itself. The checker writes
+one row for each problem.</p></dd>
 
 <dt><code>open_questions</code></dt>
 <dd><p><code>open_questions</code> is not a list of integers from

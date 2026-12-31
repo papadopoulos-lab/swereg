@@ -29,7 +29,11 @@ and `inclusion` marks an inclusion criterion. `n_persons` and
 `n_person_trials` count what remains after the step, and
 `change_persons` and `change_person_trials` what it removed. `arm`,
 `arm_name`, `reference` and `arm_order` describe the arm. `n_arm` and
-`change_arm` count its person-trials.
+`change_arm` count its person-trials. For clone-censor-weight, the rows
+up to enrollment have the persons who start and the comparators. The
+rows after it have the arms, with the kind `arm` for the first and last
+counts and `leaving` for each reason to leave. A person who starts has a
+clone in each arm with a minimum, so those arms MUST NOT be added.
 
 ## See also
 

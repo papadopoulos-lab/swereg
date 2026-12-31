@@ -9,7 +9,7 @@ The counts and labels are those of the CONSORT diagram that $export_tables() dra
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -27,6 +27,7 @@ The counts and labels are those of the CONSORT diagram that $export_tables() dra
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
     <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-clone-censor-weight.html">Clone-censor-weight</a></li>
     <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -98,7 +99,10 @@ The counts and labels are those of the CONSORT diagram that <code>$export_tables
     <p>A data.table. <code>step</code>, <code>kind</code>, <code>label</code> and <code>detail</code> describe the step, and <code>inclusion</code> marks an inclusion criterion.
 <code>n_persons</code> and <code>n_person_trials</code> count what remains after the step, and <code>change_persons</code> and <code>change_person_trials</code> what it removed.
 <code>arm</code>, <code>arm_name</code>, <code>reference</code> and <code>arm_order</code> describe the arm.
-<code>n_arm</code> and <code>change_arm</code> count its person-trials.</p>
+<code>n_arm</code> and <code>change_arm</code> count its person-trials.
+For clone-censor-weight, the rows up to enrollment have the persons who start and the comparators.
+The rows after it have the arms, with the kind <code>arm</code> for the first and last counts and <code>leaving</code> for each reason to leave.
+A person who starts has a clone in each arm with a minimum, so those arms MUST NOT be added.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

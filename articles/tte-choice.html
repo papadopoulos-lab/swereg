@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,7 @@
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
     <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-clone-censor-weight.html">Clone-censor-weight</a></li>
     <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -106,8 +107,19 @@
     
 <p>Use sequential target trial emulation (TTE) to compare treatment
 strategies when people can become eligible at different times. First
-decide whether you want the effect of assignment or of sustained
-treatment.</p>
+decide whether you want the effect of assignment, of sustained treatment
+or of a minimum duration.</p>
+<div class="section level2">
+<h2 id="which-design">Which design<a class="anchor" aria-label="anchor" href="#which-design"></a>
+</h2>
+<div class="figure">
+<img src="tte-choice_files/figure-html/choice-1.png" class="r-plt" alt="The effect of assignment and the effect of a strategy during the whole follow-up need the sequential design. The effect of treatment for at least a given time needs clone-censor-weight." width="600"><p class="caption">
+Figure 1. The design for each question.
+</p>
+</div>
+<p>One plan can hold both designs. See <a href="tte-clone-censor-weight.html">Clone-censor-weight</a> for the
+third question. The rest of this article is about the sequential
+design.</p>
 <p>Suppose a person starts treatment, stops in week 5 and has the
 outcome in week 7. Assume observation continues, no other event occurs
 and the intervention arm allows no weeks off treatment.</p>
@@ -142,6 +154,7 @@ sustained comparator use?</td>
 <p>If the arm allows three consecutive weeks off treatment, week 7 still
 counts under PP. See <a href="tte-follow-up.html#protocol-deviation">protocol deviation</a> and
 <a href="tte-follow-up.html#stops-and-ties">stops and ties</a>.</p>
+</div>
 <div class="section level2">
 <h2 id="when-a-trial-is-infeasible">When a trial is infeasible<a class="anchor" aria-label="anchor" href="#when-a-trial-is-infeasible"></a>
 </h2>

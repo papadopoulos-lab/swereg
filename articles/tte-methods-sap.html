@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,7 @@
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
     <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-clone-censor-weight.html">Clone-censor-weight</a></li>
     <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -248,15 +249,16 @@ results.</p>
 <code class="sourceCode R"><span><span class="va">plan</span> <span class="op">&lt;-</span> <span class="fu">swereg</span><span class="fu">::</span><span class="fu"><a href="../reference/tteplan_load.html">tteplan_load</a></span><span class="op">(</span><span class="st">"/path/to/plans/my_study/tteplan.qs2"</span><span class="op">)</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="fu">write_documents</span><span class="op">(</span><span class="st">"feasibility"</span><span class="op">)</span>  <span class="co"># requires stored feasibility</span></span>
 <span><span class="va">plan</span><span class="op">$</span><span class="fu">write_documents</span><span class="op">(</span><span class="st">"results"</span><span class="op">)</span>      <span class="co"># requires stored s3 results</span></span></code></pre></div>
-<p>The documents use specification names, labels and codes. The
-enrollment name distinguishes identical arm labels. Descriptions can
-contain internal notes, so generated documents omit them. The OSF form
-follows OSF section order. It gives the registration statement,
-contributors, prior access and decisions. The SAP combines the
-eligibility steps across comparisons and identifies each criterion,
-confounder and source variable. For PRE2DUP, it includes the selected
-categories, product names, methods, cited references and fictional
-exposure history.</p>
+<p>The documents describe the design of each comparison. With both
+designs, a paragraph on one of them starts with its name. The documents
+use specification names, labels and codes. The enrollment name
+distinguishes identical arm labels. Descriptions can contain internal
+notes, so generated documents omit them. The OSF form follows OSF
+section order. It gives the registration statement, contributors, prior
+access and decisions. The SAP combines the eligibility steps across
+comparisons and identifies each criterion, confounder and source
+variable. For PRE2DUP, it includes the selected categories, product
+names, methods, cited references and fictional exposure history.</p>
 <p>At feasibility, the methods describe the planned analysis. Results
 use the selected comparison, outcome, horizon and estimand with
 truncated weights. The baseline table uses the same comparison. Each

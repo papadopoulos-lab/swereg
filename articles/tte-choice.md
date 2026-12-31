@@ -2,8 +2,22 @@
 
 Use sequential target trial emulation (TTE) to compare treatment
 strategies when people can become eligible at different times. First
-decide whether you want the effect of assignment or of sustained
-treatment.
+decide whether you want the effect of assignment, of sustained treatment
+or of a minimum duration.
+
+## Which design
+
+![The effect of assignment and the effect of a strategy during the whole
+follow-up need the sequential design. The effect of treatment for at
+least a given time needs
+clone-censor-weight.](tte-choice_files/figure-html/choice-1.png)
+
+Figure 1. The design for each question.
+
+One plan can hold both designs. See
+[Clone-censor-weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.md)
+for the third question. The rest of this article is about the sequential
+design.
 
 Suppose a person starts treatment, stops in week 5 and has the outcome
 in week 7. Assume observation continues, no other event occurs and the

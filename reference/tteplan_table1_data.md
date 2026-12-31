@@ -34,7 +34,9 @@ name in the specification. `cell` names the numbers of a row: `count`,
 `"overall"` or an arm, and `arm_name`, `reference` and `arm_order`
 describe it. `smd` compares the arm with the reference arm. A computed
 confounder has one row, `"Yes"`, for the persons with the condition. The
-last row names the conditions that the rare-condition rule excluded.
+last row names the conditions that the rare-condition rule excluded. For
+clone-censor-weight, the table compares the persons who start treatment
+with the comparators, and the last row says why.
 
 ## See also
 

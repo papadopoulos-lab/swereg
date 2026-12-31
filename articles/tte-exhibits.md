@@ -133,8 +133,12 @@ before swereg 27.3.54.
 The data have one row per arm, with `arm`, `arm_name`, `reference` and
 `arm_order`. Estimates have one row per contrast, with `arm` and
 `reference_arm`. The functions accept more than two arms with one
-reference. The estimates of subgroup levels need a comparison of two
-arms.
+reference, as
+[clone-censor-weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.html#how-to-read-the-results)
+has. For that design,
+[`tteplan_adherence_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_adherence_data.md)
+has no rows, and the flow gives the reasons to leave each arm. The
+estimates of subgroup levels need a comparison of two arms.
 
 ## Before a run
 

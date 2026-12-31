@@ -251,6 +251,45 @@ reads both values from the spec, and it does not compare the week with
 the skeleton. `standing_methods$admin_censoring` MAY still describe the
 rule in prose. swereg does not read it.
 
+## The design of an enrollment
+
+An enrollment MAY set `design`. The value is `sequential`, the default,
+or `clone_censor_weight`. The second design compares treatment for at
+least a minimum duration with the comparator arm. It MUST have
+`treatment$regimes`, one entry for each minimum.
+
+    design: clone_censor_weight
+    treatment:
+      regimes:
+        - {id: min52, name: "At least 52 weeks", min_weeks: 52}
+        - {id: min260, name: "At least 260 weeks", min_weeks: 260}
+
+`min_weeks` counts from the week in which treatment starts. The function
+orders the arms by it. An arm without `id` or `name` gets one from its
+minimum.
+
+The function refuses this design in six cases:
+
+- `regimes` is missing, or a `min_weeks` is not one positive whole
+  number.
+
+- Two regimes have the same `min_weeks`.
+
+- Two arms have the same `id` or `name`. The comparator arm counts: its
+  id is `never`, and its name is `treatment$arms$comparator`.
+
+- A tolerance of the enrollment is above 0.
+
+- `study$primary_result` asks for the estimand `itt` of the enrollment.
+
+- A confounder variable has one of the names that the design uses
+  itself: `trial`, `week`, `calendar_week`, `treated_week`,
+  `treated_week_level`, `state`, `loss`, `deviates`, `outcome`, `death`.
+
+A sequential enrollment MUST NOT have `regimes`.
+
+One plan can hold both designs, and each stage runs both.
+
 ## The death column
 
 Every spec MUST declare the flat top-level key `death_var`. It names one

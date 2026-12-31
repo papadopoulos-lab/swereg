@@ -45,6 +45,10 @@ SW^{A} =
 
 ## Censoring weights
 
+This section is about the sequential design.
+[Clone-censor-weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.html#why-weights-are-needed)
+has weekly models of its own.
+
 Index [follow-up
 rows](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html#confounder-changes)
 by $`j=0,1,\ldots`$ within each person-trial. Each row covers one

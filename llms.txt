@@ -23,8 +23,8 @@ the rewind-and-replay starts there.
 
 A YAML spec plus an R6 `TTEPlan` runs target trial emulation (TTE). Each
 grid cell is one emulated target trial (ETT): one outcome, one
-follow-up, one enrollment. Parallel enrollment/IPW, then sequential
-per-protocol censoring.
+follow-up, one enrollment. The design is sequential trials, or
+clone-censor-weight for the effect of treatment duration.
 
 # Package index
 
@@ -339,6 +339,7 @@ parameters of PRE2DUP
   what](https://papadopoulos-lab.github.io/swereg/articles/caching-and-resume.md):
 - [Which method to
   use](https://papadopoulos-lab.github.io/swereg/articles/tte-choice.md):
+- [Clone-censor-weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.md):
 - [TTE
   workflow](https://papadopoulos-lab.github.io/swereg/articles/tte-workflow.md):
 - [The specification

@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,7 @@
     <li><a class="dropdown-item" href="../articles/skeleton-pipeline.html">The skeleton pipeline</a></li>
     <li><a class="dropdown-item" href="../articles/caching-and-resume.html">Caching and resume: what invalidates what</a></li>
     <li><a class="dropdown-item" href="../articles/tte-choice.html">Which method to use</a></li>
+    <li><a class="dropdown-item" href="../articles/tte-clone-censor-weight.html">Clone-censor-weight</a></li>
     <li><a class="dropdown-item" href="../articles/tte-workflow.html">TTE workflow</a></li>
     <li><a class="dropdown-item" href="../articles/tte-spec-schema.html">The specification schema</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -265,6 +266,8 @@ exclude on the whole record.</li>
 <code>rd_age_continuous</code> already exists. The <a href="tte-spec-schema.html#confounder-entries">computed confounders</a>
 use rolling windows like exclusions. For diabetes the derived indicator
 is TRUE if no record of diabetes occurs in the preceding 52 weeks.</li>
+<li>To compare durations of treatment, give an enrollment the design <a href="tte-clone-censor-weight.html#what-a-study-writes">clone_censor_weight</a>.
+The stages below have the same calls.</li>
 <li>Check <a href="tte-spec-schema.html#the-keys-every-enrollment-must-declare">observation</a>
 and the <a href="tte-spec-schema.html#the-death-column">death column</a>
 before use.</li>

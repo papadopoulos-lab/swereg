@@ -2,6 +2,8 @@
 
 The cells have the text of
 [`tteplan_forest_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_forest_plot.md).
+For clone-censor-weight, the table shows the risk in each arm in place
+of the events, person-years and rates.
 
 ## Usage
 
