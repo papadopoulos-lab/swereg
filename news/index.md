@@ -1,5 +1,13 @@
 # Changelog
 
+## swereg 27.4.2
+
+### Study documents
+
+- `osf_form: false` under `study$registration` is for a study that will
+  not be registered on OSF. swereg writes no OSF form, and the five
+  answers that only the form has are not needed.
+
 ## swereg 27.4.1
 
 ### Corrected

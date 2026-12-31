@@ -49,7 +49,7 @@ knitr::kable(
 
 | class    | key paths |
 |:---------|----------:|
-| consumed |       153 |
+| consumed |       154 |
 | metadata |         9 |
 
 swereg reads `consumed` keys and accepts `metadata` without reading its
@@ -83,7 +83,7 @@ knitr::kable(
 
 ## Every declared key path
 
-The schema covers 162 paths in 42 mapping contexts.
+The schema covers 163 paths in 42 mapping contexts.
 
 ``` r
 knitr::kable(
@@ -231,6 +231,7 @@ knitr::kable(
 | `$/study/registration` | `contributors` | consumed |
 | `$/study/registration` | `ethics` | consumed |
 | `$/study/registration` | `license` | consumed |
+| `$/study/registration` | `osf_form` | consumed |
 | `$/study/registration` | `prior_access` | consumed |
 | `$/study/registration` | `prior_decisions` | consumed |
 | `$/study/registration` | `statement` | consumed |
@@ -307,7 +308,10 @@ Use plain text without markup. The limits are 150 words for `background`
 and 50 for `research_question`. The reader counts words with
 [`org::words_per_file()`](https://www.rwhite.no/org/reference/words_per_file.html).
 Each registration field MUST give an answer, even when the item does not
-apply. Contributors, subjects and tags MAY each list several values.
+apply. For a study that will not be registered on OSF, set
+`osf_form: false`. swereg then writes no OSF form, and `license`,
+`subjects`, `tags`, `prior_access` and `prior_decisions` are not needed.
+Contributors, subjects and tags MAY each list several values.
 
 Supply `primary_result` and `reporting` together. The primary result
 MUST use an included `main` comparison, an included outcome and either
