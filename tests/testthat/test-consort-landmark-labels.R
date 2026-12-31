@@ -163,13 +163,14 @@ skip_if_not_installed("cstime")
   return(.cll_excluded_lines(dot))
 }
 
-# The two counts one heading or one bullet carries.
+# The persons, which the first line has only, and the person-trials of a line.
 .cll_n <- function(s) {
   hit <- regmatches(
     s,
     regexec(
-      "\\(n = ([0-9,]+) person-trials?; ([0-9,]+) persons? excluded entirely\\)",
-      s
+      "\\(n = ([0-9,]+)(?: person-trials?; ([0-9,]+) persons? excluded entirely)?\\)",
+      s,
+      perl = TRUE
     )
   )[[1]]
   return(c(
@@ -287,8 +288,8 @@ test_that("the Excluded box totals still add up once the candidates row goes", {
   box <- .cll_n(lines[[1L]])
   headings <- lines[!startsWith(lines, "- ")][-1L]
   bullets <- lines[startsWith(lines, "- ")]
-  expect_equal(rowSums(vapply(headings, .cll_n, numeric(2))), box)
-  expect_equal(rowSums(vapply(bullets, .cll_n, numeric(2))), box)
+  expect_equal(sum(vapply(headings, .cll_n, numeric(2))[2L, ]), box[2L])
+  expect_equal(sum(vapply(bullets, .cll_n, numeric(2))[2L, ]), box[2L])
 })
 
 

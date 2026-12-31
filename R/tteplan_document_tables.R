@@ -46,7 +46,7 @@
   return(.results_table(names(d), rows))
 }
 
-# One row holds one variable. Each use names all comparisons with the same
+# One row holds one variable. Each use names the comparisons with the same
 # role and window. A cell holds at most 30 words, so further uses of a variable
 # go to a second row.
 .sap_variables <- function(plan, x) {
@@ -113,40 +113,50 @@
   ))
 }
 
-# The uses of one variable, as "confounder, at any time before baseline". A
-# use of some comparisons names them.
+# The uses of one variable: what it is, and the comparisons that use it so.
+# `scope` is empty for a study with one comparison.
 .sap_uses <- function(g, ids) {
   role <- .SAP_ROLES[g$role]
   window <- .doc_window_text(g$window)
   text <- paste0(role, ifelse(is.na(window), "", paste0(", ", window)))
-  return(vapply(
-    unique(text),
+  use <- unique(text)
+  scope <- vapply(
+    use,
     function(u) {
-      numbers <- unique(ids[g$enrollment_id[text == u]])
-      if (length(numbers) == length(ids)) {
-        return(u)
+      if (length(ids) == 1L) {
+        return("")
       }
-      return(paste0(
-        u,
-        if (length(numbers) == 1L) " in comparison " else " in comparisons ",
-        .osf_and(as.character(numbers))
-      ))
+      numbers <- unique(ids[g$enrollment_id[text == u]])
+      scope <- .doc_shortest_set(numbers, ids)
+      return(paste0(toupper(substr(scope, 1L, 1L)), substring(scope, 2L)))
     },
     "",
     USE.NAMES = FALSE
-  ))
+  )
+  first <- match(scope, unique(scope))
+  return(data.frame(scope = scope, use = use)[order(first), ])
 }
 
+# The uses as "All comparisons: outcome; confounder. Comparison 2: treatment",
+# in as many cells of 30 words as they need.
 .sap_use_cells <- function(uses) {
   cells <- character(0)
-  for (u in uses) {
+  before <- NULL
+  for (i in seq_len(nrow(uses))) {
+    scope <- uses$scope[i]
+    own <- paste0(scope, if (nzchar(scope)) ": ", uses$use[i])
     last <- length(cells)
-    joined <- paste(c(cells[last], u), collapse = "; ")
+    joined <- if (identical(scope, before)) {
+      paste(cells[last], uses$use[i], sep = "; ")
+    } else {
+      paste(cells[last], own, sep = ". ")
+    }
     if (last > 0L && lengths(strsplit(joined, "\\s+")) <= 30L) {
       cells[last] <- joined
     } else {
-      cells <- c(cells, u)
+      cells <- c(cells, own)
     }
+    before <- scope
   }
   return(cells)
 }

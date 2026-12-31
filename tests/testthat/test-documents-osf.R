@@ -234,8 +234,11 @@ test_that("a comparison without stored arm sizes stops the form", {
 test_that("a withheld estimate is named with its longest reportable horizon, and nothing else is", {
   x <- doc_section(doc_osf(doc_plan()), "## Inference criteria")
   expect_identical(
-    grep("^- ", x, value = TRUE),
-    "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks)."
+    grep("^ *- ", x, value = TRUE),
+    c(
+      "- Comparison 2 (Gamma versus Delta):",
+    "  - Outcome B: 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks)."
+    )
   )
   expect_true(any(grepl(
     "Comparison 3 (Eps versus Zeta) is exempt from the rule, so none of its estimates are withheld.",
@@ -254,7 +257,7 @@ test_that("a horizon that fails its first year has no reportable horizon", {
   }
   x <- doc_section(doc_osf(plan), "## Inference criteria")
   expect_true(
-    "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks), per-protocol and intention-to-treat. No horizon is reportable." %in%
+    "  - Outcome A: 1 year (52 weeks), per-protocol and intention-to-treat. No horizon is reportable." %in%
       x
   )
 })
@@ -558,15 +561,15 @@ test_that("tte_stage('feasibility') writes the Word file, with the counts of the
     logical(1)
   )
   expect_identical(sum(fails), 1L)
+  at <- grep("No horizon is reportable", x, fixed = TRUE)
   expect_identical(
-    grep("No horizon is reportable", x, fixed = TRUE, value = TRUE),
-    paste0(
-      "- Comparison ",
-      which(fails),
-      " (Treated vs control 0",
-      which(fails),
-      "), Outcome A, 1 year (52 weeks), per-protocol and intention-to-treat. No horizon is reportable."
-    )
+    x[at],
+    "- Outcome A: 1 year (52 weeks), per-protocol and intention-to-treat. No horizon is reportable."
+  )
+  # The line above names the comparison.
+  expect_identical(
+    x[at - 1L],
+    sprintf("- Comparison %1$d (Treated vs control 0%1$d):", which(fails))
   )
 })
 

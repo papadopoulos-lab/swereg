@@ -484,7 +484,7 @@ test_that("the CONSORT flow and node labels name incidence density sampling", {
   expect_true("selection" %in% flow$kind)
   expect_true(grepl("Enrolled after the comparator draw", dot, fixed = TRUE))
   expect_true(grepl(
-    "incidence density sampling, stratified by the 4-week enrollment period",
+    "incidence density sampling,\\nstratified by the 4-week enrollment period",
     dot,
     fixed = TRUE
   ))

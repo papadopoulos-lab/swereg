@@ -40,10 +40,32 @@
   }
   col <- .tte_eligible_col_name(.tte_entry_type(ic), impl)
   value <- fmt_line(
-    ic$name %||% .tte_washout_prose(impl) %||% sv,
+    .criterion_unmet_name(ic) %||%
+      .tte_washout_prose(impl, voice = "failure") %||%
+      sv,
     .format_window_label(window = impl$window, window_weeks = ww)
   )
   return(list(col = col, value = value))
+}
+
+
+#' The name of an inclusion step, for the people it removes
+#'
+#' "No earlier statin" removes people with "Earlier statin". Any other name
+#' states what the removed people lack, as "Not met: Diagnosis of asthma".
+#'
+#' @param ic One criterion entry.
+#' @return Character(1), or `NULL` for an entry without a name.
+#' @noRd
+.criterion_unmet_name <- function(ic) {
+  name <- ic$name
+  if (is.null(name)) {
+    return(NULL)
+  }
+  if (startsWith(name, "No ")) {
+    return(.tte_failure_name(name))
+  }
+  return(paste("Not met:", name))
 }
 
 

@@ -273,7 +273,7 @@ test_that("no placeholder, mark or empty value is left in the text", {
       "<!--",
       "-->",
       "\\bN(A|ULL)\\b",
-      "  ",
+      "[^ ].*  ",
       "\\b1 weeks"
     )) {
       expect_identical(grep(mark, x, value = TRUE), character(0), info = n)
@@ -301,7 +301,7 @@ test_that("no placeholder, mark or empty value is left in the text", {
     text$part_year,
     "Within each level of Age, we estimate"
   ))
-  expect_true("No subgroup analyses are planned." %in% text$several)
+  expect_true("No comparison of effects between subgroups is planned." %in% text$several)
   # An exclusion criterion named "No ..." is an inclusion criterion.
   expect_true(
     "| Include No earlier event a, at any time before baseline. | Yes | Yes | Yes |" %in%
@@ -385,7 +385,7 @@ test_that("a withheld estimate is named, and an exempt comparison is called exem
         rule,
         value = TRUE
       ),
-      "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks).",
+      "  - Outcome B: 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks).",
       info = stage
     )
     expect_true(
@@ -537,11 +537,11 @@ test_that("no document prints a description or another note of the spec", {
     expect_identical(grep(note, x[[n]], value = TRUE), character(0), info = n)
   }
   # An outcome has its codes in place of the description. The OSF form prints
-  # the codes in its code list only.
-  for (n in grep("^(sap|methods)", names(x), value = TRUE)) {
+  # the codes in its code list only, and the SAP in the table of variables.
+  for (n in grep("^methods", names(x), value = TRUE)) {
     expect_true("- Outcome A (codes X10, X11)." %in% x[[n]], info = n)
   }
-  for (n in grep("^osf", names(x), value = TRUE)) {
+  for (n in grep("^(osf|sap)", names(x), value = TRUE)) {
     expect_true("- Outcome A." %in% x[[n]], info = n)
   }
   blank <- "[PI: how the weekly treatment status is determined from the registers]"
@@ -558,7 +558,10 @@ test_that("an outcome without codes in the registry is named only", {
   plan$code_registry <- plan$code_registry[plan$code_registry$name != "b"]
   x <- sap_lines(plan)
   expect_true("- Outcome B." %in% x)
-  expect_true("A code includes all codes that start with it." %in% x)
+  expect_true(sap_has(
+    x,
+    "gives the codes. A code includes all codes that start with it."
+  ))
   plan$code_registry <- NULL
   x <- sap_lines(plan)
   expect_true("- Outcome A." %in% x)
@@ -737,8 +740,8 @@ test_that("the rule section names a comparison that is not reported once, and li
   for (n in names(x)) {
     rule <- sap_section(x[[n]], "## Minimum-events rule")
     expect_identical(
-      grep("^- ", rule, value = TRUE),
-      "- Comparison 1 (Alpha versus Beta), Outcome A, 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable.",
+      grep("^  - ", rule, value = TRUE),
+      "  - Outcome A: 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable.",
       info = n
     )
     expect_identical(
@@ -811,14 +814,16 @@ test_that("with one comparison or no primary outcome, every withheld estimate is
     return(s)
   }
   first <- c(
-    "- Comparison 1 (Alpha versus Beta), Outcome A, 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable.",
-    "- Comparison 1 (Alpha versus Beta), Outcome B, 1 year (52 weeks) and 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable."
+    "- Comparison 1 (Alpha versus Beta):",
+    "  - Outcome A: 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable.",
+    "  - Outcome B: 1 year (52 weeks) and 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable."
   )
   expected <- list(
     one = first,
     none = c(
       first,
-      "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks)."
+      "- Comparison 2 (Gamma versus Delta):",
+      "  - Outcome B: 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks)."
     )
   )
   for (k in c("one", "none")) {
@@ -826,7 +831,7 @@ test_that("with one comparison or no primary outcome, every withheld estimate is
     for (n in names(x)) {
       rule <- sap_section(x[[n]], "## Minimum-events rule")
       expect_identical(
-        grep("^- ", rule, value = TRUE),
+        grep("^ *- ", rule, value = TRUE),
         expected[[k]],
         info = paste(k, n)
       )
@@ -841,7 +846,7 @@ test_that("with one comparison or no primary outcome, every withheld estimate is
 
 test_that("the OSF form and the results document list every withheld estimate of a comparison that is not reported", {
   plan <- doc_results_plan(sap_not_reported_plan())
-  line <- "- Comparison 2 (Gamma versus Delta), Outcome B, 1 year (52 weeks) and 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable."
+  line <- "  - Outcome B: 1 year (52 weeks) and 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable."
   for (name in c("osf_autogenerated", "results_autogenerated")) {
     expect_true(line %in% doc_lines(name, plan, "results"), info = name)
   }
@@ -929,8 +934,7 @@ test_that("a comparison whose primary outcome is reported for one estimand at on
         value = TRUE
       ),
       c(
-        "- Comparison 2 (Gamma versus Delta), Outcome B, 1 year (52 weeks) and 3 years (156 weeks), per-protocol. No horizon is reportable.",
-        "- Comparison 2 (Gamma versus Delta), Outcome B, 1 year (52 weeks), intention-to-treat. No horizon is reportable."
+        "  - Outcome B: 1 year (52 weeks) and 3 years (156 weeks), per-protocol. No horizon is reportable. 1 year (52 weeks), intention-to-treat. No horizon is reportable."
       ),
       info = n
     )
@@ -1091,7 +1095,12 @@ test_that("a lifetime washout on the treatment of another comparison makes no ne
       value = TRUE
     )
     expect_length(para, 1L)
-    expect_true(sap_has(para, "prior use of the intervention. In the other"))
+    expect_true(sap_has(para, "prior use of the intervention. A lifetime"))
+    expect_true(endsWith(
+      para,
+      paste0("the criteria on earlier treatment for ", label, ".")
+    ))
+    expect_false(sap_has(para, "with earlier use"))
     expect_true(sap_has(para, "A lifetime look-back start"))
     # The rule of comparison 3 has its own paragraph.
     expect_true(
@@ -1391,7 +1400,7 @@ test_that("the exempt comparisons stand in one sentence", {
   ctx <- list(comparison = c(a = 1L, b = 2L, c = 3L))
   expect_identical(
     swereg:::.doc_exempt_sentence(ctx, c("a", "b", "c")),
-    "Comparisons 1, 2 and 3 were exempt from the minimum-events rule."
+    "Comparisons 1 to 3 were exempt from the minimum-events rule."
   )
   expect_identical(swereg:::.doc_exempt_sentence(ctx, character()), "")
   x <- doc_every_text(function(s) {
@@ -1421,7 +1430,7 @@ test_that("the exempt comparisons stand in one sentence", {
   }
 })
 
-test_that("the withheld estimates stand in one line per comparison and outcome", {
+test_that("the withheld estimates stand under their comparison, with each outcome once", {
   ctx <- swereg:::.osf_doc_ctx(doc_full_plan())
   row <- function(outcome, follow_up, estimand, reportable) {
     return(data.frame(
@@ -1447,36 +1456,28 @@ test_that("the withheld estimates stand in one line per comparison and outcome",
   two <- "2 years (104 weeks)"
   three <- "3 years (156 weeks)"
   one <- "The longest reportable horizon is 1 year (52 weeks)."
-  start <- "- Comparison 2 (Gamma versus Delta), Outcome "
   expect_identical(
-    lines[nzchar(lines)],
+    lines,
     c(
+      "- Comparison 2 (Gamma versus Delta):",
+      paste0("  - Outcome A: ", two, " and ", three, ", pp and itt. ", one),
+      # The estimands differ, so each has its text.
       paste0(
-        start,
-        "A, ",
+        "  - Outcome B: ",
         two,
         " and ",
         three,
-        ", ",
-        pp,
-        " and ",
-        itt,
-        ". ",
-        one
-      ),
-      # The estimands differ, so each has its line.
-      paste0(start, "B, ", two, " and ", three, ", ", pp, ". ", one),
-      paste0(
-        start,
-        "B, ",
+        ", pp. ",
+        one,
+        " ",
         three,
-        ", ",
-        itt,
-        ". The longest reportable horizon is ",
+        ", itt. The longest reportable horizon is ",
         two,
         "."
       )
-    )
+    ) |>
+      gsub(pattern = "\\bpp\\b", replacement = pp) |>
+      gsub(pattern = "\\bitt\\b", replacement = itt)
   )
 })
 
@@ -1675,13 +1676,17 @@ test_that("two criteria on one column with different windows keep their own labe
     "Event in the records",
     "Event within two years"
   )
-  windows <- c("26 weeks", "52 weeks", "", "104 weeks")
+  # A name that states its window has no second one.
+  windows <- c("26 weeks before baseline", "52 weeks before baseline", "", "")
 
   # The flow tables of the workbook and of the SAP.
   sheet <- swereg:::.workbook_flow_rows(plan, "01")
   label <- sheet$step_label[match(steps, sheet$step)]
   expect_true(all(startsWith(label, names)))
-  expect_true(all(mapply(grepl, windows, label, fixed = TRUE)))
+  expect_identical(
+    label,
+    paste0(names, ifelse(nzchar(windows), paste0(" (", windows, ")"), ""))
+  )
   sap <- grep(
     "[Ee]vent (within|in the records)|Recent event",
     swereg:::.sap_flow_rows(plan, "01"),

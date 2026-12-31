@@ -107,14 +107,14 @@
   # that fails the checks of writeit, then leaves no new workbook beside an
   # older results.qs2.
   results_path <- file.path(dirname(path), "results.qs2")
-  .plan_write_results(plan, results_path)
+  .plan_write_results(plan, results_path, protocol_ett_id)
   openxlsx::saveWorkbook(wb, path, overwrite = TRUE)
   cat("Saved:", path, "\n")
   cat("Saved:", results_path, "\n")
   feasibility_path <- file.path(dirname(path), .FILENAME_FEASIBILITY_XLSX)
   .plan_export_feasibility(plan, feasibility_path, enrollment_ids)
   cat("Saved:", feasibility_path, "\n")
-  # Keep the exports even when document inputs are missing.
+  # Last, so a document that stops the export leaves the other files.
   .tte_documents_auto(plan, "results")
   return(invisible(path))
 }

@@ -72,8 +72,10 @@
 #' `tte_stage("feasibility", ...)` writes the feasibility documents after it
 #' saves the plan, and `$export_tables()` writes the results documents.
 #' Each writer checks study fields and `document_sources` before it changes
-#' any document. Invalid inputs stop the call. A rendering error stops a
-#' direct call and gives a warning during an automatic export.
+#' any document. Invalid inputs stop the call. A document that cannot be
+#' written stops a direct call, and `$export_tables()` after its other files.
+#' `tte_stage("feasibility", ...)` gives a warning.
+#' [tteplan_check_documents()] finds such a document in s0.
 #'
 #' @param stage Character(1), `"feasibility"` (default) or `"results"`. The
 #'   stage `"feasibility"` stops when `self$feasibility` is `NULL`, and

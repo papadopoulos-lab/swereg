@@ -334,16 +334,18 @@ test_that("the protocol table emulation cell names the rule", {
 })
 
 test_that("the CONSORT lookup labels the eligibility column by its name or its rule", {
-  # A named entry prints its name. With no name, an inclusion block sits under
-  # "Not meeting inclusion criteria", so its label states the rule. An exclusion
-  # block sits under "Meeting exclusion criteria" and counts the people who
-  # failed the rule, so its label states what they had: "Prior ..." and not
-  # "No prior ...".
+  # Each step counts the people it removes, so its label states what they had:
+  # "Prior ..." and not "No prior ...". A name that states what they lack
+  # follows "Not met:" under the inclusion criteria.
   cases <- list(
     list("global_exclusion", "MHT-naive at baseline", "MHT-naive at baseline"),
-    list("additional_inclusion", "MHT-naive at baseline", "MHT-naive at baseline"),
+    list(
+      "additional_inclusion",
+      "MHT-naive at baseline",
+      "Not met: MHT-naive at baseline"
+    ),
     list("global_exclusion", NULL, sub("^No prior ", "Prior ", .opv_rule_text)),
-    list("additional_inclusion", NULL, .opv_rule_text)
+    list("additional_inclusion", NULL, sub("^No prior ", "Prior ", .opv_rule_text))
   )
   for (case in cases) {
     block <- case[[1L]]
@@ -357,7 +359,7 @@ test_that("the CONSORT lookup labels the eligibility column by its name or its r
     )
     expect_identical(
       unname(labels["eligible_only_rd_approach1_single_everbefore"]),
-      paste0(want, "\\n(lifetime before baseline)"),
+      want,
       info = paste(block, want)
     )
   }

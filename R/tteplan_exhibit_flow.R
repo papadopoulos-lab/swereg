@@ -164,12 +164,15 @@ tteplan_flow_data <- function(results, enrollment = NULL) {
 #'
 #' The function draws [tteplan_flow_diagram()] as an image, because `writeit::figure()` accepts no DiagrammeR graph.
 #' It needs the packages DiagrammeR, DiagrammeRsvg and rsvg.
+#' The text is made to have 7 points or more in an image 7 inches wide.
+#' Declare the figure with the proportions of `figure_size`, because another height makes the text smaller.
 #'
 #' @param data The data of [tteplan_flow_data()], with any number of arms.
 #'   Rows of the kind `leaving` give the clones that left each arm for one reason, in `n_arm`.
 #' @param label_width The characters in a line of the box with the exclusions.
+#'   A larger value makes the diagram wider, and its text smaller on the page.
 #' @param pixels The width of the image.
-#' @return A grob.
+#' @return A grob. Its attribute `figure_size` holds the width of 7 inches and the height that belongs to it.
 #' @family tte_exhibits
 #' @seealso [tteplan_flow_data()], `vignette("tte-exhibits")`.
 #' @examples
@@ -194,27 +197,16 @@ tteplan_flow_data <- function(results, enrollment = NULL) {
 #'   g <- tteplan_flow_plot(d)
 #' }
 #' @export
-tteplan_flow_plot <- function(data, label_width = 80, pixels = 3000) {
+tteplan_flow_plot <- function(data, label_width = 76, pixels = 3000) {
   .require_consort_stack()
-  graph <- tteplan_flow_diagram(.flow_wrap(data, label_width))
-  svg <- charToRaw(DiagrammeRsvg::export_svg(graph))
-  return(grid::rasterGrob(rsvg::rsvg_nativeraster(svg, width = pixels)))
-}
-
-# "\\l" ends a left-aligned line in Graphviz. A long criterion takes several
-# lines, so the diagram is not much wider than a page.
-.flow_wrap <- function(data, width) {
-  d <- data.table::copy(data.table::as.data.table(data))
-  text <- .flow_step_text(d, " ")
-  lines <- vapply(
-    strwrap(text, width, simplify = FALSE),
-    paste,
-    "",
-    collapse = "\\l"
+  graph <- DiagrammeR::grViz(.flow_long_dot(data, label_width))
+  image <- rsvg::rsvg_nativeraster(.consort_svg(graph), width = pixels)
+  out <- grid::rasterGrob(image)
+  attr(out, "figure_size") <- c(
+    width = 7,
+    height = 7 * nrow(image) / ncol(image)
   )
-  data.table::set(d, j = "label", value = lines)
-  data.table::set(d, j = "detail", value = "")
-  return(d)
+  return(out)
 }
 
 .flow_step_text <- function(d, separator) {
@@ -230,9 +222,10 @@ tteplan_flow_plot <- function(data, label_width = 80, pixels = 3000) {
 #' The graph is the one that the CONSORT files of `$export_tables()` show.
 #'
 #' @param data The rows of `tteplan_flow_data()`.
+#' @param label_width As in `tteplan_flow_plot()`.
 #' @return Character(1).
 #' @noRd
-.flow_long_dot <- function(data) {
+.flow_long_dot <- function(data, label_width = .CONSORT_LABEL_WIDTH) {
   d <- data.table::as.data.table(data)
   arms <- .exhibit_arm_labels(d)
   d <- d[order(d$step_order)]
@@ -259,7 +252,8 @@ tteplan_flow_plot <- function(data, label_width = 80, pixels = 3000) {
       steps$step
     ),
     inclusion_steps = steps$step[steps$inclusion],
-    period_width = steps[["period_width"]][1L]
+    period_width = steps[["period_width"]][1L],
+    label_width = label_width
   ))
 }
 

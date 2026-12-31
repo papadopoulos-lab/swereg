@@ -22,7 +22,7 @@ The tables give the persons and person-trials of each comparison and arm.
 
 `[primary]`
 
-Event counts were unweighted. Each person-trial contributed at most one observed event. Person-years and rates used the truncated inverse probability weights. Rates divided weighted events by weighted person-years. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --> <!-- use competing_death --> All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
+Event counts were unweighted. Each person-trial contributed at most one observed event. Rates divided weighted events by weighted person-years, with truncated inverse probability weights. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --> <!-- use competing_death --> All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
 
 The table gives the risk contrasts of both analyses, and the risk difference for death without the outcome. A number needed to treat (NNT) was reported only if the CI of the risk difference excluded zero. NNTB denotes a positive NNT and NNTH a negative NNT.<!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
 

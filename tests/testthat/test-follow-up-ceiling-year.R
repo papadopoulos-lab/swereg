@@ -313,7 +313,7 @@ test_that("(e) with feasibility_follow_up_weeks 52, the feasibility ETT is the s
     swereg_dev_path = swereg:::.swereg_dev_path()
   )))
   xlsx <- file.path(root, "results", "tables.xlsx")
-  suppressMessages(suppressWarnings(plan$export_tables(path = xlsx)))
+  .ff_export(plan, xlsx)
   .cy_cache[[key]] <- list(root = root, dir = dir, plan = plan, xlsx = xlsx)
   return(.cy_cache[[key]])
 }

@@ -797,7 +797,7 @@ iri_counts <- function(x, estimates) {
     "Numbers of events and person-years were weighted with the truncated inverse probability weights, and numbers of events are therefore given to one decimal.",
     paste(
       "Event counts were unweighted. Each person-trial contributed at most one observed event.",
-      "Person-years and rates used the truncated inverse probability weights. Rates divided weighted events by weighted person-years."
+      "Rates divided weighted events by weighted person-years, with truncated inverse probability weights."
     )
   )
   pp <- estimates[estimates$weights == "truncated" & estimates$estimand == "pp"]
@@ -817,6 +817,14 @@ iri_counts <- function(x, estimates) {
       paste(pp$events_unweighted_cmp[i], "during")
     )
   }
+  # The sentence now says which numbers are observed and which are weighted.
+  at <- c(25, 27, 33, 35)
+  x[at] <- gsub(
+    " events during ([0-9,]+) person-years",
+    " events observed during \\1 weighted person-years",
+    x[at]
+  )
+  x[at] <- gsub(", with rates of ", ", with weighted rates of ", x[at])
   return(x)
 }
 
@@ -877,8 +885,7 @@ iri_question <- "Which strategy has lower risk?"
 iri_choice <- paste(
   "The primary analysis compares Treated with Control in comparison 1",
   "(Treated vs control 01) for the outcome Outcome A. It estimates the",
-  "per-protocol risk difference at 6 months (26 weeks), with truncated weights.",
-  "The risk ratio is estimated with it."
+  "per-protocol risk difference at 6 months (26 weeks), with truncated weights."
 )
 iri_roles <- paste(
   "Comparison 1 (Treated vs control 01) is a main comparison.",
@@ -941,7 +948,7 @@ iri_registration <- function(x, old) {
         "No prior access.",
         "No prior decisions.",
         iri_registers,
-        "We also analyse comparison 2 (Treated vs control 02) as a sensitivity analysis.",
+        "We also analyse comparison 2 (Treated vs control 02) with the same methods.",
         "No participants. Approval does not apply."
       )
     )
@@ -997,11 +1004,43 @@ iri_matrix <- function(x, old) {
   return(sort(cells[-(1:2)]))
 }
 
+# The fixture has one line per withheld estimate, "- Comparison, Outcome, ...".
+# The documents now put them under their comparison and outcome.
+iri_flat <- function(lines) {
+  top <- ""
+  out <- lapply(lines, function(line) {
+    if (grepl("^- Comparison .*:$", line)) {
+      top <<- sub(":$", "", line)
+      return(character())
+    }
+    if (!grepl("^  - (Outcome [AB]|All outcomes): ", line)) {
+      return(line)
+    }
+    label <- sub("^  - ([^:]*): .*$", "\\1", line)
+    if (label == "All outcomes") {
+      label <- c("Outcome A", "Outcome B")
+    }
+    text <- strsplit(
+      sub("^  - [^:]*: ", "", line),
+      "(?<=[.]) (?=[0-9]+ (year|month|week))",
+      perl = TRUE
+    )[[1L]]
+    return(paste0(
+      top,
+      ", ",
+      rep(label, each = length(text)),
+      ", ",
+      text
+    ))
+  })
+  return(unlist(out))
+}
+
 # The wording of the SAP and the methods text has its own tests. Here their
 # data MUST agree with the fixture: the persons and person-trials, the withheld
 # estimates, the exempt comparisons and the references.
 iri_data <- function(x) {
-  lines <- unlist(strsplit(x, "\n", fixed = TRUE))
+  lines <- iri_flat(unlist(strsplit(x, "\n", fixed = TRUE)))
   # The reference list of the methods text has hyphens, and that of the SAP
   # numbers in the order of first citation.
   refs <- sub(
@@ -1009,6 +1048,8 @@ iri_data <- function(x) {
     "",
     grep(" DOI | arXiv:", lines, value = TRUE)
   )
+  # The software sentence no longer cites this package.
+  refs <- refs[!grepl("TrialEmulation: An R Package", refs, fixed = TRUE)]
   items <- grep("^- .*(horizon is|horizon:)", lines, value = TRUE)
   items <- sub(
     "Longest reportable horizon: none",
@@ -1106,6 +1147,14 @@ iri_printed <- function(p, old) {
     x <- iri_landmark(x, c(110L, 168L))
     x <- iri_smaller(x, c(81, 205, 239))
     x <- iri_wording(x, 101, "covariates", "confounders")
+    # A step whose window is the whole earlier record does not state it.
+    steps <- grep(
+      "Prior intervention (new-user) (lifetime before baseline)",
+      x,
+      fixed = TRUE
+    )
+    testthat::expect_length(steps, 2L)
+    x[steps] <- sub(" (lifetime before baseline)", "", x[steps], fixed = TRUE)
     p$print_spec_summary <- iri_smaller(p$print_spec_summary, 47)
     p$tteplan_osf_text <- iri_osf_terms(p$tteplan_osf_text, FALSE)
     p$tteplan_osf_text <- iri_lead_ins(p$tteplan_osf_text)
@@ -1211,7 +1260,7 @@ iri_results_text <- function(d, old, baseline) {
       fixed = TRUE
     )))
   }
-  lines <- unlist(strsplit(d, "\n", fixed = TRUE))
+  lines <- iri_flat(unlist(strsplit(d, "\n", fixed = TRUE)))
   # The outcome, horizon and analysis, then the columns that both versions
   # have: the risk difference and the number needed to treat, or the subgroup.
   # The new rows of the joint tests are left out.
@@ -1264,6 +1313,7 @@ iri_retained <- function(x, old) {
     # The fixture is older than these fields.
     new <- c("variables", "censoring_settings", "subgroup_windows")
     x$results[new] <- NULL
+    x$results$curves$horizon_status <- NULL
     return(x)
   }
   est <- function(e) return(as.list(e)[setdiff(names(e), IRI_ESTIMATE_COLS)])

@@ -1224,7 +1224,7 @@ test_that("the SAP and the methods text name the trial index in both models", {
   for (name in c("sap.md", "methods.md")) {
     expect_match(
       read(name),
-      "logistic regression of the assigned arm on [^.]* and the trial index, which represent(s|ed) calendar time"
+      "logistic regression of the assigned arm on [^.]* and the trial index \\(calendar time\\)"
     )
     expect_match(
       read(name),

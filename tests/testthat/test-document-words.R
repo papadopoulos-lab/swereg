@@ -219,13 +219,13 @@ test_that("the count covers the paragraphs rendered at both stages", {
       if (name == "results") {
         anchors <- c(
           "Event counts were unweighted",
-          "with rates of",
+          "with weighted rates of",
           "The primary analysis compared"
         )
       } else {
         anchors <- c(
           "at the earliest of",
-          "per-protocol analysis with truncated weights also",
+          "per-protocol analysis with truncated weights appl",
           "new-user criterion",
           "minimum-events rule"
         )
@@ -291,7 +291,7 @@ test_that("planned and completed words count once per use of their shared senten
   )
 })
 
-test_that("the comparison range in both washout clauses reaches the count", {
+test_that("the comparison range in each clause on earlier use reaches the count", {
   original <- swereg:::.methods_some_comparisons
   p <- doc_count_room()
   p["sensitivity"] <- "We {{repeat|repeated}} both."
@@ -306,7 +306,7 @@ test_that("the comparison range in both washout clauses reaches the count", {
     },
     .package = "swereg"
   )
-  expect_equal(as.numeric(swereg:::.doc_authored_words() - before), c(2, 2, 0))
+  expect_equal(as.numeric(swereg:::.doc_authored_words() - before), c(4, 4, 0))
 })
 
 test_that("both comparison sentences render each form and count shared words once", {
@@ -676,11 +676,7 @@ test_that("the Results values and count share their comparison labels", {
     c("estimates", "sensitivity", "subgroup_tables"),
     c(0, 0, 3)
   )
-  check(
-    ".results_analysis_label",
-    c("level_list", "not_computed_list"),
-    c(0, 0, 2)
-  )
+  check(".results_analysis_label", "not_computed_list", c(0, 0, 1))
 })
 
 test_that("the counter follows the production washout at each use", {
@@ -757,7 +753,7 @@ test_that("each authored design value counts where the writer uses it", {
   check("outcome_count", "outcomes")
   check("outcome", "the ")
   check("confounders", "confounders", c(0, 2, 0))
-  check("outcome_list", "codes")
+  check("outcome_list", "codes", c(0, 1, 0))
   check("end", "ISO")
   check("data_start", "Data ")
 })
@@ -947,7 +943,7 @@ test_that("each repeated washout keeps its own conditional wording", {
     sep = "\n\n"
   )
   blocks <- list(whole = whole, finite = finite, mixed = mixed)
-  words <- c(whole = 54, finite = 4, mixed = 1 + 18 + 4)
+  words <- c(whole = 57, finite = 4, mixed = 1 + 18 + 4)
   text <- ""
   testthat::local_mocked_bindings(
     .doc_template = function(name, ...) {

@@ -102,7 +102,7 @@ test_that("the SAP and methods templates call death a competing event", {
 test_that("no template or vignette says the negative-control trials share the eligibility criteria", {
   sap <- .ti5_template("sap.md")
   methods <- .ti5_template("methods.md")
-  shared <- "with the same weights and methods as the other comparisons."
+  shared <- "with the same methods."
   expect_match(sap, shared, fixed = TRUE)
   expect_match(methods, shared, fixed = TRUE)
   # The criteria of a negative control can equal those of the main comparison.

@@ -102,6 +102,8 @@
   values[["other_washout_list"]] <- .methods_other_washout_text(x, past = FALSE)
   values[["comparison_list"]] <- .methods_comparison_list(x, past = FALSE)
   values[["primary"]] <- .doc_primary(x$ctx)
+  # The table of the study variables has the codes.
+  values[["outcome_list"]] <- .osf_bullets(paste0(x$outcomes, "."))
   values[["censoring_settings"]] <- .doc_present(x$censoring_settings)
   return(c(
     values,

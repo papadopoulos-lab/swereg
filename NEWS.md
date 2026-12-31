@@ -1,3 +1,30 @@
+# swereg 27.4.1
+
+## Corrected
+
+- The analysis plan of a study with many comparisons is written. The table of study variables names the comparisons of each use in the fewest words, as "All comparisons except 9 and 27".
+- The documents say that people with earlier use can enter only for a comparison without any washout. For a washout on another treatment column, they refer to the eligibility table.
+- `$export_tables()` stops when a document cannot be written, after it has saved the workbooks and `results.qs2`. It gave a warning.
+- `results.qs2` holds no estimate that the minimum-events rule withholds. The risks, the risk difference for death and the curves after the last reportable week are missing, beside `horizon_status`. The plan keeps them. Export older results again before you share the file.
+- Two outcomes with one name stop the reading of a specification. A withheld estimate of one could mark the other.
+- The rare-condition rule names each comparison that decides it, also one that the report omits.
+- The field `protocol_table` of `results.qs2` describes the trial of `protocol_ett_id`. It described the first trial of the grid.
+- The results text says that events are observed, and that person-years and rates are weighted.
+
+## Study documents
+
+- `tteplan_check_documents()` writes the planned documents with invented counts, so a text that cannot be written stops s0.
+- A sentence on more than five comparisons gives their numbers. The withheld estimates are grouped by comparison and outcome. The codes of an outcome leave its name when the code registry has the same codes, and stand once in the analysis plan.
+- The analysis plan says that comparisons with the role "sensitivity" are analysed with the same methods, and that effects are not compared between subgroups. Both sentences are now true for a comparison in a subgroup or a period.
+- The assumption on late follow-up and the first step of the flow table are in plain words. The software sentence gives the coverage of the confidence intervals in simulated data.
+
+## Flow diagram
+
+- The diagram fits a page. Its text is made to have 7 points or more at a width of 7 inches, and `tteplan_flow_plot()` returns that size as the attribute `figure_size`.
+- Each step names the people it removes, as "Earlier statin" for the criterion "No earlier statin". Other inclusion criteria read "Not met:" and their name. The workbook and the TARGET checklist have the same names.
+- A window stands beside a name only when the name does not state it. The window "lifetime before baseline" is left out, unless two criteria share a name.
+- The rare conditions stand under one heading with their rule. The box gives the persons excluded entirely once, for all steps. No count changes.
+
 # swereg 27.3.54
 
 ## Exhibits of a study

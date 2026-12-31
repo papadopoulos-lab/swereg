@@ -84,7 +84,7 @@ FS_SHEETS <- c("Arm sizes", FF_MIN_SHEETS)
       swereg_dev_path = dev
     )))
     xlsx <- file.path(root, "results", "tables.xlsx")
-    suppressMessages(suppressWarnings(plan$export_tables(path = xlsx)))
+    .ff_export(plan, xlsx)
     fx$xlsx <- xlsx
     fx$ex_xlsx <- file.path(dirname(xlsx), "feasibility.xlsx")
     fx$out_s3 <- out_s3

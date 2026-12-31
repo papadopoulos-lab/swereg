@@ -139,7 +139,7 @@ test_that("results.qs2 holds the named fields, next to tables.xlsx", {
   expect_true(file.exists(file.path(.ro_dir, "tables.xlsx")))
   expect_identical(names(.ro), c(.ro_old_names, .ro_new_names, "manifest"))
   expect_equal(.ro$estimates, .ro_plan$get_estimates())
-  expect_equal(.ro$curves, .ro_plan$get_curves())
+  expect_equal(.ro$curves[, -"horizon_status"], .ro_plan$get_curves())
   expect_equal(.ro$subgroups, .ro_plan$get_subgroups())
   expect_equal(.ro$baselines, .ro_plan$get_baselines())
   expect_equal(.ro$attrition, .ro_plan$get_attrition())
@@ -157,7 +157,9 @@ test_that("results.qs2 holds the named fields, next to tables.xlsx", {
 test_that("the 13 fields of swereg 27.3.25 are computed as before", {
   old <- .ro_old_object(.ro_plan)
   expect_identical(names(old), .ro_old_names)
-  expect_identical(.ro[.ro_old_names], old)
+  now <- .ro[.ro_old_names]
+  now$curves <- now$curves[, -"horizon_status"]
+  expect_equal(now, old)
 })
 
 test_that("results.qs2 holds what a manuscript reads from the plan", {
@@ -236,10 +238,9 @@ test_that("a plan without a spec gets a NULL protocol table and the 13 older fie
   expect_identical(names(obj), c(.ro_old_names, .ro_new_names))
   expect_null(obj$protocol_table)
   expect_null(obj$spec)
-  expect_identical(
-    obj[.ro_old_names],
-    suppressMessages(suppressWarnings(.ro_old_object(plan)))
-  )
+  now <- obj[.ro_old_names]
+  now$curves <- now$curves[, -"horizon_status"]
+  expect_equal(now, suppressMessages(suppressWarnings(.ro_old_object(plan))))
 })
 
 test_that("results.qs2 has one enrollment row per enrollment, with arm counts", {
@@ -297,4 +298,96 @@ test_that("a result saved without the untruncated intention-to-treat slots expor
   )
   expect_no_warning(.ro_plan$get_estimates())
   expect_no_warning(.ro_plan$get_curves())
+})
+
+test_that("results.qs2 holds the protocol table of the selected trial", {
+  dir <- withr::local_tempdir()
+  export <- function(id) {
+    suppressMessages(suppressWarnings(utils::capture.output(
+      .ro_plan$export_tables(
+        path = file.path(dir, "tables.xlsx"),
+        protocol_ett_id = id
+      )
+    )))
+    return(qs2::qs_read(file.path(dir, "results.qs2"))$protocol_table)
+  }
+  expect_identical(
+    export("ETT00002"),
+    .ro_plan$get_protocol_table("ETT00002")
+  )
+  expect_false(identical(
+    .ro_plan$get_protocol_table("ETT00002"),
+    .ro_plan$get_protocol_table("ETT00001")
+  ))
+})
+
+test_that("a withheld result leaves no risk in the object, and the plan keeps it", {
+  plan <- doc_full_plan()
+  id <- doc_ett_id(plan, "02", "Outcome B", 156L)
+  open <- doc_ett_id(plan, "01", "Outcome A", 156L)
+  curve <- data.table::data.table(
+    tstop = c(52, 104, 156),
+    surv_comparator = c(0.9, 0.8, 0.7),
+    surv_intervention = c(0.8, 0.7, 0.6),
+    risk_comparator = c(0.1, 0.2, 0.3),
+    risk_intervention = c(0.2, 0.3, 0.4),
+    risk_death_comparator = c(0.01, 0.02, 0.03),
+    risk_death_intervention = c(0.02, 0.03, 0.04),
+    n_persons_at_risk_comparator = c(90, 80, 70),
+    n_persons_at_risk_intervention = c(60, 50, 40)
+  )
+  for (k in c(id, open)) {
+    plan$results_ett[[k]]$rd_curve_pp_trunc <- curve
+    row <- data.table::copy(plan$results_ett[[k]]$rd_pp_trunc)
+    row[, `:=`(
+      risk_intervention = 0.4,
+      risk_comparator = 0.3,
+      risk_death_intervention = 0.04,
+      risk_death_comparator = 0.03,
+      rd_death = 0.01,
+      rd_death_lo = 0,
+      rd_death_hi = 0.02,
+      rd_death_status = "ok"
+    )]
+    plan$results_ett[[k]]$rd_pp_trunc <- row
+  }
+  r <- exh_object(plan)
+  pick <- function(d, k) {
+    hit <- d$ett_id == k & d$estimand == "pp" & d$weights == "truncated"
+    return(d[which(hit)])
+  }
+  numbers <- .EXHIBIT_CONTRASTS
+  held <- pick(r$estimates, id)
+  expect_match(held$horizon_status, "^below minimum-events rule")
+  expect_true(all(is.na(unlist(held[, numbers, with = FALSE]))))
+  expect_true(is.na(held$nnt_direction))
+  # The events and the person-years stay, as in the workbook.
+  expect_false(anyNA(unlist(held[, c("events_int", "py_int", "rate_int")])))
+  late <- pick(r$curves, id)
+  expect_match(late$horizon_status, "^below minimum-events rule")
+  expect_identical(is.na(late$risk), late$follow_up_interval > 104)
+  expect_identical(is.na(late$surv), late$follow_up_interval > 104)
+  expect_identical(is.na(late$risk_death), late$follow_up_interval > 104)
+  expect_false(anyNA(late$n_persons_at_risk))
+  # Another comparison loses nothing.
+  expect_false(anyNA(pick(r$curves, open)$risk))
+  expect_equal(pick(r$estimates, open)$risk_int, 0.4)
+  # The plan keeps every number.
+  expect_equal(pick(plan$get_estimates(), id)$rd_death, 0.01)
+  expect_equal(max(pick(plan$get_curves(), id)$risk), 0.4)
+  # The exhibits read the object, also after a round trip through the file.
+  path <- withr::local_tempfile(fileext = ".qs2")
+  qs2::qs_save(r, path)
+  d <- swereg::tteplan_risk_data(
+    qs2::qs_read(path),
+    "02",
+    "osd_b",
+    156,
+    "pp"
+  )
+  expect_identical(is.na(d$risk), d$week > 104)
+  tab <- swereg::tteplan_estimates_table(
+    swereg::tteplan_estimates_data(qs2::qs_read(path), "02", "osd_b", 156)
+  )
+  expect_match(tab[[4L]], "Withheld")
 })

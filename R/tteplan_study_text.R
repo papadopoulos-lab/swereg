@@ -160,6 +160,11 @@
       call. = FALSE
     )
   }
+  # The documents name an outcome by its name alone.
+  names <- vapply(spec$outcomes, function(o) return(as.character(o$name)), "")
+  if (anyDuplicated(names)) {
+    stop("outcomes.name MUST be unique.", call. = FALSE)
+  }
   comparisons <- reporting[["comparisons"]]
   .tte_study_roles(comparisons, ids)
   outcomes <- reporting[["outcomes"]]

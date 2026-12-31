@@ -4,22 +4,25 @@
 \alias{tteplan_flow_plot}
 \title{Draw the flow of persons and person-trials as a grob}
 \usage{
-tteplan_flow_plot(data, label_width = 80, pixels = 3000)
+tteplan_flow_plot(data, label_width = 76, pixels = 3000)
 }
 \arguments{
 \item{data}{The data of \code{\link[=tteplan_flow_data]{tteplan_flow_data()}}, with any number of arms.
 Rows of the kind \code{leaving} give the clones that left each arm for one reason, in \code{n_arm}.}
 
-\item{label_width}{The characters in a line of the box with the exclusions.}
+\item{label_width}{The characters in a line of the box with the exclusions.
+A larger value makes the diagram wider, and its text smaller on the page.}
 
 \item{pixels}{The width of the image.}
 }
 \value{
-A grob.
+A grob. Its attribute \code{figure_size} holds the width of 7 inches and the height that belongs to it.
 }
 \description{
 The function draws \code{\link[=tteplan_flow_diagram]{tteplan_flow_diagram()}} as an image, because \code{writeit::figure()} accepts no DiagrammeR graph.
 It needs the packages DiagrammeR, DiagrammeRsvg and rsvg.
+The text is made to have 7 points or more in an image 7 inches wide.
+Declare the figure with the proportions of \code{figure_size}, because another height makes the text smaller.
 }
 \examples{
 arms <- data.frame(

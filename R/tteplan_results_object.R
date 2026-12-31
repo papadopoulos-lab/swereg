@@ -18,10 +18,16 @@
 #' subgroups read.
 #' `.plan_write_results()` adds the manifest.
 #'
+#' The file goes to version control, so it holds no estimate that the
+#' minimum-events rule withholds. `.plan_drop_withheld()` removes them. The plan
+#' keeps them.
+#'
 #' @param plan A `TTEPlan`.
+#' @param protocol_ett_id Character(1), the ETT of the protocol table, or `NULL`
+#'   for the first ETT.
 #' @return A named list. See `$export_tables()` for the fields.
 #' @noRd
-.plan_results_object <- function(plan) {
+.plan_results_object <- function(plan, protocol_ett_id = NULL) {
   baselines <- plan$get_baselines()
   reported <- .plan_ett_reported(plan)
   eids <- unique(as.character(reported$enrollment_id))
@@ -63,9 +69,9 @@
   protocol_table <- if (is.null(plan$spec) || NROW(reported) == 0L) {
     NULL
   } else {
-    plan$get_protocol_table()
+    plan$get_protocol_table(protocol_ett_id)
   }
-  return(list(
+  return(.plan_drop_withheld(list(
     estimates = plan$get_estimates(),
     curves = plan$get_curves(),
     subgroups = plan$get_subgroups(),
@@ -92,7 +98,42 @@
     variables = .plan_results_variables(plan),
     censoring_settings = .plan_results_censoring(plan, reported),
     subgroup_windows = .acc_subgroup_level_windows(plan)
-  ))
+  )))
+}
+
+#' Remove what the minimum-events rule withholds from a results object
+#'
+#' s3 already stores no estimate of a withheld subgroup level. The status
+#' columns stay. The curves get `horizon_status`, and lose their
+#' risks after the last reportable week. The events, person-years and persons at
+#' risk stay, because the workbook shows them for a withheld result too.
+#'
+#' @param results The list of `.plan_results_object()`.
+#' @return `results`.
+#' @noRd
+.plan_drop_withheld <- function(results) {
+  blank <- function(d, hit, numbers, words = character(0)) {
+    data.table::set(d, which(hit), intersect(numbers, names(d)), NA_real_)
+    data.table::set(d, which(hit), intersect(words, names(d)), NA_character_)
+    return(d)
+  }
+  est <- blank(
+    data.table::copy(results$estimates),
+    .tte_horizon_withheld(results$estimates$horizon_status),
+    .EXHIBIT_CONTRASTS,
+    "nnt_direction"
+  )
+  curves <- data.table::copy(results$curves)
+  i <- match(
+    paste(curves$ett_id, curves$estimand),
+    paste(est$ett_id, est$estimand)
+  )
+  data.table::set(curves, j = "horizon_status", value = est$horizon_status[i])
+  late <- .tte_horizon_withheld(curves$horizon_status) &
+    !(curves$follow_up_interval <= est$horizon_reportable_weeks[i]) %in% TRUE
+  results$estimates <- est
+  results$curves <- blank(curves, late, c("surv", "risk", "risk_death"))
+  return(results)
 }
 
 #' The descriptions of the study variables, or `NULL`
@@ -237,10 +278,11 @@
 #'
 #' @param plan A `TTEPlan` with stored results.
 #' @param path Character(1), the output path.
+#' @param protocol_ett_id As in `.plan_results_object()`.
 #' @return `path`, invisibly.
 #' @noRd
-.plan_write_results <- function(plan, path) {
-  results <- .plan_results_object(plan)
+.plan_write_results <- function(plan, path, protocol_ett_id = NULL) {
+  results <- .plan_results_object(plan, protocol_ett_id)
   stamps <- .plan_s3_stamps(plan)
   writeit::write_results(
     results,

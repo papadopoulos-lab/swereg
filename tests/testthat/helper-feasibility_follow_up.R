@@ -197,7 +197,7 @@ FF_ADMIN <- "2023-52"
     .export_timestamp = function() FF_EXPORT_TIME,
     .package = "swereg"
   )
-  suppressMessages(suppressWarnings(plan$export_tables(path = xlsx)))
+  .ff_export(plan, xlsx)
   spec_xlsx <- file.path(root, "results", "spec.xlsx")
   suppressMessages(suppressWarnings(plan$excel_spec_summary(path = spec_xlsx)))
   .ff_cache[[name]] <- list(
@@ -210,6 +210,17 @@ FF_ADMIN <- "2023-52"
     out = out
   )
   return(.ff_cache[[name]])
+}
+
+# The export of a fixture without s1 counts. The export writes its other files
+# and then stops, because the documents need the counts.
+.ff_export <- function(plan, path) {
+  testthat::expect_error(
+    suppressMessages(suppressWarnings(plan$export_tables(path = path))),
+    "the plan holds no overall attrition for enrollment",
+    fixed = TRUE
+  )
+  return(invisible(path))
 }
 
 .ff_skip <- function() {

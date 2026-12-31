@@ -83,10 +83,10 @@ test_that("the CONSORT title names no enrollment id", {
   expect_no_match(dot, "Enrollment 03", fixed = TRUE)
 })
 
-test_that("a washout criterion uses its spec name in the CONSORT lookup", {
+test_that("a washout criterion names the people it removes in the CONSORT lookup", {
   expect_match(
     .erl_labels("eligible_only_rd_mht_everbefore"),
-    "^No earlier systemic MHT"
+    "^Earlier systemic MHT$"
   )
   expect_match(.erl_labels("eligible_no_rx_statin_everbefore"), "^Prior statin use")
   # An exclusion step counts the people who failed the rule.

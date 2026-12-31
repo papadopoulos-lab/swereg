@@ -31,7 +31,7 @@ doc_history <- function(word) {
       "A fictional comparison.",
       "Which strategy has lower risk?",
       "The primary analysis compares Alpha with Beta in comparison 1 for the outcome Outcome A. It estimates the per-protocol risk difference at 1 year (52 weeks), with truncated weights.",
-      "we analyse comparison 3 (Eps versus Zeta) with the same weights"
+      "we analyse comparison 3 (Eps versus Zeta) with the same methods"
     )) {
       expect_true(any(grepl(value, x, fixed = TRUE)), info = value)
     }

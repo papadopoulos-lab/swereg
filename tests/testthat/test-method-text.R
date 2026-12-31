@@ -121,13 +121,13 @@ test_that("the methods identify the effects, independent loss and the scope of w
   both <- docs[c("sap", "methods")]
   mt_expect(
     both,
-    "observed events and weighted rates per 10,000 person-years in each arm"
+    "observed events and weighted rates per 10,000 person-years by arm"
   )
   mt_expect(both, "For the per-protocol analysis with truncated weights, we")
   mt_expect(both, "the risk difference for death without the outcome")
-  mt_expect(both, "the risk difference per 10,000 persons, the risk ratio and")
+  mt_expect(both, "the risk difference per 10,000 persons, the risk ratio, the number needed to treat")
   mt_expect(both, "independent of the outcome")
-  mt_expect(both, "to intention-to-treat and to untruncated weights")
+  mt_expect(both, "to intention-to-treat and untruncated weights")
   mt_expect(
     both,
     "the per-protocol product of the treatment and censoring weights, at the 1st and 99th percentiles"

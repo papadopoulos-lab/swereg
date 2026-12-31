@@ -350,7 +350,7 @@ test_that("the CONSORT lookup labels the global criterion's eligibility column",
   expect_true("eligible_has_osd_f20_to_f29_104wk" %in% names(labels))
   expect_identical(
     unname(labels["eligible_has_osd_f20_to_f29_104wk"]),
-    paste0(gir_name, "\\n(104 weeks before baseline)")
+    paste0("Not met: ", gir_name, "\\n(104 weeks before baseline)")
   )
 })
 
@@ -365,7 +365,7 @@ test_that("the CONSORT lookup labels the same global column on an enrollment wit
   )
   expect_identical(
     unname(labels["eligible_has_osd_f20_to_f29_104wk"]),
-    paste0(gir_name, "\\n(104 weeks before baseline)")
+    paste0("Not met: ", gir_name, "\\n(104 weeks before baseline)")
   )
 })
 
@@ -387,7 +387,7 @@ test_that("the CONSORT lookup labels a per-enrollment has_event column", {
   )
   expect_identical(
     unname(labels["eligible_has_osd_f30_to_f39_everbefore"]),
-    "Prior mood disorder (ICD-10 F30-F39)\\n(ever before baseline)"
+    "Not met: Prior mood disorder (ICD-10 F30-F39)"
   )
 })
 

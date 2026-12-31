@@ -51,6 +51,28 @@ doc_spec <- function(change = identity) {
   return(change(spec))
 }
 
+# A change of `doc_spec()` that gives a study `n` comparisons. The first one is
+# the main comparison, and the last one the negative control.
+doc_many <- function(n) {
+  return(function(spec) {
+    ids <- sprintf("%02d", seq_len(n))
+    spec$enrollments <- lapply(seq_len(n), function(k) {
+      e <- spec$enrollments[[1L]]
+      e$id <- ids[k]
+      e$name <- paste("Comparison of drug", k)
+      e$treatment$arms <- list(
+        intervention = paste("Drug", k),
+        comparator = paste("No drug", k)
+      )
+      return(e)
+    })
+    spec <- doc_study(spec)
+    roles <- c("main", rep("sensitivity", n - 2L), "negative_control")
+    spec$study$reporting$comparisons <- stats::setNames(as.list(roles), ids)
+    return(spec)
+  })
+}
+
 # The text of one document, one element per line that is not empty.
 doc_lines <- function(name, plan, stage) {
   text <- swereg:::.TTE_DOCUMENT_TEXT[[name]](plan, stage)
@@ -176,7 +198,8 @@ doc_plan <- function(change = identity, env = parent.frame()) {
   root <- withr::local_tempdir(.local_envir = env)
   plan <- .ff_plan(doc_ready(doc_spec(change)), root)
   plan$code_registry <- doc_registry()
-  plan$enrollment_counts <- lapply(1:3, function(k) {
+  k <- seq_len(max(3L, length(plan$spec$enrollments)))
+  plan$enrollment_counts <- lapply(k, function(k) {
     return(list(
       matching = data.table::data.table(
         enrollment_period_id = 1:2,
@@ -188,7 +211,7 @@ doc_plan <- function(change = identity, env = parent.frame()) {
       attrition = doc_attrition(k)
     ))
   })
-  names(plan$enrollment_counts) <- c("01", "02", "03")
+  names(plan$enrollment_counts) <- sprintf("%02d", k)
   ett <- plan$ett
   exempt <- unlist(lapply(plan$spec$enrollments, function(e) {
     return(if (isTRUE(e$minimum_events_rule_exempt)) as.character(e$id))

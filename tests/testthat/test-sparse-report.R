@@ -341,7 +341,7 @@ test_that("CONSORT labels each step-2 row with its condition and the rule", {
     unname(labels[c(crit_b, crit_a)]),
     paste0(c("Prior rare condition B", "Prior rare condition A"), rule_line)
   )
-  # The excluded box of the diagram lists both, under the exclusion heading.
+  # The excluded box of the diagram lists both, under one heading with the rule.
   att <- data.table::data.table(
     enrollment_period_id = NA_integer_,
     criterion = c("before_exclusions", crit_b, crit_a),
@@ -359,14 +359,17 @@ test_that("CONSORT labels each step-2 row with its condition and the rule", {
     "Control",
     criterion_labels = labels
   )
+  expect_length(gregexpr("fewer than 10", dot, fixed = TRUE)[[1L]], 1L)
+  expect_match(dot, "at least one arm of", fixed = TRUE)
+  expect_match(dot, "the driving comparison (n = 80):", fixed = TRUE)
   expect_match(
     dot,
-    "- Prior rare condition B (rare-condition rule: fewer than 10 persons at baseline in at least one arm of the driving comparison) (n = 50 person-trials; 4 persons excluded entirely)",
+    "- Prior rare condition B (n = 50)\\l",
     fixed = TRUE
   )
   expect_match(
     dot,
-    "- Prior rare condition A (rare-condition rule: fewer than 10 persons at baseline in at least one arm of the driving comparison) (n = 30 person-trials; 3 persons excluded entirely)",
+    "- Prior rare condition A (n = 30)\\l",
     fixed = TRUE
   )
 })

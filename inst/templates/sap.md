@@ -78,7 +78,7 @@
 
 ## Flow of persons and person-trials
 
-Each step counts persons once. Before screening, the comparator count includes person-trials without an intervention week.
+Each step counts persons once. In the first step, the comparator column also counts people on neither treatment.
 
 `[flow_tables]`
 
@@ -106,7 +106,7 @@ Each step counts persons once. Before screening, the comparator count includes p
 
 `[outcome_list]`
 
-<!-- use outcome_codes -->
+<!-- document outcome_codes:The table of study variables gives the codes. --><!-- use outcome_codes -->
 
 <!-- document primary_outcome:
 The primary outcome is `[primary_outcome]`.

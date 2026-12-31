@@ -440,10 +440,10 @@ tteplan_osf_text <- function(
   out <- ""
   for (k in unique(keys)) {
     group <- which(keys == k)
-    comparisons <- vapply(
+    comparisons <- .doc_name_comparisons(
+      ctx,
       ids[[group[1]]],
-      function(eid) .osf_comparison_label(ctx, eid),
-      character(1)
+      .OSF_COMPARISON_LIST
     )
     out <- paste0(
       out,
@@ -608,7 +608,22 @@ tteplan_osf_text <- function(
       "a number for each enrolled ",
       ctx$one,
       " in the intervention arm that depends on the comparison (",
-      paste0("comparison ", ctx$comparison, ": ", ratios, collapse = "; "),
+      paste(
+        vapply(
+          unique(ratios),
+          function(r) {
+            at <- unlist(ctx$comparison)[ratios == r]
+            return(paste0(
+              if (length(at) == 1L) "comparison " else "comparisons ",
+              .doc_number_set(at),
+              ": ",
+              r
+            ))
+          },
+          ""
+        ),
+        collapse = "; "
+      ),
       ")"
     )
   }
@@ -766,39 +781,6 @@ tteplan_osf_text <- function(
 }
 
 
-#' The comparisons that people with earlier use can enter
-#' @noRd
-.osf_no_washout <- function(ctx) {
-  none <- vapply(
-    ctx$spec$enrollments,
-    function(e) return(is.na(.methods_look_back(ctx$spec, e))),
-    logical(1)
-  )
-  if (!any(none)) {
-    return("")
-  }
-  labels <- vapply(
-    ctx$spec$enrollments[none],
-    function(e) return(.osf_comparison_label(ctx, e$id)),
-    ""
-  )
-  return(paste(
-    vapply(
-      labels,
-      function(label) {
-        return(.doc_paragraph(
-          "osf_no_washout",
-          scope = sub("^comparison", "Comparison", label),
-          persons = ctx$many
-        ))
-      },
-      ""
-    ),
-    collapse = " "
-  ))
-}
-
-
 #' The inclusion criteria of one enrollment, as sentences
 #' @noRd
 .osf_enrollment_inclusion <- function(enr) {
@@ -844,10 +826,10 @@ tteplan_osf_text <- function(
       } else {
         paste0(
           "comparisons ",
-          .osf_and(vapply(
+          .doc_number_set(vapply(
             enrs[k],
-            function(e) as.character(ctx$comparison[[as.character(e$id)]]),
-            character(1)
+            function(e) as.integer(ctx$comparison[[as.character(e$id)]]),
+            integer(1)
           ))
         )
       }
@@ -949,10 +931,10 @@ tteplan_osf_text <- function(
       }
       return(paste0(
         "comparisons ",
-        .osf_and(vapply(
+        .doc_number_set(vapply(
           enrs[k],
-          function(e) as.character(ctx$comparison[[as.character(e$id)]]),
-          character(1)
+          function(e) as.integer(ctx$comparison[[as.character(e$id)]]),
+          integer(1)
         ))
       ))
     },
@@ -1124,11 +1106,7 @@ tteplan_osf_text <- function(
   if (length(exempt) == 0L) {
     return(NULL)
   }
-  labels <- vapply(
-    exempt,
-    function(eid) return(.osf_comparison_label(ctx, eid)),
-    character(1)
-  )
+  labels <- .doc_name_comparisons(ctx, exempt, .OSF_COMPARISON_LIST)
   text <- paste0(
     .osf_and(unname(labels)),
     if (length(exempt) == 1L) " is" else " are",
@@ -1198,10 +1176,10 @@ tteplan_osf_text <- function(
   if (is.null(rule)) {
     return(NULL)
   }
-  drivers <- vapply(
-    rule$decided_by,
-    function(eid) .osf_comparison_label(ctx, eid),
-    character(1)
+  drivers <- .doc_name_comparisons(
+    ctx,
+    as.character(rule$decided_by),
+    .OSF_COMPARISON_LIST
   )
   candidates <- .tte_sparse_candidate_names(list(spec = ctx$spec))
   if (isTRUE(ctx$spec$document)) {
@@ -1378,7 +1356,15 @@ tteplan_osf_text <- function(
       if (identical(codes, "derived variable")) {
         "Derived variable, no codes."
       } else {
-        paste0("Codes: ", .osf_one_line(codes), ".")
+        paste0(
+          if (nzchar(entry$document_system %||% "")) {
+            paste(entry$document_system, "codes: ")
+          } else {
+            "Codes: "
+          },
+          .osf_one_line(codes),
+          "."
+        )
       },
       if (length(cats) > 0L) {
         paste0(

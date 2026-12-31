@@ -876,8 +876,11 @@ HX_TARGET_NO_SG <- .hx_2732(HX_TARGET_BASE_NO_SG)
 .hx_osf_wording <- function(x) {
   pairs <- list(
     c(
-      "rates and the survival curve are still reported.",
-      "rates and the risk curve are still reported."
+      ", rates and the survival curve are still reported.",
+      paste(
+        " and rates are still reported, and the risk curve up to the longest",
+        "reportable horizon."
+      )
     ),
     c(
       "Follow-up is cut into years of",
@@ -1011,8 +1014,8 @@ test_that("(e) the OSF text names the exempt enrollment and qualifies its withho
     fixed = TRUE
   )
   want <- sub(
-    "is then withheld. Events, person-time, rates",
-    paste0("is then withheld. ", HX_OSF_ONE, " Events, person-time, rates"),
+    "is then withheld. Events, person-time and rates",
+    paste0("is then withheld. ", HX_OSF_ONE, " Events, person-time and rates"),
     want,
     fixed = TRUE
   )

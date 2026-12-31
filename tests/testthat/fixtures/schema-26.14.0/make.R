@@ -36,7 +36,11 @@ stopifnot(
 
 release_sha <- "0eafa97eff58199410819cd5dc0b230bc6549095"
 args <- commandArgs(trailingOnly = FALSE)
-script <- normalizePath(sub("^--file=", "", grep("^--file=", args, value = TRUE)))
+script <- normalizePath(sub(
+  "^--file=",
+  "",
+  grep("^--file=", args, value = TRUE)
+))
 out_dir <- dirname(script)
 repo <- normalizePath(file.path(out_dir, "..", "..", "..", ".."))
 

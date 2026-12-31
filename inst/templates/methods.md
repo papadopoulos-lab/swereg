@@ -161,6 +161,5 @@
 - Altman DG. Confidence intervals for the number needed to treat. *BMJ* 1998;317(7168):1309–1312. DOI 10.1136/bmj.317.7168.1309.
 - Caniglia EC, Zash R, Fennell C, et al. Emulating target trials to avoid immortal time bias: an application to antibiotic initiation and preterm delivery. *Epidemiology* 2023;34(3):430–438. DOI 10.1097/EDE.0000000000001601.
 - Cashin AG, Hansford HJ, Hernán MA, et al. Transparent Reporting of Observational Studies Emulating a Target Trial: the TARGET Statement. *JAMA* 2025;334(12):1084–1093. DOI 10.1001/jama.2025.13350. Also *BMJ* 2025;390:e087179.
-- Su L, Rezvani R, Seaman SR, Starr C, Gravestock I. TrialEmulation: An R Package to Emulate Target Trials for Causal Analysis of Observational Time-to-event Data. arXiv:2402.12083, 2024.
 - Gamble C, Krishan A, Stocken D, et al. Guidelines for the content of statistical analysis plans in clinical trials. *JAMA* 2017;318(23):2337–2343. DOI 10.1001/jama.2017.18556.
 - Hiemstra B, Keus F, Wetterslev J, Gluud C, van der Horst ICC. DEBATE-statistical analysis plans for observational studies. *BMC Med Res Methodol* 2019;19:233. DOI 10.1186/s12874-019-0879-5.

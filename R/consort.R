@@ -17,7 +17,7 @@
 # "Other reasons". `.build_consort_dot()` reads the first group from its
 # `inclusion_steps` argument, which the caller fills from the spec. No
 # criterion label changes: the heading above a bullet says which group it is
-# in.
+# in. The conditions of the rare-condition rule have a fourth heading.
 #
 # `.require_consort_stack()` guards every render path and stops when one of
 # the three is absent. It stops rather than warns. The caller at
@@ -572,129 +572,6 @@
 }
 
 
-#' The label of the red "Excluded" box, grouped as CONSORT 2010 groups it.
-#'
-#' CONSORT 2010 sorts the people who did not enter the cohort into three
-#' groups. This builds one heading per non-empty group, and puts each criterion
-#' under its own heading. It rewrites no criterion label. The heading carries
-#' the direction, so a criterion-voiced inclusion label ("No prior MHT other
-#' than local") and a failure-voiced exclusion label both read correctly.
-#'
-#' A step is "other" when the pipeline drops it for a reason the protocol does
-#' not state: the treatment-validity drop, and the time-zero steps. Otherwise a
-#' step is an inclusion criterion when `inclusion_steps` names it, and an
-#' exclusion criterion when it does not.
-#'
-#' `landmark_candidates` gets no bullet at all. It is the base count of the
-#' time-zero qualification cascade, and it excludes nobody.
-#'
-#' THE GROUP NEVER COMES FROM THE COLUMN-NAME PREFIX. A `no_prior_value` rule
-#' builds an `eligible_no_` column from either an inclusion block or an
-#' exclusion block, so the prefix cannot tell the two apart. Only the spec can.
-#'
-#' @param elig The `start` and `exclusion` rows of the flow, in pipeline order.
-#'   Row 1 is the starting cohort and carries no bullet.
-#' @param labels_inline A function from one step name to its one-line label.
-#' @param inclusion_steps The eligibility columns the spec's inclusion blocks
-#'   build, from `.tte_inclusion_step_names()`.
-#' @param fmt The number formatter of the calling renderer.
-#' @return One Graphviz label string. `\l` separates the lines, because `\l`
-#'   is a left-justified newline and left-aligns every line.
-#' @noRd
-.consort_excluded_label <- function(elig, labels_inline, inclusion_steps, fmt) {
-  rows <- elig[-1L]
-  # The mask of `landmark_candidates` in `.tte_qualify_candidates()` is
-  # `rep(TRUE, nrow(candidates))`, so the step excludes nobody and is not a
-  # reason. Drop it before the grouping runs, so each heading total stays the
-  # sum of the bullets under it.
-  rows <- rows[!as.character(rows$step) %in% "landmark_candidates"]
-  step <- as.character(rows$step)
-  group <- data.table::fcase(
-    step == "eligible_valid_treatment" | grepl("^landmark_", step) , "other"     ,
-    step %in% inclusion_steps                                      , "inclusion" ,
-    default = "exclusion"
-  )
-  headings <- c(
-    inclusion = "Not meeting inclusion criteria",
-    exclusion = "Meeting exclusion criteria",
-    other = "Other reasons"
-  )
-
-  lines <- sprintf(
-    "Excluded (n = %s):",
-    .consort_drop_counts(
-      elig$n_persons[1L] - elig$n_persons[nrow(elig)],
-      elig$n_person_trials[1L] - elig$n_person_trials[nrow(elig)],
-      fmt
-    )
-  )
-  for (g in names(headings)) {
-    hit <- which(group == g)
-    if (length(hit) == 0L) {
-      next
-    }
-    lines <- c(
-      lines,
-      sprintf(
-        "%s (n = %s):",
-        headings[[g]],
-        .consort_drop_counts(
-          sum(rows$change_persons[hit]),
-          sum(rows$change_person_trials[hit]),
-          fmt
-        )
-      )
-    )
-    for (j in hit) {
-      lines <- c(
-        lines,
-        sprintf(
-          "- %s (n = %s)",
-          labels_inline(step[j]),
-          .consort_drop_counts(
-            rows$change_persons[j],
-            rows$change_person_trials[j],
-            fmt
-          )
-        )
-      )
-    }
-  }
-  return(paste0(paste(lines, collapse = "\\l"), "\\l"))
-}
-
-
-#' The counts of one exclusion line of the CONSORT side box
-#'
-#' A step removes person-trials. It removes a person only when it removes her
-#' last person-trial, so the person count is the number of persons the step
-#' excluded entirely. The person-trials come first, because they are what the
-#' step removes. A person count that is missing gives no person clause.
-#'
-#' @param n_persons Numeric(1), the persons the step excluded entirely.
-#' @param n_person_trials Numeric(1), the person-trials the step removed.
-#' @param fmt The number formatter of the calling renderer.
-#' @return A character(1), for example
-#'   `"48,122,520 person-trials; 1 person excluded entirely"`.
-#' @noRd
-.consort_drop_counts <- function(n_persons, n_person_trials, fmt) {
-  pt <- paste(
-    fmt(n_person_trials),
-    if (isTRUE(n_person_trials == 1)) "person-trial" else "person-trials"
-  )
-  if (is.na(n_persons)) {
-    return(pt)
-  }
-  return(paste0(
-    pt,
-    "; ",
-    fmt(n_persons),
-    if (isTRUE(n_persons == 1)) " person" else " persons",
-    " excluded entirely"
-  ))
-}
-
-
 #' Build a Graphviz DOT string for one enrollment's CONSORT flow.
 #'
 #' Renders the unified cohort-derivation flow from `.build_cohort_flow()`
@@ -703,12 +580,13 @@
 #'
 #'   - Starting cohort box (`before_exclusions`) showing total persons and
 #'     person-trials.
-#'   - One red side-box listing every criterion as a bullet. Each bullet
-#'     gives the person-trials the step removed, then the persons it excluded
-#'     entirely, as `.consort_drop_counts()` formats them. The bullets sit under the three
+#'   - One red side-box listing every criterion as a bullet, with the
+#'     person-trials the step removed. The first line also gives the persons
+#'     excluded entirely. The bullets sit under the three
 #'     CONSORT 2010 headings, "Not meeting inclusion criteria", "Meeting
-#'     exclusion criteria" and "Other reasons". Each heading carries its own
-#'     group total, and the three sum to the box total.
+#'     exclusion criteria" and "Other reasons", and a fourth for the
+#'     conditions of the rare-condition rule. Each heading carries its own
+#'     group total, and the totals sum to the box total.
 #'   - Eligible-cohort box showing final persons, person-trials, and
 #'     per-arm person-trial breakdown.
 #'   - Optional terminal box (blue) for the comparator draw, when
@@ -736,6 +614,7 @@
 #'   the stratum line from the comparator-draw box.
 #' @param arms The label of each arm, named by arm. Each arm has the columns
 #'   `n_<arm>` and `change_<arm>` in `flow`.
+#' @param label_width The characters in a line of the red side box.
 #' @noRd
 .build_consort_dot <- function(
   flow,
@@ -743,14 +622,15 @@
   label,
   intervention_label = NULL,
   comparator_label = NULL,
-  box_width = 3.6,
+  box_width = 3.2,
   criterion_labels = character(),
   inclusion_steps = character(),
   period_width = NULL,
   arms = c(
     intervention = intervention_label %||% "intervention",
     comparator = comparator_label %||% "comparator"
-  )
+  ),
+  label_width = .CONSORT_LABEL_WIDTH
 ) {
   kind <- NULL # nolint
   if (is.null(flow) || nrow(flow) == 0L) {
@@ -768,7 +648,8 @@
       arms,
       box_width,
       criterion_labels,
-      inclusion_steps
+      inclusion_steps,
+      label_width
     )
   )
   prev_node <- if (nrow(elig) > 1L) "n2" else "n1"
@@ -881,7 +762,8 @@
   arms,
   box_width,
   criterion_labels,
-  inclusion_steps
+  inclusion_steps,
+  label_width
 ) {
   first <- elig[1L]
   lines <- sprintf(
@@ -913,7 +795,8 @@
       ))
     },
     inclusion_steps = inclusion_steps,
-    fmt = .consort_fmt
+    fmt = .consort_fmt,
+    width = label_width
   )
 
   e1 <- sprintf(
@@ -932,7 +815,7 @@
       "  n2 [label = 'Eligible cohort\\n%s persons\\n%s person-trials\\n(%s)'];",
       .consort_fmt(last$n_persons),
       .consort_fmt(last$n_person_trials),
-      paste(.flow_arm_text(last, arms), collapse = ", ")
+      .consort_arm_lines(last, arms)
     ),
     "  n1 -> e1 [constraint = false];",
     "  {rank = same; n1; e1}",
@@ -952,7 +835,7 @@
     return("\\nincidence density sampling, stratified by the entry week")
   } else {
     return(sprintf(
-      "\\nincidence density sampling, stratified by the %d-week enrollment period",
+      "\\nincidence density sampling,\\nstratified by the %d-week enrollment period",
       as.integer(period_width)[1]
     ))
   }
@@ -967,7 +850,7 @@
       "  drawn [label = 'Enrolled after the comparator draw%s\\n%s person-trials\\n(%s)', style = filled, fillcolor = '#E8F4FD'];",
       stratum,
       .consort_fmt(s$n_person_trials),
-      paste(.flow_arm_text(s, arms), collapse = ", ")
+      .consort_arm_lines(s, arms)
     ),
     sprintf("  %s -> drawn;", prev_node)
   ))
@@ -988,7 +871,7 @@
   counts <- if (.flow_has_arms(row, arms, "change_")) {
     sprintf(
       "\\n(%s)",
-      paste(.flow_arm_text(row, arms, "change_"), collapse = ", ")
+      .consort_arm_lines(row, arms, "change_")
     )
   } else {
     ""
@@ -1007,6 +890,18 @@
     sprintf("  %s -> %s [constraint = false];", split, node),
     sprintf("  {rank = same; %s; %s}", split, node)
   ))
+}
+
+# The counts of the arms on one line, or on a line each when they need more
+# room than the box. A narrow box keeps the text large on a page.
+.consort_arm_lines <- function(row, arms, prefix = "n_") {
+  text <- .flow_arm_text(row, arms, prefix)
+  one <- paste(text, collapse = ", ")
+  if (nchar(one) <= 60L) {
+    return(one)
+  }
+  text <- strwrap(paste0(text, c(rep(",", length(text) - 1L), "")), 62L)
+  return(paste(text, collapse = "\\n"))
 }
 
 # Whether the row holds the count of every arm.
@@ -1036,7 +931,7 @@
       "%s\\n%s person-trials\\n(%s)",
       .FLOW_ANALYSIS_LABELS[["analysis_dataset"]],
       .consort_fmt(a$n_person_trials),
-      paste(.flow_arm_text(a, arms), collapse = ", ")
+      .consort_arm_lines(a, arms)
     )
   } else {
     sprintf(
@@ -1175,6 +1070,8 @@
   incl_labels <- .tte_inclusion_labels(spec, enr, .criterion_fmt_line)
   spec_cores <- .criterion_spec_cores(ec_specs)
 
+  entries <- list()
+  rules <- .tte_inclusion_label_rules(spec, enr)
   for (crit in unique(observed_criteria)) {
     if (crit %in% names(labels)) {
       next
@@ -1183,14 +1080,56 @@
     # exclusion blocks fall through to the forgiving core match below.
     if (crit %in% names(incl_labels)) {
       labels[crit] <- incl_labels[[crit]]
+      entries[[crit]] <- Find(
+        function(ic) {
+          return(identical(
+            .tte_inclusion_rule_label(ic, .criterion_fmt_line)$col,
+            crit
+          ))
+        },
+        rules
+      )
       next
     }
     matched <- .criterion_match_core(crit, spec_cores)
     if (!is.null(matched)) {
       labels[crit] <- .criterion_fmt_line(matched$name, matched$window_line)
+      entries[[crit]] <- matched$entry
     }
   }
 
+  return(.criterion_short_windows(labels, entries))
+}
+
+
+#' Drop each window that the reader does not need
+#'
+#' "Prior stroke" says that the whole earlier record counts, and "Pregnancy in
+#' the past year" states its window. Two steps with one name keep both windows.
+#'
+#' @param labels The labels of `.build_criterion_label_lookup()`.
+#' @param entries The spec entry of a criterion, named by its column.
+#' @return `labels`.
+#' @noRd
+.criterion_short_windows <- function(labels, entries) {
+  name <- sub("\\\\n\\(.*$", "", labels)
+  for (crit in names(entries)) {
+    if (sum(name == name[[crit]]) > 1L) {
+      next
+    }
+    impl <- entries[[crit]]$implementation
+    window <- .format_window_label(impl$window, impl$window_weeks)
+    if (identical(impl$window, "lifetime_before_and_after_baseline")) {
+      window <- "at any time"
+    } else if (
+      window %in%
+        c("lifetime before baseline", "ever before baseline") ||
+        .doc_states_window(entries[[crit]])
+    ) {
+      window <- NA_character_
+    }
+    labels[crit] <- .criterion_fmt_line(name[[crit]], window)
+  }
   return(labels)
 }
 
@@ -1422,7 +1361,8 @@
         .tte_failure_name(ec$name) %||%
           .tte_washout_prose(impl, voice = "failure")
       },
-      window_line = window_line
+      window_line = window_line,
+      entry = ec
     )
   }
   return(spec_cores)
@@ -1681,6 +1621,18 @@
   ))
 }
 
+# The image of a graph, as raw SVG. rsvg drops the indent of a line without
+# `xml:space`.
+.consort_svg <- function(graph) {
+  svg <- DiagrammeRsvg::export_svg(graph)
+  return(charToRaw(gsub(
+    "<text ",
+    "<text xml:space=\"preserve\" ",
+    svg,
+    fixed = TRUE
+  )))
+}
+
 # Renders `dot` to the PNG file `png_path` and the PDF file `pdf_path`.
 # Returns TRUE when both render. A render that stops gives a warning that
 # names `eid`, and the function returns FALSE.
@@ -1688,9 +1640,9 @@
   rendered <- tryCatch(
     {
       g <- if (inherits(dot, "grViz")) dot else DiagrammeR::grViz(dot)
-      svg <- DiagrammeRsvg::export_svg(g)
-      rsvg::rsvg_png(charToRaw(svg), png_path, width = 1600)
-      rsvg::rsvg_pdf(charToRaw(svg), pdf_path)
+      svg <- .consort_svg(g)
+      rsvg::rsvg_png(svg, png_path, width = 1600)
+      rsvg::rsvg_pdf(svg, pdf_path)
       TRUE
     },
     error = function(e) {

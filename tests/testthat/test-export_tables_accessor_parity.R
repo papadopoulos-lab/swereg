@@ -219,6 +219,8 @@ test_that("images match on inventory, dimensions and renderer input", {
   "TTEPlan$public_methods$s2_generate_analysis_files_and_ipcw_pp" = "producer",
   "TTEPlan$public_methods$s3_analyze" = "producer",
   ".s3_clear_scope" = "producer",
+  # It clears the lists of a copy, for the rehearsal of the documents in s0.
+  ".doc_stand_in" = "producer",
   ".s3_run_enrollment_loop" = "producer",
   ".s3_run_ett_loop" = "producer",
   ".s3_store_ett_result" = "producer",

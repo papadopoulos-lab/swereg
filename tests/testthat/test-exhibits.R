@@ -52,8 +52,9 @@ test_that("the flow exhibit is the CONSORT diagram of the export", {
     swereg::tteplan_flow_diagram(data)
     expect_length(dots, 2L)
     expect_identical(dots[[2L]], dots[[1L]])
-    # The rare-condition rule adds steps, whose stored names the spec gives.
-    expect_match(dots[[2L]], "rare-condition rule: fewer than", fixed = TRUE)
+    # One heading gives the rule for its conditions.
+    expect_match(dots[[2L]], "\\lRare conditions, fewer than", fixed = TRUE)
+    expect_no_match(dots[[2L]], "rare-condition rule", fixed = TRUE)
   }
 })
 
@@ -235,9 +236,12 @@ test_that("a comparison without an estimate stops with its name", {
 
 test_that("a withheld estimate leaves no number in the data, the table or the plot", {
   r <- exh_results()
-  # Comparison 2, Outcome B, 3 years. The fixture keeps the numbers.
-  stored <- pp_row(r$estimates, "02", "Outcome B", 156)
-  expect_equal(stored$rr[1L], DOC_WITHHELD_RR)
+  # Comparison 2, Outcome B, 3 years. The plan keeps the numbers, and an
+  # object of an earlier version held them too.
+  stored <- doc_full_plan()$get_estimates()
+  expect_equal(pp_row(stored, "02", "Outcome B", 156)$rr[1L], DOC_WITHHELD_RR)
+  numbers <- intersect(swereg:::.EXHIBIT_CONTRASTS, names(stored))
+  r$estimates[, numbers] <- stored[, numbers, with = FALSE]
   d <- swereg::tteplan_estimates_data(r, "02", "osd_b", 156)
   expect_identical(d$status, "withheld")
   numbers <- intersect(swereg:::.EXHIBIT_CONTRASTS, names(d))

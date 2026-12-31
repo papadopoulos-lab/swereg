@@ -153,6 +153,7 @@
     ),
     withheld_list = c(
       gsub("EST[AB]|[234] weeks", "", withheld),
+      .doc_words[["outcomes"]],
       .doc_words[["no_horizon"]]
     )
   ))
@@ -175,6 +176,27 @@
     .methods_washout_quantifier("not_met"),
     .methods_washout_scope(x, seq_along(x$comparisons))
   ))
+}
+
+# Six comparisons of one kind show the words before their numbers.
+.doc_entry_words <- function(kind, link) {
+  x <- list(
+    ctx = list(comparison = 1:6),
+    comparisons = lapply(1:6, function(i) {
+      return(list(
+        look_back = if (i == 5L) 1 else NA,
+        any_washout = kind == "table"
+      ))
+    })
+  )
+  return(.methods_entry_scope(x, kind, link))
+}
+
+# Six comparisons are more than a sentence names one by one.
+.doc_many_words <- function() {
+  ids <- as.character(1:6)
+  ctx <- list(comparison = stats::setNames(1:6, ids))
+  return(.doc_name_comparisons(ctx, ids))
 }
 
 # One selected trial gives both primary sentences. The comparison label is
@@ -229,8 +251,8 @@
   }
   role <- .osf_comparison_label(ctx, "1")
   return(list(
-    nce = .osf_and(c(role, "")),
-    sensitivity_comparisons = .osf_and(c(role, "")),
+    nce = c(.osf_and(c(role, "")), .doc_many_words()),
+    sensitivity_comparisons = c(.osf_and(c(role, "")), .doc_many_words()),
     primary = clean(primary),
     baseline = c(
       .results_baseline(list()),
@@ -315,8 +337,12 @@
       fixed = TRUE
     )
   }
+  lists <- as.list(lists)
+  for (key in c("nce", "sensitivity_comparisons", "decided_by")) {
+    lists[[key]] <- c(lists[[key]], .doc_many_words())
+  }
   return(c(
-    as.list(lists),
+    lists,
     as.list(several[c("intervention", "comparator")]),
     list(
       finite_look_back = settings[["washout"]],
@@ -353,6 +379,8 @@
           c(1:4, 6L)
         )
       ),
+      table_comparisons = .doc_entry_words("table", "for"),
+      open_comparisons = .doc_entry_words("open", "in"),
       other_washout_list = .doc_washout_words(name != "sap"),
       primary_outcome = .sap_primary_names(list(
         outcomes = list(primary, primary)
@@ -398,6 +426,10 @@
     values <- c(values, .doc_results_words(ctx))
   } else {
     values <- c(values, .doc_methods_words(name, ctx))
+  }
+  if (name == "sap") {
+    # The table of the study variables has the codes.
+    values$outcome_list <- NULL
   }
   # One comparison uses the study's arm labels. The article supplies its
   # own outcome. A single finite look-back always has a duration.

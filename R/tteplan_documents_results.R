@@ -430,16 +430,16 @@
     horizon,
     ", there were ",
     n$events_int,
-    " events during ",
+    " events observed during ",
     n$py_int,
-    " person-years",
+    " weighted person-years",
     if (name_arms) " in the intervention arm",
     " and ",
     n$events_cmp,
     " during ",
     n$py_cmp,
     .results_comparator_text(name_arms),
-    ", with rates of ",
+    ", with weighted rates of ",
     n$rate_int,
     " and ",
     n$rate_cmp,
@@ -792,26 +792,38 @@
 }
 
 
-#' The subgroup estimates that the rule withheld on their own, as list items
+#' The subgroup estimates that the rule withheld on their own
 #'
+#' The list is grouped by comparison and outcome.
 #' An estimand that the rule withholds as a whole is not repeated here.
 #' @noRd
 .results_level_items <- function(x) {
-  out <- lapply(x$subgroups, function(g) {
-    if (length(g$withheld) == 0L) {
-      return(NULL)
-    }
-    e <- x$ett[x$ett$ett_id == g$ett_id, ]
-    return(paste0(
-      .results_analysis_label(x, e),
-      ", ",
-      .TTE_ESTIMANDS[[g$estimand]],
-      ". ",
-      paste(g$withheld, collapse = "; "),
-      "."
+  held <- Filter(function(g) return(length(g$withheld) > 0L), x$subgroups)
+  part <- function(read) {
+    return(vapply(
+      held,
+      function(g) return(read(g, x$ett[x$ett$ett_id == g$ett_id, ])),
+      ""
     ))
-  })
-  return(as.character(unlist(out)))
+  }
+  return(.doc_nested(
+    part(function(g, e) {
+      return(.osf_doc_comparison(x$ctx, as.character(e$enrollment_id)))
+    }),
+    part(function(g, e) {
+      return(.doc_escape(.osf_one_line(e$outcome_name)))
+    }),
+    part(function(g, e) {
+      return(paste0(
+        .doc_horizon(x$spec, as.numeric(e$follow_up)),
+        ", ",
+        .TTE_ESTIMANDS[[g$estimand]],
+        ". ",
+        paste(g$withheld, collapse = "; "),
+        "."
+      ))
+    })
+  ))
 }
 
 
@@ -982,7 +994,7 @@
     },
     exempt_list = .methods_values_rule(x)[["exempt_list"]],
     withheld_list = .methods_values_rule(x)[["withheld_list"]],
-    level_list = .osf_bullets(.results_level_items(x)),
+    level_list = paste(.results_level_items(x), collapse = "\n"),
     not_computed_list = .osf_bullets(.results_missing_items(x))
   ))
 }

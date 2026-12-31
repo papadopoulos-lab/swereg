@@ -1260,7 +1260,10 @@
   for (sheet in grep("^Attrition_", names(w), value = TRUE)) {
     id <- sub("Attrition_", "", sheet)
     rows <- which(g$Flow[, 1] == id)
-    expect_equal(g$Flow[c(3L, rows), 2:13], w[[sheet]][-(1:2), ], info = sheet)
+    old <- w[[sheet]][-(1:2), ]
+    # A step whose window is the whole earlier record does not state it.
+    old[] <- sub(" (lifetime before baseline)", "", old, fixed = TRUE)
+    expect_equal(g$Flow[c(3L, rows), 2:13], old, info = sheet)
   }
   for (i in seq_len(nrow(w$Enrollments) - 1L)) {
     id <- w$Enrollments[i + 1L, 1L]

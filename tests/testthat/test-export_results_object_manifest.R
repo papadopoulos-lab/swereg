@@ -297,7 +297,9 @@ test_that("each field from before is the one the plan gives", {
     protocol_table = plan$get_protocol_table()
   )
   expect_gt(nrow(old$estimates), 0L)
-  expect_identical(x[names(old)], old)
+  # The curves also hold the status of the rule.
+  x$curves <- x$curves[, -"horizon_status"]
+  expect_equal(x[names(old)], old)
 })
 
 test_that("the manifest keeps each spec digest apart after a reload and an edit", {

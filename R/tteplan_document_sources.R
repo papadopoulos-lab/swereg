@@ -26,9 +26,9 @@
 
 #' Check the study documents before a run
 #'
-#' The function makes the checks that `$write_documents()` makes before it writes a document.
-#' It reads the texts of `study`, the reporting choices and `document_sources`.
-#' Call it in s0, because the documents come after hours of computation.
+#' The function writes the OSF form, the analysis plan and the methods to temporary files, with invented counts.
+#' A text that `$write_documents()` cannot write, such as a table cell of more than 30 words, therefore stops s0 and not s4.
+#' It also checks the texts of `study`, the reporting choices and `document_sources`.
 #'
 #' @param plan A [TTEPlan] from [tteplan_from_spec_and_registrystudy()].
 #' @return `plan`, invisibly. The function stops at the first problem and names it.
@@ -52,6 +52,7 @@ tteplan_check_documents <- function(plan) {
     stop("`plan` MUST be a TTEPlan.", call. = FALSE)
   }
   .doc_preflight(plan)
+  .doc_rehearse(plan)
   return(invisible(plan))
 }
 
@@ -287,6 +288,10 @@ tteplan_check_documents <- function(plan) {
   omitted <- .tte_study_omissions(report$omissions, names(ids), outcomes)
   keep <- !names(ids) %in% omitted$comparison
   spec$document_omissions <- .doc_omission_names(spec, report$omissions, ids)
+  spec$document_all <- list(
+    spec = list(enrollments = spec$enrollments),
+    comparison = ids
+  )
   spec$document_numbers <- ids[keep]
   spec$enrollments <- spec$enrollments[keep]
   spec$outcomes <- spec$outcomes[!outcomes %in% omitted$outcome]
@@ -334,7 +339,15 @@ tteplan_check_documents <- function(plan) {
   ett <- .plan_ett_reported(plan)
   ids <- names(.osf_comparison_numbers(spec))
   outcomes <- vapply(spec$outcomes, .tte_study_outcome_id, "")
-  return(ett[ett$enrollment_id %in% ids & ett$outcome_var %in% outcomes, ])
+  ett <- ett[ett$enrollment_id %in% ids & ett$outcome_var %in% outcomes, ]
+  # The names of `.doc_spec()`.
+  codes <- .osf_code_map(.tte_spec_only_code_registry(plan$code_registry))
+  for (o in .doc_name_outcomes(plan$spec$outcomes, codes)) {
+    if (!is.null(o$document_system)) {
+      ett$outcome_name[ett$outcome_var == .tte_study_outcome_id(o)] <- o$name
+    }
+  }
+  return(ett)
 }
 
 .doc_registers <- function(src) {
@@ -345,6 +358,9 @@ tteplan_check_documents <- function(plan) {
 # The role of each comparison, as a sentence.
 .doc_roles <- function(ctx) {
   roles <- unlist(ctx$spec$study$reporting$comparisons[names(ctx$comparison)])
+  if (any(table(roles) > .DOC_NAMED_COMPARISONS)) {
+    return(.doc_role_groups(ctx, roles))
+  }
   return(paste(
     vapply(
       names(ctx$comparison),
@@ -360,6 +376,31 @@ tteplan_check_documents <- function(plan) {
     collapse = " "
   ))
 }
+
+# One sentence per role, for a study with many comparisons.
+.doc_role_groups <- function(ctx, roles) {
+  used <- intersect(names(.DOC_ROLES), roles)
+  return(paste(
+    vapply(
+      used,
+      function(role) {
+        ids <- names(ctx$comparison)[roles == role]
+        named <- .osf_and(.doc_name_comparisons(ctx, ids, .OSF_COMPARISON_LIST))
+        end <- if (length(ids) == 1L) .DOC_ROLES else .DOC_ROLES_MANY
+        text <- paste0(.doc_escape(named), end[[role]], ".")
+        return(sub("^comparison", "Comparison", text))
+      },
+      ""
+    ),
+    collapse = " "
+  ))
+}
+
+.DOC_ROLES_MANY <- list(
+  main = " are main comparisons",
+  sensitivity = " are sensitivity analyses",
+  negative_control = " are negative controls"
+)
 
 .DOC_ROLES <- list(
   main = " is a main comparison",
@@ -447,11 +488,11 @@ tteplan_check_documents <- function(plan) {
   roles <- x$spec$study$reporting$comparisons
   ids <- names(x$ctx$comparison)
   selected <- ids[unlist(roles[ids]) == role]
-  return(vapply(
+  return(.doc_escape(.doc_name_comparisons(
+    x$ctx,
     selected,
-    function(id) return(.doc_escape(.osf_comparison_label(x$ctx, id))),
-    ""
-  ))
+    x$list_at %||% "listed above"
+  )))
 }
 
 .doc_controls <- function(x) {

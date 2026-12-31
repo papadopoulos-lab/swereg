@@ -253,7 +253,7 @@
 #' @noRd
 .osf_doc_other_comparisons <- function(plan) {
   ctx <- .osf_doc_ctx(plan)
-  x <- list(ctx = ctx, spec = ctx$spec)
+  x <- list(ctx = ctx, spec = ctx$spec, list_at = .OSF_COMPARISON_LIST)
   further <- .doc_sensitivities(x)
   controls <- .doc_controls(x)
   return(c(
@@ -313,10 +313,12 @@
 }
 
 
-#' The withheld estimates, one line per comparison and outcome
+#' The withheld estimates, grouped by comparison and outcome
 #'
-#' A line holds all withheld horizons. Estimands that differ in their withheld
-#' horizons or in their longest reportable horizon get a line each.
+#' Each comparison and each of its outcomes stand once. Estimands that differ
+#' in their withheld horizons or in their longest reportable horizon get their
+#' own text after the outcome. When all outcomes of the study share the text of
+#' a comparison, it stands once, after "All outcomes".
 #'
 #' @param ctx The context of `.osf_doc_ctx()`.
 #' @param x The table of `.doc_withheld()`, not `NULL`.
@@ -340,14 +342,17 @@
     }
   )
   x <- do.call(rbind, each)
+  groups <- split(
+    x,
+    group(x$enrollment_id, x$outcome, x$horizons, x$reportable_weeks)
+  )
+  first <- function(key) {
+    return(vapply(groups, function(g) return(as.character(g[[key]][1L])), ""))
+  }
   lines <- vapply(
-    split(x, group(x$enrollment_id, x$outcome, x$horizons, x$reportable_weeks)),
+    groups,
     function(g) {
       return(paste0(
-        .osf_doc_comparison(ctx, g$enrollment_id[1L]),
-        ", ",
-        .doc_escape(g$outcome[1L]),
-        ", ",
         g$horizons[1L],
         ", ",
         .osf_and(g$estimand),
@@ -365,5 +370,35 @@
     character(1),
     USE.NAMES = FALSE
   )
-  return(.osf_bullets(lines))
+  labels <- vapply(
+    first("enrollment_id"),
+    function(eid) return(.osf_doc_comparison(ctx, eid)),
+    ""
+  )
+  outcomes <- .osf_all_outcomes(
+    ctx,
+    first("enrollment_id"),
+    .doc_escape(first("outcome")),
+    lines
+  )
+  keep <- !duplicated(data.frame(labels, outcomes, lines))
+  return(paste(
+    .doc_nested(labels[keep], outcomes[keep], lines[keep]),
+    collapse = "\n"
+  ))
+}
+
+
+# The outcome of each line, or "All outcomes" where every outcome of the study
+# has the same lines in one comparison.
+.osf_all_outcomes <- function(ctx, comparison, outcome, lines) {
+  n <- length(ctx$spec$outcomes)
+  for (k in unique(comparison)) {
+    own <- which(comparison == k)
+    text <- split(lines[own], outcome[own])
+    if (n > 1L && length(text) == n && length(unique(unname(text))) == 1L) {
+      outcome[own] <- .doc_words[["outcomes"]]
+    }
+  }
+  return(outcome)
 }

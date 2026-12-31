@@ -17,7 +17,7 @@
   week = ", eligibility",
   all_week = "Eligibility",
   earliest = " since records began (",
-  codes = " (codes ",
+  codes = "codes ",
   source = "Data sources",
   calendar = ", end of ISO week ",
   outcomes = "outcomes",
@@ -36,7 +36,8 @@
   last = " in these comparisons.",
   estimates = "The estimates of ",
   unlisted = " are not listed.",
-  none = "none"
+  none = "none",
+  table = "see the eligibility table"
 )
 
 #
@@ -151,6 +152,7 @@
     arms = vapply(.osf_arms(enr), .doc_escape, character(1)),
     look_back = .methods_look_back(ctx$spec, enr),
     other_washouts = .methods_other_washouts(ctx$spec, enr),
+    any_washout = length(.tte_washouts(ctx$spec, enr)) > 0L,
     ratio = as.numeric(
       enr$treatment$implementation$comparator_to_intervention_ratio
     ),
@@ -267,6 +269,46 @@
 }
 
 
+#' What the text says about people with earlier use, for each comparison
+#'
+#' swereg cannot know what two treatment columns share. A washout on another
+#' column can therefore exclude earlier users of the intervention.
+#'
+#' @param x The facts of `.methods_facts()`.
+#' @return Character, one element per comparison: `"excluded"` with a new-user
+#'   criterion, `"open"` without any washout, and `"table"` with other
+#'   washouts, which the eligibility table lists.
+#' @noRd
+.methods_entry <- function(x) {
+  return(vapply(
+    x$comparisons,
+    function(k) {
+      if (!is.na(k$look_back)) {
+        return("excluded")
+      }
+      return(if (isTRUE(k$any_washout)) "table" else "open")
+    },
+    ""
+  ))
+}
+
+
+#' The comparisons of one kind, as " in comparisons 3 and 4"
+#'
+#' @param x The facts of `.methods_facts()`.
+#' @param kind A value of `.methods_entry()`.
+#' @param link The word before the comparisons.
+#' @return Character(1), `""` when the kind has no or every comparison.
+#' @noRd
+.methods_entry_scope <- function(x, kind, link) {
+  at <- which(.methods_entry(x) == kind)
+  if (length(at) %in% c(0L, length(x$comparisons))) {
+    return("")
+  }
+  return(paste0(" ", link, " ", .methods_some_comparisons(x, at)))
+}
+
+
 .methods_one_comparison <- function(label) {
   return(.doc_lower(label))
 }
@@ -282,18 +324,7 @@
   if (length(at) == 1L) {
     return(.methods_one_comparison(x$comparisons[[at]]$label))
   }
-  # Four or more numbers in a row become a range.
-  at <- unname(x$ctx$comparison[at])
-  runs <- split(at, cumsum(c(1L, diff(at) != 1L)))
-  return(paste(
-    "comparisons",
-    .osf_and(unlist(lapply(runs, function(r) {
-      if (length(r) < 4L) {
-        return(as.character(r))
-      }
-      return(paste(r[1L], "to", r[length(r)]))
-    })))
-  ))
+  return(paste("comparisons", .doc_number_set(x$ctx$comparison[at])))
 }
 
 
@@ -404,12 +435,7 @@
 
 
 .methods_deciders <- function(ctx, ids) {
-  return(vapply(
-    ids,
-    function(eid) return(.doc_escape(.osf_comparison_label(ctx, eid))),
-    character(1),
-    USE.NAMES = FALSE
-  ))
+  return(.doc_escape(.doc_name_comparisons(ctx, ids)))
 }
 
 
@@ -481,7 +507,8 @@
   no_tolerance <- all(unlist(tolerance) == 0)
   return(list(
     washout = length(found) > 0L,
-    no_washout = length(found) == 0L,
+    table_washouts = any(.methods_entry(x) == "table"),
+    open_entry = any(.methods_entry(x) == "open"),
     some_washouts = length(found) < length(look_back),
     other_washouts = length(unlist(.methods_setting(x, "other_washouts"))) > 0L,
     finite_look_back = one_look_back && is.finite(found[1L]),
@@ -643,7 +670,7 @@
     x$comparisons,
     function(k) {
       look_back <- if (is.na(k$look_back)) {
-        .methods_words[["none"]]
+        .methods_words[[if (isTRUE(k$any_washout)) "table" else "none"]]
       } else if (is.infinite(k$look_back)) {
         .methods_words[["lifetime"]]
       } else {
@@ -871,6 +898,8 @@
     } else {
       ""
     },
+    table_comparisons = .methods_entry_scope(x, "table", "for"),
+    open_comparisons = .methods_entry_scope(x, "open", "in"),
     other_washout_list = .methods_other_washout_text(x),
     k = ratio[1L],
     intervention_tolerance = tolerance[[1L]][1L],
@@ -978,7 +1007,7 @@
     .doc_lower(.osf_doc_comparison(x$ctx, ids[1L])),
     paste(
       .doc_lower(.methods_words[["comparisons"]]),
-      .osf_and(as.character(unlist(x$ctx$comparison[ids])))
+      .doc_number_set(unlist(x$ctx$comparison[ids]))
     ),
     authored
   )

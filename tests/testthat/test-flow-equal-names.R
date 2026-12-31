@@ -252,14 +252,12 @@ for (stored in c("different", "equal")) {
         "Comparison 1",
         withr::local_tempdir()
       )
-      bullets <- strsplit(dot, "\\n", fixed = TRUE)[[1L]]
+      bullets <- strsplit(dot, "\\l", fixed = TRUE)[[1L]]
       for (i in 1:4) {
         line <- grep(fen_labels[i], bullets, fixed = TRUE, value = TRUE)
         expect_length(line, 1L)
-        expect_match(
-          line,
-          paste0("\\b", format(removed[i], big.mark = ","), " person-trials")
-        )
+        n <- format(removed[i], big.mark = ",")
+        expect_identical(line, paste0("- ", fen_labels[i], " (n = ", n, ")"))
       }
     }
   )

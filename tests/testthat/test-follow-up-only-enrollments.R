@@ -287,6 +287,12 @@ test_that("(c) a spec without the key gives the grid, print and OSF text of 27.3
     osf_want,
     fixed = TRUE
   )
+  osf_want[] <- sub(
+    "with a logistic regression of the assigned arm",
+    "by logistic regression of the assigned arm",
+    osf_want,
+    fixed = TRUE
+  )
   expect_identical(.oe_osf(built$path), osf_want)
 
   # A key that lists every enrollment keeps the whole ETT table and print().

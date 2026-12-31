@@ -238,14 +238,14 @@ test_that("two comparisons with different washouts each keep their own", {
   # Comparison 3 has no such criterion.
   expect_true(mth_has(
     x,
-    "In the other comparisons, people with earlier use could enter."
+    "People with earlier use of the intervention could enter in comparison 3 (Eps versus Zeta)."
   ))
   expect_false(mth_has(x, "prior use of the intervention"))
   expect_true(mth_has(x, "A lifetime look-back started with the records"))
 })
 
 test_that("a study without a new-user criterion says that earlier users can enter", {
-  sentence <- "Without a new-user criterion, people with earlier use of the intervention could enter."
+  sentence <- "People with earlier use of the intervention could enter."
   none <- function(s) {
     s$exclusion_criteria <- list()
     return(s)
@@ -284,8 +284,8 @@ test_that("a lifetime washout and another lifetime criterion each state their wi
     ),
     paste(
       "The new-user criterion in comparisons 1 and 2 excluded prior use of the intervention.",
-      "In the other comparisons, people with earlier use could enter.",
-      "A lifetime look-back started with the records (Data sources)."
+      "A lifetime look-back started with the records (Data sources).",
+      "The eligibility table gives the criteria on earlier treatment for comparison 3 (Eps versus Zeta)."
     )
   )
   expect_true(
@@ -461,7 +461,7 @@ test_that("a comparison whose primary outcome was withheld at every horizon is l
           x[[n]],
           value = TRUE
         ),
-        "- Comparison 1 (Alpha versus Beta), Outcome A, 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable.",
+        "  - Outcome A: 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable.",
         info = paste(k, n)
       )
       expect_identical(
@@ -506,7 +506,7 @@ test_that("with one comparison or no primary outcome, the methods text lists eve
     x <- mth_not_reported(get(k), eid = "01")
     for (n in names(x)) {
       expect_true(
-        "- Comparison 1 (Alpha versus Beta), Outcome B, 1 year (52 weeks) and 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable." %in%
+        "  - Outcome B: 1 year (52 weeks) and 3 years (156 weeks), per-protocol and intention-to-treat. No horizon is reportable." %in%
           x[[n]],
         info = paste(k, n)
       )
@@ -601,8 +601,7 @@ test_that("a comparison whose primary outcome is reported for one estimand at on
         value = TRUE
       ),
       c(
-        "- Comparison 2 (Gamma versus Delta), Outcome B, 1 year (52 weeks) and 3 years (156 weeks), per-protocol. No horizon is reportable.",
-        "- Comparison 2 (Gamma versus Delta), Outcome B, 1 year (52 weeks), intention-to-treat. No horizon is reportable."
+        "  - Outcome B: 1 year (52 weeks) and 3 years (156 weeks), per-protocol. No horizon is reportable. 1 year (52 weeks), intention-to-treat. No horizon is reportable."
       ),
       info = n
     )
@@ -786,7 +785,7 @@ test_that("a withheld estimate is named, at both stages, and an exempt one is ca
         x[[stage]],
         value = TRUE
       ),
-      "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks).",
+      "  - Outcome B: 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks).",
       info = stage
     )
     expect_true(mth_has(
@@ -958,14 +957,14 @@ test_that("a text ends with the references that it cites, and no other", {
   refs <- x[(which(x == "## References") + 1L):length(x)]
   all <- swereg:::.doc_template("methods")$references
   # The last two references are those of the article on the SAP.
-  expect_length(all, 10L)
-  expect_identical(refs, all[1:8])
+  expect_length(all, 9L)
+  expect_identical(refs, all[1:7])
   expect_identical(
     swereg:::.doc_cited(
       all,
-      "One (Hern\u00e1n and Robins 2016), two (Altman 1998; Su et al. 2024)."
+      "One (Hern\u00e1n and Robins 2016), two (Altman 1998; Cashin et al. 2025)."
     ),
-    all[c(2L, 5L, 8L)]
+    all[c(2L, 5L, 7L)]
   )
 })
 
@@ -1177,7 +1176,7 @@ test_that("$export_tables() writes the methods and the form as Word files", {
   }
 })
 
-test_that("a document that fails gives one warning, and the export returns its path and keeps the form", {
+test_that("a document that fails stops the export after its other files, and keeps the form", {
   mth_skip_export()
   plan <- mth_exported_plan()
   dir.create(plan$dir_results, recursive = TRUE, showWarnings = FALSE)
@@ -1190,17 +1189,12 @@ test_that("a document that fails gives one warning, and the export returns its p
     .tte_documents_pandoc = function(docs) "",
     .package = "swereg"
   )
-  path <- NULL
-  warned <- character(0)
-  expect_no_error(
-    warned <- testthat::capture_warnings(utils::capture.output(
-      suppressMessages(path <- plan$export_tables())
-    ))
-  )
-  expect_identical(path, plan$tables_xlsx)
-  expect_identical(
-    grep("document", warned, value = TRUE),
-    "The document methods_autogenerated was not written: planted error"
+  expect_error(
+    suppressWarnings(suppressMessages(utils::capture.output(
+      plan$export_tables()
+    ))),
+    "The document methods_autogenerated was not written: planted error",
+    fixed = TRUE
   )
   expect_true(all(file.exists(file.path(
     plan$dir_results,

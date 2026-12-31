@@ -11,10 +11,9 @@
 # `.build_consort_dot()` prints one heading per non-empty group, and puts each
 # criterion under its own heading.
 #
-# The heading carries the direction, and the label does not. An inclusion label
-# reads "No prior MHT other than local", which is criterion-voiced. An exclusion
-# label reads "Prior breast cancer", which is failure-voiced. Negating one voice
-# breaks the other voice and breaks the protocol table. So no label changes.
+# Each label names the people that the step removes: "Earlier MHT" for a
+# criterion named "No earlier MHT", and "Not met: ..." for any other inclusion
+# criterion. The protocol table keeps the names of the spec.
 #
 # THE GROUP COMES FROM THE SPEC, NEVER FROM THE COLUMN-NAME PREFIX. A
 # `no_prior_value` rule builds an `eligible_no_` column under an inclusion block
@@ -105,13 +104,14 @@ skip_if_not_installed("data.table")
   return(out)
 }
 
-# The two counts a heading or a bullet carries.
+# The person-trials of a line, and the persons of the first line.
 .ceg_n <- function(s) {
   hit <- regmatches(
     s,
     regexec(
-      "\\(n = ([0-9,]+) person-trials?; ([0-9,]+) persons? excluded entirely\\)",
-      s
+      "\\(n = ([0-9,]+)(?: person-trials?; ([0-9,]+) persons? excluded entirely)?\\)",
+      s,
+      perl = TRUE
     )
   )[[1]]
   return(c(
@@ -260,17 +260,12 @@ test_that("each heading count is the sum of its bullets, and the groups sum to t
   for (k in 2:nrow(totals)) {
     bullets <- .ceg_counts(groups[[k]])
     expect_equal(
-      unname(totals[k, "persons"]),
-      sum(bullets[, "persons"]),
-      info = rownames(totals)[k]
-    )
-    expect_equal(
       unname(totals[k, "person_trials"]),
       sum(bullets[, "person_trials"]),
       info = rownames(totals)[k]
     )
   }
-  expect_equal(sum(totals[-1L, "persons"]), unname(totals[1L, "persons"]))
+  expect_true(all(is.na(totals[-1L, "persons"])))
   expect_equal(
     sum(totals[-1L, "person_trials"]),
     unname(totals[1L, "person_trials"])
@@ -400,7 +395,7 @@ test_that("the production render path fills inclusion_steps from the spec", {
     .ceg_steps_of(groups[[2L]]),
     c(
       "Outside of age range (40 - 80 years)",
-      "MHT-naive at baseline (lifetime before baseline)"
+      "Not met: MHT-naive at baseline"
     )
   )
   expect_identical(.ceg_steps_of(groups[[4L]]), "No week in either treatment arm")

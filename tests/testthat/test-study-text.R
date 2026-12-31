@@ -512,3 +512,9 @@ test_that("registration and omission answers cannot consist of raw TeX", {
   ))
   expect_error(study_read(s), "omissions[1].reason", fixed = TRUE)
 })
+
+test_that("two outcomes cannot share a name", {
+  s <- doc_spec(doc_study)
+  s$outcomes[[2L]]$name <- s$outcomes[[1L]]$name
+  expect_error(study_read(s), "outcomes.name MUST be unique", fixed = TRUE)
+})

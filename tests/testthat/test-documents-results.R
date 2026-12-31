@@ -58,8 +58,8 @@ test_that("the events, person-years and rates of the two arms are not swapped", 
   expect_identical(
     x[1L],
     paste(
-      "In the per-protocol analysis of Outcome A at 1 year, there were 13 events during 1,100 person-years in the intervention arm and 103 during 40,100 in the comparator arm, with rates of 102.24 and 25.25 per 10,000 person-years.",
-      "At 3 years, there were 23 events during 2,100 person-years and 203 during 80,100, respectively, with rates of 101.17 and 25.12."
+      "In the per-protocol analysis of Outcome A at 1 year, there were 13 events observed during 1,100 weighted person-years in the intervention arm and 103 during 40,100 in the comparator arm, with weighted rates of 102.24 and 25.25 per 10,000 person-years.",
+      "At 3 years, there were 23 events observed during 2,100 weighted person-years and 203 during 80,100, respectively, with weighted rates of 101.17 and 25.12."
     )
   )
 })
@@ -88,17 +88,17 @@ test_that("a stored rate per 100,000 person-years is printed per 10,000", {
   x <- res_section(res_section(res_lines(plan), RES_MAIN), RES_C2)
   expect_true(res_has(
     x,
-    "with rates of 123.45 and 67.89 per 10,000 person-years"
+    "with weighted rates of 123.45 and 67.89 per 10,000 person-years"
   ))
 })
 
 test_that("a horizon that is withheld, failed or has no estimate is named in its paragraph", {
   x <- res_section(res_lines(doc_full_plan()), RES_MAIN)
   for (text in c(
-    "For Outcome B at 3 years, there were 43 events during 4,100 person-years in the intervention arm and 403",
-    "with rates of 100.60 and 25.06 per 10,000 person-years. The numbers of events at 1 year were not computed.",
+    "For Outcome B at 3 years, there were 43 events observed during 4,100 weighted person-years in the intervention arm and 403",
+    "with weighted rates of 100.60 and 25.06 per 10,000 person-years. The numbers of events at 1 year were not computed.",
     "The risk contrasts at 3 years were withheld under the minimum-events rule.",
-    "there were 0 events during 2,000 person-years in the intervention arm and 13 during 4,000 in the comparator arm, with rates of 0.00 and 30.00 per 10,000 person-years. At 3 years, ",
+    "there were 0 events observed during 2,000 weighted person-years in the intervention arm and 13 during 4,000 in the comparator arm, with weighted rates of 0.00 and 30.00 per 10,000 person-years. At 3 years, ",
     "0.88 (no CI)"
   )) {
     expect_true(res_has(x, text), info = text)
@@ -115,7 +115,7 @@ test_that("a risk ratio without its counts stays in the table", {
   x <- res_lines(plan)
   expect_true(res_has(
     x,
-    "at 3 years, there were 23 events during 2,100 person-years in the intervention arm"
+    "at 3 years, there were 23 events observed during 2,100 weighted person-years in the intervention arm"
   ))
   expect_true(res_has(
     x,
@@ -406,7 +406,7 @@ test_that("a withheld estimate is NE in the tables, named in the text, and never
   # The stored ratio is 7.77 and the stored risk difference -90.10 to -90.40.
   expect_identical(grep("7\\.77|-90\\.", x, value = TRUE), character(0))
   # The rule leaves the per-protocol events and rates with truncated weights.
-  expect_length(grep("903 events during 90,100 ", x), 1L)
+  expect_length(grep("903 events observed during 90,100 ", x), 1L)
   expect_identical(grep("90,[2-4]00 ", x, value = TRUE), character(0))
   for (section in c(RES_MAIN, RES_UNTRUNCATED)) {
     expect_identical(
@@ -419,7 +419,7 @@ test_that("a withheld estimate is NE in the tables, named in the text, and never
     )
   }
   expect_true(
-    "- Comparison 2 (Gamma versus Delta), Outcome B, 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks)." %in%
+    "  - Outcome B: 3 years (156 weeks), per-protocol and intention-to-treat. The longest reportable horizon is 2 years (104 weeks)." %in%
       res_section(x, RES_NOT)
   )
   expect_true(res_has(x, "minimum-events rule are marked NE."))
@@ -525,7 +525,7 @@ test_that("the subgroup table holds each level, the joint test and what is withh
   )
   for (line in c(
     "The subgroup estimates of these analyses were also withheld.",
-    "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks), per-protocol. Sex: men; Sex, joint test.",
+    "  - Outcome A: 1 year (52 weeks), per-protocol. Sex: men; Sex, joint test.",
     "- Comparison 1 (Alpha versus Beta), Outcome A, 1 year (52 weeks): intention-to-treat risk differences by Sex. The recorded reason was: singular fit."
   )) {
     expect_true(line %in% x, info = line)
@@ -681,9 +681,9 @@ test_that("$export_tables() writes the results, with the numbers of tables.xlsx"
           paste0(
             "there were ",
             swereg:::.results_number(pp$events_unweighted_int[i], 0L),
-            " events during ",
+            " events observed during ",
             swereg:::.results_number(s[["Weighted PY (int)"]], 0L),
-            " person-years in the intervention arm and ",
+            " weighted person-years in the intervention arm and ",
             swereg:::.results_number(pp$events_unweighted_cmp[i], 0L)
           )
         ))
