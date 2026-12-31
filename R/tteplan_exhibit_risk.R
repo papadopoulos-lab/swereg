@@ -16,6 +16,7 @@
 #' @return A data.table with `panel`, the selection, `arm`, `arm_name`, `reference`, `arm_order`, `week`, `risk` and `at_risk`.
 #'   `at_risk` counts distinct persons.
 #'   `horizon_reportable_weeks` and `follow_up` mark the withheld period.
+#'   `every_stop` says that the weeks are all stop times of the analysis.
 #' @family tte_exhibits
 #' @seealso [tteplan_risk_plot()], `vignette("tte-exhibits")`.
 #' @examples
@@ -119,6 +120,8 @@ tteplan_risk_data <- function(
     week = cv$follow_up_interval,
     risk = risk,
     at_risk = cv$n_persons_at_risk,
+    # s3 stores each stop time of the analysis.
+    every_stop = TRUE,
     horizon_reportable_weeks = reportable,
     follow_up = as.numeric(follow_up)[1L]
   ))

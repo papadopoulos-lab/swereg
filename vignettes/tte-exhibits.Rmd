@@ -32,9 +32,10 @@ The flow, the baseline characteristics, the risk curves, the protocol and the va
 
 - Estimates: the outcomes of `study$reporting`, its comparisons with the role `main` or `negative_control`, and the follow-up and estimand of the primary result.
 - Feasibility: every comparison with the outcome and follow-up of the primary result.
-- Adherence, and comparisons that were not estimated: everything that the results hold.
+- Adherence: every comparison with stored counts, at weeks 13 and 26 and each multiple of 52.
+- Comparisons that were not estimated: every trial and stored estimand, with truncated weights.
 
-Give an argument for another selection. `tteplan_estimates_data()` stops if a requested comparison has no stored estimate, and names it. The functions for adherence and feasibility stop if a comparison lacks a requested week or estimand.
+Give an argument for another selection. `tteplan_estimates_data()` stops if a requested comparison has no stored estimate, and names it. `tteplan_adherence_data()` stops if a comparison lacks a requested week, and `tteplan_feasibility_data()` if a trial lacks a requested estimand. If you give `follow_up` without `enrollments`, the feasibility table says for which comparisons that follow-up is not planned.
 
 `rows` selects estimates that differ in several choices. This example puts three analyses of the primary comparison in one forest plot:
 
@@ -94,7 +95,7 @@ A forest plot is 10 inches wide, and its height follows from the rows. Its attri
 
 The [minimum-events rule](tte-reporting.html#withheld-estimates) decides which estimates a study reports. The data hold `NA` for a withheld estimate, and `status` and `reason` explain it. The events and rates stay. The risk is missing after the reportable horizon.
 
-An [exempt comparison](tte-reporting.html#exemption) keeps its estimates. `judge_exempt = TRUE` applies the rule to it and to each of its subgroup levels. The function stops if the results file holds no decision for a level, as a file of an earlier version.
+An [exempt comparison](tte-reporting.html#exemption) keeps its estimates. `judge_exempt = TRUE` applies the rule to it and to each of its subgroup levels. If the rule withholds the comparison, it withholds every level too. Otherwise each level needs its own stored decision. The function stops without one, for example on a file from before swereg 27.3.54.
 
 # Arms
 

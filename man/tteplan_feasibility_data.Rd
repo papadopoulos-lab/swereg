@@ -23,6 +23,8 @@ The defaults take every enrollment that reports the outcome and the follow-up of
 }
 \value{
 A data.table with \code{label}, the selection, the arm, \code{window_lo} and \code{window_hi} in weeks, \code{events_expected}, \code{threshold}, \code{pass} and \code{exempt}.
+With \code{follow_up} and without \code{enrollments}, a comparison without a requested follow-up has one row with \code{planned = FALSE}.
+The function stops if no comparison has the follow-up.
 }
 \description{
 The data hold one row per trial, estimand, follow-up window and arm.

@@ -31,7 +31,9 @@ A count is the number of distinct persons at risk at a tick of the time axis.
 \details{
 The axis shows weeks for a follow-up under one year, months under two years and years from then on.
 A year has 52 weeks.
-A tick between two supplied weeks takes the count of the later one.
+A tick without a supplied week has no count.
+If the column \code{every_stop} is \code{TRUE}, the data hold each week in which the count can change, and such a tick takes the count of the next supplied week.
+\code{\link[=tteplan_risk_data]{tteplan_risk_data()}} sets that column.
 }
 \examples{
 arms <- c(C = "Control", A = "First", B = "Second")

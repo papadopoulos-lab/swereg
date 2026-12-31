@@ -807,3 +807,44 @@ test_that("each comparison MUST have each requested week and estimand", {
     "no trial for .*99 weeks"
   )
 })
+
+test_that("a comparison without a requested follow-up says that it is not planned", {
+  r <- exh_run()$results
+  # Comparison 01 also has a follow-up of 104 weeks.
+  long <- data.table::copy(r$ett[enrollment_id == "01"])
+  long$ett_id <- paste0(long$ett_id, "L")
+  long$follow_up <- 104
+  r$ett <- rbind(r$ett, long)
+  h <- data.table::copy(r$horizons[
+    ett_id %in% r$ett$ett_id[r$ett$enrollment_id == "01"]
+  ])
+  h$ett_id <- paste0(h$ett_id, "L")
+  r$horizons <- rbind(r$horizons, h)
+  r$spec$follow_up <- c(
+    r$spec$follow_up,
+    list(list(label = "2 years", weeks = 104, only_enrollments = "01"))
+  )
+  d <- swereg::tteplan_feasibility_data(r, follow_up = c(52, 104))
+  gone <- d[!d$planned, ]
+  expect_identical(nrow(gone), 1L)
+  expect_identical(gone$enrollment_id, "02")
+  expect_equal(gone$follow_up, 104)
+  tab <- swereg::tteplan_feasibility_table(d)
+  row <- tab[tab$`Rule met` == "Follow-up not planned", ]
+  expect_match(row$Comparison, r$enrollments$enrollment_name[2L], fixed = TRUE)
+  expect_identical(row$Weeks, "0 to 104")
+  expect_identical(row$`Expected events`, "-")
+  # A comparison with none of the requested follow-ups has its row too.
+  d <- swereg::tteplan_feasibility_data(r, follow_up = 104)
+  expect_setequal(d$enrollment_id, c("01", "02"))
+  expect_error(
+    swereg::tteplan_feasibility_data(r, follow_up = c(52, 99)),
+    "No comparison has a trial with a follow-up of 99 weeks"
+  )
+  # A trial that the specification plans MUST be in the grid.
+  r$spec$follow_up[[length(r$spec$follow_up)]]$only_enrollments <- NULL
+  expect_error(
+    swereg::tteplan_feasibility_data(r, follow_up = c(52, 104)),
+    "no trial for .*\\(02\\).*104 weeks"
+  )
+})

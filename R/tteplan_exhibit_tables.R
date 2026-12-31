@@ -173,6 +173,8 @@ tteplan_adherence_table <- function(data) {
 #' @param enrollments,outcomes,follow_up,estimand The trials.
 #'   The defaults take every enrollment that reports the outcome and the follow-up of `study$primary_result`, and every stored estimand.
 #' @return A data.table with `label`, the selection, the arm, `window_lo` and `window_hi` in weeks, `events_expected`, `threshold`, `pass` and `exempt`.
+#'   With `follow_up` and without `enrollments`, a comparison without a requested follow-up has one row with `planned = FALSE`.
+#'   The function stops if no comparison has the follow-up.
 #' @family tte_exhibits
 #' @seealso [tteplan_feasibility_table()], `vignette("tte-reporting")`, `vignette("tte-exhibits")`.
 #' @examples
@@ -207,8 +209,15 @@ tteplan_feasibility_data <- function(
     "trial with this outcome and follow-up"
   )
   ett <- ett[which(ett$enrollment_id %in% ids)]
+  unplanned <- NULL
   if (!is.null(enrollments)) {
     .exhibit_require_trials(results, ett, ids, outcomes, weeks)
+  } else if (!is.null(follow_up)) {
+    ids <- intersect(
+      .exhibit_ids(results),
+      .plan_ett_reported(results)$enrollment_id
+    )
+    unplanned <- .exhibit_unplanned(results, ett, ids, outcomes, weeks)
   }
   selection <- data.table::data.table(
     enrollment_id = as.character(ett$enrollment_id),
@@ -216,8 +225,10 @@ tteplan_feasibility_data <- function(
     follow_up = as.numeric(ett$follow_up),
     estimand = "pp",
     weights = "truncated",
-    ett_id = as.character(ett$ett_id)
+    ett_id = as.character(ett$ett_id),
+    planned = TRUE
   )
+  selection <- rbind(selection, unplanned, fill = TRUE)
   selection <- .exhibit_label_rows(results, selection, labels, "none")
   selection <- selection[order(
     match(selection$enrollment_id, ids),
@@ -227,10 +238,12 @@ tteplan_feasibility_data <- function(
   at <- which(h$estimand %in% estimand & h$ett_id %in% selection$ett_id)
   h <- h[at]
   # A default estimand MAY be absent in one trial, and a requested one MUST NOT.
-  absent <- selection$ett_id[!selection$ett_id %in% h$ett_id]
-  text <- selection$label[selection$ett_id %in% absent]
+  text <- selection$label[
+    selection$planned & !selection$ett_id %in% h$ett_id
+  ]
   for (e in asked) {
-    gone <- !selection$ett_id %in% h$ett_id[h$estimand == e]
+    gone <- selection$planned &
+      !selection$ett_id %in% h$ett_id[h$estimand == e]
     text <- c(
       text,
       paste0(selection$label[gone], ", ", .TTE_ESTIMANDS[[e]], recycle0 = TRUE)
@@ -251,7 +264,7 @@ tteplan_feasibility_data <- function(
   out <- cbind(
     selection[
       i,
-      c("label", "ett_id", "outcome_var", "follow_up"),
+      c("label", "ett_id", "outcome_var", "follow_up", "planned"),
       with = FALSE
     ],
     arms[arm],
@@ -269,6 +282,23 @@ tteplan_feasibility_data <- function(
       )
     )
   )
+  gone <- which(!selection$planned)
+  out <- rbind(
+    out,
+    selection[
+      gone,
+      c(
+        "label",
+        "enrollment_id",
+        "outcome_var",
+        "follow_up",
+        "planned"
+      ),
+      with = FALSE
+    ],
+    fill = TRUE
+  )
+  i <- c(i, gone)
   return(out[order(
     i,
     match(out$estimand, names(.TTE_ESTIMANDS)),
@@ -277,11 +307,61 @@ tteplan_feasibility_data <- function(
   )])
 }
 
-# Each requested enrollment MUST have a trial for each outcome and follow-up.
-.exhibit_require_trials <- function(results, ett, ids, outcomes, weeks) {
+# The requested trials that the grid does not have.
+.exhibit_absent_trials <- function(ett, ids, outcomes, weeks) {
   all <- .exhibit_grid(ids, outcomes, weeks, "pp", "truncated")
   key <- function(x) return(paste(x$enrollment_id, x$outcome_var, x$follow_up))
-  gone <- all[which(!key(all) %in% key(ett))]
+  return(all[which(!key(all) %in% key(ett))])
+}
+
+#' The requested follow-ups that the specification does not plan for a comparison
+#'
+#' `only_enrollments` can give a follow-up to some comparisons only. The
+#' function stops when no comparison has a follow-up, and when the grid lacks a
+#' trial that the specification plans.
+#'
+#' @return Rows of a selection with `planned = FALSE`.
+#' @noRd
+.exhibit_unplanned <- function(results, ett, ids, outcomes, weeks) {
+  nowhere <- setdiff(weeks, ett$follow_up)
+  if (length(nowhere)) {
+    stop(
+      "No comparison has a trial with a follow-up of ",
+      paste(.doc_count(nowhere), collapse = ", "),
+      " weeks.",
+      call. = FALSE
+    )
+  }
+  gone <- .exhibit_absent_trials(ett, ids, outcomes, weeks)
+  planned <- vapply(
+    seq_len(nrow(gone)),
+    function(i) {
+      return(any(vapply(
+        results$spec$follow_up,
+        function(f) {
+          return(
+            f$weeks == gone$follow_up[i] &&
+              .tte_follow_up_applies(f, gone$enrollment_id[i])
+          )
+        },
+        NA
+      )))
+    },
+    NA
+  )
+  .exhibit_stop_trials(results, gone[which(planned)])
+  gone <- gone[which(!planned)]
+  gone$planned <- rep(FALSE, nrow(gone))
+  return(gone)
+}
+
+# Each requested enrollment MUST have a trial for each outcome and follow-up.
+.exhibit_require_trials <- function(results, ett, ids, outcomes, weeks) {
+  gone <- .exhibit_absent_trials(ett, ids, outcomes, weeks)
+  return(.exhibit_stop_trials(results, gone))
+}
+
+.exhibit_stop_trials <- function(results, gone) {
   if (nrow(gone)) {
     stop(
       "The trial grid has no trial for ",
@@ -317,17 +397,28 @@ tteplan_feasibility_data <- function(
 #' ))
 #' @export
 tteplan_feasibility_table <- function(data) {
+  planned <- !(data[["planned"]] %in% FALSE)
+  if (is.null(data[["planned"]])) {
+    planned <- rep(TRUE, nrow(data))
+  }
+  cell <- function(x) return(ifelse(planned & !is.na(x), x, "-"))
+  end <- ifelse(planned, data$window_hi, data[["follow_up"]] %||% NA)
+  start <- ifelse(planned, data$window_lo, 0)
   return(data.table::data.table(
     Comparison = paste0(
       data$label,
-      ifelse(data$exempt, " (exempt)", "")
+      ifelse(data$exempt %in% TRUE, " (exempt)", "")
     ),
-    Estimand = unname(.TTE_ESTIMANDS[data$estimand]),
-    Weeks = paste(.doc_count(data$window_lo), "to", .doc_count(data$window_hi)),
-    Arm = data$arm_name,
-    `Expected events` = .exhibit_decimal(data$events_expected),
-    `Events needed` = .doc_count(data$threshold),
-    `Rule met` = ifelse(data$pass, "Yes", "No")
+    Estimand = cell(unname(.TTE_ESTIMANDS[data$estimand])),
+    Weeks = paste(.doc_count(start), "to", .doc_count(end)),
+    Arm = cell(data$arm_name),
+    `Expected events` = cell(.exhibit_decimal(data$events_expected)),
+    `Events needed` = cell(.doc_count(data$threshold)),
+    `Rule met` = ifelse(
+      planned,
+      ifelse(data$pass, "Yes", "No"),
+      "Follow-up not planned"
+    )
   ))
 }
 

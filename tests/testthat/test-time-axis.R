@@ -14,20 +14,36 @@ test_that("the time axis is in weeks, months or years with whole steps", {
   expect_identical(axis(520)$labels, c("0", "2", "4", "6", "8", "10"))
 })
 
-test_that("a tick shows who is at risk in the interval that holds it", {
-  d <- data.frame(
+sparse_risk <- function() {
+  return(data.frame(
     arm = rep(c("a", "b"), each = 4L),
-    week = c(4, 50, 60, 156),
+    week = c(4, 52, 60, 156),
     risk = c(0.01, 0.02, 0.03, 0.04),
     at_risk = c(100, 90, 80, 70, 50, 40, 30, 20)
-  )
+  ))
+}
+
+test_that("a data frame with gaps has counts at its own weeks only", {
+  q <- swereg::tteplan_risk_plot(sparse_risk(), c(a = "First", b = "Second"))
+  shown <- ggplot2::layer_data(q[[1L]])
+  # Years 0 and 2 have no row in the data.
+  expect_equal(shown$x, rep(c(52, 156), 2L))
+  expect_identical(shown$label[shown$y == 2], c("90", "70"))
+  expect_identical(shown$label[shown$y == 1], c("40", "20"))
+  axis <- ggplot2::layer_scales(q[[1L]])$x$breaks
+  expect_equal(axis, c(0, 52, 104, 156))
+  expect_identical(ggplot2::get_labs(q[[1L]])$x, "Time (years)")
+})
+
+test_that("a curve with every stop time counts the interval that holds a tick", {
+  d <- sparse_risk()
+  d$every_stop <- TRUE
   q <- swereg::tteplan_risk_plot(d, c(a = "First", b = "Second"))
   shown <- ggplot2::layer_data(q[[1L]])
   expect_equal(shown$x, rep(c(0, 52, 104, 156), 2L))
-  # Week 52 is in the interval that ends at week 60.
-  expect_identical(shown$label[shown$y == 2], c("100", "80", "70", "70"))
-  expect_identical(shown$label[shown$y == 1], c("50", "30", "20", "20"))
-  expect_identical(ggplot2::get_labs(q[[1L]])$x, "Time (years)")
+  # Week 104 is in the interval that ends at week 156.
+  expect_identical(shown$label[shown$y == 2], c("100", "90", "70", "70"))
+  expect_true(all(swereg::tteplan_risk_data(exh_three_arms())$every_stop))
 })
 
 test_that("the arms differ in lightness and in line type, without red or blue", {

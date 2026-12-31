@@ -34,6 +34,7 @@ The defaults come from \code{study$primary_result}.}
 A data.table with \code{panel}, the selection, \code{arm}, \code{arm_name}, \code{reference}, \code{arm_order}, \code{week}, \code{risk} and \code{at_risk}.
 \code{at_risk} counts distinct persons.
 \code{horizon_reportable_weeks} and \code{follow_up} mark the withheld period.
+\code{every_stop} says that the weeks are all stop times of the analysis.
 }
 \description{
 The data hold one row per emulated trial, estimand, arm and week.

@@ -133,6 +133,8 @@
 #'   still run to `follow_up`. A horizon of 0 makes the whole panel the band.
 #'   `NULL` or `NA` draws no band.
 #' @param follow_up Numeric(1) or `NULL`, the follow-up of the ETT in weeks.
+#' @param every_stop Logical(1), whether `curve` holds every stop time of the
+#'   analysis. If not, a tick without a row in `curve` has no number at risk.
 #' @return A `patchwork` object: the curve panel over the numbers-at-risk
 #'   table. It also inherits `ggplot`, and the curve is the composition's own
 #'   plot, so `ggplot2::layer_data()` and `ggplot2::get_labs()` applied to the
@@ -149,7 +151,8 @@
   cmp_lab = "Comparator",
   horizon_weeks = NULL,
   follow_up = NULL,
-  arm_labels = c(int_lab, cmp_lab)
+  arm_labels = c(int_lab, cmp_lab),
+  every_stop = TRUE
 ) {
   stop_time <- group <- plot_y <- arm_row <- n_at_risk <- tt <- NULL # nolint
 
@@ -283,12 +286,13 @@
     at <- which(curve$group == arm)
     stops <- curve[[time_var]][at]
     # The stored count at a stop time holds for the whole interval that ends
-    # there. Nobody leaves between two stop times, so a tick inside an interval,
-    # and week 0, take the count of the next stop time.
+    # there. In a curve with every stop time, nobody leaves in between, so a
+    # tick inside an interval, and week 0, take the count of the next stop time.
+    # Another curve has a count at its own times only.
     i <- vapply(
       x_breaks,
       function(t) {
-        after <- which(stops >= t - 1e-6)
+        after <- which(stops >= t - 1e-6 & (every_stop | stops <= t + 1e-6))
         return(at[after[which.min(stops[after])][1L]])
       },
       1L

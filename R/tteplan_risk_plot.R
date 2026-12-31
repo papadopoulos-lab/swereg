@@ -6,7 +6,9 @@
 #' @details
 #' The axis shows weeks for a follow-up under one year, months under two years and years from then on.
 #' A year has 52 weeks.
-#' A tick between two supplied weeks takes the count of the later one.
+#' A tick without a supplied week has no count.
+#' If the column `every_stop` is `TRUE`, the data hold each week in which the count can change, and such a tick takes the count of the next supplied week.
+#' [tteplan_risk_data()] sets that column.
 #'
 #' @param data The data of [tteplan_risk_data()], or one panel with columns `arm`, `week`, `risk` and `at_risk`.
 #'   Supply risk as a probability and one row per arm and week.
@@ -73,6 +75,7 @@ tteplan_risk_plot <- function(data, labels = NULL, title = NULL, ylim = NULL) {
     ylim = ylim,
     arm_labels = unname(arms),
     horizon_weeks = unique(data[["horizon_reportable_weeks"]]),
-    follow_up = unique(data[["follow_up"]])
+    follow_up = unique(data[["follow_up"]]),
+    every_stop = isTRUE(all(data[["every_stop"]] %||% FALSE))
   ))
 }
