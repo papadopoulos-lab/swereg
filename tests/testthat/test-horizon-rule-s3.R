@@ -1603,3 +1603,44 @@ test_that("a feasibility-horizon trial gets no estimate row of either weighting"
     c("truncated", "untruncated")
   )
 })
+
+test_that("a rounding error does not fail the minimum-events rule", {
+  below <- 5 - 1e-15
+  expect_lt(below, 5)
+  windows <- data.table::data.table(
+    window_lo = 0,
+    window_hi = 52,
+    arm = c("intervention", "comparator"),
+    events_expected = c(below, 9)
+  )
+  expect_identical(swereg:::.tte_horizon_max_passing_cut(c(below, 9)), 5)
+  expect_true(swereg:::.tte_horizon_reaches(below, 5))
+  expect_false(swereg:::.tte_horizon_reaches(5 - 1e-7, 5))
+  # The arm that failed is the one with too few events.
+  windows$events_expected <- c(below, 4)
+  windows$pass <- FALSE
+  rule <- list(min_expected_events = 5)
+  expect_identical(
+    swereg:::.tte_horizon_decision(windows, rule)$fail_arm,
+    "comparator"
+  )
+})
+
+test_that("a window of exactly 5 expected events passes", {
+  # 10 pooled events at equal weights that sum to a little less than 10.
+  n <- 100L
+  d <- data.table::data.table(
+    tx = rep(c(TRUE, FALSE), each = n),
+    tstart = 0,
+    tstop = 52,
+    event = rep(c(1, 1, rep(0, 18)), 10L),
+    w = 0.5
+  )
+  rule <- list(min_expected_events = 5)
+  w <- swereg:::.tte_horizon_windows(d, "w", 52, rule, "tx")
+  expect_equal(w$events_expected, c(5, 5))
+  d$w <- 0.5 * (1 - 1e-15)
+  w <- swereg:::.tte_horizon_windows(d, "w", 52, rule, "tx")
+  expect_true(all(w$events_expected < 5))
+  expect_true(all(w$pass))
+})

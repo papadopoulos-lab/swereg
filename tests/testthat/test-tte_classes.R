@@ -1779,6 +1779,8 @@ test_that("rates() calculates events and person-time by treatment group", {
   trial <- TTEEnrollment$new(dt, design)
   trial$weight_cols <- "ipw"
   trial$steps_completed <- c("enroll", "ipw", "prepare_outcome")
+  # `ipw` alone is the weight of the intention-to-treat analysis.
+  trial$estimand <- "itt"
 
   result <- trial$rates(weight_col = "ipw")
 
@@ -1843,6 +1845,8 @@ test_that("survival_curve returns a valid per-arm weighted survival table", {
   trial <- TTEEnrollment$new(dt, design)
   trial$weight_cols <- "ipw"
   trial$steps_completed <- c("enroll", "ipw", "prepare_outcome")
+  # `ipw` alone is the weight of the intention-to-treat analysis.
+  trial$estimand <- "itt"
 
   curve <- trial$survival_curve(weight_col = "ipw")
 

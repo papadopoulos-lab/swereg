@@ -4,29 +4,46 @@
 .cv_spec <- function() {
   return(list(
     outcomes = list(
-      list(name = "Fracture", implementation = list(
-        variable = list("os_fracture"), variable_combined = "os_fracture"
-      )),
-      list(name = "Osteoporosis", implementation = list(
-        variable = list("os_m81"), variable_combined = "os_m81"
-      ))
+      list(
+        name = "Fracture",
+        implementation = list(
+          variable = list("os_fracture"),
+          variable_combined = "os_fracture"
+        )
+      ),
+      list(
+        name = "Osteoporosis",
+        implementation = list(
+          variable = list("os_m81"),
+          variable_combined = "os_m81"
+        )
+      )
     ),
     exclusion_criteria = list(
-      list(name = "Prior fracture", implementation = list(
-        source_variable = list("os_fracture", "os_m80")
-      ))
+      list(
+        name = "Prior fracture",
+        implementation = list(
+          source_variable = list("os_fracture", "os_m80")
+        )
+      )
     ),
     confounders = list(
-      list(name = "Diabetes", implementation = list(
-        computed = TRUE,
-        variable = "rd_no_os_e11_everbefore",
-        source_variable = list("os_e11")
-      )),
-      list(name = "Lupus", implementation = list(
-        computed = TRUE,
-        variable = "rd_no_os_m32_everbefore",
-        source_variable = list("os_m32")
-      )),
+      list(
+        name = "Diabetes",
+        implementation = list(
+          computed = TRUE,
+          variable = "rd_no_os_e11_everbefore",
+          source_variable = list("os_e11")
+        )
+      ),
+      list(
+        name = "Lupus",
+        implementation = list(
+          computed = TRUE,
+          variable = "rd_no_os_m32_everbefore",
+          source_variable = list("os_m32")
+        )
+      ),
       list(
         name = "Civil status",
         categories = c("married", "widowed"),
@@ -54,8 +71,14 @@
 .cv_summary <- function() {
   return(data.table::data.table(
     column_name = c(
-      "os_fracture", "os_m81", "os_m80", "os_e11", "os_m32",
-      "rd_civil_status=married", "rd_route=oral", "rd_route=transdermal"
+      "os_fracture",
+      "os_m81",
+      "os_m80",
+      "os_e11",
+      "os_m32",
+      "rd_civil_status=married",
+      "rd_route=oral",
+      "rd_route=transdermal"
     ),
     n_persons_with = c(0L, 5000L, 3L, 20000L, 40L, 9000L, 800L, 0L)
   ))
@@ -63,7 +86,9 @@
 
 test_that("the spec columns carry their role, sources and levels", {
   tab <- swereg:::.tte_spec_columns(.cv_spec())
-  expect_true(all(c("os_fracture", "os_m80", "os_e11", "rd_route") %in% tab$column))
+  expect_true(all(
+    c("os_fracture", "os_m80", "os_e11", "rd_route") %in% tab$column
+  ))
   expect_identical(
     sort(tab[column == "rd_civil_status"]$level),
     c("married", "widowed")
@@ -98,7 +123,11 @@ test_that("ETT coverage flags a criterion that removes nobody, an empty arm and 
     enrollment_id = "A",
     enrollment_period_id = NA_integer_,
     step_order = 1:3,
-    step_name = c("before_exclusions", "eligible_no_os_fracture_lifetime", "eligible_no_os_m80_lifetime"),
+    step_name = c(
+      "before_exclusions",
+      "eligible_no_os_fracture_lifetime",
+      "eligible_no_os_m80_lifetime"
+    ),
     n_persons = c(1000, 1000, 990),
     n_person_trials = c(5000, 5000, 4950),
     n_arm_intervention = c(500, 500, 495),
@@ -121,12 +150,18 @@ test_that("ETT coverage flags a criterion that removes nobody, an empty arm and 
       return(att)
     }
   )
-  cov <- list(A = data.table::data.table(
-    variable = c("rd_no_os_e11_everbefore", "rd_no_os_m32_everbefore", "rd_civil_status"),
-    level = c("TRUE", "TRUE", "married"),
-    n_intervention = c(40, 0, 300),
-    n_comparator = c(0, 0, 3000)
-  ))
+  cov <- list(
+    A = data.table::data.table(
+      variable = c(
+        "rd_no_os_e11_everbefore",
+        "rd_no_os_m32_everbefore",
+        "rd_civil_status"
+      ),
+      level = c("TRUE", "TRUE", "married"),
+      n_intervention = c(40, 0, 300),
+      n_comparator = c(0, 0, 3000)
+    )
+  )
   records <- list(
     ETT1 = list(max_passing_cut = NA_real_, status = "withheld"),
     ETT2 = list(max_passing_cut = 5, status = "reported")
@@ -136,7 +171,10 @@ test_that("ETT coverage flags a criterion that removes nobody, an empty arm and 
   elig <- tab[section == "Eligibility"]
   expect_identical(elig$flag, c(fl[["removes_nobody"]], ""))
   conf <- tab[section == "Confounder at baseline"]
-  expect_identical(conf[variable == "rd_no_os_e11_everbefore"]$flag, fl[["arm_absent"]])
+  expect_identical(
+    conf[variable == "rd_no_os_e11_everbefore"]$flag,
+    fl[["arm_absent"]]
+  )
   # Excluded by the rare-condition rule: 0 is expected, so no flag.
   expect_identical(conf[variable == "rd_no_os_m32_everbefore"]$flag, "")
   # `rd_no_` is TRUE for a person without the condition, and the s1b counts
@@ -194,14 +232,26 @@ test_that("the two coverage sheets are written when nothing is stored", {
     }
   )
   wb <- openxlsx::createWorkbook()
-  swereg:::.write_coverage_sheets(wb, plan, list(), list(), openxlsx::createStyle())
+  swereg:::.write_coverage_sheets(
+    wb,
+    plan,
+    list(),
+    list(),
+    openxlsx::createStyle()
+  )
   expect_identical(names(wb), c("Coverage (whole dataset)", "Coverage (ETT)"))
 })
 
 test_that("the frozen summary wins, and a newer live summary is named", {
   live <- list(
-    columns = data.table::data.table(column_name = "os_fracture", n_persons_with = 50L),
-    meta = list(built_at = as.POSIXct("2026-11-10 12:00", tz = "UTC"), is_complete = TRUE)
+    columns = data.table::data.table(
+      column_name = "os_fracture",
+      n_persons_with = 50L
+    ),
+    meta = list(
+      built_at = as.POSIXct("2026-11-10 12:00", tz = "UTC"),
+      is_complete = TRUE
+    )
   )
   plan <- list(
     spec = .cv_spec(),
@@ -234,7 +284,10 @@ test_that("s0 refuses an incomplete skeleton summary, and s1 freezes it without 
     )
   )
   plan <- list(registrystudy = list(summary = s))
-  expect_error(swereg:::.tte_check_skeleton_summary(plan$registrystudy), "incomplete")
+  expect_error(
+    swereg:::.tte_check_skeleton_summary(plan$registrystudy),
+    "incomplete"
+  )
   fz <- swereg:::.tte_freeze_skeleton_summary(plan)
   expect_false(fz$is_complete)
   plan$registrystudy$summary$meta$is_complete <- TRUE
@@ -250,7 +303,11 @@ test_that("not in data lists an outcome with 0 persons and every enrollment a 0-
   plan <- list(
     spec = .cv_spec(),
     sparse_decision = NULL,
-    skeleton_summary = list(columns = .cv_summary(), built_at = Sys.time(), is_complete = TRUE)
+    skeleton_summary = list(
+      columns = .cv_summary(),
+      built_at = Sys.time(),
+      is_complete = TRUE
+    )
   )
   nid <- swereg:::.tte_not_in_data(plan)
   # os_fracture holds 0 persons; os_m81 holds 5000.
@@ -265,4 +322,97 @@ test_that("not in data lists an outcome with 0 persons and every enrollment a 0-
   nid <- swereg:::.tte_not_in_data(plan)
   expect_identical(nid$outcomes, character(0))
   expect_identical(nid$enrollments, character(0))
+})
+
+test_that("an outcome with several columns is absent only when every column is", {
+  plan <- function(counts) {
+    spec <- .cv_spec()
+    spec$outcomes[[1L]]$implementation$variable <- list("os_fracture", "os_m80")
+    columns <- .cv_summary()
+    columns$n_persons_with[match(names(counts), columns$column_name)] <- counts
+    return(list(
+      spec = spec,
+      sparse_decision = NULL,
+      skeleton_summary = list(
+        columns = columns,
+        built_at = Sys.time(),
+        is_complete = TRUE
+      )
+    ))
+  }
+  absent <- function(...) {
+    return(swereg:::.tte_not_in_data(plan(c(...)))$outcomes)
+  }
+  expect_identical(absent(os_fracture = 0L, os_m80 = 100L), character(0))
+  expect_identical(absent(os_fracture = 100L, os_m80 = 0L), character(0))
+  expect_identical(absent(os_fracture = 0L, os_m80 = 0L), "Fracture")
+  # A column without a count MAY hold persons.
+  p <- plan(c(os_fracture = 0L))
+  columns <- p$skeleton_summary$columns
+  p$skeleton_summary$columns <- columns[column_name != "os_m80"]
+  uncounted <- swereg:::.tte_coverage_raw(p)$table[column == "os_m80"]
+  expect_true(all(is.na(uncounted$n_persons)))
+  expect_identical(swereg:::.tte_not_in_data(p)$outcomes, character(0))
+})
+
+test_that("the Coverage (ETT) sheet attributes no removal across a step without an overall count", {
+  att <- data.table::data.table(
+    enrollment_id = "A",
+    enrollment_period_id = c(NA, 1L, NA, NA),
+    step_order = 1:4,
+    step_name = c(
+      "before_exclusions",
+      "eligible_a",
+      "eligible_b",
+      "eligible_c"
+    ),
+    n_persons = c(100, 80, 70, 65),
+    n_person_trials = c(100, 80, 70, 65),
+    n_arm_intervention = c(50, 40, 35, 33),
+    n_arm_comparator = c(50, 40, 35, 32)
+  )
+  rows <- data.table::rbindlist(
+    swereg:::.coverage_ett_eligibility(att, list(spec = .cv_spec()))
+  )
+  expect_identical(nrow(rows), 3L)
+  expect_identical(rows$persons, c("", "", "5"))
+  expect_identical(rows$intervention, c("", "", "<5"))
+  expect_match(rows$note[1:2], "^Not known")
+  expect_identical(rows$flag, c("", "", ""))
+})
+
+test_that("a categorical confounder that is missing for everybody stands with 0", {
+  d <- data.table::data.table(
+    tstart = 0,
+    tx = c(TRUE, FALSE),
+    dm = c(TRUE, FALSE),
+    rd_civil_status = NA_character_
+  )
+  cov <- swereg:::.tte_confounder_coverage(list(
+    data = d,
+    design = list(
+      tstart_var = "tstart",
+      treatment_var = "tx",
+      confounder_vars = c("dm", "rd_civil_status")
+    )
+  ))
+  own <- cov[variable == "rd_civil_status"]
+  expect_identical(own$level, "(non-missing)")
+  expect_identical(c(own$n_intervention, own$n_comparator), c(0L, 0L))
+  conf <- swereg:::.coverage_ett_confounder_meta(.cv_spec())
+  # The second result has no row for it, as one from before swereg 27.4.4.
+  for (stored in list(cov, cov[variable == "dm"])) {
+    rows <- data.table::rbindlist(
+      swereg:::.coverage_ett_confounders(list(A = stored), conf, NULL)
+    )
+    own <- rows[
+      variable == "rd_civil_status" & level %in% c("married", "widowed")
+    ]
+    expect_identical(nrow(own), 2L)
+    expect_identical(own$intervention, c("0", "0"))
+    expect_identical(
+      unique(own$flag),
+      swereg:::.COVERAGE_FLAGS[["arm_absent"]]
+    )
+  }
 })

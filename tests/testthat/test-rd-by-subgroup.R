@@ -2006,8 +2006,8 @@ sg_says <- function(name, ...) {
   return(gsub("\\bwas\\b", "is", gsub("\\bhad\\b", "has", text)))
 }
 
-SG_SAYS_LEVEL <- "estimate the risk difference and the risk ratio at each horizon"
-SG_SAYS_TEST <- "One joint Wald test of effect modification assesses whether the risk difference is the same in all levels of a subgroup, on the additive scale."
+SG_SAYS_LEVEL <- "estimate the risk difference and risk ratio at each horizon"
+SG_SAYS_TEST <- "One joint Wald test of effect modification assesses whether the risk difference is the same in all levels of a subgroup."
 SG_SAYS_COV <- "It tests the differences between the risk difference of each level and that of the first level, with their covariance over the bootstrap replicates."
 SG_SAYS_RATIO <- "The ratio of the risk ratios of two levels is a secondary measure, on the multiplicative scale."
 
@@ -2027,7 +2027,7 @@ test_that("the methods text of a study with subgroups describes the risk differe
   expect_match(text, SG_SAYS_TEST, fixed = TRUE)
   # The SAP and the article on the risks say how the test is calculated.
   expect_match(text, SG_SAYS_RATIO, fixed = TRUE)
-  rule <- "In subgroup analyses, the rule is also applied to each level of the subgroup."
+  rule <- "The rule is also applied to each subgroup level."
   expect_match(text, rule, fixed = TRUE)
 })
 

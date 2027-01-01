@@ -56,6 +56,8 @@
   }
   conf <- spec[["confounders"]]
   vars <- vapply(conf, function(x) return(x$implementation[["variable"]]), "")
+  # Clone-censor-weight has no subgroup analysis.
+  subgroups <- if (!.tte_is_ccw_enrollment(spec, id)) spec[["subgroups"]]
   return(c(
     list(
       .doc_use(
@@ -90,7 +92,7 @@
       id
     ),
     lapply(conf, .doc_covariate, role = "confounder", id = id),
-    lapply(spec[["subgroups"]], function(entry) {
+    lapply(subgroups, function(entry) {
       i <- match(entry$implementation[["variable"]], vars)
       if (!is.na(i)) {
         entry <- conf[[i]]

@@ -798,3 +798,30 @@ test_that("the Risks article says that the interval of a ratio of risk ratios ca
     fixed = TRUE
   )
 })
+
+test_that("the articles state the corrected facts", {
+  read <- function(...) {
+    path <- file.path(val_package_root(), "vignettes", ...)
+    skip_if_not(file.exists(path))
+    return(paste(readLines(path, encoding = "UTF-8"), collapse = "\n"))
+  }
+  risks <- read("tte-risks.Rmd")
+  expect_match(risks, "One row per week avoids most of both.", fixed = TRUE)
+  expect_match(
+    risks,
+    "An outcome in the week of time zero counts.",
+    fixed = TRUE
+  )
+  expect_no_match(risks, "There is no grace period, cloning", fixed = TRUE)
+  duration <- read("tte-clone-censor-weight.Rmd")
+  expect_match(duration, "Follow-up weeks count from 0", fixed = TRUE)
+  expect_match(duration, "treatment may have started earlier", fixed = TRUE)
+  expect_match(
+    read("tte-spec-schema.Rmd"),
+    "each ETT of the sequential design with effects",
+    fixed = TRUE
+  )
+  validation <- read("articles", "tte-validation.Rmd")
+  expect_no_match(validation, "swereg has none", fixed = TRUE)
+  expect_no_match(validation, "hold only because", fixed = TRUE)
+})

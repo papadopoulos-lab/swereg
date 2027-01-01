@@ -174,7 +174,7 @@ test_that("the s2 worker records the settings on a per-protocol file only, and t
         follow_up = max(long$tstop),
         file_imp_path = imp,
         n_threads = 1L,
-        sep_by_tx = FALSE,
+        sep_by_tx = TRUE,
         with_gam = FALSE,
         estimand = estimand
       )$analysis
@@ -182,7 +182,7 @@ test_that("the s2 worker records the settings on a per-protocol file only, and t
   }
   pp <- s2("pp")
   itt <- s2("itt")
-  expect_identical(pp$ipcw_pp_options, .ipo_opts(FALSE, FALSE))
+  expect_identical(pp$ipcw_pp_options, .ipo_opts(FALSE, TRUE))
   expect_null(itt$ipcw_pp_options)
 
   pp_path <- withr::local_tempfile(fileext = ".qs2")
@@ -199,7 +199,7 @@ test_that("the s2 worker records the settings on a per-protocol file only, and t
     ))
   }
   res_pp <- s3(pp_path, "analysis_weight_pp_trunc")
-  expect_identical(res_pp$ipcw_pp_options, .ipo_opts(FALSE, FALSE))
+  expect_identical(res_pp$ipcw_pp_options, .ipo_opts(FALSE, TRUE))
   # An ITT file adds no key, so it cannot overwrite the per-protocol value
   # when s3 merges both returns into one result.
   res_itt <- s3(itt_path, "ipw_trunc")
@@ -407,7 +407,6 @@ test_that("real s2 and s3 workers carry non-default settings into item 6h", {
         check_skeletons = FALSE
       )
       plan$s2_generate_analysis_files_and_ipcw_pp(
-        estimate_ipcw_pp_separately_by_treatment = FALSE,
         estimate_ipcw_pp_with_gam = FALSE,
         n_workers = 1L,
         swereg_dev_path = dev_path
@@ -416,7 +415,7 @@ test_that("real s2 and s3 workers carry non-default settings into item 6h", {
       expect_identical(
         swereg:::.doc_ipcw_settings(loaded),
         paste(
-          "The censoring models were specified once on both arms pooled.",
+          "The censoring models were specified separately in each arm.",
           "The loss and deviation models were specified as generalized linear models."
         )
       )
@@ -427,12 +426,12 @@ test_that("real s2 and s3 workers carry non-default settings into item 6h", {
 
   expect_gt(length(plan$results_ett), 0L)
   for (r in plan$results_ett) {
-    expect_identical(r$ipcw_pp_options, .ipo_opts(FALSE, FALSE))
+    expect_identical(r$ipcw_pp_options, .ipo_opts(FALSE, TRUE))
   }
   s <- .ipo_settings(.ipo_6h(plan))
   expect_identical(
     s[["by_arm"]],
-    "The censoring models were specified once on both arms pooled (estimate_ipcw_pp_separately_by_treatment = FALSE)."
+    "The censoring models were specified separately in each arm (estimate_ipcw_pp_separately_by_treatment = TRUE)."
   )
   expect_identical(
     s[["gam"]],

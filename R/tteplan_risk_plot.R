@@ -70,7 +70,31 @@ tteplan_risk_plot <- function(data, labels = NULL, title = NULL, ylim = NULL) {
   ))
 }
 
+# One panel MUST hold one trial, estimand and weighting.
+.risk_stop_on_two_trials <- function(data) {
+  several <- vapply(
+    c("ett_id", "estimand", "weights"),
+    function(k) return(data.table::uniqueN(data[[k]]) > 1L),
+    NA
+  )
+  twice <- anyDuplicated(data.frame(as.character(data$arm), data$week)) > 0L
+  if (any(several) || twice) {
+    stop(
+      "One panel of the risk plot has the curves of several trials",
+      if (!is.null(data[["panel"]])) paste0(": ", data[["panel"]][1L]),
+      if (several[["ett_id"]]) {
+        paste0(" (", paste(unique(data[["ett_id"]]), collapse = ", "), ")")
+      },
+      ". Give each trial its own value of `panel`. ",
+      "The argument `labels` of tteplan_risk_data() names the comparisons.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
+}
+
 .risk_panel <- function(data, labels, title, ylim) {
+  .risk_stop_on_two_trials(data)
   arms <- .exhibit_labels(
     labels %||% .exhibit_arm_labels(data),
     unique(as.character(data$arm))

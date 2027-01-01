@@ -28,14 +28,55 @@
     }
     return(if (mixed) .doc_design_label(design) else TRUE)
   }
-  return(list(
-    sequential = show("sequential", !only_ccw),
-    ccw = show("ccw", any(ccw)),
-    mixed = mixed,
-    # Only the sequential design has a number needed to treat.
-    nnt = !only_ccw,
-    no_nnt = only_ccw
+  return(c(
+    .doc_death_parts(ctx$spec),
+    list(
+      sequential = show("sequential", !only_ccw),
+      ccw = show("ccw", any(ccw)),
+      mixed = mixed,
+      # Only the sequential design has a number needed to treat.
+      nnt = !only_ccw,
+      no_nnt = only_ccw
+    )
   ))
+}
+
+#' The parts of a text that depend on death as the outcome
+#'
+#' With `death_var` as the outcome, no death is a competing event, and no death
+#' without the outcome exists.
+#'
+#' @param spec The specification.
+#' @param outcomes Character, the outcome columns that the text is about.
+#' @return A list. `competing` is `TRUE` when an outcome is not death, and
+#'   `no_competing` otherwise. `death` is `TRUE` when an outcome is death.
+#' @noRd
+.doc_death_parts <- function(spec, outcomes = .doc_outcome_columns(spec)) {
+  death <- .doc_is_death(spec, outcomes)
+  only <- length(death) > 0L && all(death)
+  return(list(competing = !only, no_competing = only, death = any(death)))
+}
+
+.doc_outcome_columns <- function(spec) {
+  return(unlist(lapply(spec$outcomes, function(o) {
+    impl <- o$implementation
+    return(impl[["variable_combined"]] %||% impl[["variable"]])
+  })))
+}
+
+# Is each outcome column the death column of the specification?
+.doc_is_death <- function(spec, outcomes) {
+  return(as.character(outcomes) %in% spec[["death_var"]])
+}
+
+# A paragraph outside the templates, with its parts on death.
+.doc_paragraph_death <- function(name, spec, outcomes = NULL, ...) {
+  outcomes <- outcomes %||% .doc_outcome_columns(spec)
+  text <- .doc_show_parts(
+    .doc_paragraph(name, ...),
+    .doc_death_parts(spec, outcomes)
+  )
+  return(trimws(text))
 }
 
 .doc_design_label <- function(design) {

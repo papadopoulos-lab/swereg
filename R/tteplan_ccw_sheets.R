@@ -216,6 +216,36 @@
   ))
 }
 
+# The sentences on the weights and the outcome of the effective number. They name
+# the enrollments when these do not share one sentence.
+.tte_ccw_effective_note <- function(spec, persons) {
+  text <- vapply(
+    persons,
+    function(x) {
+      if (x$weights != "all") {
+        return(
+          "The effective number uses the treatment weights only, because s2 has not run."
+        )
+      }
+      return(paste0(
+        "The effective number uses all weights, and the persons without the outcome ",
+        x$outcome_name,
+        "."
+      ))
+    },
+    ""
+  )
+  if (length(unique(text)) == 1L) {
+    return(text[[1L]])
+  }
+  names <- vapply(
+    names(persons),
+    function(id) return(.enrollment_label(list(spec = spec), id)),
+    ""
+  )
+  return(paste0(names, ": ", text, collapse = " "))
+}
+
 #' Write the sheet of the persons in each arm
 #'
 #' @param wb An openxlsx workbook.
@@ -228,15 +258,7 @@
     return(invisible(NULL))
   }
   tables <- .tte_ccw_persons_tables(plan$spec, persons)
-  weights <- if (persons[[1L]]$weights == "all") {
-    paste0(
-      "The effective number uses all weights, and the persons without the outcome ",
-      persons[[1L]]$outcome_name,
-      "."
-    )
-  } else {
-    "The effective number uses the treatment weights only, because s2 has not run."
-  }
+  weights <- .tte_ccw_effective_note(plan$spec, persons)
   start <- .workbook_ccw_sheet(
     wb,
     .SHEET_CCW_PERSONS,

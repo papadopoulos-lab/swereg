@@ -947,7 +947,8 @@ row-level cause censors.
 and it censors at the first absent week after time zero. It uses
 baseline IPW only (no IPCW); analyse it with
 \verb{$risk_difference(weight_col = "ipw_trunc")}.}
-      \item{\code{estimate_ipcw_pp_separately_by_treatment}}{Logical, default TRUE.}
+      \item{\code{estimate_ipcw_pp_separately_by_treatment}}{\code{TRUE}. \code{FALSE} stops: a model
+of both arms would hold no term for the treatment.}
       \item{\code{estimate_ipcw_pp_with_gam}}{Logical, default TRUE.}
       \item{\code{censoring_var}}{\code{NULL} or \code{"censor_this_period"}. Any other value
 stops. The per-protocol weights fit one model per cause, and they read
@@ -1011,7 +1012,7 @@ read only the rows that stay. The method prints a message when the count is abov
 
 The method stops when a character or factor confounder has fewer than 2
 levels on the rows the fit uses. The error names the enrollment, the model
-and each such confounder.
+and each such confounder. It also stops when the model does not converge.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{TTEEnrollment$s2_ipw(stabilize = TRUE)}

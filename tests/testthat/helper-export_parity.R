@@ -1199,6 +1199,15 @@
   spec <- "Study Specification"
   want[[spec]]$C2 <- iri_models(want[[spec]]$C2, 16, iri_unknown)
   expect_identical(names(got), names(want)[3:11])
+  want <- iri_reword_27_4_4(want)
+  # A step without an overall count stands in two sheets since 27.4.4.
+  coverage <- "Coverage (ETT)"
+  unknown <- startsWith(got[[coverage]]$C11, "Not known") %in% TRUE
+  if (any(unknown)) {
+    expect_identical(got[[coverage]]$C4[unknown], "prior_disease")
+    got[[coverage]] <- got[[coverage]][!unknown, ]
+    rownames(got[[coverage]]) <- NULL
+  }
   for (sheet in names(got)) {
     expect_equal(got[[sheet]], want[[sheet]], info = sheet)
   }

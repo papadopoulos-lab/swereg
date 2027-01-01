@@ -204,7 +204,7 @@ test_that("one comparison is named by its arms, and its counts stand in the tabl
     "the administrative end (31 December 2023, end of ISO week 2023-52)",
     "the horizon of 1 year (52 weeks).",
     "sustained Alpha with sustained Beta.",
-    "No estimates are withheld."
+    "No overall estimates are withheld."
   )) {
     expect_true(mth_has(x, text), info = text)
   }
@@ -421,7 +421,7 @@ MTH_REASON <- paste(
 
 test_that("a comparison whose primary outcome was withheld at every horizon is listed last, as not reported", {
   last <- c(
-    "- Comparisons without reported estimates",
+    "- Comparisons without primary outcome estimates",
     "  - Comparison 2 (Gamma versus Delta)"
   )
   expected <- list(
@@ -466,7 +466,7 @@ test_that("a comparison whose primary outcome was withheld at every horizon is l
       )
       expect_identical(
         grep("are not listed", x[[n]], value = TRUE),
-        "The estimates of comparison 2 (Gamma versus Delta) are not listed.",
+        "The withheld estimates of comparison 2 (Gamma versus Delta) are not listed.",
         info = paste(k, n)
       )
     }
@@ -627,7 +627,7 @@ test_that("two primary outcomes are named in the plural in the reason", {
     expect_identical(
       list[3:4],
       c(
-        "- Comparisons without reported estimates",
+        "- Comparisons without primary outcome estimates",
         "  - Comparison 2 (Gamma versus Delta)"
       ),
       info = n
@@ -796,7 +796,7 @@ test_that("a withheld estimate is named, at both stages, and an exempt one is ca
         "The following estimates are withheld:"
       }
     ))
-    expect_false(mth_has(x[[stage]], "No estimates were withheld"))
+    expect_false(mth_has(x[[stage]], "No overall estimates were withheld"))
     expect_true(
       paste(
         "Comparison 3 (Eps versus Zeta)",

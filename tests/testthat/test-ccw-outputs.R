@@ -841,3 +841,50 @@ test_that("the feasibility step gives the documents what they need", {
   short <- ett[which(ett$follow_up == 26L)]
   expect_true(.doc_ccw_same_periods(plan, short, "feasibility"))
 })
+
+test_that("the effective number names the outcome of each enrollment", {
+  spec <- list(
+    enrollments = list(
+      list(id = "01", name = "Alpha"),
+      list(id = "02", name = "Beta")
+    )
+  )
+  person <- function(outcome, weights = "all") {
+    return(list(weights = weights, outcome_name = outcome))
+  }
+  note <- function(...) return(.tte_ccw_effective_note(spec, list(...)))
+  same <- note(`01` = person("Stroke"), `02` = person("Stroke"))
+  expect_identical(
+    same,
+    "The effective number uses all weights, and the persons without the outcome Stroke."
+  )
+  differ <- note(`01` = person("Stroke"), `02` = person("Fracture"))
+  expect_match(differ, "Alpha: [^:]*without the outcome Stroke\\.")
+  expect_match(differ, "Beta: [^:]*without the outcome Fracture\\.")
+  part <- note(`01` = person("Stroke"), `02` = person("Stroke", "treatment"))
+  expect_match(part, "Beta: [^:]*treatment weights only")
+})
+
+test_that("the sheet of the persons has a note for each enrollment", {
+  skip_if_not_installed("openxlsx")
+  plan <- ccd_study(c("02", "03"))
+  persons <- .acc_ccw_persons(plan)
+  expect_length(persons, 2L)
+  persons[[2L]]$outcome_name <- "Another outcome"
+  wb <- openxlsx::createWorkbook()
+  .write_ccw_persons_sheet(wb, plan, persons)
+  cells <- openxlsx::readWorkbook(wb, .SHEET_CCW_PERSONS, colNames = FALSE)
+  text <- paste(unlist(cells), collapse = " ")
+  expect_match(text, persons[[1L]]$outcome_name, fixed = TRUE)
+  expect_match(text, "without the outcome Another outcome.", fixed = TRUE)
+})
+
+test_that("TARGET item 8 says which counts are person-trials", {
+  text <- .target_ccw_flow(ccd_study("02"))
+  expect_false(any(grepl("persons in each arm", text, fixed = TRUE)))
+  expect_match(
+    text[1L],
+    "All counts after the persons are person-trials:",
+    fixed = TRUE
+  )
+})

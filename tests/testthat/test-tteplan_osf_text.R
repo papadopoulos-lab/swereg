@@ -342,7 +342,7 @@ test_that("the methods sentences state where each term and offset enters", {
   # The linear term belongs to the trial in the two baseline models only.
   expect_match(
     osf[["Transformations"]],
-    "Only the treatment model and the model for deviation at time zero have one more rule: if the spline of the trial cannot be fitted, a factor or a linear term replaces it.",
+    "If a natural spline cannot be fitted, a factor or a linear term replaces it.",
     fixed = TRUE
   )
   expect_match(

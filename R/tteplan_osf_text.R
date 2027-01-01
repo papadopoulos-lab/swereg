@@ -541,8 +541,9 @@ tteplan_osf_text <- function(
       person = ctx$one,
       omitted = .osf_omitted_outcomes(ctx$spec)
     ),
-    .doc_paragraph(
+    .doc_paragraph_death(
       "osf_follow_up",
+      ctx$spec,
       admin = admin,
       horizons = .osf_and(horizons),
       scope = .osf_horizon_scope(ctx)
@@ -729,8 +730,9 @@ tteplan_osf_text <- function(
       )
     ),
     .osf_ccw_weights(ctx),
-    .doc_paragraph(
+    .doc_paragraph_death(
       "osf_effects",
+      ctx$spec,
       n_boot = .S3_RD_N_BOOT,
       persons = ctx$many,
       conf_level = 100 * .s3_conf_level(ctx$spec)

@@ -208,12 +208,18 @@ test_that("the fill summary reaches s2 and s3 unchanged", {
   # The table is the one s1e produced, and it is not a table of zeros.
   expect_s3_class(expected, "data.table")
   expect_setequal(expected$confounder, c(filled_var, untouched_var))
-  expect_identical(expected$rows_filled_n[
-    match(filled_var, expected$confounder)
-  ], 1L)
-  expect_identical(expected$rows_filled_n[
-    match(untouched_var, expected$confounder)
-  ], 0L)
+  expect_identical(
+    expected$rows_filled_n[
+      match(filled_var, expected$confounder)
+    ],
+    1L
+  )
+  expect_identical(
+    expected$rows_filled_n[
+      match(untouched_var, expected$confounder)
+    ],
+    0L
+  )
 
   # s2: the analysis object it returns carries the same table.
   s2 <- swereg:::.s2_worker(
@@ -221,7 +227,7 @@ test_that("the fill summary reaches s2 and s3 unchanged", {
     follow_up = 52L,
     file_imp_path = fx$file_imp,
     n_threads = 1L,
-    sep_by_tx = FALSE,
+    sep_by_tx = TRUE,
     with_gam = FALSE,
     estimand = "itt"
   )

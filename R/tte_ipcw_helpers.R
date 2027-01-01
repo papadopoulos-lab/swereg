@@ -278,17 +278,29 @@
     return("")
   }
   period <- fit_rows[["enrollment_period_id"]]
-  n_periods <- data.table::uniqueN(period)
-  if (n_periods >= 2L && !is.numeric(period)) {
+  if (data.table::uniqueN(period) >= 2L && !is.numeric(period)) {
     return("factor(enrollment_period_id)")
   }
-  if (n_periods >= 4L && .tte_ns_knots_collapse(period)) {
-    if (n_periods <= 9L) {
-      return("factor(enrollment_period_id)")
-    }
-    return("enrollment_period_id")
+  return(.tte_fitted_time_term("enrollment_period_id", period, gam = FALSE))
+}
+
+#' Name a time term that the fit can use.
+#'
+#' The term is that of `.tte_time_term()`. Where that is a natural spline whose
+#' interior knots collapse, it is a factor for 4 to 9 distinct values, and a
+#' linear term for 10 or more.
+#'
+#' @param var,gam As for `.tte_time_term()`.
+#' @param x The values of `var` in the rows that the model is fitted to.
+#' @return A character scalar.
+#' @noRd
+.tte_fitted_time_term <- function(var, x, gam) {
+  n <- data.table::uniqueN(x)
+  term <- .tte_time_term(var, n, gam)
+  if (!startsWith(term, "splines::ns(") || !.tte_ns_knots_collapse(x)) {
+    return(term)
   }
-  return(.tte_time_term("enrollment_period_id", n_periods, gam = FALSE))
+  return(if (n <= 9L) paste0("factor(", var, ")") else var)
 }
 
 #' Do both interior knots of `splines::ns(x, df = 3)` equal one boundary knot?
@@ -324,7 +336,7 @@
 #' @param fit_rows The table from `.tte_baseline_fit_rows()`.
 #' @return The `stats::glm()` fit. The function removes the knot warning of
 #'   `splines::ns()`, which marks no fit problem (`.tte_is_ns_knot_shove()`).
-#'   It stops when `fit_rows` is empty.
+#'   It stops when `fit_rows` is empty, and when the fit did not converge.
 #' @noRd
 .tte_baseline_glm <- function(model_formula, fit_rows) {
   if (nrow(fit_rows) == 0L) {
@@ -335,7 +347,14 @@
     )
   }
   return(withCallingHandlers(
-    stats::glm(model_formula, data = fit_rows, family = stats::binomial()),
+    .tte_stop_without_convergence(
+      stats::glm(
+        model_formula,
+        data = fit_rows,
+        family = stats::binomial(),
+        control = .TTE_GLM_CONTROL
+      )
+    ),
     warning = function(w) {
       if (.tte_is_ns_knot_shove(w)) {
         invokeRestart("muffleWarning")
@@ -599,7 +618,7 @@
   cause,
   label,
   use_gam,
-  id_var
+  id_var = "enrollment_person_trial_id"
 ) {
   terms <- terms[nzchar(terms)]
   rhs <- if (length(terms) == 0L) "1" else paste(terms, collapse = " + ")
@@ -610,7 +629,8 @@
     env = topenv()
   )
   what <- paste0("the ", cause, " ", role, " model for ", label)
-  # A term that is a column name is a confounder. Every time term is a call.
+  # A term that is a text column is a confounder. A time term is a call, or a
+  # column of numbers.
   .tte_stop_on_single_level_confounders(
     fit_data,
     model_formula,
@@ -621,7 +641,9 @@
   )
   fit_data <- .tte_ipcw_factor_char_cols(fit_data, model_formula)
   counts <- paste0(
-    "  rows: ",
+    "  enrollment: ",
+    .tte_enrollment_label(fit_data[[id_var]]),
+    "\n  rows: ",
     nrow(fit_data),
     ", censored by ",
     cause,
@@ -690,9 +712,28 @@
   return(fit_data)
 }
 
+# The default of 25 iterations is too few when an interval or a period has no
+# event: the coefficient goes to infinity, and the probabilities are right before
+# the deviance settles.
+.TTE_GLM_CONTROL <- stats::glm.control(maxit = 100L)
+
+# The model that `fit` gives, or an error when the fit did not converge.
+# `mgcv::bam()` says so in a warning only, and its `converged` is always TRUE.
+.tte_stop_without_convergence <- function(fit) {
+  messages <- c(
+    gettext("algorithm did not converge", domain = "R-mgcv"),
+    gettext("glm.fit: algorithm did not converge", domain = "R-stats")
+  )
+  return(withCallingHandlers(fit, warning = function(w) {
+    if (conditionMessage(w) %in% messages) {
+      stop("algorithm did not converge", call. = FALSE)
+    }
+  }))
+}
+
 # One fit of a censoring model: `mgcv::bam()` when `use_gam` is TRUE, else
-# `stats::glm()`. A fit that stops gives an error that names `what`, the
-# formula and `counts`.
+# `stats::glm()`. A fit that stops or does not converge gives an error that names
+# `what`, the formula and `counts`.
 .tte_ipcw_fit_model <- function(
   model_formula,
   fit_data,
@@ -702,20 +743,23 @@
   counts
 ) {
   return(tryCatch(
-    if (use_gam) {
-      mgcv::bam(
-        model_formula,
-        data = fit_data,
-        family = stats::binomial(link = "cloglog"),
-        discrete = discrete
-      )
-    } else {
-      stats::glm(
-        model_formula,
-        data = fit_data,
-        family = stats::binomial(link = "cloglog")
-      )
-    },
+    .tte_stop_without_convergence(
+      if (use_gam) {
+        mgcv::bam(
+          model_formula,
+          data = fit_data,
+          family = stats::binomial(link = "cloglog"),
+          discrete = discrete
+        )
+      } else {
+        stats::glm(
+          model_formula,
+          data = fit_data,
+          family = stats::binomial(link = "cloglog"),
+          control = .TTE_GLM_CONTROL
+        )
+      }
+    ),
     error = function(e) {
       stop(
         "s6_ipcw_pp() cannot fit ",
@@ -811,8 +855,8 @@
 #' the cause fits no model, and every row stays uncensored by it with
 #' probability 1. A risk set in which every row is censored stops.
 #'
-#' Each time term counts the distinct values of the risk set. A panel without
-#' `period_id` takes no calendar term.
+#' Each time term reads the risk set, by `.tte_fitted_time_term()`. A panel
+#' without `period_id` takes no calendar term.
 #'
 #' @param fit_data The rows of the risk set.
 #' @param cause_col The censoring indicator of the cause.
@@ -875,16 +919,16 @@
       call. = FALSE
     )
   }
-  time_term <- .tte_time_term(
+  time_term <- .tte_fitted_time_term(
     tstart_var,
-    data.table::uniqueN(fit_data[[tstart_var]]),
+    fit_data[[tstart_var]],
     use_gam
   )
   period_term <- ""
   if ("period_id" %in% names(fit_data)) {
-    period_term <- .tte_time_term(
+    period_term <- .tte_fitted_time_term(
       "period_id",
-      data.table::uniqueN(fit_data[["period_id"]]),
+      fit_data[["period_id"]],
       use_gam
     )
   }
@@ -993,6 +1037,9 @@
         "s6_ipcw_pp() cannot fit the time-zero deviation model for ",
         label,
         ".\n",
+        "  enrollment: ",
+        .tte_enrollment_label(tz[[id_var]]),
+        "\n",
         "  formula: ",
         deparse1(den_formula),
         "\n",

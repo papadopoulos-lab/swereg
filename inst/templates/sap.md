@@ -236,7 +236,7 @@ The primary outcome is `[primary_outcome]`.
 -->
 
 <!-- document none_withheld:
-<!-- use none_withheld -->.
+<!-- use none_withheld_overall -->.
 -->
 
 ## Estimation framework, confidence level and multiplicity

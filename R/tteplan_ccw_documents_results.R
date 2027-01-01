@@ -78,7 +78,7 @@
           .doc_escape(.osf_one_line(e$outcome_name)),
           .results_horizon(x, as.numeric(e$follow_up)),
           .results_ccw_contrast(d[k]),
-          .results_ccw_cells(d[k])
+          .results_drop_death(x, e$outcome_var, .results_ccw_cells(d[k]))
         )))
       },
       ""
@@ -98,7 +98,7 @@
       paste0("Risks", per, ", first and second arm"),
       paste0("Risk difference", per, ci),
       paste0("Risk ratio", ci),
-      paste0("Risk difference for death", per, ci)
+      if (x$competing) paste0("Risk difference for death", per, ci)
     ),
     lines
   ))

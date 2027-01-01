@@ -1470,3 +1470,44 @@ iri_written <- function(plan, name) {
     stdout = TRUE
   ))
 }
+
+# What swereg 27.4.4 changed in the texts and counts, for the frozen outputs only.
+IRI_27_4_4 <- c(
+  "In subgroup analyses, the rule (is|was) also applied to each level of the subgroup\\." = "The rule \\1 also applied to each subgroup level.",
+  "there were ([0-9,]+) events observed during ([0-9,]+) weighted person-years in the intervention arm and ([0-9,]+) during ([0-9,]+) in the comparator arm, with weighted rates of ([0-9,.]+) and ([0-9,.]+) per" = "there were \\1 observed events in the intervention arm and \\3 in the comparator arm. Weighted person-years were \\2 and \\4, and weighted rates were \\5 and \\6 per",
+  "there were ([0-9,]+) events observed during ([0-9,]+) weighted person-years and ([0-9,]+) during ([0-9,]+), respectively, with weighted rates of " = "there were \\1 and \\3 observed events. Weighted person-years were \\2 and \\4, and weighted rates were ",
+  "the risk difference and the risk ratio at each horizon" = "the risk difference and risk ratio at each horizon",
+  "in all levels of a subgroup, on the additive scale\\." = "in all levels of a subgroup.",
+  "reversing the arms lets the draw fill the ratio\\." = "the draw cannot give every intervention person-trial a comparator. Reversing the arms fills the target ratio only if, in each trial, the larger arm has at least that many eligible person-trials for each one in the smaller arm.",
+  "(so a step removes only what the steps above it left\\. )" = "\\1A comparison with another order of steps has tables of its own. An empty cell is a step that the comparison does not have, or a count that is not stored. "
+)
+
+iri_reword_27_4_4 <- function(x) {
+  if (is.list(x)) {
+    for (i in seq_along(x)) {
+      if (!is.null(x[[i]])) {
+        x[[i]] <- iri_reword_27_4_4(x[[i]])
+      }
+    }
+  } else if (is.character(x)) {
+    for (old in names(IRI_27_4_4)) {
+      x[] <- gsub(old, IRI_27_4_4[[old]], x, perl = TRUE)
+    }
+  }
+  return(x)
+}
+
+iri_27_4_4 <- function(x) {
+  counts <- function(m) {
+    for (column in c("n_intervention_enrolled", "n_comparator_enrolled")) {
+      m[[column]][is.na(m[[column]])] <- 0
+    }
+    return(m)
+  }
+  x$accessors$get_matching <- counts(x$accessors$get_matching)
+  x$results$matching <- counts(x$results$matching)
+  for (name in setdiff(names(x), c("accessors", "results"))) {
+    x[[name]] <- iri_reword_27_4_4(x[[name]])
+  }
+  return(x)
+}

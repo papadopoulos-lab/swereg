@@ -117,11 +117,12 @@
 }
 
 # Sentences on clone-censor-weight in the past tense, as one line.
-.target_ccw <- function(..., values = list()) {
+.target_ccw <- function(..., values = list(), spec = NULL) {
   text <- vapply(
     c(...),
     function(name) {
-      return(do.call(.doc_paragraph, c(list(name, "past"), values)))
+      arguments <- c(list(name, spec, tense = "past"), values)
+      return(do.call(.doc_paragraph_death, arguments))
     },
     ""
   )
@@ -188,7 +189,8 @@
     "ccw_estimand",
     "ccw_effects",
     if (.target_ccw_durations(plan)) "ccw_secondary",
-    values = list(denominator = .doc_count(.DOC_DENOMINATOR))
+    values = list(denominator = .doc_count(.DOC_DENOMINATOR)),
+    spec = plan$spec
   ))
 }
 
@@ -212,14 +214,16 @@
         confounders = "confounders",
         conf_level = format(100 * .s3_conf_level(spec)),
         n_boot = .S3_RD_N_BOOT
-      )
+      ),
+      spec = spec
     ),
     .plan_horizon_rule_text(spec, ccw = TRUE),
     if (on) .target_ccw("ccw_rule") else ""
   ))
 }
 
-# Item 8: the persons and the reasons to leave each arm, after s3.
+# Item 8: the persons, the person-trials and the reasons to leave each arm, after
+# s3.
 .target_ccw_flow <- function(plan) {
   leaving <- .acc_ccw_leaving(plan)
   if (is.null(leaving)) {
@@ -249,9 +253,9 @@
       paste0(
         "Enrollment '",
         id,
-        "', persons in each arm (",
+        "', each arm (",
         x$detail[1L],
-        "):"
+        "). All counts after the persons are person-trials:"
       ),
       arms
     ))

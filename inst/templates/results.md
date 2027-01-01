@@ -28,7 +28,7 @@ The tables give the persons and person-trials of each comparison and arm.
 
 <!-- begin sequential -->Event counts were unweighted. Each person-trial contributed at most one observed event. Rates divided weighted events by weighted person-years, with truncated inverse probability weights. Rates are given per `[denominator]` person-years, and risk differences per `[denominator]` persons at the end of follow-up, as <!-- use risk_difference --><!-- end sequential --><!-- document ccw: <!-- use ccw_results_note -->--> <!-- use competing_death --> All intervals are two-sided `[conf_level]`% confidence intervals (CIs).
 
-<!-- begin sequential -->The table gives the risk contrasts of both analyses, and the risk difference for death without the outcome. A number needed to treat (NNT) was reported only if the CI of the risk difference excluded zero. NNTB denotes a positive NNT and NNTH a negative NNT.<!-- end sequential --><!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
+<!-- begin sequential -->The table gives the risk contrasts of both analyses<!-- begin competing -->, and the risk difference for death without the outcome<!-- end competing -->. A number needed to treat (NNT) was reported only if the CI of the risk difference excluded zero. NNTB denotes a positive NNT and NNTH a negative NNT.<!-- end sequential --><!-- document marked: Estimates that were withheld under the minimum-events rule are marked NE.-->
 
 `[estimates]`
 
@@ -69,7 +69,7 @@ The estimates below did not meet the minimum-events rule and were withheld. For 
 -->
 
 <!-- document subgroups_follow:
-The subgroup estimates of these analyses were also withheld.
+The subgroup estimates of these analyses`[subgroup_scope]` were also withheld.
 -->
 
 <!-- document levels_withheld:

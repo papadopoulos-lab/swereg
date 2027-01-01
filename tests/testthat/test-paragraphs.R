@@ -219,7 +219,11 @@ test_that("the method statements reach their named destinations", {
   local <- !names(sources) %in% c("sap", "methods", "results")
   sources[local] <- file.path(paragraph_root, sources[local])
   text <- vapply(sources, paragraph_read, character(1))
-  text <- gsub("\\.doc_paragraph\\([[:space:]]+", ".doc_paragraph(", text)
+  text <- gsub(
+    "\\.doc_paragraph(_death)?\\([[:space:]]*",
+    ".doc_paragraph(",
+    text
+  )
   for (topic in names(paragraph_destinations)) {
     routes <- paragraph_destinations[[topic]]
     for (dest in names(routes)) {

@@ -46,11 +46,13 @@ TTEEnrollment$set(
     for (var in needs_impute) {
       missing_trials <- baseline_dt[is.na(get(var)), get(id_var)]
       observed_vals <- baseline_dt[!is.na(get(var)), get(var)]
-      sampled_vals <- sample(
-        observed_vals,
+      # By position: `sample(30, n)` draws from 1 to 30.
+      drawn <- sample.int(
+        length(observed_vals),
         length(missing_trials),
         replace = TRUE
       )
+      sampled_vals <- observed_vals[drawn]
       baseline_dt[get(id_var) %in% missing_trials, (var) := sampled_vals]
     }
 
@@ -99,7 +101,7 @@ TTEEnrollment$set(
 #'
 #' The method stops when a character or factor confounder has fewer than 2
 #' levels on the rows the fit uses. The error names the enrollment, the model
-#' and each such confounder.
+#' and each such confounder. It also stops when the model does not converge.
 #'
 #' @param stabilize Logical, default TRUE.
 TTEEnrollment$set("public", "s2_ipw", function(stabilize = TRUE) {
@@ -176,7 +178,23 @@ TTEEnrollment$set("public", "s2_ipw", function(stabilize = TRUE) {
     "s2_ipw()",
     "the propensity model"
   )
-  ps_model <- .tte_baseline_glm(ps_formula, fit_rows)
+  ps_model <- tryCatch(
+    .tte_baseline_glm(ps_formula, fit_rows),
+    error = function(e) {
+      stop(
+        "s2_ipw() cannot fit the propensity model for both arms.\n",
+        "  enrollment: ",
+        .tte_enrollment_label(fit_dt[[id_var]]),
+        "\n  formula: ",
+        deparse1(ps_formula),
+        "\n  person-trials: ",
+        nrow(fit_rows),
+        "\n  the model reported: ",
+        conditionMessage(e),
+        call. = FALSE
+      )
+    }
+  )
   data.table::set(
     fit_dt,
     j = "ps",
@@ -399,7 +417,7 @@ TTEEnrollment$set("public", "weight_summary", function() {
 # (`s5_prepare_outcome()` clips it and keeps it), and an inclusive product
 # would count its own censoring probability inside its own weight.
 #
-# Each row-level model takes its time terms from `.tte_time_term()`, and each
+# Each row-level model takes its time terms from `.tte_fitted_time_term()`, and each
 # counts the distinct values of its own risk set after the zero-width rows
 # leave:
 #
@@ -544,8 +562,8 @@ TTEEnrollment$set(
     tz_factor <- list()
     for (label in names(strata)) {
       arm <- strata[[label]]
-      in_stratum <- is.na(arm) | working_data[[treatment_var]] == arm
-      .tte_rows <- which(is.na(arm) | tz_all[[treatment_var]] == arm)
+      in_stratum <- working_data[[treatment_var]] == arm
+      .tte_rows <- which(tz_all[[treatment_var]] == arm)
       tz <- tz_all[.tte_rows]
 
       # 1. Loss, on the rows without an outcome or a competing death.
@@ -735,18 +753,17 @@ TTEEnrollment$set(
   return(invisible(NULL))
 }
 
-# The strata of the censoring models: one per arm, or the pooled cohort. The
-# value of a stratum is the treatment value of its rows, or NA for all rows.
+# The strata of the censoring models: one per arm. The value of a stratum is the
+# treatment value of its rows. It stops for one model of both arms.
 .s6_ipcw_strata <- function(separately_by_treatment) {
-  if (separately_by_treatment) {
-    strata <- list(
-      "the intervention arm" = TRUE,
-      "the comparator arm" = FALSE
+  if (!isTRUE(separately_by_treatment)) {
+    stop(
+      "estimate_ipcw_pp_separately_by_treatment MUST be TRUE. One censoring ",
+      "model of both arms would hold no term for the treatment.",
+      call. = FALSE
     )
-  } else {
-    strata <- list("the pooled cohort" = NA)
   }
-  return(strata)
+  return(list("the intervention arm" = TRUE, "the comparator arm" = FALSE))
 }
 
 # Removes the weight columns `out_cols` that an earlier run left on

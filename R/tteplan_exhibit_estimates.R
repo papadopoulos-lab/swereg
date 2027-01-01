@@ -160,6 +160,16 @@
       (group_by == "comparison" & d$enrollment_id %in% names(labels))
     d <- d[order(match(d$group_label, unique(d$group_label)))]
   }
+  # Two trials of one enrollment can differ in the age group only.
+  age <- d[["age_group"]] %||% rep(NA_character_, nrow(d))
+  age <- data.table::fcoalesce(
+    as.character(age),
+    .exhibit_age_group(results, d$enrollment_id, d$outcome_var, d$follow_up)
+  )
+  for (g in unique(d$group_label)) {
+    at <- which(d$group_label %in% g)
+    d$label[at] <- .exhibit_add_age(d$label[at], age[at])
+  }
   given <- d[["given_label"]]
   if (!is.null(given)) {
     d$label <- ifelse(is.na(given), d$label, given)

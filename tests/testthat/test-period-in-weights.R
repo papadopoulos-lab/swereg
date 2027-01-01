@@ -406,37 +406,35 @@ test_that("the time-zero factor equals a hand-written glm with the period term",
   )
   for (n_periods in names(fits)) {
     d <- .piw_panel(as.integer(n_periods))
-    for (by_arm in c(TRUE, FALSE)) {
-      b <- d[tstart == 0L]
-      b[, stratum := if (by_arm) as.character(exposed) else "all"]
-      for (s in unique(b$stratum)) {
-        part <- b[stratum == s]
-        ref <- stats::glm(
-          fits[[n_periods]],
-          data = part,
-          family = stats::binomial()
-        )
-        b[
-          stratum == s,
-          ref_factor := (1 - mean(part$zero)) / (1 - stats::fitted(ref))
-        ]
-      }
-      trial <- .piw_s4(d, estimate_ipcw_pp_separately_by_treatment = by_arm)
-      got <- merge(
-        trial$data,
-        b[, .(enrollment_person_trial_id, zero_ref = zero, ref_factor)],
-        by = "enrollment_person_trial_id"
+    b <- d[tstart == 0L]
+    b[, stratum := as.character(exposed)]
+    for (s in unique(b$stratum)) {
+      part <- b[stratum == s]
+      ref <- stats::glm(
+        fits[[n_periods]],
+        data = part,
+        family = stats::binomial()
       )
-      # The panel keeps both rows of each person-trial that passed time zero.
-      expect_identical(nrow(got), 2L * sum(!b$zero))
-      expect_false(any(got$zero_ref))
-      expect_equal(
-        got$ipcw_pp_time_zero,
-        got$ref_factor,
-        tolerance = 1e-10,
-        info = paste(n_periods, by_arm)
-      )
+      b[
+        stratum == s,
+        ref_factor := (1 - mean(part$zero)) / (1 - stats::fitted(ref))
+      ]
     }
+    trial <- .piw_s4(d)
+    got <- merge(
+      trial$data,
+      b[, .(enrollment_person_trial_id, zero_ref = zero, ref_factor)],
+      by = "enrollment_person_trial_id"
+    )
+    # The panel keeps both rows of each person-trial that passed time zero.
+    expect_identical(nrow(got), 2L * sum(!b$zero))
+    expect_false(any(got$zero_ref))
+    expect_equal(
+      got$ipcw_pp_time_zero,
+      got$ref_factor,
+      tolerance = 1e-10,
+      info = n_periods
+    )
   }
 })
 

@@ -349,3 +349,128 @@ test_that("a comparison with a criterion not in the data has a grey name cell", 
     expect_true(is.na(.ov_fill_at(wb, sht, first$row, 2L)))
   }
 })
+
+# One stored step of `$get_attrition()`, with n person-trials in each arm.
+.ov_steps <- function(eid, steps, n, overall = TRUE) {
+  return(data.table::data.table(
+    enrollment_id = eid,
+    enrollment_period_id = ifelse(overall, NA_integer_, 1L),
+    step_order = seq_along(steps),
+    step_name = steps,
+    n_persons = n,
+    n_person_trials = 2 * n,
+    n_arm_intervention = n,
+    n_arm_comparator = n
+  ))
+}
+
+# The cells of the Attrition by arm sheet for the rows of `att`.
+.ov_attrition <- function(att) {
+  plan <- .ov_plan()
+  plan$get_attrition <- function() return(att)
+  wb <- openxlsx::createWorkbook()
+  swereg:::.write_overview_attrition(wb, plan)
+  sht <- "Attrition by arm"
+  cells <- openxlsx::readWorkbook(
+    wb,
+    sht,
+    colNames = FALSE,
+    skipEmptyRows = FALSE,
+    skipEmptyCols = FALSE
+  )
+  heads <- which(cells[[1L]] %in% "Step")
+  tables <- lapply(heads, function(h) {
+    last <- h
+    while (last < nrow(cells) && !is.na(cells[last + 1L, 2L])) {
+      last <- last + 1L
+    }
+    d <- cells[(h + 1L):last, ]
+    names(d) <- unlist(cells[h, ])
+    d$row <- (h + 1L):last
+    return(d)
+  })
+  return(list(wb = wb, title = cells[heads - 1L, 1L], tables = tables))
+}
+
+test_that("Attrition by arm keeps the order of the steps of each comparison", {
+  skip_if_not_installed("openxlsx")
+  x <- .ov_attrition(rbind(
+    .ov_steps("M01", c("before_exclusions", "x", "z"), c(50, 40, 30)),
+    .ov_steps("M02", c("before_exclusions", "x", "y", "z"), c(100, 90, 70, 60))
+  ))
+  expect_length(x$tables, 2L)
+  left <- x$tables[[1L]]
+  expect_identical(left$Criterion[-1L], c("x", "y", "z"))
+  expect_equal(as.numeric(left$`M02 intervention`), c(100, 90, 70, 60))
+  expect_equal(as.numeric(left$`M01 intervention`), c(50, 40, NA, 30))
+  removed <- x$tables[[2L]]
+  expect_equal(as.numeric(removed$`M02 intervention`), c(NA, 10, 20, 10))
+  expect_equal(as.numeric(removed$`M01 comparator`), c(NA, 10, NA, 10))
+})
+
+test_that("a comparison with the opposite order of steps has tables of its own", {
+  skip_if_not_installed("openxlsx")
+  x <- .ov_attrition(rbind(
+    .ov_steps("M01", c("before_exclusions", "x", "y"), c(50, 40, 30)),
+    .ov_steps("M02", c("before_exclusions", "y", "x"), c(100, 90, 70)),
+    .ov_steps("M03", c("before_exclusions", "x"), c(20, 10))
+  ))
+  expect_length(x$tables, 4L)
+  expect_identical(
+    sub("^.*: ", "", x$title),
+    c("M01, M03", "M01, M03", "M02", "M02")
+  )
+  expect_identical(x$tables[[3L]]$Criterion[-1L], c("y", "x"))
+  expect_equal(as.numeric(x$tables[[4L]]$`M02 intervention`), c(NA, 10, 20))
+  expect_equal(as.numeric(x$tables[[1L]]$`M03 intervention`), c(20, 10, NA))
+})
+
+test_that("Attrition by arm attributes no removal across a step without an overall count", {
+  skip_if_not_installed("openxlsx")
+  att <- .ov_steps(
+    "M01",
+    c("before_exclusions", "a", "b", "c"),
+    c(100, 80, 70, 70),
+    c(TRUE, FALSE, TRUE, TRUE)
+  )
+  x <- .ov_attrition(att)
+  expect_identical(x$tables[[1L]]$Criterion[-1L], c("a", "b", "c"))
+  expect_equal(
+    as.numeric(x$tables[[1L]]$`M01 intervention`),
+    c(100, NA, 70, 70)
+  )
+  removed <- x$tables[[2L]]
+  expect_equal(as.numeric(removed$`M01 intervention`), c(NA, NA, NA, 0))
+  # Red marks the step that removes nobody, and no unknown one.
+  fills <- vapply(
+    removed$row,
+    function(r) return(.ov_fill_at(x$wb, "Attrition by arm", r, 2L)),
+    ""
+  )
+  expect_identical(is.na(fills), c(TRUE, TRUE, TRUE, FALSE))
+})
+
+test_that("Table 1 names the stage that imputed each enrollment", {
+  skip_if_not_installed("openxlsx")
+  seen <- new.env()
+  testthat::local_mocked_bindings(
+    .overview_table1_rows = function(plan, eid, file, t1) {
+      seen[[eid]] <- c(seen[[eid]], file)
+      return(NULL)
+    },
+    .package = "swereg"
+  )
+  plan <- list(
+    spec = cst_spec(list(
+      cst_enrollment("01"),
+      cst_enrollment("02", "clone_censor_weight")
+    ))
+  )
+  swereg:::.write_overview_table1(
+    openxlsx::createWorkbook(),
+    plan,
+    list(`01` = list(), `02` = list())
+  )
+  expect_identical(seen[["01"]], c("s1 (unimputed)", "s2 (imputed)"))
+  expect_identical(seen[["02"]], c("s1 (unimputed)", "s1 (imputed)"))
+})

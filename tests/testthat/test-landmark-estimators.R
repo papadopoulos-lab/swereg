@@ -479,7 +479,10 @@ test_that("the pipeline panel holds off-grid stops and the risk set spans them",
   expect_identical(data.table::uniqueN(panel[tstop == 10L]$id), 1L)
   expect_identical(nrow(panel[exposed == FALSE & tstop == 10L]), 0L)
 
-  curve <- trial$survival_curve(weight_col = "ipw")
+  # The treatment weight alone, under a name of its own. The panel is per
+  # protocol, where the estimates refuse the column `ipw`.
+  trial$data[, treatment_weight := ipw]
+  curve <- trial$survival_curve(weight_col = "treatment_weight")
   at10 <- curve[exposed == TRUE & tstop == 10L]
   spans10 <- panel[exposed == TRUE & tstart < 10L & 10L <= tstop]
 
@@ -494,7 +497,7 @@ test_that("the pipeline panel holds off-grid stops and the risk set spans them",
   # The comparator arm holds no row that STOPS at week 10, and it is plainly
   # still at risk there. Its survival carries forward, and the risk difference
   # stays estimable at week 10 and after it.
-  rd <- trial$risk_difference(weight_col = "ipw", n_boot = 20L, seed = 1L)
+  rd <- trial$risk_difference("treatment_weight", n_boot = 20L, seed = 1L)
   expect_identical(rd$tstop, c(4L, 8L, 10L, 12L))
   expect_false(any(is.na(rd$surv_comparator)))
   expect_false(any(is.na(rd$rd)))
@@ -563,7 +566,8 @@ test_that("an outcome in a partial terminal follow-up interval is an event, not 
   expect_true(all(is.na(got$weeks_to_loss)))
 
   # The event reaches the estimator, at its own exact boundary.
-  curve <- trial$survival_curve(weight_col = "ipw")
+  trial$data[, treatment_weight := ipw]
+  curve <- trial$survival_curve(weight_col = "treatment_weight")
   at10 <- curve[exposed == TRUE & tstop == 10L]
   expect_gt(at10$events, 0)
   expect_equal(at10$events, sum(got[tstop == 10L]$ipw))

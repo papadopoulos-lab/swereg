@@ -39,7 +39,7 @@ This section is about the sequential design. [Clone-censor-weight](tte-clone-cen
 
 Index [follow-up rows](tte-follow-up.html#confounder-changes) by $j=0,1,\ldots$ within each person-trial. Each row covers one interval or a part with constant confounders $L_{m,j}$. The indicators $C^L_{m,j}$ and $C^D_{m,j}$ mark rows stopped by loss and deviation respectively. Neither marks an outcome or competing death. A deviation at time zero, $D_{m,0}=1$, leaves no follow-up row.
 
-Set `estimate_ipcw_pp_separately_by_treatment = FALSE` to pool the arms. `r swereg:::.doc_paragraph("article_censoring")`
+`r swereg:::.doc_paragraph("article_censoring")`
 
 1. `r swereg:::.doc_paragraph("article_loss")`
 2. `r swereg:::.doc_paragraph("article_protocol_deviation")`

@@ -50,6 +50,8 @@
     )
   }
 
+  .tte_check_estimate(self, weight_col)
+
   # Sequential TTE inflates person-trial counts relative to unique
   # participants (one person contributes to many weekly trials). Surface
   # `n_persons` alongside `n_trials` so readers and downstream tables see
@@ -117,6 +119,7 @@
   data <- self$data
 
   .tte_survival_check_columns(data, weight_col)
+  .tte_check_estimate(self, weight_col)
 
   tvar <- design$treatment_var
   time_var <- design$tstop_var
@@ -348,6 +351,7 @@
     )
   }
   design <- self$design
+  .tte_check_estimate(self, weight_col)
 
   if (!is.null(seed)) {
     has_old <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)

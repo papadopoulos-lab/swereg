@@ -82,7 +82,11 @@ test_that("s1b excludes the rare conditions and adjusts for the common one", {
   expect_identical(d$variable, spr_var(SPR_SOURCES))
   expect_identical(
     d$label,
-    c("Prior rare condition B", "Prior common condition", "Prior rare condition A")
+    c(
+      "Prior rare condition B",
+      "Prior common condition",
+      "Prior rare condition A"
+    )
   )
   # The hand count: unique persons per arm with a holding tuple in 01.
   hand <- function(src, arm) {
@@ -222,7 +226,19 @@ test_that("without a rare_condition_rule the enrollment counts equal 27.2.0's", 
   plain <- lapply(r$plan$enrollment_counts, function(ec) {
     return(lapply(ec, as.data.frame))
   })
-  expect_identical(plain, spr_ref()$enrollment_counts)
+  # 27.2.0 left the enrolled counts of a period without a starter missing.
+  want <- lapply(spr_ref()$enrollment_counts, function(ec) {
+    for (column in c("n_intervention_enrolled", "n_comparator_enrolled")) {
+      none <- is.na(ec$matching[[column]])
+      expect_identical(
+        ec$matching$n_intervention_total[none],
+        rep(0L, sum(none))
+      )
+      ec$matching[[column]][none] <- 0L
+    }
+    return(ec)
+  })
+  expect_identical(plain, want)
 })
 
 test_that("without a rare_condition_rule the confounder sets equal 27.2.0's", {
@@ -597,10 +613,16 @@ test_that("the preregistration workbook and print show no decision of an s1 that
     skipEmptyRows = FALSE
   )
   expect_identical(ss[[2]][which(ss[[1]] == "Decision:")], pending)
-  expect_false(any(c("Excluded conditions:", "Final adjustment set:") %in% ss[[1]]))
+  expect_false(any(
+    c("Excluded conditions:", "Final adjustment set:") %in% ss[[1]]
+  ))
 
   txt <- trimws(
-    gsub("\033\\[[0-9;]*m", "", utils::capture.output(f$plan$print_spec_summary())),
+    gsub(
+      "\033\\[[0-9;]*m",
+      "",
+      utils::capture.output(f$plan$print_spec_summary())
+    ),
     which = "right"
   )
   expect_true(paste0("  Decision:             ", pending) %in% txt)

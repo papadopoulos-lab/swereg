@@ -892,7 +892,12 @@
         ctx$sparse_analysis,
         .protocol_truncation(ctx),
         .doc_paragraph("protocol_ratio"),
-        .doc_paragraph("protocol_effect", n_boot = .S3_RD_N_BOOT),
+        .doc_paragraph_death(
+          "protocol_effect",
+          spec,
+          ctx$outcome_var,
+          n_boot = .S3_RD_N_BOOT
+        ),
         .protocol_horizon_rule_line(spec, !is.null(ctx$ccw_arms)),
         .protocol_ccw_rule(spec, ctx)
       )

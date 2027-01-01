@@ -805,9 +805,9 @@ TTEPlan$set(
 #' @param output_dir Optional directory override containing imp files and
 #'   where analysis files are saved. If `NULL` (default), uses
 #'   `self$dir_tteplan`.
-#' @param estimate_ipcw_pp_separately_by_treatment Logical, estimate IPCW-PP
-#'   separately by treatment group (default: TRUE). s2 records the value on
-#'   each per-protocol analysis file and on the plan for the study documents.
+#' @param estimate_ipcw_pp_separately_by_treatment `TRUE`. `FALSE` stops: one
+#'   model of both arms would hold no term for the treatment. s2 records the value
+#'   on each per-protocol analysis file and on the plan for the study documents.
 #' @param estimate_ipcw_pp_with_gam Logical, use GAM for IPCW-PP estimation
 #'   (default: TRUE). s2 records it in the same way.
 #' @param n_workers Integer, concurrent subprocesses (default: 1L).
@@ -827,6 +827,8 @@ TTEPlan$set(
       n_workers,
       "s2_generate_analysis_files_and_ipcw_pp()"
     )
+    # Stops for FALSE, before the first worker.
+    .s6_ipcw_strata(estimate_ipcw_pp_separately_by_treatment)
     if (is.null(output_dir)) {
       output_dir <- self$dir_tteplan
     }

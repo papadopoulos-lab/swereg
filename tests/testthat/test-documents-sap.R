@@ -697,7 +697,7 @@ SAP_REASON <- paste(
 
 test_that("a comparison whose primary outcome is withheld at every horizon is listed last, as not reported", {
   last <- c(
-    "- Comparisons without reported estimates",
+    "- Comparisons without primary outcome estimates",
     "  - Comparison 2 (Gamma versus Delta)"
   )
   expected <- list(
@@ -746,7 +746,7 @@ test_that("the rule section names a comparison that is not reported once, and li
     )
     expect_identical(
       grep("are not listed", rule, value = TRUE),
-      "The estimates of comparison 2 (Gamma versus Delta) are not listed.",
+      "The withheld estimates of comparison 2 (Gamma versus Delta) are not listed.",
       info = n
     )
   }
@@ -796,7 +796,7 @@ test_that("an exempt comparison is reported, even when the rule would withhold i
     c(
       "- Comparison 1 (Alpha versus Beta)",
       "- Comparison 3 (Eps versus Zeta)",
-      "- Comparisons without reported estimates",
+      "- Comparisons without primary outcome estimates",
       "  - Comparison 2 (Gamma versus Delta)"
     )
   )
@@ -960,7 +960,7 @@ test_that("two primary outcomes are named in the plural in the reason", {
     expect_identical(
       list[3:4],
       c(
-        "- Comparisons without reported estimates",
+        "- Comparisons without primary outcome estimates",
         "  - Comparison 2 (Gamma versus Delta)"
       ),
       info = n
@@ -1490,7 +1490,7 @@ test_that("the text on rare confounders says what the rule excludes, and calls n
         x <- doc_lines(n, plan, "feasibility")
         expect_identical(sap_has(x, "This rule excludes nobody."), none)
         expect_identical(
-          sap_has(x, "This rule excludes people with the following:"),
+          sap_has(x, "This rule excludes people with:"),
           !none,
           info = info
         )

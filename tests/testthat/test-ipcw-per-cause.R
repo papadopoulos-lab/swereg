@@ -187,7 +187,11 @@ test_that("each censoring model fits on its own risk set", {
     # Deviation: the loss rows less the 40 lost rows. No lost row is in it.
     expect_identical(dev$n, c(166L, 166L), label = paste("deviation rows", a))
     expect_identical(dev$n_lost, c(0L, 0L), label = paste("deviation lost", a))
-    expect_identical(dev$n_event, c(0L, 0L), label = paste("deviation events", a))
+    expect_identical(
+      dev$n_event,
+      c(0L, 0L),
+      label = paste("deviation events", a)
+    )
 
     # Time zero: all 200 person-trials of the arm, with the 40 that deviate at
     # time zero and keep no row.
@@ -216,13 +220,21 @@ test_that("the cause columns split censor_this_period, and a gap at the deviatio
   # discordant from `tstart = 2`, and her first absent week is also week 2.
   # The tie rule labels the stop loss, so `censor_deviation` stays 0.
   # Person-trial DEV has the same deviation and no gap.
-  d <- data.table::CJ(enrollment_person_trial_id = sprintf("P%02d", 1:40), tstart = 0:3)
+  d <- data.table::CJ(
+    enrollment_person_trial_id = sprintf("P%02d", 1:40),
+    tstart = 0:3
+  )
   d[, tstop := tstart + 1L]
   d[, exposed := enrollment_person_trial_id <= "P20"]
   d[, on_tx := exposed]
   d[, died := FALSE]
-  d[, x := as.numeric(as.integer(substr(enrollment_person_trial_id, 2, 3)) %% 5L)]
-  d[enrollment_person_trial_id %in% c("P01", "P03") & tstart >= 2L, on_tx := FALSE]
+  d[,
+    x := as.numeric(as.integer(substr(enrollment_person_trial_id, 2, 3)) %% 5L)
+  ]
+  d[
+    enrollment_person_trial_id %in% c("P01", "P03") & tstart >= 2L,
+    on_tx := FALSE
+  ]
   d[, weeks_to_observation_gap := NA_integer_]
   d[enrollment_person_trial_id == "P01", weeks_to_observation_gap := 2L]
   out <- .ipc_run(d, follow_up = 4L)$data
@@ -306,8 +318,15 @@ test_that("on s4 the fitted censoring weights reproduce the oracle weights", {
   expect_lt(mean(abs(dt$r_fit - dt$r_oracle)), 0.03)
 
   # At time zero only the time-zero factor varies within an arm.
-  at_zero <- dt[tstart == 0L, list(mad = mean(abs(r_fit - r_oracle))), keyby = treatment_baseline]
-  expect_true(all(at_zero$mad < 0.02), label = paste(at_zero$mad, collapse = ", "))
+  at_zero <- dt[
+    tstart == 0L,
+    list(mad = mean(abs(r_fit - r_oracle))),
+    keyby = treatment_baseline
+  ]
+  expect_true(
+    all(at_zero$mad < 0.02),
+    label = paste(at_zero$mad, collapse = ", ")
+  )
   expect_gt(dt[tstart == 0L, stats::cor(ipcw_pp_time_zero, o_time_zero)], 0.99)
 })
 
@@ -319,7 +338,11 @@ test_that("on s4 the fitted censoring weights reproduce the oracle weights", {
 test_that("the three factors give the joint probability of remaining uncensored", {
   out <- .ipc_run(.ipc_panel())$data
   arm <- out[exposed == TRUE]
-  r0 <- arm[tstart == 0L, list(w = ipcw_pp[1], tz = ipcw_pp_time_zero[1]), keyby = x]
+  r0 <- arm[
+    tstart == 0L,
+    list(w = ipcw_pp[1], tz = ipcw_pp_time_zero[1]),
+    keyby = x
+  ]
   r1 <- arm[
     tstart == 1L,
     list(
@@ -376,8 +399,14 @@ test_that("each stratum records one fitted model per cause", {
       deparse1(rec$deviation$numerator),
       "censor_deviation ~ factor(tstart) + offset(log(person_weeks))"
     )
-    expect_identical(deparse1(rec$time_zero$denominator), "deviation_time_zero ~ x")
-    expect_identical(deparse1(rec$time_zero$numerator), "deviation_time_zero ~ 1")
+    expect_identical(
+      deparse1(rec$time_zero$denominator),
+      "deviation_time_zero ~ x"
+    )
+    expect_identical(
+      deparse1(rec$time_zero$numerator),
+      "deviation_time_zero ~ 1"
+    )
   }
 })
 
@@ -418,9 +447,17 @@ test_that("an arm in which every person-trial deviates at time zero fits nothing
 
   cmp <- trial$ipcw_formulas[["the comparator arm"]]
   expect_identical(cmp$loss$fitted, FALSE)
-  expect_match(cmp$loss$reason, "has no follow-up row at risk of loss", fixed = TRUE)
+  expect_match(
+    cmp$loss$reason,
+    "has no follow-up row at risk of loss",
+    fixed = TRUE
+  )
   expect_identical(cmp$deviation$fitted, FALSE)
-  expect_match(cmp$deviation$reason, "has no follow-up row at risk of deviation", fixed = TRUE)
+  expect_match(
+    cmp$deviation$reason,
+    "has no follow-up row at risk of deviation",
+    fixed = TRUE
+  )
   expect_identical(cmp$time_zero$fitted, FALSE)
   expect_match(
     cmp$time_zero$reason,
@@ -434,18 +471,12 @@ test_that("an arm in which every person-trial deviates at time zero fits nothing
 
   # The intervention arm is fitted as before.
   tx <- trial$ipcw_formulas[["the intervention arm"]]
-  expect_true(isTRUE(tx$loss$fitted) && isTRUE(tx$deviation$fitted) && isTRUE(tx$time_zero$fitted))
+  expect_true(
+    isTRUE(tx$loss$fitted) &&
+      isTRUE(tx$deviation$fitted) &&
+      isTRUE(tx$time_zero$fitted)
+  )
   expect_true(all(is.finite(trial$data$ipcw_pp)))
-})
-
-test_that("a pooled fit records the three causes under one label", {
-  forms <- .ipc_run(
-    .ipc_panel(),
-    estimate_ipcw_pp_separately_by_treatment = FALSE
-  )$ipcw_formulas
-  expect_identical(names(forms), "the pooled cohort")
-  expect_identical(names(forms[[1]]), c("loss", "deviation", "time_zero"))
-  expect_true(all(vapply(forms[[1]], function(r) isTRUE(r$fitted), logical(1))))
 })
 
 test_that("a custom censoring_var stops", {

@@ -53,7 +53,7 @@
 #'   default. Forwarded to [tte_stage()] by name.
 #' @param estimate_ipcw_pp_with_gam Logical(1) for `"s2"`, or `NULL` to leave
 #'   the stage default. Forwarded to [tte_stage()] by name.
-#' @param estimate_ipcw_pp_separately_by_treatment Logical(1) for `"s2"`, or
+#' @param estimate_ipcw_pp_separately_by_treatment `TRUE` for `"s2"`, or
 #'   `NULL` to leave the stage default. Forwarded to [tte_stage()] by name.
 #' @param work_root Scratch root for `"s1"`, or `NULL` to leave the stage
 #'   default. Forwarded to [tte_stage()] by name. The path reaches the script
@@ -81,6 +81,8 @@ TTEPlan$set(
   ) {
     n_workers <- .validate_n_workers(n_workers, "slurm_job()")
     .slurm_job_assert_stage(stage)
+    # Stops here for FALSE, and not in the queued job.
+    .s6_ipcw_strata(estimate_ipcw_pp_separately_by_treatment %||% TRUE)
     return(.plan_slurm_job(
       self,
       stage = stage,

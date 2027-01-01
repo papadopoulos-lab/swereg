@@ -42,7 +42,7 @@
   level <- .forest_rd_conf_level(df, rd_conf_level)
   df <- .forest_prepare(df)
   # The rows of an exhibit carry their own role headings.
-  if ("label" %in% names(df)) {
+  if (all(c("outcome_role", "role_heading") %in% names(df))) {
     role_headers <- role_headers %||% .forest_role_headings(df)
   }
   arms <- .forest_arms(df)

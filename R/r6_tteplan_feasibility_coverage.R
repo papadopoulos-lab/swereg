@@ -285,8 +285,10 @@
     paste0(
       "Summed over trials. The draw takes every eligible intervention ",
       "person-trial and up to the target ratio of comparators per trial. ",
-      "When the comparator is rarer than the intervention, reversing the arms ",
-      "lets the draw fill the ratio."
+      "When the comparator is rarer than the intervention, the draw cannot give ",
+      "every intervention person-trial a comparator. Reversing the arms fills the ",
+      "target ratio only if, in each trial, the larger arm has at least that ",
+      "many eligible person-trials for each one in the smaller arm."
     ),
     startRow = 2L
   )
@@ -626,28 +628,31 @@
 #' What the spec reads that the whole dataset does not hold
 #'
 #' Reads the whole-dataset coverage of `.tte_coverage_raw()`. A column is
-#' absent when it holds 0 persons; a count of 1 to 4 counts as present.
+#' absent when it holds 0 persons; a count of 1 to 4 counts as present. An
+#' outcome is absent when each of its columns is absent. A column that the
+#' summary does not count can hold persons.
 #'
 #' @param plan A TTEPlan.
-#' @return A list: `outcomes`, the names of the outcomes whose columns hold
-#'   0 persons, and `enrollments`, the ids of the enrollments with an
+#' @return A list: `outcomes`, the names of the outcomes of which every column
+#'   holds 0 persons, and `enrollments`, the ids of the enrollments with an
 #'   inclusion criterion, exclusion criterion or confounder whose column holds
 #'   0 persons.
 #' @noRd
 .tte_not_in_data <- function(plan) {
-  n_persons <- NULL
+  n_persons <- n <- role <- NULL
   out <- list(outcomes = character(0), enrollments = character(0))
   tab <- .tte_coverage_raw(plan)$table
   if (is.null(tab) || nrow(tab) == 0L) {
     return(out)
   }
-  tab <- tab[!is.na(tab$n_persons)]
+  # -Inf marks a column that the summary does not count.
   by_col <- tab[,
-    list(n = max(n_persons)),
+    list(n = max(-Inf, n_persons, na.rm = TRUE)),
     by = c("scope", "role", "name", "column")
   ]
+  outcomes <- by_col[role == "Outcome", list(none = all(n == 0)), by = "name"]
+  out$outcomes <- outcomes$name[outcomes$none]
   absent <- by_col[by_col$n == 0]
-  out$outcomes <- unique(absent$name[absent$role == "Outcome"])
   crit <- absent[
     absent$role %in%
       c("Inclusion", "Exclusion") |
@@ -892,8 +897,8 @@
 # The one-row data.tables of confounder `v` for `.tte_confounder_coverage()`.
 # `x` holds its baseline values, and `tx` is TRUE on an intervention row. A
 # logical confounder gives one row, for TRUE. A character or factor
-# confounder gives one row per level. Any other type gives one row, for its
-# non-missing values.
+# confounder gives one row per level. Any other type, and a confounder without
+# a value, gives one row, for its non-missing values.
 .confounder_coverage_rows <- function(v, x, tx) {
   one <- function(level, hit) {
     return(data.table::data.table(
@@ -908,6 +913,9 @@
   }
   if (is.character(x) || is.factor(x)) {
     x <- as.character(x)
+    if (all(is.na(x))) {
+      return(list(one("(non-missing)", !is.na(x))))
+    }
     return(lapply(sort(unique(stats::na.omit(x))), function(lv) {
       return(one(lv, x %in% lv))
     }))
@@ -989,24 +997,44 @@
 }
 
 
+#' The overall counts of each step of one enrollment
+#'
+#' A step with per-trial rows and no global row has missing counts. Then no
+#' difference between two steps spans it.
+#'
+#' @param att The attrition table of `plan$get_attrition()`.
+#' @param eid Character(1), the enrollment id.
+#' @return The rows of `att` with one row per step, in the order of the steps.
+#' @noRd
+.tte_attrition_steps <- function(att, eid) {
+  att <- att[which(att$enrollment_id == eid)]
+  steps <- unique(att[, c("step_order", "step_name"), with = FALSE])
+  overall <- att[which(is.na(att$enrollment_period_id))]
+  out <- overall[steps, on = c("step_order", "step_name")]
+  return(out[order(out$step_order)])
+}
+
+
+# The enrollments with an overall count.
+.attrition_ids <- function(att) {
+  return(unique(att$enrollment_id[is.na(att$enrollment_period_id)]))
+}
+
+
 #' The Eligibility rows of the Coverage (ETT) table
 #'
 #' The persons each criterion removed, after the criteria above it. The
-#' global rows count persons across trials.
+#' global rows count persons across trials. The count is empty for a step
+#' without a global row, and for the step after it.
 #'
 #' @param att The attrition table of `plan$get_attrition()`.
 #' @param plan The TTEPlan.
 #' @return A list of one-row data.tables.
 #' @noRd
 .coverage_ett_eligibility <- function(att, plan) {
-  enrollment_period_id <- enrollment_id <- step_order <- NULL
   rows <- list()
-  if (nrow(att) == 0L) {
-    return(rows)
-  }
-  glob <- att[is.na(enrollment_period_id)]
-  for (eid in unique(glob$enrollment_id)) {
-    g <- glob[enrollment_id == eid][order(step_order)]
+  for (eid in .attrition_ids(att)) {
+    g <- .tte_attrition_steps(att, eid)
     if (nrow(g) < 2L) {
       next
     }
@@ -1033,7 +1061,11 @@
           } else {
             ""
           },
-          note = "Removed by this criterion, after the criteria above it"
+          note = if (is.na(removed)) {
+            "Not known: the overall count of this step or of the one before it is not stored"
+          } else {
+            "Removed by this criterion, after the criteria above it"
+          }
         )
       )
     }
@@ -1063,12 +1095,14 @@
 
 #' Add a 0 row for each declared category that no baseline row holds
 #'
-#' @param cov The baseline counts of one enrollment.
+#' @param cov The baseline counts of one enrollment. A result stored before
+#'   swereg 27.4.4 has no row for a categorical confounder that is missing for
+#'   every person-trial.
 #' @param conf_cats The declared categories, a list by variable.
 #' @return `cov` with the added rows.
 #' @noRd
 .coverage_ett_fill_categories <- function(cov, conf_cats) {
-  for (v in unique(cov$variable)) {
+  for (v in unique(c(cov$variable, names(conf_cats)))) {
     cats <- conf_cats[[v]]
     if (length(cats) == 0L) {
       next

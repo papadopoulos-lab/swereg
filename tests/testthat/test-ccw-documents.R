@@ -340,7 +340,7 @@ test_that("the text has the facts of the engine on weeks and weights", {
         text,
         c(
           "which is always before time zero",
-          "but the weight for loss to follow-up can still change",
+          "but the weight for loss can still change",
           "includes every decision up to the one that set that week",
           "also those before time zero",
           "For continuing treatment, this share is one before time zero",

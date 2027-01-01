@@ -213,7 +213,7 @@ test_that("slurm_job('s2') writes the two IPCW-PP switches into the call", {
     "s2",
     time = "12:00:00",
     estimate_ipcw_pp_with_gam = FALSE,
-    estimate_ipcw_pp_separately_by_treatment = FALSE
+    estimate_ipcw_pp_separately_by_treatment = TRUE
   )
 
   expect_identical(
@@ -222,7 +222,7 @@ test_that("slurm_job('s2') writes the two IPCW-PP switches into the call", {
       paste0(
         "Rscript -e 'swereg::tte_stage(\"s2\", \"%s\", n_workers = 1L, ",
         "estimate_ipcw_pp_with_gam = FALSE, ",
-        "estimate_ipcw_pp_separately_by_treatment = FALSE)'"
+        "estimate_ipcw_pp_separately_by_treatment = TRUE)'"
       ),
       normalizePath(d$project, winslash = "/", mustWork = TRUE)
     )

@@ -293,6 +293,15 @@ test_that("(c) a spec without the key gives the grid, print and OSF text of 27.3
     osf_want,
     fixed = TRUE
   )
+  osf_want <- iri_wording(
+    osf_want,
+    7,
+    paste(
+      "Only the treatment model and the model for deviation at time zero have",
+      "one more rule: if the spline of the trial cannot be fitted,"
+    ),
+    "If a natural spline cannot be fitted,"
+  )
   expect_identical(.oe_osf(built$path), osf_want)
 
   # A key that lists every enrollment keeps the whole ETT table and print().

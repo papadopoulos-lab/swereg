@@ -25,13 +25,13 @@ The study {{has|had}} these comparisons:
 The following {{counts|counted}} as an outcome:
 
 <!-- paragraph eligibility -->
-One trial {{starts|started}} in each consecutive `[width]`-week enrollment period. We {{assess|assessed}} eligibility every week (Danaei et al. 2013).
+One trial {{starts|started}} in each consecutive `[width]`-week enrollment period. We {{assess|assessed}} eligibility weekly (Danaei et al. 2013).
 
 <!-- paragraph rare_criterion -->
 If <!-- use rare_minimum --> {{have|had}} a candidate characteristic at baseline, everyone with it {{is|was}} excluded from every comparison.
 
 <!-- paragraph rare_excluded -->
-This rule {{excludes|excluded}} people with the following:
+This rule {{excludes|excluded}} people with:
 
 <!-- paragraph rare_kept -->
 This rule {{excludes|excluded}} nobody.
@@ -52,16 +52,19 @@ All intervention person-trials {{enter|entered}}. Within each trial, we {{draw|d
 Time zero {{is|was}} a landmark, <!-- use time_zero_week -->. Entry {{requires|required}} observation in that week and no study outcome during the enrollment period<!-- document omitted_outcomes:, including `[omitted_outcomes]`--> (Caniglia et al. 2023).
 
 <!-- paragraph competing_death -->
-<!-- use death_event -->, so the risk difference {{is|was}} a <!-- use through_death -->.
+<!-- begin competing --><!-- use death_event -->, so the risk difference {{is|was}} a <!-- use through_death -->.<!-- end competing --><!-- document death: <!-- use no_competing_death -->-->
+
+<!-- paragraph no_competing_death -->
+When death {{is|was}} the outcome, it {{has|had}} no competing event.
 
 <!-- paragraph first_occurrence -->
 Each analysis counts the first outcome from time zero.
 
 <!-- paragraph follow_up -->
-Follow-up {{ends|ended}} at the earliest of `[outcome]`, death, loss to follow-up, the administrative end (`[end]`) and the horizon<!-- begin one_horizon --> of `[horizon]`<!-- end one_horizon -->.<!-- document several_horizons: The horizons {{are|were}} `[horizon_names]`.-->
+Follow-up {{ends|ended}} at the earliest of `[outcome]`,<!-- begin competing --> death,<!-- end competing --> loss to follow-up, the administrative end (`[end]`) and the horizon<!-- begin one_horizon --> of `[horizon]`<!-- end one_horizon -->.<!-- document several_horizons: The horizons {{are|were}} `[horizon_names]`.-->
 
 <!-- paragraph deviation -->
-In the per-protocol analysis only, we {{censor|censored}} a person in the first week off the assigned strategy<!-- document some_tolerance: beyond the tolerance-->.<!-- begin arm_tolerances --> The tolerance {{is|was}} `[intervention_tolerance]` consecutive weeks in the intervention arm and `[comparator_tolerance]` in the comparator arm.<!-- end arm_tolerances --> <!-- use missing_status -->
+In the per-protocol analysis, we {{censor|censored}} a person in the first week off the assigned strategy<!-- document some_tolerance: beyond the tolerance-->.<!-- begin arm_tolerances --> The tolerance {{is|was}} `[intervention_tolerance]` consecutive weeks in the intervention arm and `[comparator_tolerance]` in the comparator arm.<!-- end arm_tolerances --> <!-- use missing_status -->
 
 <!-- paragraph missing_status -->
 A week with missing treatment status {{counts|counted}} as off the strategy.
@@ -76,7 +79,7 @@ Follow-up {{is|was}} divided into intervals of `[width]` weeks from time zero.
 The intention-to-treat analysis {{compares|compared}} the strategies as assigned. The per-protocol analysis {{compares|compared}} sustained <!-- begin one_comparison -->`[intervention]` with sustained `[comparator]`<!-- end one_comparison --><!-- document several_comparisons:strategies-->.
 
 <!-- paragraph effects -->
-For both analyses, we {{estimate|estimated}} the risk difference per `[denominator]` persons, the risk ratio, the number needed to treat (NNT) (Altman 1998) and the risk difference for death without the outcome. For the per-protocol analysis with truncated weights, we {{report|reported}} observed events and weighted rates per `[denominator]` person-years by arm.
+Both analyses {{estimate|estimated}} the risk difference per `[denominator]` persons, the risk ratio<!-- begin competing -->,<!-- end competing --><!-- document no_competing: and--> the number needed to treat (NNT) (Altman 1998)<!-- begin competing --> and the risk difference for death without the outcome<!-- end competing -->. For the per-protocol analysis with truncated weights, we {{report|reported}} observed events and weighted rates per `[denominator]` person-years by arm.
 
 <!-- paragraph adherence -->
 We assess adherence among those observed at weeks 13 and 26 and at multiples of 52.
@@ -130,12 +133,12 @@ We {{truncate|truncated}} the <!-- use truncated_product -->, at the <!-- use tr
 We {{assess|assessed}} balance with standardised differences.
 
 <!-- paragraph time_terms -->
-The form of each time term depends on the number of distinct values in the data to which the model is fitted:
+The form of each time term depends on the number of distinct values in the fitted data:
 
 | Number of distinct values | Models for loss to follow-up and deviation during follow-up | Treatment model and model for deviation at time zero |
 |---|---|---|
-| 10 or more | Penalised spline for an additive model, natural cubic spline with 3 degrees of freedom for a generalised linear model | Natural cubic spline with 3 degrees of freedom, or a linear term if the spline cannot be fitted |
-| 4 to 9 | Natural cubic spline with 3 degrees of freedom | Natural cubic spline with 3 degrees of freedom, or a factor if the spline cannot be fitted |
+| 10 or more | Penalised spline for an additive model, otherwise as in the next column | Natural cubic spline with 3 degrees of freedom, or a linear term if the spline cannot be fitted |
+| 4 to 9 | As in the next column | Natural cubic spline with 3 degrees of freedom, or a factor if the spline cannot be fitted |
 | 2 or 3 | Factor | Factor |
 | 1 | No term | No term |
 
@@ -169,11 +172,14 @@ The following estimates {{are|were}} withheld:
 <!-- paragraph none_withheld -->
 No estimates {{are|were}} withheld
 
+<!-- paragraph none_withheld_overall -->
+No overall estimates {{are|were}} withheld
+
 <!-- paragraph overall -->
 This refers to the estimates in all persons of a comparison.
 
 <!-- paragraph rule_levels -->
-In subgroup analyses, the rule {{is|was}} also applied to each level of the subgroup.
+The rule {{is|was}} also applied to each subgroup level.
 
 <!-- paragraph confidence -->
 We report two-sided `[conf_level]`% confidence intervals. <!-- use multiplicity -->
@@ -286,7 +292,7 @@ Where a trial held fewer comparator individuals than that, the draw took all of 
 <!-- use follow_up_start --> <!-- use stopping_events --> the administrative end of the data, and the end of the follow-up horizon. <!-- use target_deviation_stop --> first week beyond the arm's tolerance. <!-- use target_no_time -->.
 
 <!-- paragraph target_pp -->
-The per-protocol estimand censors an individual when <!-- use target_off_strategy --> exceeds the arm's tolerance. A missing treatment status counts as off the strategy. It weights by the inverse probability of censoring, which adjusts for the potential informativeness of that censoring (Hernán and Robins, 2016; Danaei et al., 2013).
+The per-protocol estimand censors an individual when <!-- use target_off_strategy --> exceeds the arm's tolerance. A missing treatment status counts as off the strategy. It weights by the inverse probability of remaining uncensored. This adjusts for the potential informativeness of that censoring (Hernán and Robins, 2016; Danaei et al., 2013).
 
 <!-- paragraph target_itt -->
 The intention-to-treat estimand keeps an individual in the assigned arm for the whole of follow-up. It weights by the baseline inverse probability of treatment alone.
@@ -304,10 +310,10 @@ The first factor came from a model for loss to follow-up, fitted on the follow-u
 Each included the most recently updated confounder values and two time terms: the time since time zero, and the calendar period of follow-up. A follow-up interval ended early when a confounder value differed from the week before, and a new one started in that week. A deviation at the start of a week was therefore modelled with the confounder values up to the week before. Values recorded in the week of the deviation <!-- use same_week -->
 
 <!-- paragraph target_time_terms -->
-In a generalized additive model, a time term was a smooth function when it had 10 or more distinct values in the model's data. Otherwise, with 4 or more distinct values it was a natural cubic spline with 3 degrees of freedom. With 2 or 3 it was a categorical term, and with one value it was omitted.
+In a generalized additive model, a time term was a smooth function when it had 10 or more distinct values in the model's data. Otherwise, with 4 or more distinct values it was a natural cubic spline with 3 degrees of freedom. If this spline could not be fitted, a factor or a linear term replaced it. With 2 or 3 it was a categorical term, and with one value it was omitted.
 
 <!-- paragraph target_time_zero_model -->
-The numerator of each of these two factors came from a second model that included the time since time zero and the same log interval length offset. The third factor came from a logistic model for a deviation at time zero, conditional on the confounders in the last week before time zero and the enrollment period. It was fitted on every person-trial of the arm, or of both arms pooled, including those whose deviation at time zero left them no follow-up. Its numerator was the proportion of those person-trials that deviated at time zero. The deviation model was fitted only on intervals not lost to follow-up. The product of the three modelled uncensoring probabilities was therefore the joint probability of remaining uncensored.
+The numerator of each of these two factors came from a second model that included the time since time zero and the same log interval length offset. The third factor came from a logistic model for a deviation at time zero, conditional on the confounders in the last week before time zero and the enrollment period. It was fitted on every person-trial of the arm, including those whose deviation at time zero left them no follow-up. Its numerator was the proportion of those person-trials that did not deviate at time zero. The deviation model was fitted only on intervals not lost to follow-up. The product of the three modelled uncensoring probabilities was therefore the joint probability of remaining uncensored.
 
 <!-- paragraph target_truncation -->
 To reduce the influence of near-violations of the positivity assumption, the treatment weight was truncated at the <!-- use truncation_limits --> for the intention-to-treat analysis. For the per-protocol analysis, the product of the untruncated treatment weight and the censoring weight was truncated at the same percentiles.
@@ -316,7 +322,7 @@ To reduce the influence of near-violations of the positivity assumption, the tre
 The absolute effect was <!-- use risk_difference --> <!-- use target_risk -->
 
 <!-- paragraph target_risk -->
-The relative effect was the ratio of those risks. The risk was the weighted cumulative incidence of the outcome, from the Aalen-Johansen estimator. <!-- use death_event -->, and loss to follow-up censored follow-up. The risk difference was therefore a total effect, which includes an effect of the treatment through death.
+The relative effect was the ratio of those risks. The risk was the weighted cumulative incidence of the outcome, from the Aalen-Johansen estimator. Loss to follow-up censored follow-up.<!-- begin competing --> <!-- use death_event -->, so the risk difference was a total effect, which includes an effect of the treatment through death.<!-- end competing --><!-- document death: <!-- use no_competing_death -->-->
 
 <!-- paragraph target_bootstrap -->
 <!-- use target_interval --> The number needed to treat {{is|was}} <!-- use nnt_definition -->, reported as the number needed to treat for benefit or for harm according to its sign.
@@ -358,7 +364,7 @@ The draw read no other variable.
 Follow-up started at time zero. <!-- use landmark -->
 
 <!-- paragraph spec_calendar -->
-Adjusted for in the treatment model and the time-zero censoring model through a term in the trial: a natural spline for 4 or more trials, a factor for 2 or 3 trials, and no term for 1 trial. Also adjusted for in the denominators of the loss and deviation censoring models, through a term in the calendar period of follow-up. In the treatment model and the time-zero censoring model, <!-- use spline_replacement --> a spline that cannot be fitted.
+Adjusted for in the treatment model and the time-zero censoring model through a term in the trial: a natural spline for 4 or more trials, a factor for 2 or 3 trials, and no term for 1 trial. Also adjusted for in the denominators of the loss and deviation censoring models, through a term in the calendar period of follow-up. In each model, <!-- use spline_replacement --> a natural spline that cannot be fitted.
 
 <!-- paragraph protocol_draw -->
 Comparator draw: <!-- use draw_method -->
@@ -388,7 +394,7 @@ Censoring weights (per-protocol): inverse probability of censoring weights from 
 Truncation: the <!-- use truncated_product -->, at the <!-- use truncation_limits -->
 
 <!-- paragraph protocol_effect -->
-Absolute scale: risk difference, with death without the outcome as a competing event, and a percentile interval from <!-- use boot_person --> persons. It is a <!-- use through_death -->
+Absolute scale: risk difference<!-- begin competing -->, with death without the outcome as a competing event,<!-- end competing --> and a percentile interval from <!-- use boot_person --> persons.<!-- begin competing --> It is a <!-- use through_death --><!-- end competing --><!-- document death: <!-- use no_competing_death -->-->
 
 <!-- paragraph protocol_minimum -->
 <!-- use protocol_threshold -->, computed under the null as the <!-- use protocol_expected -->
@@ -448,7 +454,7 @@ Each `[person]` is assigned to a treatment strategy based on treatment during th
 Time zero is <!-- use time_zero_week --> in both arms. Only `[persons]` who are still under observation at time zero, and who have none of the outcomes listed under 'Measured variables/Outcomes'`[omitted]` during the enrollment period, enter the trial. A `[person]` with an outcome before the enrollment period is excluded only if this is an eligibility criterion.
 
 <!-- paragraph osf_follow_up -->
-Follow-up starts at time zero and ends at the first of the following: the outcome; death; loss to follow-up, defined as the first week after time zero without observation; `[admin]`; and the end of the analysis horizon. <!-- use death_event -->, and not censoring. The horizons are `[horizons]`.`[scope]`
+Follow-up starts at time zero and ends at the first of the following: the outcome; death; loss to follow-up, defined as the first week after time zero without observation; `[admin]`; and the end of the analysis horizon.<!-- begin competing --> <!-- use death_event -->, and not censoring.<!-- end competing --><!-- document death: <!-- use no_competing_death -->--> The horizons are `[horizons]`.`[scope]`
 
 <!-- paragraph osf_deviation -->
 Under the per-protocol estimand, follow-up also ends at deviation, defined as the first week off the assigned strategy beyond the tolerance of the arm. Weeks with a missing treatment value are counted as weeks off the assigned strategy. Under the intention-to-treat estimand, <!-- use itt_deviation -->
@@ -478,7 +484,7 @@ Each confounder is measured at the recruiting week, defined as the first week <!
 The `[estimands]` effects are estimated. <!-- use osf_treatment_weights --> <!-- use osf_censoring --> <!-- use osf_change --> <!-- use osf_time_zero_model --> <!-- use osf_truncation -->
 
 <!-- paragraph osf_effects -->
-The effects are the risk difference and risk ratio at the end of each horizon. The weighted Aalen-Johansen estimator treats death without the outcome as a competing event. The risk difference is therefore a <!-- use through_death -->. <!-- use osf_bootstrap -->
+The effects are the risk difference and risk ratio at the end of each horizon. The weighted Aalen-Johansen estimator<!-- begin competing --> treats death without the outcome as a competing event. The risk difference is therefore a <!-- use through_death --><!-- end competing --><!-- document no_competing: gives the risks-->. <!-- use osf_bootstrap -->
 
 <!-- paragraph osf_balance -->
 Confounder balance is reported as standardized mean differences before and after weighting, together with the distribution of the weights.
@@ -490,7 +496,7 @@ Follow-up is split into intervals of `[width]` weeks from time zero. An interval
 Confounders are included in the weight models as main effects, without interactions or splines. Numeric confounders are included as one linear term, binary confounders as one term, and categorical confounders as indicator variables with the first level as the reference.
 
 <!-- paragraph osf_time_terms -->
-The time since time zero, the trial and calendar time are each included as a spline, as a factor, or not at all, depending on the number of distinct values, as described under Time terms in Weights (`[url]`). Only the treatment model and the model for deviation at time zero have one more rule: if the spline of the trial cannot be fitted, <!-- use spline_replacement --> it.
+The time since time zero, the trial and calendar time are each included as a spline, as a factor, or not at all, depending on the number of distinct values, as described under Time terms in Weights (`[url]`). If a natural spline cannot be fitted, <!-- use spline_replacement --> it.
 
 <!-- paragraph osf_minimum -->
 `[intro]` requires at least <!-- use threshold -->
@@ -578,7 +584,7 @@ the first week after the end of the enrollment period
 loss to follow-up, deviation during follow-up and deviation at time zero
 
 <!-- paragraph subgroup_estimates -->
-the risk difference and the risk ratio at each horizon
+the risk difference and risk ratio at each horizon
 
 <!-- paragraph draw_multiple -->
 times that trial's count of intervention individuals
@@ -767,7 +773,7 @@ A person who dies without the outcome never has it, and stays in the denominator
 The baseline row of each person-trial is its first follow-up row, at follow-up week 0. A logistic regression of assigned arm uses these rows. It includes confounders at the recruiting week as main effects and a term for trial.
 
 <!-- paragraph article_censoring -->
-By default swereg fits a separate model for each cause in each arm. The index $a$ denotes the arm or pooled group. <!-- use skipped_cause --> Each fit uses the risk set for its cause.
+swereg fits a separate model for each cause in each arm. The index $a$ denotes the arm. <!-- use skipped_cause --> Each fit uses the risk set for its cause.
 
 <!-- paragraph article_loss -->
 Loss is observed at the end of a row, after the outcome or the death of that row. The loss model fits on the rows without an outcome and without a competing death.
@@ -827,10 +833,10 @@ The minimum-events rule withholds the comparison or a level.
 The loss and deviation numerators use one axis, the time since time zero, with the same log interval length offset. The treatment-weight model and the time-zero model use only the trial axis.
 
 <!-- paragraph article_fallback -->
-The two baseline models have one more rule. The two interior knots of the natural spline are the tertiles of the trial over the fitted person-trials. The spline cannot be fitted when both knots are at the first trial, or both at the last. This happens when about two thirds of the person-trials or more are in that trial. The trial term is then a factor for 4 to 9 trials, and a linear term for 10 or more.
+Each natural spline has one more rule. Its two interior knots are the tertiles of the time variable over the fitted rows. The spline cannot be fitted when both knots are at the first value, or both at the last. This happens when about two thirds of the rows or more have that value. The term is then a factor for 4 to 9 distinct values, and a linear term for 10 or more.
 
 <!-- paragraph article_grace -->
-The enrollment period allows initiation at different times before follow-up. A grace period would allow initiation after assignment without a deviation. swereg implements neither a grace period nor cloning.
+The enrollment period allows initiation at different times before follow-up. A grace period would allow initiation after assignment without a deviation. The sequential design has neither a grace period nor cloning. [Clone-censor-weight](tte-clone-censor-weight.html) has clones.
 
 <!-- paragraph timing_boundary -->
 The earliest boundary ends follow-up. If boundaries coincide, apply the following rules in order.
@@ -980,7 +986,7 @@ week in which <!-- use target_off_strategy --> exceeded the arm's tolerance.
 the rule {{depends|depended}} on the observed events, because they {{determine|determined}} the pooled event rate.
 
 <!-- paragraph nnt_definition -->
-the negative reciprocal of the risk difference
+the negative reciprocal of the risk difference as a proportion
 
 <!-- paragraph rare_candidate -->
 A candidate condition held by fewer than `[min_n]` persons in at least one arm
@@ -1046,7 +1052,7 @@ An outcome {{does|did}} not count from the first unobserved week onwards.
 This document omits `[omitted]`.
 
 <!-- paragraph joint_test -->
-One joint Wald test of effect modification {{assesses|assessed}} whether the risk difference {{is|was}} the same in all levels of a subgroup, on the additive scale.
+One joint Wald test of effect modification {{assesses|assessed}} whether the risk difference {{is|was}} the same in all levels of a subgroup.
 
 <!-- paragraph methods_articles -->
 The swereg articles [Follow-up](https://papadopoulos-lab.github.io/swereg/articles/tte-follow-up.html), [Weights](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html) and [Risks](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html) give the rules and formulas.
@@ -1096,7 +1102,7 @@ Every entry period {{allows|allowed}} the full follow-up to every horizon, so no
 The analysis {{is|was}} per protocol. It {{describes|described}} the eligible and sampled people who reached time zero without a study outcome. Starting treatment means a start within the enrollment period, in the weeks when people with the same characteristics did start.
 
 <!-- paragraph ccw_effects -->
-We {{compare|compared}} each duration arm with the comparator by the risk difference per `[denominator]` persons and the risk ratio. We also {{estimate|estimated}} the risk difference for death without the outcome. This design {{has|had}} no intention-to-treat analysis, rates or NNT.
+We {{compare|compared}} each duration arm with the comparator by the risk difference per `[denominator]` persons and the risk ratio.<!-- begin competing --> We also {{estimate|estimated}} the risk difference for death without the outcome.<!-- end competing --> This design {{has|had}} no intention-to-treat analysis, rates or NNT.
 
 <!-- paragraph ccw_secondary -->
 Contrasts between durations {{are|were}} secondary.
@@ -1105,7 +1111,7 @@ Contrasts between durations {{are|were}} secondary.
 The analysis {{assumes|assumed}} <!-- use assumptions --> The `[confounders]` {{must|had to}} explain who starts treatment, when they start, who stops and who is lost to follow-up.
 
 <!-- paragraph ccw_weights -->
-Weekly weights {{adjust|adjusted}} for stops before the minimum duration, for starts in the comparator arm, and for loss to follow-up. For each week, we {{multiply|multiplied}} the weight by the share of people who stayed, divided by the modelled probability of staying. For continuing treatment, this share {{is|was}} one before time zero and from the earliest possible completion of the arm's minimum. The weight of a week {{includes|included}} every decision up to the one that set that week, also those before time zero. After the minimum duration, the weight for stopping {{stays|stayed}} fixed, but the weight for loss to follow-up can still change.
+Weekly weights {{adjust|adjusted}} for stops before the minimum duration, for starts in the comparator arm, and for loss to follow-up. For each week, we {{multiply|multiplied}} the weight by the share of people who stayed, divided by the modelled probability of staying. For continuing treatment, this share {{is|was}} one before time zero and from the earliest possible completion of the arm's minimum. The weight of a week {{includes|included}} every decision up to the one that set that week, also those before time zero. After the minimum duration, the weight for stopping {{stays|stayed}} fixed, but the weight for loss can still change.
 
 <!-- paragraph ccw_models -->
 For each comparison and outcome, four logistic models {{give|gave}} these probabilities. They {{are|were}} for the end of the first course, the start of treatment among comparators, and the loss of starters and of comparators. Each model {{includes|included}} the `[confounders]`, calendar time, and the time since the start of treatment or since time zero. We {{fit|fitted}} the models before cloning. The loss model for starters {{uses|used}} the follow-up of the shortest arm.
@@ -1183,7 +1189,7 @@ In `[coverage_sets]` sets of simulated studies, the 95% confidence intervals hel
 The analysis is per protocol. Each duration arm is compared with the comparator arm. This design has no intention-to-treat analysis, no rates and no number needed to treat.
 
 <!-- paragraph osf_ccw_time_terms -->
-Each time term of the four weekly models is a smooth function when it has 10 or more distinct values. With 4 to 9 values it is a natural cubic spline with 3 degrees of freedom. It is a factor with 2 or 3 values, and absent with one. With 10 or more treated weeks, the model for the end of the first course also has a random effect for each treated week. The treatment model has a natural cubic spline of the trial for 4 or more trials. It has a factor for 2 or 3 trials, and no term for one. If this spline cannot be fitted, <!-- use spline_replacement --> it.
+Each time term of the four weekly models is a smooth function when it has 10 or more distinct values. With 4 to 9 values it is a natural cubic spline with 3 degrees of freedom. It is a factor with 2 or 3 values, and absent with one. With 10 or more treated weeks, the model for the end of the first course also has a random effect for each treated week. The treatment model has a natural cubic spline of the trial for 4 or more trials. It has a factor for 2 or 3 trials, and no term for one. If a natural cubic spline cannot be fitted, <!-- use spline_replacement --> it.
 
 <!-- paragraph osf_ccw_reporting -->
 The risk curve is still reported up to the longest reportable horizon.

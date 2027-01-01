@@ -22,7 +22,6 @@
   gap = " at ",
   with = " with ",
   weights = " weights",
-  respectively = ", respectively",
   events = "events and person-years",
   difference = "risk difference",
   no_death = "no such deaths",
@@ -98,6 +97,7 @@
     estimates = est,
     baseline = plan$get_baselines(),
     variables = plan$document_sources$variables,
+    competing = .doc_death_parts(spec)$competing,
     skips = .plan_computing_versions(plan, skipped = TRUE),
     threshold = spec[["min_expected_events_per_arm_per_year"]],
     exempt = ids[exempt],
@@ -244,6 +244,16 @@
     if (is.na(rd[[3L]])) "not reported" else rd[[3L]],
     .results_death_cell(row)
   ))
+}
+
+# The cells of an estimate, where the last one is the risk difference for death.
+# Death as the outcome leaves no death without it.
+.results_drop_death <- function(x, outcome, cells) {
+  n <- length(cells)
+  if (.doc_is_death(x$spec, outcome)) {
+    cells[n] <- "-"
+  }
+  return(if (x$competing) cells else cells[-n])
 }
 
 #' The risk difference for death without the outcome
@@ -409,15 +419,10 @@
 }
 
 
-.results_comparator_text <- function(name_arms) {
-  if (name_arms) {
-    return(" in the comparator arm")
-  }
-  return(.results_words[["respectively"]])
-}
-
-
 #' The events, person-years and rates of both arms at one horizon
+#'
+#' The observed events and the weighted numbers stand in separate clauses, because
+#' the rates divide weighted events by the weighted person-years.
 #'
 #' @param n The numbers of `.results_counts()`.
 #' @param name_arms Logical(1).
@@ -435,16 +440,15 @@
     horizon,
     ", there were ",
     n$events_int,
-    " events observed during ",
-    n$py_int,
-    " weighted person-years",
-    if (name_arms) " in the intervention arm",
+    if (name_arms) " observed events in the intervention arm",
     " and ",
     n$events_cmp,
-    " during ",
+    if (name_arms) " in the comparator arm" else " observed events",
+    ". Weighted person-years were ",
+    n$py_int,
+    " and ",
     n$py_cmp,
-    .results_comparator_text(name_arms),
-    ", with weighted rates of ",
+    ", and weighted rates were ",
     n$rate_int,
     " and ",
     n$rate_cmp,
@@ -504,9 +508,13 @@
         rows,
         .doc_table_row(c(
           .results_id_cells(x, e, estimand),
-          .results_cells(
-            .results_row(x, e$ett_id, estimand, weights),
-            .results_withheld(x, e, estimand)
+          .results_drop_death(
+            x,
+            e$outcome_var,
+            .results_cells(
+              .results_row(x, e$ett_id, estimand, weights),
+              .results_withheld(x, e, estimand)
+            )
           )
         ))
       )
@@ -526,12 +534,14 @@
       ),
       paste0("Risk ratio", ci),
       paste0("NNT", ci),
-      paste0(
-        "Risk difference for death per ",
-        .doc_count(.DOC_DENOMINATOR),
-        " persons",
-        ci
-      )
+      if (x$competing) {
+        paste0(
+          "Risk difference for death per ",
+          .doc_count(.DOC_DENOMINATOR),
+          " persons",
+          ci
+        )
+      }
     ),
     rows
   ))
@@ -726,6 +736,7 @@
     ett_id = e$ett_id,
     variable = variable,
     estimand = estimand,
+    whole = whole,
     withheld = if (!whole) {
       c(
         .results_level_labels(x$spec, variable, rule$levels[rule$withheld]),
@@ -967,13 +978,31 @@
       exempt = length(x$exempt) > 0L,
       withheld = withheld,
       marked = withheld || levels,
-      subgroups_follow = withheld && length(x$subgroups) > 0L,
+      subgroups_follow = length(.results_held_subgroups(x)) > 0L,
       levels_withheld = levels,
       none_withheld = on && !withheld && !levels,
       rule_off = !on,
       not_computed = length(.results_missing_items(x)) > 0L
     )
   ))
+}
+
+
+# The comparisons where the rule withholds an estimate and its subgroups with it.
+.results_held_subgroups <- function(x) {
+  held <- vapply(x$subgroups, function(g) return(g$whole), NA)
+  ids <- vapply(x$subgroups[held], function(g) return(g$ett_id), "")
+  return(unique(as.character(x$ett$enrollment_id[x$ett$ett_id %in% ids])))
+}
+
+
+# " in comparison 1" when other withheld estimates have no subgroups.
+.results_subgroup_scope <- function(x) {
+  ids <- .results_held_subgroups(x)
+  if (length(ids) == 0L || all(x$withheld$enrollment_id %in% ids)) {
+    return("")
+  }
+  return(paste0(" in ", .doc_ccw_numbers(x$ctx, ids)))
 }
 
 
@@ -996,6 +1025,7 @@
 .results_values <- function(x) {
   return(c(
     .methods_values_counts(x),
+    subgroup_scope = .results_subgroup_scope(x),
     question = .doc_escape(.osf_one_line(x$spec$study$research_question)),
     omissions = .doc_omissions(x$ctx),
     nce = .osf_and(.doc_controls(x)),

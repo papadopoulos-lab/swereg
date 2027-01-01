@@ -852,3 +852,115 @@ test_that("a comparison without a requested follow-up says that it is not planne
     "no trial for .*\\(02\\).*104 weeks"
   )
 })
+
+test_that("a requested outcome without a trial stops with its name", {
+  r <- exh_run()$results
+  primary <- r$spec$study$primary_result$outcome
+  expect_error(
+    swereg::tteplan_feasibility_data(r, outcomes = c(primary, "osd_missing")),
+    "No comparison has a trial of the outcome osd_missing with a follow-up of",
+    fixed = TRUE
+  )
+  # An outcome with another follow-up only.
+  late <- data.table::copy(r$ett[1L])
+  late[, `:=`(ett_id = "LATE", outcome_var = "osd_late", follow_up = 999)]
+  r$ett <- rbind(r$ett, late)
+  expect_error(
+    swereg::tteplan_feasibility_data(r, outcomes = c(primary, "osd_late")),
+    "outcome osd_late",
+    fixed = TRUE
+  )
+  expect_no_error(swereg::tteplan_feasibility_data(r, outcomes = primary))
+})
+
+test_that("the forest plot needs no outcome role beside a label", {
+  d <- data.frame(
+    label = "Per protocol",
+    enrollment_name = "Treatment",
+    outcome_name = "Admission",
+    follow_up = 52,
+    intervention_name = "Treated",
+    comparator_name = "Untreated",
+    events_unweighted_int = 15,
+    py_int = 992,
+    rate_int = 1503,
+    events_unweighted_cmp = 20,
+    py_cmp = 989,
+    rate_cmp = 2045,
+    rd = -0.005,
+    rd_lo = -0.017,
+    rd_hi = 0.007,
+    rr = 0.75,
+    rr_lo = 0.39,
+    rr_hi = 1.46,
+    interval_status = "spans null",
+    rr_status = "ok",
+    horizon_status = "all windows pass"
+  )
+  q <- swereg::tteplan_forest_plot(d)
+  expect_s3_class(q, "patchwork")
+  # One optional column without the other.
+  d$role_heading <- "Primary outcome"
+  expect_no_error(swereg::tteplan_forest_plot(d))
+})
+
+# The results of the run, where comparison 02 is comparison 01 in another age
+# group.
+exh_two_ages <- function() {
+  r <- exh_run()$results
+  r$ett <- data.table::copy(r$ett)
+  r$ett[, age_group := ifelse(enrollment_id == "01", "40_49", "50_59")]
+  r$spec$enrollments[[2L]]$name <- r$spec$enrollments[[1L]]$name
+  return(r)
+}
+
+test_that("labels name the age group where only that differs", {
+  name <- exh_run()$results$spec$enrollments[[1L]]$name
+  r <- exh_two_ages()
+  two <- paste0(name, ", ages ", c("40 to 49", "50 to 59"))
+  d <- swereg::tteplan_feasibility_data(r)
+  expect_setequal(d$label, two)
+  tab <- swereg::tteplan_feasibility_table(d)
+  expect_false(anyDuplicated(tab) > 0L)
+  d <- swereg::tteplan_estimates_data(r, c("01", "02"))
+  expect_setequal(d$label, two)
+  expect_setequal(swereg::tteplan_adherence_data(r)$label, two)
+  # Other names say it already.
+  r <- exh_two_ages()
+  r$spec$enrollments[[2L]]$name <- "Another"
+  expect_setequal(swereg::tteplan_feasibility_data(r)$label, c(name, "Another"))
+})
+
+test_that("two trials of one enrollment get the age group in their labels", {
+  r <- exh_run()$results
+  d <- data.table::data.table(
+    enrollment_id = "01",
+    outcome_var = r$ett$outcome_var[1L],
+    follow_up = r$ett$follow_up[1L],
+    estimand = "pp",
+    weights = "truncated",
+    age_group = c("40_49", "50_59")
+  )
+  label <- swereg:::.exhibit_label_rows(r, d, NULL, "none")$label
+  expect_match(label, "ages 40 to 49$|ages 50 to 59$")
+  expect_false(anyDuplicated(label) > 0L)
+})
+
+test_that("two trials in one risk curve stop", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("patchwork")
+  d <- swereg::tteplan_risk_data(exh_run()$results, c("01", "02"))
+  expect_no_error(swereg::tteplan_risk_plot(d))
+  d$panel <- "One panel"
+  expect_error(
+    swereg::tteplan_risk_plot(d),
+    "One panel of the risk plot has the curves of several trials: One panel (ETT",
+    fixed = TRUE
+  )
+  # Data of the caller without the ids.
+  own <- data.frame(arm = "A", week = c(4, 9, 4), risk = 0.1, at_risk = 9)
+  expect_error(
+    swereg::tteplan_risk_plot(own, c(A = "First")),
+    "curves of several trials"
+  )
+})

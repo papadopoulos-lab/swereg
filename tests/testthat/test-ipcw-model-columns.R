@@ -681,7 +681,7 @@ test_that("s6 weights are identical() to 27.3.6 on a panel with period_id and ex
   expect_true(all(c("period_id", "extra_num", "extra_chr") %in% names(d)))
   for (opt in list(
     c(gam = TRUE, by_arm = TRUE),
-    c(gam = FALSE, by_arm = FALSE)
+    c(gam = FALSE, by_arm = TRUE)
   )) {
     new <- .imc_run(d, gam = opt[["gam"]], by_arm = opt[["by_arm"]])
     old <- .imc_run(d, old = TRUE, gam = opt[["gam"]], by_arm = opt[["by_arm"]])

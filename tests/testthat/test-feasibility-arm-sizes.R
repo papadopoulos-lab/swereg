@@ -89,3 +89,24 @@ test_that("the Arm sizes sheet writes one row per enrollment with the flag", {
   expect_identical(d$Flag[1], swereg:::.ARM_SIZE_FLAGS[["rarer"]])
   expect_true(is.na(d$Flag[2]) || identical(d$Flag[2], ""))
 })
+
+test_that("the Arm sizes sheet does not promise that reversed arms fill the ratio", {
+  skip_if_not_installed("openxlsx")
+  # 100 against 80 at a ratio of 4. Reversed, each has 1.25 comparators.
+  m <- data.table::data.table(
+    enrollment_id = "A",
+    enrollment_period_id = 1L,
+    n_intervention_total = 100,
+    n_comparator_total = 80,
+    n_intervention_enrolled = 100,
+    n_comparator_enrolled = 80
+  )
+  wb <- openxlsx::createWorkbook()
+  swereg:::.write_arm_sizes_sheet(wb, .as_plan(m), openxlsx::createStyle())
+  note <- openxlsx::readWorkbook(wb, "Arm sizes", colNames = FALSE, rows = 2L)
+  expect_no_match(note[[1L]], "lets the draw fill the ratio")
+  expect_match(
+    note[[1L]],
+    "only if, in each trial, the larger arm has at least"
+  )
+})

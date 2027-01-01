@@ -893,7 +893,7 @@
     paste0(.doc_paragraph("target_time_terms"), " "),
     paste0(.doc_paragraph("target_time_zero_model"), " "),
     paste0(.doc_paragraph("target_truncation"), " "),
-    paste0(.doc_paragraph("target_effects", "past"), " "),
+    paste0(.doc_paragraph_death("target_effects", spec, tense = "past"), " "),
     paste0(
       .doc_paragraph(
         "target_bootstrap",

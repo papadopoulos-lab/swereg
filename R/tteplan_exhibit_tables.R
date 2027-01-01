@@ -176,7 +176,7 @@ tteplan_adherence_table <- function(data) {
 #'   The defaults take every enrollment that reports the outcome and the follow-up of `study$primary_result`, and every stored estimand.
 #' @return A data.table with `label`, the selection, the arm, `window_lo` and `window_hi` in weeks, `events_expected`, `threshold`, `pass` and `exempt`.
 #'   With `follow_up` and without `enrollments`, a comparison without a requested follow-up has one row with `planned = FALSE`.
-#'   The function stops if no comparison has the follow-up.
+#'   The function stops if no comparison has the follow-up, or a requested outcome.
 #' @family tte_exhibits
 #' @seealso [tteplan_feasibility_table()], `vignette("tte-reporting")`, `vignette("tte-exhibits")`.
 #' @examples
@@ -196,14 +196,17 @@ tteplan_feasibility_data <- function(
   results <- .exhibit_results(results)
   outcomes <- .exhibit_primary(results, "outcome", outcomes)
   weeks <- .exhibit_primary(results, "weeks", follow_up)
+  reported <- .plan_ett_reported(results)
+  .exhibit_require_outcomes(reported, outcomes, weeks)
   h <- results$horizons
   asked <- estimand
   if (!is.null(asked)) {
     .exhibit_choice(asked, names(.TTE_ESTIMANDS), "estimand")
   }
   estimand <- estimand %||% intersect(names(.TTE_ESTIMANDS), h$estimand)
-  ett <- .plan_ett_reported(results)
-  ett <- ett[which(ett$outcome_var %in% outcomes & ett$follow_up %in% weeks)]
+  ett <- reported[which(
+    reported$outcome_var %in% outcomes & reported$follow_up %in% weeks
+  )]
   ids <- .exhibit_stored_ids(
     results,
     ett,
@@ -215,10 +218,7 @@ tteplan_feasibility_data <- function(
   if (!is.null(enrollments)) {
     .exhibit_require_trials(results, ett, ids, outcomes, weeks)
   } else if (!is.null(follow_up)) {
-    ids <- intersect(
-      .exhibit_ids(results),
-      .plan_ett_reported(results)$enrollment_id
-    )
+    ids <- intersect(.exhibit_ids(results), reported$enrollment_id)
     unplanned <- .exhibit_unplanned(results, ett, ids, outcomes, weeks)
   }
   selection <- data.table::data.table(
@@ -228,6 +228,9 @@ tteplan_feasibility_data <- function(
     estimand = "pp",
     weights = "truncated",
     ett_id = as.character(ett$ett_id),
+    age_group = as.character(
+      ett[["age_group"]] %||% rep(NA_character_, nrow(ett))
+    ),
     planned = TRUE
   )
   selection <- rbind(selection, unplanned, fill = TRUE)
@@ -311,6 +314,22 @@ tteplan_feasibility_data <- function(
     out$window_lo,
     out$arm_order
   )])
+}
+
+# Each requested outcome MUST have a trial with a requested follow-up.
+.exhibit_require_outcomes <- function(ett, outcomes, weeks) {
+  absent <- setdiff(outcomes, ett$outcome_var[ett$follow_up %in% weeks])
+  if (length(absent)) {
+    stop(
+      "No comparison has a trial of the outcome ",
+      paste(absent, collapse = ", "),
+      " with a follow-up of ",
+      paste(.doc_count(weeks), collapse = " or "),
+      " weeks.",
+      call. = FALSE
+    )
+  }
+  return(invisible(NULL))
 }
 
 # The requested trials that the grid does not have.

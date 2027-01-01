@@ -144,10 +144,10 @@ test_that("the methods identify the effects, independent loss and the scope of w
   mt_expect(docs, "covariate", FALSE)
   mt_expect(
     docs["methods"],
-    "the rule was also applied to each level of the subgroup"
+    "he rule was also applied to each subgroup level"
   )
   mt_expect(
     docs["osf"],
-    "the rule is also applied to each level of the subgroup"
+    "he rule is also applied to each subgroup level"
   )
 })

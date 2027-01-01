@@ -291,7 +291,7 @@ test_that("checklist items 6d and 6h describe the three censoring models", {
   )
   expect_match(
     it6h,
-    "Its numerator was the proportion of those person-trials that deviated at time zero",
+    "Its numerator was the proportion of those person-trials that did not deviate at time zero",
     fixed = TRUE
   )
   # The checklist plan ran no s3, so 6h states no s2 setting, and it MUST NOT

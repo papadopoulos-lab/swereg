@@ -117,8 +117,26 @@ skip_if_not_installed("data.table")
   # because no later follow-up interval shows the switch. No weight reads the
   # last start, because the product is lagged.
   switch_interval <- c(
-    NA, 2L, NA, NA, 3L, NA, NA, NA, NA, 3L,
-    3L, 3L, 3L, 3L, 3L, 3L, 2L, 2L, 2L, 2L
+    NA,
+    2L,
+    NA,
+    NA,
+    3L,
+    NA,
+    NA,
+    NA,
+    NA,
+    3L,
+    3L,
+    3L,
+    3L,
+    3L,
+    3L,
+    3L,
+    2L,
+    2L,
+    2L,
+    2L
   )
   for (i in 1:20) {
     trials[[length(trials) + 1L]] <- .ipcw_trial(
@@ -132,7 +150,11 @@ skip_if_not_installed("data.table")
   # Comparator arm. Ages 46 to 65, and the switches censor the starts 0 and 4,
   # as in the intervention arm.
   for (i in 1:20) {
-    follow_up_interval <- if (i >= 16L) 2L else if (i >= 13L || i == 3L) 3L else {
+    follow_up_interval <- if (i >= 16L) {
+      2L
+    } else if (i >= 13L || i == 3L) {
+      3L
+    } else {
       NA_integer_
     }
     trials[[length(trials) + 1L]] <- .ipcw_trial(
@@ -192,7 +214,11 @@ skip_if_not_installed("data.table")
   loss_rows <- d$event == 0L & d$person_weeks > 0L
   dev_rows <- loss_rows & d$censor_loss == 0L
   d[,
-    q_denominator := fit_q(loss_rows, "censor_loss", paste(time_term, "+ age")) *
+    q_denominator := fit_q(
+      loss_rows,
+      "censor_loss",
+      paste(time_term, "+ age")
+    ) *
       fit_q(dev_rows, "censor_deviation", paste(time_term, "+ age"))
   ]
   d[,
@@ -214,7 +240,11 @@ skip_if_not_installed("data.table")
         (1 - as.numeric(stats::predict(m, newdata = first, type = "response")))
     ]
   }
-  d[first, reference_time_zero := i.time_zero, on = "enrollment_person_trial_id"]
+  d[
+    first,
+    reference_time_zero := i.time_zero,
+    on = "enrollment_person_trial_id"
+  ]
 
   d[,
     reference_ipcw := reference_time_zero *
@@ -426,15 +456,4 @@ test_that("the GAM path fits the same cloglog model with the same offset", {
   one <- out[enrollment_person_trial_id == "PROBE1W"]
   four <- out[enrollment_person_trial_id == "PROBE4W"]
   expect_equal(four$ipcw_pp[2], one$ipcw_pp[2]^4, tolerance = 1e-8)
-})
-
-test_that("a pooled fit weighs the first row of every person-trial at one", {
-  out <- .ipcw_run(
-    .ipcw_cohort(),
-    estimate_ipcw_pp_separately_by_treatment = FALSE
-  )
-
-  first <- out[, .SD[1], by = "enrollment_person_trial_id"]
-  expect_identical(first$ipcw_pp, rep(1, nrow(first)))
-  expect_true(all(is.finite(out$ipcw_pp)))
 })

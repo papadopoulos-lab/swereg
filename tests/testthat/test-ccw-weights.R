@@ -330,3 +330,18 @@ test_that("a design with few treated weeks keeps its time term and fits", {
   expect_match(formula, "s(treated_week)", fixed = TRUE)
   expect_match(formula, "bs = \"re\"", fixed = TRUE)
 })
+
+test_that("the weekly models replace a spline whose knots collapse", {
+  d <- data.table::data.table(
+    week = c(rep(0L, 300L), rep(1:6, length.out = 100L)),
+    calendar_week = rep(1:3, length.out = 400L),
+    x = rep(0:1, 200L),
+    loss = rep(c(0L, 0L, 0L, 1L, 0L, 0L, 1L), length.out = 400L)
+  )
+  got <- suppressWarnings(.tte_ccw_fit(d, "loss", "week", "x", "the loss"))
+  expect_identical(
+    attr(stats::terms(got$formula), "term.labels"),
+    c("factor(week)", "factor(calendar_week)", "x")
+  )
+  expect_true(all(is.finite(got$p)))
+})

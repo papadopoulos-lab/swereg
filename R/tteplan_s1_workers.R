@@ -336,6 +336,12 @@
     by = "enrollment_period_id",
     all.x = TRUE
   )
+  # A period without an intervention person-trial draws no comparator either.
+  data.table::setnafill(
+    matching_counts,
+    fill = 0L,
+    cols = c("n_intervention_enrolled", "n_comparator_enrolled")
+  )
 
   attrition_summary <- all_attrition[,
     .(

@@ -851,23 +851,7 @@
 #' @return Character(1) of Markdown.
 #' @noRd
 .doc_fill <- function(text, parts, values) {
-  marks <- c(
-    "(?s)<!-- begin ([a-z_]+) -->(.*?)<!-- end \\1 -->",
-    "(?s)<!-- document ([a-z_]+):\\n?((?:(?!<!--).)*?)\\n?-->"
-  )
-  for (mark in marks) {
-    repeat {
-      hit <- regmatches(text, regexec(mark, text, perl = TRUE))[[1L]]
-      if (length(hit) == 0L) {
-        break
-      }
-      show <- parts[[hit[2L]]]
-      if (is.null(show)) {
-        stop("the template part ", hit[2L], " has no rule.", call. = FALSE)
-      }
-      text <- sub(hit[1L], .doc_shown(hit[3L], show), text, fixed = TRUE)
-    }
-  }
+  text <- .doc_show_parts(text, parts)
   text <- .doc_tidy(text, parts$sequential)
   # The check comes before the fill, so a text of the spec cannot fail it.
   known <- paste0("`\\[(", paste(names(values), collapse = "|"), ")\\]`")
@@ -891,6 +875,32 @@
     perl = TRUE
   )
   return(trimws(gsub("\n{3,}", "\n\n", text)))
+}
+
+
+# The first two marks of `.doc_fill()`.
+.doc_show_parts <- function(text, parts) {
+  marks <- c(
+    "(?s)<!-- begin ([a-z_]+) -->(.*?)<!-- end \\1 -->",
+    "(?s)<!-- document ([a-z_]+):\\n?((?:(?!<!--).)*?)\\n?-->"
+  )
+  for (mark in marks) {
+    repeat {
+      hit <- regmatches(text, regexec(mark, text, perl = TRUE))[[1L]]
+      if (length(hit) == 0L) {
+        break
+      }
+      show <- parts[[hit[2L]]]
+      if (is.null(show)) {
+        stop("the template part ", hit[2L], " has no rule.", call. = FALSE)
+      }
+      text <- sub(hit[1L], .doc_shown(hit[3L], show), text, fixed = TRUE)
+    }
+  }
+  if (isFALSE(parts$competing)) {
+    text <- gsub("(?<=[.]) {2,}(?=[^ ])", " ", text, perl = TRUE)
+  }
+  return(text)
 }
 
 

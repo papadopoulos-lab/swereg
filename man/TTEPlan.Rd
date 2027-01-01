@@ -1011,9 +1011,9 @@ for vectors. The arguments on censoring models do not apply to this design.
       \item{\code{output_dir}}{Optional directory override containing imp files and
 where analysis files are saved. If \code{NULL} (default), uses
 \code{self$dir_tteplan}.}
-      \item{\code{estimate_ipcw_pp_separately_by_treatment}}{Logical, estimate IPCW-PP
-separately by treatment group (default: TRUE). s2 records the value on
-each per-protocol analysis file and on the plan for the study documents.}
+      \item{\code{estimate_ipcw_pp_separately_by_treatment}}{\code{TRUE}. \code{FALSE} stops: one
+model of both arms would hold no term for the treatment. s2 records the value
+on each per-protocol analysis file and on the plan for the study documents.}
       \item{\code{estimate_ipcw_pp_with_gam}}{Logical, use GAM for IPCW-PP estimation
 (default: TRUE). s2 records it in the same way.}
       \item{\code{n_workers}}{Integer, concurrent subprocesses (default: 1L).}
@@ -1819,7 +1819,7 @@ the stage default. Forwarded to \code{\link[=tte_stage]{tte_stage()}} by name.}
 default. Forwarded to \code{\link[=tte_stage]{tte_stage()}} by name.}
       \item{\code{estimate_ipcw_pp_with_gam}}{Logical(1) for \code{"s2"}, or \code{NULL} to leave
 the stage default. Forwarded to \code{\link[=tte_stage]{tte_stage()}} by name.}
-      \item{\code{estimate_ipcw_pp_separately_by_treatment}}{Logical(1) for \code{"s2"}, or
+      \item{\code{estimate_ipcw_pp_separately_by_treatment}}{\code{TRUE} for \code{"s2"}, or
 \code{NULL} to leave the stage default. Forwarded to \code{\link[=tte_stage]{tte_stage()}} by name.}
       \item{\code{work_root}}{Scratch root for \code{"s1"}, or \code{NULL} to leave the stage
 default. Forwarded to \code{\link[=tte_stage]{tte_stage()}} by name. The path reaches the script

@@ -638,7 +638,7 @@
 #' label also state their windows.
 #'
 #' @param steps Character, the distinct steps in sheet order.
-#' @param glob The global rows of `$get_attrition()`.
+#' @param glob The rows of `$get_attrition()`.
 #' @param plan A TTEPlan.
 #' @return Character, one label per step.
 #' @noRd
@@ -719,117 +719,6 @@
     }
   }
   return(best)
-}
-
-
-#' Write the Attrition by arm sheet
-#' @noRd
-.write_overview_attrition <- function(wb, plan) {
-  enrollment_period_id <- step_order <- enrollment_id <- NULL
-  sht <- .SHEETS_OVERVIEW[["attrition"]]
-  start <- .overview_head(
-    wb,
-    sht,
-    "Attrition by arm: person-trials left after each step, and removed by it",
-    paste0(
-      "One column per comparison and arm, before the comparator draw. Steps ",
-      "run top to bottom, so a step removes only what the steps above it left. ",
-      "A row in red removes nobody in any comparison: its variable may be ",
-      "missing from the data (see the Coverage sheets)."
-    ),
-    c(red = "Removes nobody in any comparison")
-  )
-  att <- plan$get_attrition()
-  if (nrow(att) == 0L) {
-    openxlsx::writeData(wb, sht, "(no attrition rows)", startRow = start)
-    return(invisible(NULL))
-  }
-  glob <- att[is.na(enrollment_period_id)]
-  eids <- unique(glob$enrollment_id)
-  steps <- character(0)
-  for (eid in eids) {
-    g <- glob[enrollment_id == eid][order(step_order)]
-    steps <- unique(c(steps, g$step_name))
-  }
-  labels <- .overview_step_labels(steps, glob, plan)
-  left <- matrix(NA_real_, length(steps), 2L * length(eids))
-  removed <- left
-  for (i in seq_along(eids)) {
-    g <- glob[enrollment_id == eids[i]][order(step_order)]
-    r <- match(g$step_name, steps)
-    left[r, 2L * i - 1L] <- g$n_arm_intervention
-    left[r, 2L * i] <- g$n_arm_comparator
-    removed[r, 2L * i - 1L] <- c(NA, -diff(g$n_arm_intervention))
-    removed[r, 2L * i] <- c(NA, -diff(g$n_arm_comparator))
-  }
-  cols <- as.vector(rbind(
-    paste(eids, "intervention"),
-    paste(eids, "comparator")
-  ))
-  write_block <- function(title, m, row) {
-    openxlsx::writeData(wb, sht, title, startRow = row)
-    openxlsx::addStyle(
-      wb,
-      sht,
-      openxlsx::createStyle(textDecoration = "bold"),
-      rows = row,
-      cols = 1L
-    )
-    d <- data.frame(
-      Step = seq_along(steps),
-      Criterion = labels,
-      stringsAsFactors = FALSE
-    )
-    for (j in seq_along(cols)) {
-      d[[cols[j]]] <- m[, j]
-    }
-    openxlsx::writeData(
-      wb,
-      sht,
-      d,
-      startRow = row + 1L,
-      headerStyle = openxlsx::createStyle(
-        textDecoration = "bold",
-        fgFill = .OVERVIEW_FILL[["grey"]],
-        wrapText = TRUE
-      )
-    )
-    openxlsx::addStyle(
-      wb,
-      sht,
-      openxlsx::createStyle(numFmt = "#,##0"),
-      rows = row + 1L + seq_along(steps),
-      cols = 2L + seq_along(cols),
-      gridExpand = TRUE,
-      stack = TRUE
-    )
-    nobody <- which(
-      apply(removed, 1L, function(x) all(is.na(x) | x == 0)) &
-        seq_along(steps) > 1L
-    )
-    if (length(nobody) > 0L) {
-      openxlsx::addStyle(
-        wb,
-        sht,
-        openxlsx::createStyle(fgFill = .OVERVIEW_FILL[["red"]]),
-        rows = row + 1L + nobody,
-        cols = seq_len(2L + length(cols)),
-        gridExpand = TRUE,
-        stack = TRUE
-      )
-    }
-    return(row + length(steps) + 3L)
-  }
-  row <- write_block("Person-trials left after the step", left, start)
-  write_block("Person-trials removed by the step", removed, row)
-  openxlsx::setColWidths(
-    wb,
-    sht,
-    cols = seq_len(2L + length(cols)),
-    widths = c(6, 55, rep(13, length(cols)))
-  )
-  openxlsx::freezePane(wb, sht, firstActiveCol = 3L)
-  return(invisible(NULL))
 }
 
 
@@ -1098,9 +987,14 @@
     "Filter on Enrollment and File. SMD: standardized mean difference between the arms.",
     c(orange = "SMD 0.1 to 0.2", red = "SMD 0.2 or more")
   )
-  panels <- c(table1_raw = "s1 (unimputed)", table1_unweighted = "s2 (imputed)")
   rows <- list()
   for (eid in names(baselines)) {
+    # s2 of clone-censor-weight writes no panel, so s3 reads the one of s1.
+    ccw <- .tte_is_ccw_enrollment(plan$spec, eid)
+    panels <- c(
+      table1_raw = "s1 (unimputed)",
+      table1_unweighted = if (ccw) "s1 (imputed)" else "s2 (imputed)"
+    )
     for (slot in names(panels)) {
       row <- .overview_table1_rows(
         plan,

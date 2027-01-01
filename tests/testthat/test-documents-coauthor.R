@@ -312,7 +312,7 @@ test_that("a withheld analysis keeps its events and rates in the results text", 
   at <- grep("withheld under the minimum-events rule.", x, fixed = TRUE)
   held <- grep("^For Outcome B", x[at], value = TRUE)
   expect_length(held, 1L)
-  expect_match(held, "there were 903 events observed during 90,100 weighted person-years")
+  expect_match(held, "there were 903 and 9,003 observed events. Weighted person-years were 90,100 and")
   expect_match(held, "The risk contrasts at 3 years were withheld")
 })
 
@@ -459,7 +459,7 @@ test_that("the texts promise for a subgroup only what the results give", {
     x <- grep("ithin each level", texts[[n]], value = TRUE)
     expect_gt(length(x), 0L)
     expect_no_match(x, "risks and contrasts|risk in each arm", info = n)
-    expect_match(x, "the risk difference and the risk ratio", info = n)
+    expect_match(x, "the risk difference and (the )?risk ratio", info = n)
   }
   # An interval can be absent, as "0.88 (no CI)" in the results.
   expect_true(any(grepl("(no CI)", results, fixed = TRUE)))

@@ -317,7 +317,7 @@ test_that("every workbook omits the rate ratio and detectable effect", {
 })
 
 test_that("every other output agrees with the fixture", {
-  want <- iri_retained(iri$fixture, TRUE)
+  want <- iri_27_4_4(iri_retained(iri$fixture, TRUE))
   got <- iri_retained(iri$got, FALSE)
   .wb_expect_migration(got$tables, want$tables)
   old <- want$tables[["Effect modification"]][-(1:3), 1:4]

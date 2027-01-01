@@ -125,9 +125,9 @@ ccd_threshold <- function(res, threshold) {
 }
 
 # The three-arm study, where the rule withholds the longest arm.
-ccd_withheld <- function() {
-  plan <- ccd_study("02", threshold = 5)
-  for (id in names(plan$results_ett)) {
+ccd_withheld <- function(plan = ccd_study("02", threshold = 5)) {
+  own <- Filter(function(r) return(!is.null(r$horizon_ccw)), plan$results_ett)
+  for (id in names(own)) {
     for (analysis in c("all_periods", "full_follow_up")) {
       record <- plan$results_ett[[id]]$horizon_ccw[[analysis]]$min30
       record$withheld <- TRUE

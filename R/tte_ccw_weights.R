@@ -250,7 +250,7 @@
     covariates <- setdiff(covariates, "state")
   }
   time_term <- function(v) {
-    return(.tte_time_term(v, data.table::uniqueN(data[[v]]), gam = TRUE))
+    return(.tte_fitted_time_term(v, data[[v]], gam = TRUE))
   }
   terms <- c(time_term(time), time_term("calendar_week"), covariates)
   # Many women can stop in one treated week, for example when a dispensing ends,

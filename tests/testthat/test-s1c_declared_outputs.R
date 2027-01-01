@@ -206,7 +206,9 @@ test_that("s1c dispatch declares two absolute outputs via run_and_write", {
     suppressWarnings(utils::capture.output(
       fx$plan$s1_generate_enrollments_and_ipw(
         n_workers = 1L,
-        swereg_dev_path = "/tmp/fake_dev_path", check_skeletons = FALSE),
+        swereg_dev_path = "/tmp/fake_dev_path",
+        check_skeletons = FALSE
+      ),
       type = "output"
     )),
     "__CAPTURED__"
@@ -271,4 +273,33 @@ test_that("s1c dispatch declares two absolute outputs via run_and_write", {
     )
   )
   expect_false(identical(dirname(o[["enrolled_ids"]]), dirname(o[["counts"]])))
+})
+
+test_that("an entry period without an intervention person-trial has 0 enrolled", {
+  fx <- s1c_fixture()
+  path <- swereg:::.s1a_pre_path(
+    fx$work_dir,
+    fx$es$enrollment_id,
+    basename(fx$skel_path)
+  )
+  pre <- qs2::qs_read(path)
+  data.table::setDT(pre$tuples)
+  both <- pre$tuples[,
+    list(n = sum(intervention), other = sum(!intervention)),
+    by = "enrollment_period_id"
+  ][n > 0L & other > 0L]
+  empty <- both$enrollment_period_id[1L]
+  pre$tuples <- pre$tuples[!(enrollment_period_id == empty & intervention)]
+  qs2::qs_save(pre, path)
+  m <- swereg:::.s1c_worker(
+    enrollment_spec = fx$es,
+    spec = fx$spec,
+    work_dir = fx$work_dir,
+    skel_basenames = basename(fx$skel_path)
+  )$counts$matching
+  own <- m[enrollment_period_id == empty]
+  expect_identical(own$n_comparator_total, both$other[1L])
+  expect_identical(own$n_intervention_enrolled, 0L)
+  expect_identical(own$n_comparator_enrolled, 0L)
+  expect_false(anyNA(m))
 })

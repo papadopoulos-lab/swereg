@@ -289,7 +289,6 @@
       .results_heading(ctx, "1"),
       .results_paragraph_start(TRUE),
       .results_paragraph_start(FALSE),
-      .results_comparator_text(FALSE),
       unlist(gaps),
       .results_counts_text(list(), TRUE, "", "")
     ),

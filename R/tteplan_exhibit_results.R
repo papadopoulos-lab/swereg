@@ -182,6 +182,8 @@
 }
 
 #' The label of each enrollment: that of the caller, else its name
+#'
+#' Enrollments with one name and different age groups also state the age group.
 #' @noRd
 .exhibit_comparison_labels <- function(results, ids, labels = NULL) {
   known <- .exhibit_ids(results)
@@ -195,16 +197,52 @@
     )
   }
   plan <- list(spec = results$spec)
+  name <- vapply(
+    known,
+    function(id) return(as.character(.enrollment_label(plan, id))),
+    ""
+  )
+  age <- .exhibit_age_group(results, known)
+  name <- stats::setNames(.exhibit_add_age(name, age), known)
+  name[names(labels)] <- as.character(unlist(labels))
+  ids <- as.character(ids)
+  return(stats::setNames(as.character(name[ids]), ids))
+}
+
+# The age group of each trial of the grid, `NA` without one or with several.
+.exhibit_age_group <- function(
+  results,
+  ids,
+  outcomes = NULL,
+  follow_up = NULL
+) {
+  ett <- results$ett
   return(vapply(
-    as.character(ids),
-    function(id) {
-      if (id %in% names(labels)) {
-        return(as.character(labels[[id]]))
+    seq_along(ids),
+    function(i) {
+      hit <- ett$enrollment_id %in% ids[i]
+      if (!is.null(outcomes)) {
+        hit <- hit &
+          ett$outcome_var %in% outcomes[i] &
+          ett$follow_up %in% follow_up[i]
       }
-      return(as.character(.enrollment_label(plan, id)))
+      age <- unique(as.character(ett[["age_group"]][hit]))
+      return(if (length(age) == 1L) age else NA_character_)
     },
     ""
   ))
+}
+
+# `label` with the age group, where equal labels have different age groups.
+.exhibit_add_age <- function(label, age) {
+  several <- vapply(
+    label,
+    function(x) return(data.table::uniqueN(age[label %in% x]) > 1L),
+    NA
+  )
+  add <- which(several & !is.na(age))
+  label[add] <- paste0(label[add], ", ages ", sub("_", " to ", age[add]))
+  return(label)
 }
 
 .exhibit_ids <- function(results) {

@@ -311,10 +311,23 @@
       events_weighted = events,
       rate_pooled = rate_pooled,
       events_expected = events_expected,
-      pass = all(events_expected >= min_events)
+      pass = all(.tte_horizon_reaches(events_expected, min_events))
     ))
   })
   return(data.table::rbindlist(rows))
+}
+
+
+#' Do expected events reach a minimum?
+#'
+#' The expected events are a product of sums, so 5 can be stored as
+#' 4.9999999999999991. The relative tolerance is 1e-9.
+#'
+#' @param events_expected,minimum Numeric. One of them MAY have length 1.
+#' @return Logical.
+#' @noRd
+.tte_horizon_reaches <- function(events_expected, minimum) {
+  return(events_expected >= minimum * (1 - 1e-9))
 }
 
 
@@ -351,7 +364,8 @@
   }
   first <- win[fail[1L]]
   in_first <- windows$window_lo == first$window_lo
-  low <- windows$arm[in_first & windows$events_expected < min_events]
+  reached <- .tte_horizon_reaches(windows$events_expected, min_events)
+  low <- windows$arm[in_first & !reached]
   arm <- if (length(low) == 1L) low else "both"
   weeks <- function(x) format(x, trim = TRUE, scientific = FALSE)
   return(list(
@@ -386,7 +400,8 @@
 #'   smallest expected events are below the smallest cut.
 #' @noRd
 .tte_horizon_max_passing_cut <- function(events_expected) {
-  ok <- .HORIZON_CUT_GRID[.HORIZON_CUT_GRID <= min(events_expected)]
+  reached <- .tte_horizon_reaches(min(events_expected), .HORIZON_CUT_GRID)
+  ok <- .HORIZON_CUT_GRID[reached]
   if (length(ok) == 0L) {
     return(NA_real_)
   }

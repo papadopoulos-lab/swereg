@@ -87,7 +87,8 @@ utils::globalVariables(c(
 #'   and it censors at the first absent week after time zero. It uses
 #'   baseline IPW only (no IPCW); analyse it with
 #'   `$risk_difference(weight_col = "ipw_trunc")`.
-#' @param estimate_ipcw_pp_separately_by_treatment Logical, default TRUE.
+#' @param estimate_ipcw_pp_separately_by_treatment `TRUE`. `FALSE` stops: a model
+#'   of both arms would hold no term for the treatment.
 #' @param estimate_ipcw_pp_with_gam Logical, default TRUE.
 #' @param censoring_var `NULL` or `"censor_this_period"`. Any other value
 #'   stops. The per-protocol weights fit one model per cause, and they read

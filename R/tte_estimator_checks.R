@@ -2,7 +2,7 @@
 
 #' Stop unless the data of a subgroup analysis carry its columns
 #'
-#' Reject an IPW-only weight after per-protocol censoring.
+#' It also runs `.tte_check_estimate()`.
 #'
 #' @param self A `TTEEnrollment`.
 #' @param data `self$data`.
@@ -23,10 +23,36 @@
       call. = FALSE
     )
   }
-  ipw_only_cols <- c("ipw", "ipw_trunc")
+  return(.tte_check_estimate(self, weight_col))
+}
+
+
+#' Stop before an estimate that its weight or its persons cannot support
+#'
+#' A treatment weight alone ignores the censoring of the per-protocol analysis.
+#' A row without a person has no place in the bootstrap of persons.
+#'
+#' @inheritParams .tte_emtest_check_columns
+#' @return `invisible(NULL)`, called for the errors.
+#' @noRd
+.tte_check_estimate <- function(self, weight_col) {
+  person_var <- self$design$person_id_var
+  n_missing <- sum(is.na(self$data[[person_var]]))
+  if (n_missing > 0L) {
+    stop(
+      "The person identifier '",
+      person_var,
+      "' is missing in ",
+      n_missing,
+      " of ",
+      nrow(self$data),
+      " rows.",
+      call. = FALSE
+    )
+  }
   if (
     weight_col %in%
-      ipw_only_cols &&
+      c("ipw", "ipw_trunc") &&
       "prepare_outcome" %in% self$steps_completed &&
       !identical(self$estimand, "itt")
   ) {
