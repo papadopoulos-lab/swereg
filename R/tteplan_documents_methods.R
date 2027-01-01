@@ -587,7 +587,11 @@
   )
   return(c(
     n_comparisons = length(x$comparisons),
-    outcome_names = .osf_and(x$outcomes),
+    outcome_names = .doc_cell_outcomes(
+      .osf_and(x$outcomes),
+      length(x$outcomes),
+      paste("The", length(x$outcomes), "outcomes listed below")
+    ),
     outcome_count = if (length(x$outcomes) == 1L) {
       x$outcomes
     } else {
@@ -623,6 +627,8 @@
     primary = .doc_primary(x$ctx, past = !planned),
     omissions = .doc_omissions(x$ctx),
     omitted_outcomes = .doc_omitted_outcomes(spec),
+    omitted_in_cell = .doc_omitted_in_cell(spec),
+    code_mark = "!",
     data_sources = .doc_registers(x$sources),
     data_start = .methods_words[["source"]],
     .methods_lists(

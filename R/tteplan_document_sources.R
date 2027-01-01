@@ -335,6 +335,31 @@ tteplan_check_documents <- function(plan) {
   return(.doc_escape(.osf_and(spec$document_omissions[type == "outcome"])))
 }
 
+# `n` outcomes in a table cell: their `names`, or `short` when the cell is too
+# long. `around` is the other text of the cell. The study shortens one long name.
+.doc_cell_outcomes <- function(names, n, short, around = "") {
+  words <- .doc_cell_words(paste(around, names))
+  own <- n == 1L && !nzchar(around)
+  return(if (!own && words > .DOC_CELL_WORDS) short else names)
+}
+
+# The omitted outcomes in the cell on eligibility. The background names each one.
+.doc_omitted_in_cell <- function(spec) {
+  type <- vapply(spec$study$reporting$omissions, function(o) return(o$type), "")
+  n <- sum(type == "outcome")
+  cells <- strsplit(.doc_paragraph("protocol_eligibility"), " | ", fixed = TRUE)
+  return(.doc_cell_outcomes(
+    .doc_omitted_outcomes(spec),
+    n,
+    if (n == 1L) {
+      "the omitted outcome listed above"
+    } else {
+      paste("the", n, "omitted outcomes listed above")
+    },
+    .doc_count_text(cells[[1L]][3L])
+  ))
+}
+
 .doc_ett <- function(plan, spec = .doc_selection(plan$spec)) {
   ett <- .plan_ett_reported(plan)
   ids <- names(.osf_comparison_numbers(spec))

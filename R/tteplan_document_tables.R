@@ -46,9 +46,78 @@
   return(.results_table(names(d), rows))
 }
 
+# The largest number of words in a table cell.
+.DOC_CELL_WORDS <- 30L
+
+# The words of a text as `org::words_per_file()` counts them. A mark that
+# stands alone, such as "&", is no word.
+.doc_cell_words <- function(x) {
+  return(sum(grepl("[[:alnum:]]", strsplit(x, "\\s+")[[1L]])))
+}
+
+
+#' Codes with each run of three or more as a range
+#'
+#' In a run, the last number or the last letter goes up by one, and the text
+#' before it and the length stay the same. A code with a pattern character is
+#' in no run.
+#'
+#' @param codes Character vector, in the order of the registry.
+#' @return Character vector, such as `c("C00-C43", "C45")`.
+#' @noRd
+.doc_code_runs <- function(codes) {
+  last <- sub("^[A-Z0-9]*?([0-9]+|[A-Z])$", "\\1", codes, perl = TRUE)
+  number <- grepl("^[0-9]+$", last)
+  value <- rep(NA_real_, length(codes))
+  value[number] <- as.numeric(last[number])
+  letter <- grepl("^[A-Z]$", last)
+  value[letter] <- match(last[letter], LETTERS)
+  kind <- paste(
+    substr(codes, 1L, nchar(codes) - nchar(last)),
+    number,
+    nchar(codes)
+  )
+  i <- seq_along(codes)[-1L]
+  follows <- kind[i] == kind[i - 1L] & value[i] == value[i - 1L] + 1
+  run <- cumsum(c(TRUE, !(follows %in% TRUE))[seq_along(codes)])
+  return(as.character(unlist(lapply(split(codes, run), function(r) {
+    return(if (length(r) < 3L) r else paste0(r[1L], "-", r[length(r)]))
+  }))))
+}
+
+
+#' The codes of one variable, in as many cells as they need
+#'
+#' The excluded codes, which start with "!" in the registry, follow "except".
+#'
+#' @param x Character(1), codes separated by ", ", or `NA`. A text with other
+#'   spaces is no list of codes and stays as it is.
+#' @return Character vector, one element per cell.
+#' @noRd
+.doc_code_cells <- function(x) {
+  codes <- strsplit(x, ", ", fixed = TRUE)[[1L]]
+  if (is.na(x) || any(grepl("\\s", codes))) {
+    return(x)
+  }
+  out <- startsWith(codes, "!")
+  cells <- function(items, before = "") {
+    # One word is left for `before`.
+    part <- (seq_along(items) - 1L) %/% (.DOC_CELL_WORDS - 1L)
+    text <- vapply(split(items, part), paste, "", collapse = ", ")
+    return(paste0(before, text, recycle0 = TRUE))
+  }
+  cells <- c(
+    cells(.doc_code_runs(codes[!out])),
+    cells(.doc_code_runs(substring(codes[out], 2L)), "except ")
+  )
+  one <- paste(cells, collapse = ", ")
+  return(if (.doc_cell_words(one) <= .DOC_CELL_WORDS) one else cells)
+}
+
+
 # One row holds one variable. Each use names the comparisons with the same
-# role and window. A cell holds at most 30 words, so further uses of a variable
-# go to a second row.
+# role and window. A cell holds at most 30 words, so further uses and codes of a
+# variable go to further rows.
 .sap_variables <- function(plan, x) {
   uses <- .doc_variables(plan)
   ids <- x$ctx$comparison
@@ -64,14 +133,20 @@
     first <- g[1L, ]
     cells <- .sap_use_cells(.sap_uses(g, ids))
     derived <- unique(g$derived[!is.na(g$derived)])
-    rest <- rep("-", length(cells) - 1L)
+    codes <- if (is.na(first$method)) {
+      .doc_code_cells(first$codes)
+    } else {
+      first$method
+    }
+    n <- max(length(cells), length(codes))
+    fill <- function(x) return(c(x, rep("-", n - length(x))))
     return(data.frame(
-      Variable = c(first$label, rep(first$label, length(rest))),
-      Identifier = c(paste(c(id, derived), collapse = " and "), rest),
-      Source = c(first$source, rest),
-      Definition = c(first$definition, rest),
-      Codes = c(if (is.na(first$method)) first$codes else first$method, rest),
-      Use = cells
+      Variable = rep(first$label, n),
+      Identifier = fill(paste(c(id, derived), collapse = " and ")),
+      Source = fill(first$source),
+      Definition = fill(first$definition),
+      Codes = fill(codes),
+      Use = fill(cells)
     ))
   })
   out <- do.call(rbind, rows)
@@ -151,7 +226,7 @@
     } else {
       paste(cells[last], own, sep = ". ")
     }
-    if (last > 0L && lengths(strsplit(joined, "\\s+")) <= 30L) {
+    if (last > 0L && lengths(strsplit(joined, "\\s+")) <= .DOC_CELL_WORDS) {
       cells[last] <- joined
     } else {
       cells <- c(cells, own)

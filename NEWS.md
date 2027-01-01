@@ -1,3 +1,12 @@
+# swereg 27.4.5
+
+A long list of codes or outcomes no longer stops `tteplan_check_documents()` in s0. No estimate changes.
+
+- The table of study variables prints three or more consecutive codes as a range, such as "C00-C43, C45-C97". Excluded codes follow "except".
+- Codes that still need more than 30 words continue in further rows of the same variable.
+- The protocol table says "The 10 outcomes listed below" when the names need more than 30 words. Omitted outcomes are shortened in the same way.
+- A definition, a criterion or one outcome name that is too long for its cell still stops s0.
+
 # swereg 27.4.4
 
 No stored estimate changes. Run s1 again for the corrected counts of enrolled person-trials, and export again for the other corrections.

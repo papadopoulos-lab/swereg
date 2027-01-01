@@ -16,7 +16,7 @@ We {{emulate|emulated}} sequential target trials<!-- begin one_comparison --> of
 | Outcomes | `[outcome_names]` | The same outcomes, as recorded in the registers |
 
 <!-- paragraph protocol_eligibility -->
-| Eligibility criteria | Persons who meet the inclusion criteria and none of the exclusion criteria | Weekly register assessments. Persons must be under observation at time zero and free of study outcomes during the enrollment period<!-- document omitted_outcomes:, including `[omitted_outcomes]`--> |
+| Eligibility criteria | Persons who meet the inclusion criteria and none of the exclusion criteria | Weekly register assessments. Persons must be under observation at time zero and free of study outcomes during the enrollment period<!-- document omitted_outcomes:, including `[omitted_in_cell]`--> |
 
 <!-- paragraph comparisons -->
 The study {{has|had}} these comparisons:
@@ -73,7 +73,7 @@ A week with missing treatment status {{counts|counted}} as off the strategy.
 Follow-up {{is|was}} divided into intervals of `[width]` weeks from time zero.
 
 <!-- paragraph outcome_codes -->
-<!-- document outcome_codes:A code includes all codes that start with it.--><!-- document outcome_codes_minus: A code after ! is excluded.-->
+<!-- document outcome_codes:A code includes all codes that start with it.--><!-- document outcome_codes_minus: A code after `[code_mark]` is excluded.-->
 
 <!-- paragraph estimands -->
 The intention-to-treat analysis {{compares|compared}} the strategies as assigned. The per-protocol analysis {{compares|compared}} sustained <!-- begin one_comparison -->`[intervention]` with sustained `[comparator]`<!-- end one_comparison --><!-- document several_comparisons:strategies-->.

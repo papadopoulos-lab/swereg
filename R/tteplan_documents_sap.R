@@ -104,6 +104,7 @@
   values[["primary"]] <- .doc_primary(x$ctx)
   # The table of the study variables has the codes.
   values[["outcome_list"]] <- .osf_bullets(paste0(x$outcomes, "."))
+  values[["code_mark"]] <- "\"except\""
   values[["censoring_settings"]] <- .doc_present(x$censoring_settings)
   return(c(
     values,
