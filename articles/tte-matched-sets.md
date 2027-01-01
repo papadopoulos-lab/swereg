@@ -75,7 +75,7 @@ value in every week.
 
 ``` r
 library(swereg)
-#> swereg 27.4.4
+#> swereg 27.4.5
 #> https://papadopoulos-lab.github.io/swereg/
 library(data.table)
 #> 

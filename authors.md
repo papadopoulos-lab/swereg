@@ -20,12 +20,12 @@ Source:
 [`DESCRIPTION`](https://github.com/papadopoulos-lab/swereg/blob/main/DESCRIPTION)
 
 White RA (2027). *swereg: Manipulating Swedish Registry Data*. R package
-version 27.4.4, <https://github.com/papadopoulos-lab/swereg>.
+version 27.4.5, <https://github.com/papadopoulos-lab/swereg>.
 
     @Manual{,
       title = {swereg: Manipulating Swedish Registry Data},
       author = {Richard Aubrey White},
       year = {2027},
-      note = {R package version 27.4.4},
+      note = {R package version 27.4.5},
       url = {https://github.com/papadopoulos-lab/swereg},
     }
