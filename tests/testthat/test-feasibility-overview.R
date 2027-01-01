@@ -474,3 +474,43 @@ test_that("Table 1 names the stage that imputed each enrollment", {
   expect_identical(seen[["01"]], c("s1 (unimputed)", "s2 (imputed)"))
   expect_identical(seen[["02"]], c("s1 (unimputed)", "s1 (imputed)"))
 })
+
+test_that("a stored attrition without any overall count says so", {
+  skip_if_not_installed("openxlsx")
+  plan <- .ov_plan()
+  att <- .ov_steps("M01", c("before_exclusions", "a"), c(100, 80), FALSE)
+  plan$get_attrition <- function() return(att)
+  wb <- openxlsx::createWorkbook()
+  expect_no_error(swereg:::.write_overview_attrition(wb, plan))
+  cells <- unlist(openxlsx::readWorkbook(
+    wb,
+    "Attrition by arm",
+    colNames = FALSE
+  ))
+  expect_true(
+    "The overall counts of the steps are missing. Run s1 again." %in% cells
+  )
+})
+
+test_that("a step is red only when its count is known in every comparison", {
+  skip_if_not_installed("openxlsx")
+  steps <- c("before_exclusions", "a", "b")
+  red <- function(second) {
+    x <- .ov_attrition(rbind(.ov_steps("M01", steps, c(50, 50, 40)), second))
+    rows <- x$tables[[2L]]$row
+    fills <- vapply(
+      rows,
+      function(r) return(.ov_fill_at(x$wb, "Attrition by arm", r, 2L)),
+      ""
+    )
+    return(x$tables[[2L]]$Criterion[!is.na(fills)])
+  }
+  known <- .ov_steps("M02", steps, c(20, 20, 10))
+  expect_identical(red(known), "a")
+  # Comparison 2 has the step without an overall count.
+  gap <- .ov_steps("M02", steps, c(20, 20, 10), c(TRUE, FALSE, TRUE))
+  expect_identical(red(gap), character(0))
+  # Comparison 2 does not have the step.
+  other <- .ov_steps("M02", steps[-2L], c(20, 10))
+  expect_identical(red(other), "a")
+})

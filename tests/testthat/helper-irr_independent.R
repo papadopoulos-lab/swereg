@@ -1479,7 +1479,9 @@ IRI_27_4_4 <- c(
   "the risk difference and the risk ratio at each horizon" = "the risk difference and risk ratio at each horizon",
   "in all levels of a subgroup, on the additive scale\\." = "in all levels of a subgroup.",
   "reversing the arms lets the draw fill the ratio\\." = "the draw cannot give every intervention person-trial a comparator. Reversing the arms fills the target ratio only if, in each trial, the larger arm has at least that many eligible person-trials for each one in the smaller arm.",
-  "(so a step removes only what the steps above it left\\. )" = "\\1A comparison with another order of steps has tables of its own. An empty cell is a step that the comparison does not have, or a count that is not stored. "
+  "(so a step removes only what the steps above it left\\. )" = "\\1A comparison with another order of steps has tables of its own. An empty cell is a step that the comparison does not have, or a count that is not stored. ",
+  "A row in red removes nobody in any comparison: its" =
+    "A row in red removes nobody in any comparison, and every count is known: its"
 )
 
 iri_reword_27_4_4 <- function(x) {

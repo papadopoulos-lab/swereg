@@ -116,9 +116,9 @@
 #' @param col Integer(1), the sheet column.
 #' @return `invisible(NULL)`.
 #' @noRd
-.sheet_write_ne <- function(wb, sheet_name, rows, col) {
+.sheet_write_ne <- function(wb, sheet_name, rows, col, text = "NE") {
   for (r in rows) {
-    openxlsx::writeData(wb, sheet_name, "NE", startCol = col, startRow = r)
+    openxlsx::writeData(wb, sheet_name, text, startCol = col, startRow = r)
   }
   return(invisible(NULL))
 }

@@ -254,3 +254,90 @@ test_that("the article on eligibility limits cloning to one design", {
   )
   expect_no_match(text, "swereg implements neither")
 })
+
+# ---- the workbook and the results file -----------------------------------------
+
+test_that("the results have no death without the outcome when death is the outcome", {
+  plan <- .dd_plan(only = FALSE)
+  numbers <- c(
+    "risk_death_int",
+    "risk_death_cmp",
+    "rd_death",
+    "rd_death_lo",
+    "rd_death_hi"
+  )
+  est <- plan$get_estimates()
+  death <- est$outcome_var == "osd_a"
+  expect_true(any(death) && any(!death))
+  expect_true(all(is.na(est[death, numbers, with = FALSE])))
+  expect_identical(unique(est$rd_death_status[death]), "death is the outcome")
+  skip_if_not_installed("openxlsx")
+  wb <- openxlsx::createWorkbook()
+  .workbook_result_sheet(wb, "Results", .workbook_estimates(plan, est))
+  cells <- openxlsx::readWorkbook(wb, "Results", sep.names = " ")
+  death <- cells[["Outcome variable"]] == "osd_a"
+  for (column in c(
+    "Death risk (int)",
+    "Death RD per 10,000",
+    "Death RD upper"
+  )) {
+    expect_identical(unique(cells[[column]][death]), "-", info = column)
+    expect_false(any(cells[[column]][!death] %in% "-"), info = column)
+  }
+  expect_false(any(cells[["RD per 10,000"]][death] %in% "-"))
+})
+
+test_that("clone-censor-weight and the curves have none either", {
+  skip_if_not_installed("openxlsx")
+  plan <- ccd_study(c("01", "02"))
+  before <- plan$get_curves()
+  plan$spec$death_var <- "osd_a"
+  curves <- plan$get_curves()
+  death <- curves$ett_id %in% plan$ett$ett_id[plan$ett$outcome_var == "osd_a"]
+  expect_true(any(death) && any(!death))
+  expect_true(all(is.na(curves$risk_death[death])))
+  expect_identical(curves$risk_death[!death], before$risk_death[!death])
+  expect_identical(curves$risk, before$risk)
+  # The results file.
+  file <- .plan_results_object(plan)
+  death <- file$estimates$outcome_var == "osd_a"
+  for (column in c("risk_death_int", "rd_death", "rd_death_hi")) {
+    expect_true(all(is.na(file$estimates[[column]][death])), info = column)
+  }
+  expect_false(all(is.na(file$estimates$rd_death[!death])))
+  own <- file$curves$ett_id %in% file$estimates$ett_id[death]
+  expect_true(all(is.na(file$curves$risk_death[own])))
+  wb <- openxlsx::createWorkbook()
+  .workbook_ccw_results(wb, plan)
+  cells <- openxlsx::readWorkbook(wb, "Results by arm", colNames = FALSE)
+  rd <- which(vapply(cells, function(x) any(x %in% "Death RD per 10,000"), NA))
+  rows <- which(cells[[3L]] %in% "Stroke")
+  expect_gt(length(rows), 0L)
+  expect_identical(unique(cells[[rd]][rows]), "-")
+  expect_false(any(cells[[rd]][cells[[3L]] %in% "Fracture"] == "-"))
+})
+
+test_that("an omitted outcome does not decide whether death competes", {
+  plan <- doc_full_plan(function(s) {
+    s <- doc_ready(s)
+    s$death_var <- "osd_a"
+    s$study$reporting$omissions <- list(list(
+      type = "outcome",
+      id = "osd_b",
+      reason = "Too few events."
+    ))
+    return(s)
+  })
+  for (name in c("methods", "sap", "results", "osf")) {
+    text <- .dd_text(plan, name)
+    expect_match(text, .DD_NONE, info = name)
+    expect_no_match(text, .DD_COMPETING, info = name)
+    expect_no_match(text, "difference for death", info = name)
+  }
+})
+
+test_that("TARGET claims a time-zero fit only where a model was fitted", {
+  text <- .doc_paragraph("target_time_zero_model", "past")
+  expect_match(text, "Where fitted, it used every person-trial of the arm")
+  expect_no_match(text, "It was fitted on every")
+})

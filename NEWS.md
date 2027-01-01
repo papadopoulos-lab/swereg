@@ -6,7 +6,8 @@ No stored estimate changes. Run s1 again for the corrected counts of enrolled pe
 
 - An outcome with several source columns is black and empty in the minimum-events sheets only when none of its columns has a person.
 - `Attrition by arm` keeps the order of the steps of each comparison. A comparison with the opposite order of steps has tables of its own.
-- A step without an overall count shows no removal, and the step after it shows none either.
+- A step without an overall count shows no removal, and the step after it shows none either. The sheet says so when a stored plan has no overall count at all.
+- `Attrition by arm` marks a step as removing nobody only when its count is known in every comparison that has it.
 - A categorical confounder that is missing for everybody stands in the coverage sheet with 0.
 - The `Arm sizes` sheet says when reversed arms can fill the target ratio. It said that they always do.
 - Table 1 of the feasibility workbook says that s1 imputed the baseline values of clone-censor-weight.
@@ -24,7 +25,7 @@ No stored estimate changes. Run s1 again for the corrected counts of enrolled pe
 
 ## Study documents and articles
 
-- When death is the outcome, the documents name no competing event and no risk difference for death without the outcome.
+- When death is the outcome, the documents name no competing event and no risk difference for death without the outcome. `$get_estimates()`, `$get_curves()` and `results.qs2` have missing values there, and the result sheets have "-". They had 0.
 - The documents describe the censoring weight with the probability of remaining uncensored, and the number needed to treat with the risk difference as a proportion.
 - Observed events stand apart from the weighted person-years and rates.
 - The documents separate withheld overall estimates from withheld subgroup estimates. Only comparisons with a subgroup analysis have a subgroup variable.

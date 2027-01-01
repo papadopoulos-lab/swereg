@@ -158,7 +158,11 @@
       )
     }
   }
-  return(.acc_bind(rows, .ACC_SCHEMA$curves))
+  out <- .acc_bind(rows, .ACC_SCHEMA$curves)
+  ett <- plan$ett
+  death <- ett$ett_id[.doc_is_death(plan$spec, ett$outcome_var)]
+  data.table::set(out, which(out$ett_id %in% death), "risk_death", NA_real_)
+  return(out)
 }
 
 

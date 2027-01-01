@@ -156,6 +156,10 @@
       .sheet_write_ne(wb, sheet, row, col)
     }
   }
+  for (col in 20:22) {
+    death <- rows[d$rd_death_status %in% .DEATH_IS_OUTCOME]
+    .sheet_write_ne(wb, sheet, death, col, "-")
+  }
   return(invisible(NULL))
 }
 

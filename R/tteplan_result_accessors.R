@@ -731,6 +731,10 @@
 }
 
 
+# The status of the risk difference for death when death is the outcome.
+.DEATH_IS_OUTCOME <- "death is the outcome"
+
+
 #' Every stored effect estimate, one row per ETT, estimand and weighting.
 #'
 #' A feasibility-horizon ETT gets no row. `.plan_ett_feasibility_ids()` names
@@ -745,7 +749,13 @@
     return(.acc_empty(.ACC_SCHEMA$estimates))
   }
   rows <- lapply(ett_ids, function(id) .acc_estimate_rows(plan, id))
-  return(.acc_bind(rows, .ACC_SCHEMA$estimates))
+  out <- .acc_bind(rows, .ACC_SCHEMA$estimates)
+  # Death as the outcome leaves no death without it, and s3 stores 0.
+  death <- which(.doc_is_death(plan$spec, out$outcome_var))
+  numbers <- grep("^(risk_death_|rd_death)", names(out), value = TRUE)
+  data.table::set(out, death, setdiff(numbers, "rd_death_status"), NA_real_)
+  data.table::set(out, death, "rd_death_status", .DEATH_IS_OUTCOME)
+  return(out)
 }
 
 

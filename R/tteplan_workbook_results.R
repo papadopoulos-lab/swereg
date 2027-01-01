@@ -142,9 +142,9 @@
   )
   withheld <- .forest_withheld(d)
   no_interval <- is.finite(d$rd) & !(is.finite(d$rd_lo) & is.finite(d$rd_hi))
-  mark <- function(hit, cols) {
+  mark <- function(hit, cols, text = "NE") {
     for (col in cols) {
-      .sheet_write_ne(wb, sheet, rows[hit], col)
+      .sheet_write_ne(wb, sheet, rows[hit], col, text)
     }
     return(invisible(NULL))
   }
@@ -152,6 +152,7 @@
   mark(withheld | no_interval, 13:15)
   mark(withheld | .tte_horizon_withheld(d$rr_status), 16:18)
   mark(withheld | .tte_horizon_withheld(d$rd_death_status), 23:27)
+  mark(d$rd_death_status %in% .DEATH_IS_OUTCOME, 23:27, "-")
   return(invisible(NULL))
 }
 

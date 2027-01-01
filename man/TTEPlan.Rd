@@ -1329,7 +1329,8 @@ a competing event. \code{risk_int} and \code{risk_cmp} are the risks of the outc
 and its interval. \code{rr_status} is \code{"ok"} or says why a value is missing.
 \code{risk_death_int} and \code{risk_death_cmp} are the risks of death without the
 outcome. \code{rd_death}, \code{rd_death_lo} and \code{rd_death_hi} are their difference and
-its interval, and \code{rd_death_status} reads as \code{interval_status} does. All
+its interval, and \code{rd_death_status} reads as \code{interval_status} does. When death
+is the outcome, these values are \code{NA}, and the status says so. All
 intervals come from the same bootstrap replicates. A result stored before
 these columns existed gives \code{NA}.
   \subsection{Usage}{
@@ -1363,8 +1364,10 @@ method returns one row per arm instead.
 
 \code{risk} is the risk of the outcome, with death as a competing event.
 \code{risk_death} is the risk of death without the outcome. The share alive without
-the outcome is \code{1 - risk - risk_death}. \code{surv} is \code{1 - risk}. It counts people
-who died without the outcome, so it is not survival.
+the outcome is \code{1 - risk - risk_death}, and \code{1 - risk} when death is the
+outcome. \code{surv} is \code{1 - risk}. It counts people
+who died without the outcome, so it is not survival. When death is the outcome,
+\code{risk_death} is \code{NA}.
 
 The table carries the numbers at risk beside the risks. \code{n_persons_at_risk} is
 an unweighted count of distinct people, per arm per stop time.

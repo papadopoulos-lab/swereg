@@ -91,7 +91,8 @@ TTEPlan$set("public", "results_summary", function() {
 #' and its interval. `rr_status` is `"ok"` or says why a value is missing.
 #' `risk_death_int` and `risk_death_cmp` are the risks of death without the
 #' outcome. `rd_death`, `rd_death_lo` and `rd_death_hi` are their difference and
-#' its interval, and `rd_death_status` reads as `interval_status` does. All
+#' its interval, and `rd_death_status` reads as `interval_status` does. When death
+#' is the outcome, these values are `NA`, and the status says so. All
 #' intervals come from the same bootstrap replicates. A result stored before
 #' these columns existed gives `NA`.
 #'
@@ -117,8 +118,10 @@ TTEPlan$set("public", "get_estimates", function() {
 #'
 #' `risk` is the risk of the outcome, with death as a competing event.
 #' `risk_death` is the risk of death without the outcome. The share alive without
-#' the outcome is `1 - risk - risk_death`. `surv` is `1 - risk`. It counts people
-#' who died without the outcome, so it is not survival.
+#' the outcome is `1 - risk - risk_death`, and `1 - risk` when death is the
+#' outcome. `surv` is `1 - risk`. It counts people
+#' who died without the outcome, so it is not survival. When death is the outcome,
+#' `risk_death` is `NA`.
 #'
 #' The table carries the numbers at risk beside the risks. `n_persons_at_risk` is
 #' an unweighted count of distinct people, per arm per stop time.

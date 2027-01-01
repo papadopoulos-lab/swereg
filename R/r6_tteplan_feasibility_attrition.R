@@ -89,6 +89,21 @@
 }
 
 
+#' The steps that remove nobody in any comparison that has them
+#'
+#' @param counts A list by enrollment id of `.tte_attrition_steps()`.
+#' @return Character, the steps. A step with an unknown removal in one comparison
+#'   is not among them.
+#' @noRd
+.overview_nobody <- function(counts) {
+  none <- unlist(lapply(unname(counts), function(g) {
+    n <- diff(g$n_arm_intervention) %in% 0 & diff(g$n_arm_comparator) %in% 0
+    return(stats::setNames(n, g$step_name[-1L]))
+  }))
+  return(setdiff(names(none), names(none)[!none]))
+}
+
+
 #' Write one table of the Attrition by arm sheet
 #'
 #' @param title The title above the table.
@@ -176,7 +191,7 @@
       "A comparison with another order of steps has tables of its own. ",
       "An empty cell is a step that the comparison does not have, or a count ",
       "that is not stored. ",
-      "A row in red removes nobody in any comparison: its variable may be ",
+      "A row in red removes nobody in any comparison, and every count is known: its variable may be ",
       "missing from the data (see the Coverage sheets)."
     ),
     c(red = "Removes nobody in any comparison")
@@ -187,6 +202,15 @@
     return(invisible(NULL))
   }
   eids <- .attrition_ids(att)
+  if (length(eids) == 0L) {
+    openxlsx::writeData(
+      wb,
+      sht,
+      "The overall counts of the steps are missing. Run s1 again.",
+      startRow = start
+    )
+    return(invisible(NULL))
+  }
   counts <- lapply(stats::setNames(nm = eids), function(eid) {
     return(.tte_attrition_steps(att, eid))
   })
@@ -196,16 +220,7 @@
   steps <- unique(unlist(lapply(blocks, function(b) return(b$steps))))
   labels <- stats::setNames(.overview_step_labels(steps, att, plan), steps)
   tables <- lapply(blocks, .overview_attrition_counts, counts)
-  removed <- lapply(steps, function(step) {
-    return(unlist(lapply(tables, function(t) {
-      return(t$removed[rownames(t$removed) == step, ])
-    })))
-  })
-  nobody <- steps[vapply(
-    removed,
-    function(x) return(!all(is.na(x)) && all(x %in% c(NA, 0))),
-    NA
-  )]
+  nobody <- .overview_nobody(counts)
   titles <- c(
     left = "Person-trials left after the step",
     removed = "Person-trials removed by the step"
