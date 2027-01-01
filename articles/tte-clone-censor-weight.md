@@ -63,8 +63,13 @@ knitr::kable(example, caption = "Table 1. Follow-up week in which each person le
 Table 1. Follow-up week in which each person leaves each arm.
 
 The duration counts from the start of treatment, and follow-up counts
-from time zero. Anna stops after 10 weeks of treatment, which is
-follow-up week 8.
+from time zero. Follow-up weeks count from 0, so the first week is week
+0. Anna stops after 10 weeks of treatment: two before time zero, and the
+follow-up weeks 0 to 7. Week 8 is her first week off treatment, so she
+leaves in week 8. Without a
+[washout](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#washout)
+in the specification, the duration counts from the first eligible
+treated week, and treatment may have started earlier.
 
 ![In the arm of at least 52 weeks only Anna leaves. In the arm of at
 least 260 weeks Anna, Berit and Cecilie leave, and only Dorte
@@ -105,7 +110,7 @@ one before time zero and from the earliest possible completion of the
 arm’s minimum. The weight of a week includes every decision up to the
 one that set that week, also those before time zero. After the minimum
 duration, the weight for stopping stays fixed, but the weight for loss
-to follow-up can still change.
+can still change.
 
 For each comparison and outcome, four logistic models give these
 probabilities. They are for the end of the first course, the start of

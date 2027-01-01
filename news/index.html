@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,6 +69,56 @@
       <small>Source: <a href="https://github.com/papadopoulos-lab/swereg/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="27.4.4" id="swereg-2744">swereg 27.4.4<a class="anchor" aria-label="anchor" href="#swereg-2744"></a></h2>
+<p>No stored estimate changes. Run s1 again for the corrected counts of enrolled person-trials, and export again for the other corrections.</p>
+<div class="section level3">
+<h3 id="tables-and-feasibility-27-4-4">Tables and feasibility<a class="anchor" aria-label="anchor" href="#tables-and-feasibility-27-4-4"></a></h3>
+<ul><li>An outcome with several source columns is black and empty in the minimum-events sheets only when none of its columns has a person.</li>
+<li>
+<code>Attrition by arm</code> keeps the order of the steps of each comparison. A comparison with the opposite order of steps has tables of its own.</li>
+<li>A step without an overall count shows no removal, and the step after it shows none either. The sheet says so when a stored plan has no overall count at all.</li>
+<li>
+<code>Attrition by arm</code> marks a step as removing nobody only when its count is known in every comparison that has it.</li>
+<li>A categorical confounder that is missing for everybody stands in the coverage sheet with 0.</li>
+<li>The <code>Arm sizes</code> sheet says when reversed arms can fill the target ratio. It said that they always do.</li>
+<li>Table 1 of the feasibility workbook says that s1 imputed the baseline values of clone-censor-weight.</li>
+<li>An entry period without an intervention person-trial has 0 enrolled, and not a missing count.</li>
+<li>
+<code>Persons by arm</code> names the outcome behind the effective number of each comparison.</li>
+<li>TARGET item 8 says which counts of clone-censor-weight are person-trials.</li>
+<li>Expected events that differ from the minimum by a rounding error pass the minimum-events rule. The relative tolerance is 1e-9.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="figures-and-exhibits-27-4-4">Figures and exhibits<a class="anchor" aria-label="anchor" href="#figures-and-exhibits-27-4-4"></a></h3>
+<ul><li>
+<code><a href="../reference/tteplan_feasibility_data.html">tteplan_feasibility_data()</a></code> stops when a requested outcome has no trial.</li>
+<li>
+<code><a href="../reference/tteplan_forest_plot.html">tteplan_forest_plot()</a></code> accepts the column <code>label</code> without <code>outcome_role</code>.</li>
+<li>Two comparisons with one name and different age groups have the age group in their labels.</li>
+<li>
+<code><a href="../reference/tteplan_risk_plot.html">tteplan_risk_plot()</a></code> stops when one panel has the curves of several trials.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="study-documents-and-articles-27-4-4">Study documents and articles<a class="anchor" aria-label="anchor" href="#study-documents-and-articles-27-4-4"></a></h3>
+<ul><li>When death is the outcome, the documents name no competing event and no risk difference for death without the outcome. <code>$get_estimates()</code>, <code>$get_curves()</code> and <code>results.qs2</code> have missing values there, and the result sheets have “-”. They had 0.</li>
+<li>The documents describe the censoring weight with the probability of remaining uncensored, and the number needed to treat with the risk difference as a proportion.</li>
+<li>Observed events stand apart from the weighted person-years and rates.</li>
+<li>The documents separate withheld overall estimates from withheld subgroup estimates. Only comparisons with a subgroup analysis have a subgroup variable.</li>
+<li>The articles correct what they say on g-methods, cloning, the weeks of follow-up and outcomes in the week of time zero.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="estimation-27-4-4">Estimation<a class="anchor" aria-label="anchor" href="#estimation-27-4-4"></a></h3>
+<ul><li>
+<code>estimate_ipcw_pp_separately_by_treatment = FALSE</code> stops. One censoring model of both arms held no term for the treatment.</li>
+<li>
+<code>$rates()</code>, <code>$risk_difference()</code> and <code>$survival_curve()</code> refuse a treatment weight alone after per-protocol censoring.</li>
+<li>Every estimate stops when a person identifier is missing.</li>
+<li>A treatment, loss or deviation model that does not converge stops the run. The message names the enrollment, the model and the arm. <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code> now has 100 iterations, because the default of 25 was too few for some models with right probabilities.</li>
+<li>A loss, deviation or clone-censor-weight model uses a factor or a linear time term when its natural spline cannot be fitted. The fit stopped.</li>
+<li>The default imputation draws by position. With one observed number, it drew from 1 to that number.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="27.4.3" id="swereg-2743">swereg 27.4.3<a class="anchor" aria-label="anchor" href="#swereg-2743"></a></h2>
 <div class="section level3">

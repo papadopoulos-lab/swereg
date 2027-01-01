@@ -451,8 +451,10 @@ period shortens the wait without addressing that source of bias.
 
 The enrollment period allows initiation at different times before
 follow-up. A grace period would allow initiation after assignment
-without a deviation. swereg implements neither a grace period nor
-cloning.
+without a deviation. The sequential design has neither a grace period
+nor cloning.
+[Clone-censor-weight](https://papadopoulos-lab.github.io/swereg/articles/tte-clone-censor-weight.md)
+has clones.
 
 [Hernan et al. (2016, section
 4.4)](https://doi.org/10.1016/j.jclinepi.2016.04.014) explain how one

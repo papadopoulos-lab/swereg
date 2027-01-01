@@ -23,7 +23,7 @@ follow_up + age_group), design params must match."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -1227,9 +1227,9 @@ where analysis files are saved. If <code>NULL</code> (default), uses
 <code>self$dir_tteplan</code>.</p></dd>
 
       <dt><code>estimate_ipcw_pp_separately_by_treatment</code></dt>
-<dd><p>Logical, estimate IPCW-PP
-separately by treatment group (default: TRUE). s2 records the value on
-each per-protocol analysis file and on the plan for the study documents.</p></dd>
+<dd><p><code>TRUE</code>. <code>FALSE</code> stops: one
+model of both arms would hold no term for the treatment. s2 records the value
+on each per-protocol analysis file and on the plan for the study documents.</p></dd>
 
       <dt><code>estimate_ipcw_pp_with_gam</code></dt>
 <dd><p>Logical, use GAM for IPCW-PP estimation
@@ -1508,7 +1508,8 @@ a competing event. <code>risk_int</code> and <code>risk_cmp</code> are the risks
 and its interval. <code>rr_status</code> is <code>"ok"</code> or says why a value is missing.
 <code>risk_death_int</code> and <code>risk_death_cmp</code> are the risks of death without the
 outcome. <code>rd_death</code>, <code>rd_death_lo</code> and <code>rd_death_hi</code> are their difference and
-its interval, and <code>rd_death_status</code> reads as <code>interval_status</code> does. All
+its interval, and <code>rd_death_status</code> reads as <code>interval_status</code> does. When death
+is the outcome, these values are <code>NA</code>, and the status says so. All
 intervals come from the same bootstrap replicates. A result stored before
 these columns existed gives <code>NA</code>.</p><div class="section">
 <h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
@@ -1537,8 +1538,10 @@ intention-to-treat under <code>rd_curve_itt</code> and <code>rd_curve_itt_untrun
 method returns one row per arm instead.</p>
 <p><code>risk</code> is the risk of the outcome, with death as a competing event.
 <code>risk_death</code> is the risk of death without the outcome. The share alive without
-the outcome is <code>1 - risk - risk_death</code>. <code>surv</code> is <code>1 - risk</code>. It counts people
-who died without the outcome, so it is not survival.</p>
+the outcome is <code>1 - risk - risk_death</code>, and <code>1 - risk</code> when death is the
+outcome. <code>surv</code> is <code>1 - risk</code>. It counts people
+who died without the outcome, so it is not survival. When death is the outcome,
+<code>risk_death</code> is <code>NA</code>.</p>
 <p>The table carries the numbers at risk beside the risks. <code>n_persons_at_risk</code> is
 an unweighted count of distinct people, per arm per stop time.
 <code>$s3_analyze()</code> stores it and this method melts it. A risk table reports
@@ -1949,7 +1952,7 @@ default. Forwarded to <code><a href="tte_stage.html">tte_stage()</a></code> by n
 the stage default. Forwarded to <code><a href="tte_stage.html">tte_stage()</a></code> by name.</p></dd>
 
       <dt><code>estimate_ipcw_pp_separately_by_treatment</code></dt>
-<dd><p>Logical(1) for <code>"s2"</code>, or
+<dd><p><code>TRUE</code> for <code>"s2"</code>, or
 <code>NULL</code> to leave the stage default. Forwarded to <code><a href="tte_stage.html">tte_stage()</a></code> by name.</p></dd>
 
       <dt><code>work_root</code></dt>

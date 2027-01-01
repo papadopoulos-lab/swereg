@@ -57,11 +57,10 @@ $`C^L_{m,j}`$ and $`C^D_{m,j}`$ mark rows stopped by loss and deviation
 respectively. Neither marks an outcome or competing death. A deviation
 at time zero, $`D_{m,0}=1`$, leaves no follow-up row.
 
-Set `estimate_ipcw_pp_separately_by_treatment = FALSE` to pool the arms.
-By default swereg fits a separate model for each cause in each arm. The
-index $`a`$ denotes the arm or pooled group. If no person-trial in a
-group is censored for a given cause, its factor is one and no model is
-fitted. Each fit uses the risk set for its cause.
+swereg fits a separate model for each cause in each arm. The index $`a`$
+denotes the arm. If no person-trial in a group is censored for a given
+cause, its factor is one and no model is fitted. Each fit uses the risk
+set for its cause.
 
 1.  Loss is observed at the end of a row, after the outcome or the death
     of that row. The loss model fits on the rows without an outcome and
@@ -246,12 +245,12 @@ crosses place it at its interval stop.
 ### Form of the time terms
 
 The form of each time term depends on the number of distinct values in
-the data to which the model is fitted:
+the fitted data:
 
 | Number of distinct values | Models for loss to follow-up and deviation during follow-up | Treatment model and model for deviation at time zero |
 |----|----|----|
-| 10 or more | Penalised spline for an additive model, natural cubic spline with 3 degrees of freedom for a generalised linear model | Natural cubic spline with 3 degrees of freedom, or a linear term if the spline cannot be fitted |
-| 4 to 9 | Natural cubic spline with 3 degrees of freedom | Natural cubic spline with 3 degrees of freedom, or a factor if the spline cannot be fitted |
+| 10 or more | Penalised spline for an additive model, otherwise as in the next column | Natural cubic spline with 3 degrees of freedom, or a linear term if the spline cannot be fitted |
+| 4 to 9 | As in the next column | Natural cubic spline with 3 degrees of freedom, or a factor if the spline cannot be fitted |
 | 2 or 3 | Factor | Factor |
 | 1 | No term | No term |
 
@@ -265,12 +264,12 @@ least two.
 The baseline models count distinct trials among the person-trials they
 fit, excluding those with missing confounders.
 
-The two baseline models have one more rule. The two interior knots of
-the natural spline are the tertiles of the trial over the fitted
-person-trials. The spline cannot be fitted when both knots are at the
-first trial, or both at the last. This happens when about two thirds of
-the person-trials or more are in that trial. The trial term is then a
-factor for 4 to 9 trials, and a linear term for 10 or more.
+Each natural spline has one more rule. Its two interior knots are the
+tertiles of the time variable over the fitted rows. The spline cannot be
+fitted when both knots are at the first value, or both at the last. This
+happens when about two thirds of the rows or more have that value. The
+term is then a factor for 4 to 9 distinct values, and a linear term for
+10 or more.
 
 ## Truncation
 

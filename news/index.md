@@ -1,5 +1,81 @@
 # Changelog
 
+## swereg 27.4.4
+
+No stored estimate changes. Run s1 again for the corrected counts of
+enrolled person-trials, and export again for the other corrections.
+
+### Tables and feasibility
+
+- An outcome with several source columns is black and empty in the
+  minimum-events sheets only when none of its columns has a person.
+- `Attrition by arm` keeps the order of the steps of each comparison. A
+  comparison with the opposite order of steps has tables of its own.
+- A step without an overall count shows no removal, and the step after
+  it shows none either. The sheet says so when a stored plan has no
+  overall count at all.
+- `Attrition by arm` marks a step as removing nobody only when its count
+  is known in every comparison that has it.
+- A categorical confounder that is missing for everybody stands in the
+  coverage sheet with 0.
+- The `Arm sizes` sheet says when reversed arms can fill the target
+  ratio. It said that they always do.
+- Table 1 of the feasibility workbook says that s1 imputed the baseline
+  values of clone-censor-weight.
+- An entry period without an intervention person-trial has 0 enrolled,
+  and not a missing count.
+- `Persons by arm` names the outcome behind the effective number of each
+  comparison.
+- TARGET item 8 says which counts of clone-censor-weight are
+  person-trials.
+- Expected events that differ from the minimum by a rounding error pass
+  the minimum-events rule. The relative tolerance is 1e-9.
+
+### Figures and exhibits
+
+- [`tteplan_feasibility_data()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_feasibility_data.md)
+  stops when a requested outcome has no trial.
+- [`tteplan_forest_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_forest_plot.md)
+  accepts the column `label` without `outcome_role`.
+- Two comparisons with one name and different age groups have the age
+  group in their labels.
+- [`tteplan_risk_plot()`](https://papadopoulos-lab.github.io/swereg/reference/tteplan_risk_plot.md)
+  stops when one panel has the curves of several trials.
+
+### Study documents and articles
+
+- When death is the outcome, the documents name no competing event and
+  no risk difference for death without the outcome. `$get_estimates()`,
+  `$get_curves()` and `results.qs2` have missing values there, and the
+  result sheets have “-”. They had 0.
+- The documents describe the censoring weight with the probability of
+  remaining uncensored, and the number needed to treat with the risk
+  difference as a proportion.
+- Observed events stand apart from the weighted person-years and rates.
+- The documents separate withheld overall estimates from withheld
+  subgroup estimates. Only comparisons with a subgroup analysis have a
+  subgroup variable.
+- The articles correct what they say on g-methods, cloning, the weeks of
+  follow-up and outcomes in the week of time zero.
+
+### Estimation
+
+- `estimate_ipcw_pp_separately_by_treatment = FALSE` stops. One
+  censoring model of both arms held no term for the treatment.
+- `$rates()`, `$risk_difference()` and `$survival_curve()` refuse a
+  treatment weight alone after per-protocol censoring.
+- Every estimate stops when a person identifier is missing.
+- A treatment, loss or deviation model that does not converge stops the
+  run. The message names the enrollment, the model and the arm.
+  [`glm()`](https://rdrr.io/r/stats/glm.html) now has 100 iterations,
+  because the default of 25 was too few for some models with right
+  probabilities.
+- A loss, deviation or clone-censor-weight model uses a factor or a
+  linear time term when its natural spline cannot be fitted. The fit
+  stopped.
+- The default imputation draws by position. With one observed number, it
+  drew from 1 to that number.
+
 ## swereg 27.4.3
 
 ### Clone-censor-weight: the effect of treatment duration

@@ -53,5 +53,5 @@ Other multi_host_paths:
 d <- tempfile()
 dir.create(d)
 first_existing_path(c("/definitely/not/there", d))
-#> [1] "/tmp/Rtmp0rpAe2/file1e3e5209c18a"
+#> [1] "/tmp/RtmpKJXcVT/file1cea182850a6"
 ```

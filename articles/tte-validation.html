@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -112,8 +112,8 @@ divides the first risk by the second. Error is estimate minus truth.
 Bias is mean error across data sets. The simulations test the RD. One
 section checks the <a href="#risk-ratio">RR</a>.</p>
 <p>The tables and figures use <a href="https://github.com/papadopoulos-lab/swereg/blob/main/CLAUDE.md#validation-evidence" class="external-link">saved
-simulation results</a>. The run used swereg 27.3.50 and TrialEmulation
-0.0.5 under R version 4.6.2 (2026-10-29) on 2026-12-28 09:48:23 UTC.</p>
+simulation results</a>. The run used swereg 27.4.4 and TrialEmulation
+0.0.5 under R version 4.6.2 (2026-10-29) on 2027-01-01 09:41:15 UTC.</p>
 <div class="section level2">
 <h2 id="simulation-design">Simulation design<a class="anchor" aria-label="anchor" href="#simulation-design"></a>
 </h2>
@@ -1552,8 +1552,8 @@ excluded zero, with biases of +0.0072, +0.0162. No fit had the smallest
 absolute bias in every scenario, even when s3 replaced the base
 scenario.</p>
 <p>TrialEmulation adjusts for the baseline covariate and uses no loss
-weights here. Its good results with measured loss hold only because that
-covariate alone drives the loss.</p>
+weights here. That covariate alone drives the measured loss in these
+scenarios. Bias remained under harsh selection.</p>
 <p>An unmeasured cause of both loss and the outcome violates <a href="tte-risks.html#identifying-assumptions">assumption 5</a>. All
 three biases were positive and their intervals excluded zero. At 10 and
 20 intervals, truncated swereg gave +0.0086, +0.0188, untruncated swereg
@@ -1615,8 +1615,9 @@ absolute bias among truncated swereg and TrialEmulation in Table 14.
 This failed at both horizons. Those thresholds were +0.0337, +0.0589 at
 10 and 20 intervals.</p>
 <p>Updating the covariate left a PP bias of +0.0077 (3.6 SE) and +0.0161
-(3.4 SE) at 10 and 20 intervals. Where feedback is central, prefer a
-g-method. swereg has none.</p>
+(3.4 SE) at 10 and 20 intervals. Where feedback is central, consider the
+parametric g-formula or g-estimation. swereg implements neither of these
+two g-methods.</p>
 <p>Compare <a href="tte-comparison.html#treatment-confounder-feedback-across-packages">four
 packages under feedback</a>. See <a href="tte-risks.html#identifying-assumptions">alternative
 methods</a>.</p>

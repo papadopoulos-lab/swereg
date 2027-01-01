@@ -1104,7 +1104,8 @@ row-level cause censors.
 
 - `estimate_ipcw_pp_separately_by_treatment`:
 
-  Logical, default TRUE.
+  `TRUE`. `FALSE` stops: a model of both arms would hold no term for the
+  treatment.
 
 - `estimate_ipcw_pp_with_gam`:
 
@@ -1171,7 +1172,8 @@ the count is above zero.
 
 The method stops when a character or factor confounder has fewer than 2
 levels on the rows the fit uses. The error names the enrollment, the
-model and each such confounder.
+model and each such confounder. It also stops when the model does not
+converge.
 
 #### Usage
 

@@ -274,14 +274,13 @@ and exclusion”.
   [truncation](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#truncation)
   at the default 1st and 99th percentiles.
 - The default is no subgroups. Within each level, the subgroup analyses
-  estimate the risk difference and the risk ratio at each horizon. One
-  joint Wald test of effect modification assesses whether the risk
-  difference is the same in all levels of a subgroup, on the additive
-  scale. It tests the differences between the risk difference of each
-  level and that of the first level, with their covariance over the
-  bootstrap replicates. The ratio of the risk ratios of two levels is a
-  secondary measure, on the multiplicative scale. We report any
-  available CI without testing. See
+  estimate the risk difference and risk ratio at each horizon. One joint
+  Wald test of effect modification assesses whether the risk difference
+  is the same in all levels of a subgroup. It tests the differences
+  between the risk difference of each level and that of the first level,
+  with their covariance over the bootstrap replicates. The ratio of the
+  risk ratios of two levels is a secondary measure, on the
+  multiplicative scale. We report any available CI without testing. See
   [subgroups](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#heterogeneity-and-subgroups).
 - The default [missing data
   rules](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#missing-data)

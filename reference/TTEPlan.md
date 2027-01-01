@@ -1339,9 +1339,9 @@ do not apply to this design.
 
 - `estimate_ipcw_pp_separately_by_treatment`:
 
-  Logical, estimate IPCW-PP separately by treatment group (default:
-  TRUE). s2 records the value on each per-protocol analysis file and on
-  the plan for the study documents.
+  `TRUE`. `FALSE` stops: one model of both arms would hold no term for
+  the treatment. s2 records the value on each per-protocol analysis file
+  and on the plan for the study documents.
 
 - `estimate_ipcw_pp_with_gam`:
 
@@ -1679,9 +1679,10 @@ the outcome, and `rd` is `risk_int - risk_cmp`. `rr`, `rr_lo` and
 says why a value is missing. `risk_death_int` and `risk_death_cmp` are
 the risks of death without the outcome. `rd_death`, `rd_death_lo` and
 `rd_death_hi` are their difference and its interval, and
-`rd_death_status` reads as `interval_status` does. All intervals come
-from the same bootstrap replicates. A result stored before these columns
-existed gives `NA`.
+`rd_death_status` reads as `interval_status` does. When death is the
+outcome, these values are `NA`, and the status says so. All intervals
+come from the same bootstrap replicates. A result stored before these
+columns existed gives `NA`.
 
 #### Usage
 
@@ -1711,8 +1712,10 @@ per arm instead.
 
 `risk` is the risk of the outcome, with death as a competing event.
 `risk_death` is the risk of death without the outcome. The share alive
-without the outcome is `1 - risk - risk_death`. `surv` is `1 - risk`. It
-counts people who died without the outcome, so it is not survival.
+without the outcome is `1 - risk - risk_death`, and `1 - risk` when
+death is the outcome. `surv` is `1 - risk`. It counts people who died
+without the outcome, so it is not survival. When death is the outcome,
+`risk_death` is `NA`.
 
 The table carries the numbers at risk beside the risks.
 `n_persons_at_risk` is an unweighted count of distinct people, per arm
@@ -2210,8 +2213,7 @@ directly.
 
 - `estimate_ipcw_pp_separately_by_treatment`:
 
-  Logical(1) for `"s2"`, or `NULL` to leave the stage default. Forwarded
-  to
+  `TRUE` for `"s2"`, or `NULL` to leave the stage default. Forwarded to
   [`tte_stage()`](https://papadopoulos-lab.github.io/swereg/reference/tte_stage.md)
   by name.
 

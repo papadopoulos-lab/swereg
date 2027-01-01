@@ -1014,10 +1014,10 @@ requires a skeleton or computed column declared as a confounder.
 Within-stratum weighting requires its inclusion in treatment and
 censoring models.
 
-s3 runs `$rd_by_subgroup()` per variable and estimand for each ETT with
-effects. `$get_subgroups()` returns estimates and `horizon_status`. The
-Subgroups sheet shows [risk differences, risk ratios, ratios of risk
-ratios and the joint
+s3 runs `$rd_by_subgroup()` per variable and estimand for each ETT of
+the sequential design with effects. `$get_subgroups()` returns estimates
+and `horizon_status`. The Subgroups sheet shows [risk differences, risk
+ratios, ratios of risk ratios and the joint
 test](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#heterogeneity-and-subgroups).
 
 Arm sizes, Minimum events and Longest reportable list levels beneath

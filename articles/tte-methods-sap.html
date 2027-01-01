@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -548,14 +548,13 @@ no default.</li>
 <li>The pipeline fixes <a href="tte-weights.html#truncation">truncation</a> at the default 1st and
 99th percentiles.</li>
 <li>The default is no subgroups. Within each level, the subgroup
-analyses estimate the risk difference and the risk ratio at each
-horizon. One joint Wald test of effect modification assesses whether the
-risk difference is the same in all levels of a subgroup, on the additive
-scale. It tests the differences between the risk difference of each
-level and that of the first level, with their covariance over the
-bootstrap replicates. The ratio of the risk ratios of two levels is a
-secondary measure, on the multiplicative scale. We report any available
-CI without testing. See <a href="tte-risks.html#heterogeneity-and-subgroups">subgroups</a>.</li>
+analyses estimate the risk difference and risk ratio at each horizon.
+One joint Wald test of effect modification assesses whether the risk
+difference is the same in all levels of a subgroup. It tests the
+differences between the risk difference of each level and that of the
+first level, with their covariance over the bootstrap replicates. The
+ratio of the risk ratios of two levels is a secondary measure, on the
+multiplicative scale. We report any available CI without testing. See <a href="tte-risks.html#heterogeneity-and-subgroups">subgroups</a>.</li>
 <li>The default <a href="tte-weights.html#missing-data">missing data
 rules</a> include a single hot-deck imputation of a missing confounder
 value at entry.</li>

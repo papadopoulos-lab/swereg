@@ -9,8 +9,8 @@ section checks the [RR](#risk-ratio).
 
 The tables and figures use [saved simulation
 results](https://github.com/papadopoulos-lab/swereg/blob/main/CLAUDE.md#validation-evidence).
-The run used swereg 27.3.50 and TrialEmulation 0.0.5 under R version
-4.6.2 (2026-10-29) on 2026-12-28 09:48:23 UTC.
+The run used swereg 27.4.4 and TrialEmulation 0.0.5 under R version
+4.6.2 (2026-10-29) on 2027-01-01 09:41:15 UTC.
 
 ## Simulation design
 
@@ -413,8 +413,8 @@ zero, with biases of +0.0072, +0.0162. No fit had the smallest absolute
 bias in every scenario, even when s3 replaced the base scenario.
 
 TrialEmulation adjusts for the baseline covariate and uses no loss
-weights here. Its good results with measured loss hold only because that
-covariate alone drives the loss.
+weights here. That covariate alone drives the measured loss in these
+scenarios. Bias remained under harsh selection.
 
 An unmeasured cause of both loss and the outcome violates [assumption
 5](https://papadopoulos-lab.github.io/swereg/articles/tte-risks.html#identifying-assumptions).
@@ -457,8 +457,9 @@ at both horizons. Those thresholds were +0.0337, +0.0589 at 10 and 20
 intervals.
 
 Updating the covariate left a PP bias of +0.0077 (3.6 SE) and +0.0161
-(3.4 SE) at 10 and 20 intervals. Where feedback is central, prefer a
-g-method. swereg has none.
+(3.4 SE) at 10 and 20 intervals. Where feedback is central, consider the
+parametric g-formula or g-estimation. swereg implements neither of these
+two g-methods.
 
 Compare [four packages under
 feedback](https://papadopoulos-lab.github.io/swereg/articles/tte-comparison.html#treatment-confounder-feedback-across-packages).

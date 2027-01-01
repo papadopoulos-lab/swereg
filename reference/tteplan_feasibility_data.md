@@ -43,7 +43,8 @@ A data.table with `label`, the selection, the arm, `window_lo` and
 `window_hi` in weeks, `events_expected`, `threshold`, `pass` and
 `exempt`. With `follow_up` and without `enrollments`, a comparison
 without a requested follow-up has one row with `planned = FALSE`. The
-function stops if no comparison has the follow-up.
+function stops if no comparison has the follow-up, or a requested
+outcome.
 
 ## See also
 

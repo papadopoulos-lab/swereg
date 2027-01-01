@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -170,13 +170,11 @@ mark rows stopped by loss and deviation respectively. Neither marks an
 outcome or competing death. A deviation at time zero,
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>m</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">D_{m,0}=1</annotation></semantics></math>,
 leaves no follow-up row.</p>
-<p>Set <code>estimate_ipcw_pp_separately_by_treatment = FALSE</code> to
-pool the arms. By default swereg fits a separate model for each cause in
-each arm. The index
+<p>swereg fits a separate model for each cause in each arm. The index
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
-denotes the arm or pooled group. If no person-trial in a group is
-censored for a given cause, its factor is one and no model is fitted.
-Each fit uses the risk set for its cause.</p>
+denotes the arm. If no person-trial in a group is censored for a given
+cause, its factor is one and no model is fitted. Each fit uses the risk
+set for its cause.</p>
 <ol style="list-style-type: decimal">
 <li>Loss is observed at the end of a row, after the outcome or the death
 of that row. The loss model fits on the rows without an outcome and
@@ -396,7 +394,7 @@ crosses place it at its interval stop.
 <h3 id="form-of-the-time-terms">Form of the time terms<a class="anchor" aria-label="anchor" href="#form-of-the-time-terms"></a>
 </h3>
 <p>The form of each time term depends on the number of distinct values
-in the data to which the model is fitted:</p>
+in the fitted data:</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -411,14 +409,14 @@ in the data to which the model is fitted:</p>
 <tbody>
 <tr class="odd">
 <td>10 or more</td>
-<td>Penalised spline for an additive model, natural cubic spline with 3
-degrees of freedom for a generalised linear model</td>
+<td>Penalised spline for an additive model, otherwise as in the next
+column</td>
 <td>Natural cubic spline with 3 degrees of freedom, or a linear term if
 the spline cannot be fitted</td>
 </tr>
 <tr class="even">
 <td>4 to 9</td>
-<td>Natural cubic spline with 3 degrees of freedom</td>
+<td>As in the next column</td>
 <td>Natural cubic spline with 3 degrees of freedom, or a factor if the
 spline cannot be fitted</td>
 </tr>
@@ -442,12 +440,12 @@ values for its three parameters and the intercept. A factor needs at
 least two.</p>
 <p>The baseline models count distinct trials among the person-trials
 they fit, excluding those with missing confounders.</p>
-<p>The two baseline models have one more rule. The two interior knots of
-the natural spline are the tertiles of the trial over the fitted
-person-trials. The spline cannot be fitted when both knots are at the
-first trial, or both at the last. This happens when about two thirds of
-the person-trials or more are in that trial. The trial term is then a
-factor for 4 to 9 trials, and a linear term for 10 or more.</p>
+<p>Each natural spline has one more rule. Its two interior knots are the
+tertiles of the time variable over the fitted rows. The spline cannot be
+fitted when both knots are at the first value, or both at the last. This
+happens when about two thirds of the rows or more have that value. The
+term is then a factor for 4 to 9 distinct values, and a linear term for
+10 or more.</p>
 </div>
 </div>
 <div class="section level2">

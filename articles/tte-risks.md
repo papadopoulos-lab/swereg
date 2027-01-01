@@ -266,16 +266,18 @@ limitations.
 - **Entry.** Each trial opens once per [enrollment
   period](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#enrollment-periods).
   Someone who becomes eligible within that period waits until the next
-  time zero. There is no grace period, cloning or [as-treated
+  time zero. The sequential design has no grace period and no cloning.
+  swereg has no [as-treated
   analysis](https://papadopoulos-lab.github.io/swereg/articles/tte-choice.html#as-treated-analysis).
   Sampling comparators discards information and can cost precision.
 - **Selection to time zero.** The
   [landmark](https://papadopoulos-lab.github.io/swereg/articles/tte-eligibility.html#what-the-landmark-changes)
-  requires people to be alive, observed and free of the outcome at time
-  zero. If treatment changes who reaches it, the arms hold different
-  kinds of people. Compare the person-trials that each arm loses at
-  these steps on the Attrition by arm sheet. A shorter `period_width`
-  leaves less time for such selection.
+  requires people to be alive and observed at time zero, without an
+  outcome during enrollment. An outcome in the week of time zero counts.
+  If treatment changes who reaches it, the arms hold different kinds of
+  people. Compare the person-trials that each arm loses at these steps
+  on the Attrition by arm sheet. A shorter `period_width` leaves less
+  time for such selection.
 - **Early stops.** Someone can stop treatment between initiation and
   time zero because of a new symptom. The [model for deviation at time
   zero](https://papadopoulos-lab.github.io/swereg/articles/tte-weights.html#deviation-at-time-zero)
@@ -304,7 +306,7 @@ limitations.
 
 The last two errors partly cancel. Correcting one alone leaves bias.
 Both errors are small when few women stop each week. One row per week
-avoids both.
+avoids most of both.
 
 Loss and deviation models give one hazard to the weeks of a row. If
 everyone’s data end in the same week and that end counts as loss, the

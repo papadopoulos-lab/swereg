@@ -27,7 +27,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">swereg</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">27.4.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -384,15 +384,18 @@ limitations.</p>
 <li>
 <strong>Entry.</strong> Each trial opens once per <a href="tte-eligibility.html#enrollment-periods">enrollment period</a>.
 Someone who becomes eligible within that period waits until the next
-time zero. There is no grace period, cloning or <a href="tte-choice.html#as-treated-analysis">as-treated analysis</a>.
-Sampling comparators discards information and can cost precision.</li>
+time zero. The sequential design has no grace period and no cloning.
+swereg has no <a href="tte-choice.html#as-treated-analysis">as-treated
+analysis</a>. Sampling comparators discards information and can cost
+precision.</li>
 <li>
 <strong>Selection to time zero.</strong> The <a href="tte-eligibility.html#what-the-landmark-changes">landmark</a>
-requires people to be alive, observed and free of the outcome at time
-zero. If treatment changes who reaches it, the arms hold different kinds
-of people. Compare the person-trials that each arm loses at these steps
-on the Attrition by arm sheet. A shorter <code>period_width</code>
-leaves less time for such selection.</li>
+requires people to be alive and observed at time zero, without an
+outcome during enrollment. An outcome in the week of time zero counts.
+If treatment changes who reaches it, the arms hold different kinds of
+people. Compare the person-trials that each arm loses at these steps on
+the Attrition by arm sheet. A shorter <code>period_width</code> leaves
+less time for such selection.</li>
 <li>
 <strong>Early stops.</strong> Someone can stop treatment between
 initiation and time zero because of a new symptom. The <a href="tte-weights.html#deviation-at-time-zero">model for deviation at
@@ -427,7 +430,7 @@ Diagnosed women who stay can then count too much in later rows.</li>
 </ul>
 <p>The last two errors partly cancel. Correcting one alone leaves bias.
 Both errors are small when few women stop each week. One row per week
-avoids both.</p>
+avoids most of both.</p>
 <p>Loss and deviation models give one hazard to the weeks of a row. If
 everyone’s data end in the same week and that end counts as loss, the
 entire last calendar period gets a high hazard. This inflates weights
